@@ -2,6 +2,9 @@ import { ehEquipamentoMesa, validarParametrosConexaoMesa } from "../dominio/inst
 import {
   camposVinculo, definirVinculo, portaVinculavel, proximaRevisaoVinculos, removerVinculo, situacaoVinculo,
 } from "../dominio/instalacao/vinculo-entrada.js";
+import {
+  camposVinculoRetorno, definirVinculoRetorno, equipamentoRecebeAudio, removerVinculoRetorno,
+} from "../dominio/instalacao/vinculo-retorno.js";
 import { normalizarRotasPatch } from "../dominio/mesa/patch-mesa.js";
 import { validarFiltro, validarRegra } from "../dominio/acesso/regras-acl.js";
 import { buscar, catalogoEquipamentos, incrementar } from "./cadastros-json.js";
@@ -69,20 +72,24 @@ function rotasConfirmadas(banco, mesa) {
   return revisao === 0 ? null : rotas;
 }
 
+/** Escrita de vínculo, de entrada ou de retorno: mesa e revisão conferidas sob a trava do documento. */
+const escritaDeVinculos = (alterar) => ({ mesa, revisao }, executar) => alterar((banco, documento) => {
+  if (!mesaDosVinculos(banco, documento, mesa)) return recusado("mesa_nao_encontrada_ou_inativa");
+  if ((documento.revisaoVinculos ?? 0) !== revisao) return recusado("conflito_revisao");
+  return executar(banco, documento);
+});
+
+/** As duas coleções de vínculos usam a mesma revisão. */
+function publicarVinculos(documento, colecao, itens) {
+  documento[colecao] = itens;
+  documento.revisaoVinculos = proximaRevisaoVinculos(documento.revisaoVinculos);
+  return documento.revisaoVinculos;
+}
+
 /** Vínculos equipamento e entrada: validação e escrita sob a mesma trava do documento. */
 function criarVinculosJson(ler, alterar) {
-  function escrever({ mesa, revisao }, executar) {
-    return alterar((banco, documento) => {
-      if (!mesaDosVinculos(banco, documento, mesa)) return recusado("mesa_nao_encontrada_ou_inativa");
-      if ((documento.revisaoVinculos ?? 0) !== revisao) return recusado("conflito_revisao");
-      return executar(banco, documento);
-    });
-  }
-  function publicar(documento, fontes) {
-    documento.fontesNoMixer = fontes;
-    documento.revisaoVinculos = proximaRevisaoVinculos(documento.revisaoVinculos);
-    return documento.revisaoVinculos;
-  }
+  const escrever = escritaDeVinculos(alterar);
+  const publicar = (documento, fontes) => publicarVinculos(documento, "fontesNoMixer", fontes);
 
   return {
     /** ID da única mesa do documento, preenchida localmente pela voz. */
@@ -108,6 +115,32 @@ function criarVinculosJson(ler, alterar) {
       if (!mudanca) return undefined;
       if (mudanca.recusa) return { estado: "recusado", ...mudanca.recusa };
       return { revisao: publicar(documento, mudanca.fontes) };
+    }),
+  };
+}
+
+/** Vínculos equipamento e auxiliar; a coleção não existe em arquivo anterior. */
+function criarRetornosJson(ler, alterar) {
+  const escrever = escritaDeVinculos(alterar);
+  return {
+    consultar: (mesa) => ler((banco, documento) => {
+      if (!mesaDosVinculos(banco, documento, mesa)) return recusado("mesa_nao_encontrada_ou_inativa");
+      return { mesa, revisao: documento.revisaoVinculos ?? 0,
+        vinculos: (documento.retornosNoMixer ?? []).map(camposVinculoRetorno) };
+    }),
+    definir: (pedido) => escrever(pedido, (banco, documento) => {
+      const equipamento = buscar(documento.equipamentos, pedido.equipamento);
+      if (!equipamento || banco.equipamentosInativos.includes(equipamento.id) || !equipamentoRecebeAudio(equipamento)) {
+        return recusado("equipamento_invalido");
+      }
+      const mudanca = definirVinculoRetorno(documento.retornosNoMixer ?? [], pedido);
+      if (mudanca.recusa) return { estado: "recusado", ...mudanca.recusa };
+      if (mudanca.inalterado) return { estado: "inalterado", revisao: pedido.revisao, vinculo: mudanca.vinculo };
+      return { revisao: publicarVinculos(documento, "retornosNoMixer", mudanca.retornos), vinculo: mudanca.vinculo };
+    }),
+    remover: (pedido) => escrever(pedido, (_banco, documento) => {
+      const mudanca = removerVinculoRetorno(documento.retornosNoMixer ?? [], pedido);
+      return mudanca && { revisao: publicarVinculos(documento, "retornosNoMixer", mudanca.retornos) };
     }),
   };
 }
@@ -160,5 +193,6 @@ export function criarAcessoEMesaJson(ler, alterar) {
     }),
   };
 
-  return { acesso, conexaoMesa, patchMesa, vinculosEntrada: criarVinculosJson(ler, alterar) };
+  return { acesso, conexaoMesa, patchMesa, vinculosEntrada: criarVinculosJson(ler, alterar),
+    vinculosRetorno: criarRetornosJson(ler, alterar) };
 }

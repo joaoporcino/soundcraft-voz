@@ -174,6 +174,29 @@ test("VOZ-CADASTROS C7: inativar equipamento retira só o citado", async (t) => 
   assert.deepEqual(equipamentos.filter(({ id }) => id.startsWith("mic-")).map(({ id }) => id), ["mic-azul"]);
 });
 
+test("RETORNO-VINCULO: voz define e remove o retorno do fone citado, com a mesa e a revisão locais", async (t) => {
+  const c = await preparado(t);
+  c.banco.equipamentos.cadastrarEquipamento({
+    id: "fone-verde", tipo: "fone", nome: "Fone verde", portas: [{ codigo: "p10", nome: "p10", funcaoAudio: "entrada" }],
+  });
+  descartarTrocasPreparo(c.banco);
+  const definir = (equipamento, auxiliar) => ["vinculo_retorno_definir", { equipamento, auxiliar }];
+  const remover = (equipamento) => ["vinculo_retorno_remover", { equipamento }];
+  const retornos = async () => (await consultar(c.documento,
+    ["instalacao", "retorno", "consultar", "--mesa", "mesa-topologia"])).vinculos;
+  await c.recusas([
+    c.semAcesso("o Fone verde está no auxiliar três"),
+    [definir("azul", "5"), { frase: "o azul está no auxiliar 5" }, ["recusado", "equipamento_invalido"]],
+    [remover("Fone verde"), { frase: "tira o Fone verde do auxiliar" }, ["recusado", "vinculo_nao_encontrado"]],
+  ]);
+  assert.deepEqual(await c.feito(definir("Fone verde", "3"), "o Fone verde está no auxiliar três"),
+    [["vinculo_retorno_definir", { mesa: "mesa-topologia", equipamento: "fone-verde" }]]);
+  assert.deepEqual(await retornos(), [{ equipamento: "fone-verde", auxiliares: [3] }]);
+  assert.deepEqual(await c.feito(remover("Fone verde"), "tira o Fone verde do auxiliar"),
+    [["vinculo_retorno_remover", { mesa: "mesa-topologia", equipamento: "fone-verde" }]]);
+  assert.deepEqual(await retornos(), []);
+});
+
 test("VOZ-CADASTROS C7: trocar e remover o vínculo usam a porta e a revisão locais", async (t) => {
   const c = await preparado(t);
   const trocar = (equipamento, entrada) => ["vinculo_entrada_definir", { equipamento, entrada }];

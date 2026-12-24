@@ -29,6 +29,7 @@ A [tabela do domínio](../../../src/dominio/instalacao/relacoes-cadastro.js) dec
 | `perfil-etapa` | `evento.etapas[].perfis` | Papéis por etapa; Papéis das etapas | leitura; formulario |
 | `mesa-etapa` | `evento.etapas[].configuracoes` | Configurações por etapa; Configurações das etapas | leitura; formulario |
 | `equipamento-entrada-mesa` | `fontesNoMixer` | Entrada na mesa; Equipamentos ligados à mesa | formulario; leitura |
+| `equipamento-retorno-mesa` | `retornosNoMixer` | Retorno na mesa; Retornos alimentados pela mesa | formulario; leitura |
 | `pessoa-entrada-computador` | `cadastros.vinculosEntradaComputador` | Entrada de áudio do computador; Pessoas nesta entrada | formulario; leitura |
 | `equipamento-equipamento` | `conexoesPortas` | Conexões entre portas, nos dois lados | formulario; formulario |
 

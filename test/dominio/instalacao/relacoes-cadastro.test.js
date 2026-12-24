@@ -57,6 +57,7 @@ function documento() {
     conexoesPortas: [{ sentidoSinal: "A_para_B", extremidadeA: { equipamento: "#mic", porta: "xlr" },
       extremidadeB: { equipamento: "#medusa", porta: "p" } }],
     fontesNoMixer: [{ equipamento: "#mic", porta: "xlr", entradaFisica: 1, canaisMesaInformados: [1] }],
+    retornosNoMixer: [{ equipamento: "#mic", auxiliares: [3] }],
     retornosDeOuvido: [{ medusa: "#medusa", via: 1, saidaLogicaMesa: null, portaFisicaMesa: null }],
     musicos: [{ id: "musico", nome: "Músico", papeis: ["#papel"], equipamentos: ["#mic"] }],
     escolhasRetorno: [{ musico: "musico", equipamento: "#mic", medusa: "#medusa", via: 1 }],
@@ -139,7 +140,8 @@ test("todo campo que guarda ID de outro cadastro está na tabela de relações o
 test("cada relação declara os dois lados e é lida nos dois sentidos pela mesma função", () => {
   const dados = documento();
   const retrato = { mesa: dados.mesa.id, equipamentos: [dados.mesa, ...dados.equipamentos],
-    conexoesPortas: dados.conexoesPortas, fontesNoMixer: dados.fontesNoMixer, cadastros: dados.cadastros };
+    conexoesPortas: dados.conexoesPortas, fontesNoMixer: dados.fontesNoMixer,
+    retornosNoMixer: dados.retornosNoMixer, cadastros: dados.cadastros };
   for (const definicao of RELACOES) {
     assert.equal(definicao.lados.length, 2, definicao.id);
     for (const { tipo, chave, rotulo, edicao } of definicao.lados) {

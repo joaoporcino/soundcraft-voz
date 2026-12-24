@@ -3,7 +3,8 @@
  * campos que guardam os IDs e os dois lados de cada relação; as consultas de ficha leem daqui nos dois sentidos.
  * Cada relação é `referencia` ou `embutida` (só existe dentro do pai, o lado com `dono`); as coleções embutidas
  * que não ligam dois cadastros ficam em `EMBUTIDAS`. O nome de cada link sai dos campos de `IDENTIDADE`.
- * Funções puras sobre o retrato `{ mesa, equipamentos, conexoesPortas, fontesNoMixer, cadastros }`. A tabela não
+ * Funções puras sobre o retrato `{ mesa, equipamentos, conexoesPortas, fontesNoMixer,
+ * retornosNoMixer, cadastros }`. A tabela não
  * decide permissão nem regra de negócio: a gravação continua nos casos de uso de cada relação.
  */
 
@@ -122,6 +123,15 @@ export const RELACOES = Object.freeze([
       lado("equipamento", "fontesDaMesa", "Equipamentos ligados à mesa", "leitura")],
     pares: ({ mesa, fontesNoMixer }) => fontesNoMixer.map(({ equipamento, porta, entradaFisica, canaisMesaInformados }) =>
       par(equipamento, mesa, { porta, entrada: entradaFisica, canais: canaisMesaInformados })),
+  }),
+  relacao({
+    id: "equipamento-retorno-mesa", dono: "retornosNoMixer",
+    colunas: [coluna("auxiliares", "Auxiliares")],
+    campos: ["retornosNoMixer[].equipamento"],
+    lados: [lado("equipamento", "retornoMesa", "Retorno na mesa", "formulario", "vinculo_retorno_definir", DONO),
+      lado("equipamento", "retornosDaMesa", "Retornos alimentados pela mesa", "leitura")],
+    pares: ({ mesa, retornosNoMixer = [] }) => retornosNoMixer.map(({ equipamento, auxiliares }) =>
+      par(equipamento, mesa, { auxiliares })),
   }),
   relacao({
     id: "pessoa-entrada-computador", dono: "cadastros.vinculosEntradaComputador",

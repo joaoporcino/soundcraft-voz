@@ -392,6 +392,7 @@ export function criarCatalogoGestaoCadastros({ semearPerfilAdministrador } = {})
       'equipamento_reativado', (b, v) => b.equipamentos.reativarEquipamento(v.id))),
 
     ...catalogoVinculosEntrada(mesa),
+    ...catalogoVinculosRetorno(mesa),
     ...catalogoConexoesPortas(),
     ...catalogoFichas(),
     ...catalogoVinculosEmLote(),
@@ -531,6 +532,37 @@ function catalogoVinculosEntrada(mesa) {
       [...item, revisao], 'vinculo_removido', (b, v) => b.vinculosEntrada.remover(v))), {
       origens: { mesa: 'local', equipamento: 'referencia', porta: 'local', revisao: 'local' },
       referencias: { equipamento: 'modelo.equipamento' }, revisao: true,
+    }),
+  ];
+}
+
+/** Vínculo equipamento e auxiliar da mesa; não comanda a mesa. */
+function catalogoVinculosRetorno(mesa) {
+  const revisao = parametro('revisao', 'inteiro', 'Revisão dos vínculos retornada pela consulta.', { minimo: 0 });
+  const equipamento = parametro('equipamento', 'texto', 'Equipamento de retorno cadastrado, como fone ou caixa.');
+  const auxiliar = (nome, descricao) => parametro(nome, 'inteiro', descricao, { minimo: 1, maximo: 10 });
+  const referencias = { equipamento: 'modelo.equipamento' };
+  return [
+    naTui(operacao('vinculo_retorno_consultar', ['instalacao', 'retorno', 'consultar'],
+      'Consulta os auxiliares da mesa que alimentam cada equipamento de retorno.',
+      [mesa], 'consultado', (b, v) => {
+        const lido = b.vinculosRetorno.consultar(v.mesa);
+        return lido.estado ? lido : { estado: 'consultado', ...lido };
+      })),
+    naVoz(naTui(operacao('vinculo_retorno_definir', ['instalacao', 'retorno', 'definir'],
+      'Declara o auxiliar da mesa que alimenta o fone, transmissor ou caixa de retorno; substitui o anterior.',
+      [mesa, equipamento, auxiliar('auxiliar', 'Auxiliar da mesa; no estéreo, o primeiro.'),
+        opcional(auxiliar('auxiliar-direito', 'Segundo auxiliar, somente no retorno estéreo.')), revisao],
+      ['vinculo_salvo', 'inalterado'], (b, { auxiliar: primeiro, 'auxiliar-direito': segundo, ...v }) =>
+        b.vinculosRetorno.definir({ ...v, auxiliares: segundo === undefined ? [primeiro] : [primeiro, segundo] }))), {
+      origens: { mesa: 'local', equipamento: 'referencia', auxiliar: 'fechado', 'auxiliar-direito': 'fechado',
+        revisao: 'local' },
+      referencias, revisao: true,
+    }),
+    naVoz(naTui(operacao('vinculo_retorno_remover', ['instalacao', 'retorno', 'remover'],
+      'Remove o vínculo de retorno de um equipamento.', [mesa, equipamento, revisao],
+      'vinculo_removido', (b, v) => b.vinculosRetorno.remover(v))), {
+      origens: { mesa: 'local', equipamento: 'referencia', revisao: 'local' }, referencias, revisao: true,
     }),
   ];
 }

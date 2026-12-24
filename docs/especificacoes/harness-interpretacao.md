@@ -520,9 +520,9 @@ Cada operação exposta declara `exposicao.harness` com `escopo: "cadastro"`, `e
 | Onda | Operações | Observações |
 | --- | --- | --- |
 | 1: o pedido do usuário | `pessoa_cadastrar`, `equipamento_cadastrar`, `vinculo_entrada_definir`, `evento_criar`, `evento_adicionar_participante`, `evento_adicionar_equipamento`, `evento_selecionar`, `evento_etapa_trocar` | `tipo` do equipamento é escolha entre os tipos do cadastro e a lista inicial (microfone, instrumento, fone, mesa). Porta e função de áudio são locais para microfone e instrumento. O [nome do evento](dominio/eventos/evento.md#nome-do-evento) é o trecho dito, e o `id` é derivado dele. |
-| 2: manutenção | `pessoa_atualizar`, `pessoa_inativar`, `pessoa_reativar`, `pessoa_associar_papel`, `pessoa_remover_papel`, `pessoa_associar_equipamento`, `pessoa_remover_equipamento`, `equipamento_atualizar`, `equipamento_atualizar_porta`, `equipamento_inativar`, `equipamento_reativar`, `vinculo_entrada_remover`, `papel_cadastrar`, `papel_atualizar`, `evento_atualizar`, `equipe_criar`, `equipe_atualizar`, `equipe_adicionar_integrante`, `equipe_remover_integrante`, `evento_remover_participante`, `evento_remover_equipamento`, `evento_etapa_criar`, `evento_etapa_renomear` | Mesmas regras da CLI, incluindo a proteção do papel administrador e do último administrador. |
+| 2: manutenção | `pessoa_atualizar`, `pessoa_inativar`, `pessoa_reativar`, `pessoa_associar_papel`, `pessoa_remover_papel`, `pessoa_associar_equipamento`, `pessoa_remover_equipamento`, `equipamento_atualizar`, `equipamento_atualizar_porta`, `equipamento_inativar`, `equipamento_reativar`, `vinculo_entrada_remover`, `vinculo_retorno_definir`, `vinculo_retorno_remover`, `papel_cadastrar`, `papel_atualizar`, `evento_atualizar`, `equipe_criar`, `equipe_atualizar`, `equipe_adicionar_integrante`, `equipe_remover_integrante`, `evento_remover_participante`, `evento_remover_equipamento`, `evento_etapa_criar`, `evento_etapa_renomear` | Mesmas regras da CLI, incluindo a proteção do papel administrador e do último administrador. |
 | 3: depois da PU-35 | `papel_excluir`, `equipe_excluir`, `evento_excluir`, `evento_etapa_excluir`, `acl_conceder`, `acl_revogar` | Exclusão não tem volta, e um erro de transcrição troca o alvo. A ACL exige administrador do evento e continua recusando o papel administrador. |
-| Quando houver canal de resposta | `*_consultar`, `*_listar`, `evento_atual`, `patch_mesa_consultar`, `conexao_mesa_consultar`, `vinculo_entrada_consultar`, `acl_consultar`, consulta ao histórico | Sem resposta audível, a consulta não entrega nada a quem falou. Os candidatos das outras operações são consultados localmente, fora do catálogo. |
+| Quando houver canal de resposta | `*_consultar`, `*_listar`, `evento_atual`, `patch_mesa_consultar`, `conexao_mesa_consultar`, `vinculo_entrada_consultar`, `vinculo_retorno_consultar`, `acl_consultar`, consulta ao histórico | Sem resposta audível, a consulta não entrega nada a quem falou. Os candidatos das outras operações são consultados localmente, fora do catálogo. |
 
 As operações de mesa da CLI ficam cobertas por `ajustar_nivel`, `definir_mute` e `desfazer_ajuste`. `nivel_envio` e `mute_contribuicoes_mesa`, hoje expostas, saem conforme as operações genéricas.
 
@@ -664,7 +664,7 @@ Em 24/12/2026 o usuário confirmou que o operador pode mudar a escala de evento 
 
 ### Manutenção por voz
 
-Alterar e inativar pessoa e equipamento, e trocar ou remover o vínculo de entrada. O alvo é sempre um candidato citado; homônimo resulta em `duvida`.
+Alterar e inativar pessoa e equipamento, trocar ou remover o vínculo de entrada, e definir ou remover o [vínculo de retorno](dominio/instalacao/vinculo-retorno.md). O alvo é sempre um candidato citado; homônimo resulta em `duvida`.
 
 | Operação | Parâmetros por voz | Recusas locais |
 | --- | --- | --- |
@@ -674,6 +674,8 @@ Alterar e inativar pessoa e equipamento, e trocar ou remover o vínculo de entra
 | `equipamento_inativar` | equipamento | do domínio |
 | `vinculo_entrada_definir` | troca o vínculo da única porta de saída | `entrada_ocupada`, `porta_ambigua` |
 | `vinculo_entrada_remover` | equipamento; mesa, porta e revisão são locais | `vinculo_nao_encontrado`, `porta_ambigua`, `vinculo_em_uso` |
+| `vinculo_retorno_definir` | equipamento, auxiliar e, no estéreo, o direito ("o fone verde está no auxiliar três"); mesa e revisão são locais | `equipamento_invalido`, `alteracao_invalida` |
+| `vinculo_retorno_remover` | equipamento; mesa e revisão são locais | `vinculo_nao_encontrado` |
 
 O ID não muda ao renomear. Inativar e remover exigem o verbo na frase. Reativar, editar portas, cadastrar ou editar papéis e equipes ficam fora deste recorte.
 

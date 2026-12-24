@@ -15742,17 +15742,119 @@
         "docs/especificacoes/dominio/acesso/regra-acesso.md",
         "docs/especificacoes/dominio/instalacao/vinculo-retorno.md",
         "docs/especificacoes/dominio/eventos/etapa.md",
-        "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md"
+        "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md",
+        "docs/especificacoes/aplicacao/casos/acesso/alvos-da-pessoa.md"
       ],
-      "codigo": [],
-      "testes": [],
-      "evidencias": [],
+      "codigo": [
+        "src/dominio/instalacao/vinculo-retorno.js",
+        "src/aplicacao/casos-de-uso/acesso/alvos-da-pessoa.js"
+      ],
+      "testes": [
+        "test/dominio/instalacao/vinculo-retorno.test.js",
+        "test/integracoes/vinculos-retorno-json.test.js",
+        "test/interfaces/cli-vinculo-retorno-e2e.test.js",
+        "test/interfaces/cli-voz-manutencao-e2e.test.js",
+        "test/interfaces/tui.test.js",
+        "test/aplicacao/alvos-da-pessoa.test.js",
+        "test/dominio/instalacao/relacoes-cadastro.test.js"
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-vinculo-retorno-e2e.test.js",
+          "descricao": "Vínculo de retorno pelo domínio, JSON, CLI, TUI e voz com captura, transcrição e Jev falsos, e alvos da pessoa sobre JSON temporário. Sem mesa física, áudio real ou provedor."
+        }
+      ],
       "limitacoes": [
-        "O contrato ainda não tem código: hoje a ACL casa alvo fixo por evento, o evento padrão só existe em memória e a etapa restrita, a lista de operações com evento definido e as recusas privilegio_protegido decidem fora da ACL."
+        "A ACL ainda casa alvo fixo por evento: o vínculo de retorno e os alvos da pessoa não decidem acesso enquanto a avaliação não os consumir. O evento padrão só existe em memória e a etapa restrita, a lista de operações com evento definido e as recusas privilegio_protegido decidem fora da ACL.",
+        "Não há operação de exclusão de equipamento em nenhuma interface (PU-22): a recusa vinculo_em_uso do vínculo de retorno não tem caminho para acontecer.",
+        "Com patch confirmado, vínculo de entrada sem entrada física ou sem rota não resolve canal, mesmo com canal informado.",
+        "O banco SQLite experimental não tem vínculos de entrada nem de retorno.",
+        "A tela Instalação da TUI não edita vínculos: o retorno é definido pela ficha do equipamento, como o vínculo de entrada."
       ],
       "criterio_promocao": "Os critérios do acesso pelo evento atual e do vínculo de retorno passam pelas três interfaces com a mesa simulada.",
       "proximo_passo": "Implementar a avaliação com alcance, o vínculo de retorno, o evento padrão gravado e o perfil por pessoa na etapa; depois retirar as regras de acesso do código e entregar as telas.",
-      "rastreabilidade": []
+      "rastreabilidade": [
+        {
+          "id": "RETORNO-VINCULO",
+          "secao": "docs/especificacoes/dominio/instalacao/vinculo-retorno.md#regras",
+          "codigo": [
+            "src/dominio/instalacao/vinculo-retorno.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/instalacao/vinculo-retorno.test.js",
+              "cenario": "RETORNO-VINCULO: documento aceita a coleção ausente, um AUX ou dois e o mesmo AUX em dois equipamentos"
+            },
+            {
+              "arquivo": "test/dominio/instalacao/vinculo-retorno.test.js",
+              "cenario": "RETORNO-VINCULO: documento recusa AUX fora da faixa ou da ordem, equipamento ausente e repetido"
+            },
+            {
+              "arquivo": "test/dominio/instalacao/vinculo-retorno.test.js",
+              "cenario": "RETORNO-VINCULO: definir ordena, substitui e reconhece o mesmo valor; remover ausente não devolve lista"
+            },
+            {
+              "arquivo": "test/dominio/instalacao/vinculo-retorno.test.js",
+              "cenario": "RETORNO-VINCULO: recebe áudio quem tem porta de entrada, ambas ou sem função"
+            },
+            {
+              "arquivo": "test/integracoes/vinculos-retorno-json.test.js",
+              "cenario": "RETORNO-VINCULO: arquivo anterior abre sem a coleção e o vínculo gravado é relido por outra abertura"
+            },
+            {
+              "arquivo": "test/integracoes/vinculos-retorno-json.test.js",
+              "cenario": "RETORNO-VINCULO: a revisão é a mesma dos vínculos de entrada e o conflito não grava"
+            },
+            {
+              "arquivo": "test/integracoes/vinculos-retorno-json.test.js",
+              "cenario": "RETORNO-VINCULO: equipamento, mesa e valores inválidos, trava e valor igual não alteram o arquivo"
+            },
+            {
+              "arquivo": "test/integracoes/vinculos-retorno-json.test.js",
+              "cenario": "RETORNO-VINCULO: o vínculo aparece na ficha do equipamento e da mesa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-vinculo-retorno-e2e.test.js",
+              "cenario": "RETORNO-VINCULO: CLI define estéreo, consulta, remove e recusa sem alterar o documento"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "RETORNO-VINCULO: a ficha do equipamento define e remove o retorno com os parâmetros da CLI"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "RETORNO-VINCULO: voz define e remove o retorno do fone citado, com a mesa e a revisão locais"
+            }
+          ]
+        },
+        {
+          "id": "ACL-ALVOS-DA-PESSOA",
+          "secao": "docs/especificacoes/dominio/instalacao/vinculo-retorno.md#alvos-da-pessoa",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/acesso/alvos-da-pessoa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/alvos-da-pessoa.test.js",
+              "cenario": "ACL-ALVOS-DA-PESSOA: trocar o fone da pessoa muda o retorno, sem repetição e em ordem"
+            },
+            {
+              "arquivo": "test/aplicacao/alvos-da-pessoa.test.js",
+              "cenario": "ACL-ALVOS-DA-PESSOA: o canal é o do patch confirmado e o divergente não entra"
+            },
+            {
+              "arquivo": "test/aplicacao/alvos-da-pessoa.test.js",
+              "cenario": "ACL-ALVOS-DA-PESSOA: pessoa ou equipamento inativo, fora do evento e sem vínculo não têm alvo"
+            },
+            {
+              "arquivo": "test/aplicacao/alvos-da-pessoa.test.js",
+              "cenario": "ACL-ALVOS-DA-PESSOA: falha de leitura lança"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "VOZ-PALAVRA-DE-AVISO",
