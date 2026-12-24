@@ -34,7 +34,7 @@ async function executarAcoes(acoes, executar) {
 }
 
 export async function executarCadastroVoz(
-  { pedidoId, iniciadoEm, pessoa, plano, ciclos = [] },
+  { pedidoId, iniciadoEm, pessoa, canal, plano, ciclos = [] },
   { abrirRegistro, executar },
 ) {
   let gravar;
@@ -54,7 +54,7 @@ export async function executarCadastroVoz(
   const resposta = { estado: resultado, ...(motivo === undefined ? {} : { motivo }), pedido_id: pedidoId, acoes };
   try {
     await gravar({
-      tipo: "cadastro_voz", pedido_id: pedidoId, iniciado_em: iniciadoEm, pessoa_id: pessoa,
+      tipo: "cadastro_voz", pedido_id: pedidoId, iniciado_em: iniciadoEm, pessoa_id: pessoa, canal_origem: canal,
       resultado, motivo, acoes, ciclos,
     });
   } catch {
