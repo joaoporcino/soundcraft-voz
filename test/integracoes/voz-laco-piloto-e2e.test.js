@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { SoundcraftUI } from "soundcraft-ui-fork";
 import { comissionarVozPiloto, criarLacoVozPiloto } from "../../src/aplicacao/composicao-teste-voz-piloto.js";
 import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
 import { criarBancoLocalSQLite } from "../../src/integracoes/banco-local-sqlite.js";
@@ -54,11 +53,10 @@ async function preparar(t, { envolverMesa = (porta) => porta } = {}) {
   const simulador = criarMesaUiSimulada({ sobrescritas: { [NIVEL]: 0.5, [MUTE]: 0 } });
   const porta = await simulador.listen();
   t.after(() => simulador.close());
-  const ui = new SoundcraftUI({ targetIP: `127.0.0.1:${porta}` });
-  await ui.connect();
-  t.after(() => ui.disconnect());
   const chamadas = [];
-  const mesa = envolverMesa(criarPortaMesaPontos({ simulador, ui, chamadas }));
+  const portaMesa = criarPortaMesaPontos({ porta, chamadas });
+  t.after(() => portaMesa.encerrar());
+  const mesa = envolverMesa(portaMesa);
   const usos = [];
   const laco = criarLacoVozPiloto({
     banco, mesa, registrarUso: (uso) => { usos.push(uso); }, limiteBytes: 65536, maximoAcoes: 3,

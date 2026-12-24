@@ -22,11 +22,13 @@ const ENTER = '\r';
 const ESC = '\x1b';
 
 /** Banco temporário, mesa simulada e a mesma composição de porta que o `soundcraft tui` usa. */
-async function preparar(t, { atrasoMs, prazoConfirmacaoMs = 2000, endereco, registrosAdicionais } = {}) {
+async function preparar(t, {
+  atrasoMs, sobrescritas, prazoConfirmacaoMs = 2000, endereco, registrosAdicionais,
+} = {}) {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'soundcraft-tui-mesa-'));
   const arquivo = path.join(dir, 'instalacao.json');
   const banco = criarBancoJsonTeste(arquivo);
-  const simulador = criarMesaUiSimulada({ atrasoMs });
+  const simulador = criarMesaUiSimulada({ atrasoMs, sobrescritas });
   const porta = await simulador.listen();
   banco.pessoas.cadastrarPessoa({ id: 'ana', nome: 'Ana' });
   banco.equipamentos.cadastrarEquipamento({
@@ -180,18 +182,21 @@ test('sem confirmação da mesa o resultado é desconhecido e nada é reenviado'
   assert.deepEqual(await c.escritas(), ['3:::SETD^i.0.gate.thresh^0.5']);
 });
 
-test('nível e mute sem porta composta dizem o motivo e não escrevem', async (t) => {
-  const c = await preparar(t);
+test('o nível ajustado pela tela chega à mesa simulada e é desfeito por uma tecla', async (t) => {
+  const c = await preparar(t, { sobrescritas: { 'i.0.mix': 0.5 } });
   const app = await abrir(c.porta);
-  await operacao(app, 'definir-mute', /DEFINIR-MUTE/);
+  await operacao(app, 'ajustar-nivel', /AJUSTAR-NIVEL/);
   await escolherMesa(app);
   await app.ir(/ESCOLHER DESTINO[\s\S]*Principal\s+master[\s\S]*AUX 1/, ENTER);
   await app.ir(/Destino \*\s+Principal · master/, ENTER);
   await app.ir(/ESCOLHER CANAL/, ENTER);
   await app.ir(/Canal \*\s+canal 1 · /, ENTER);
-  await app.ir(/> \[Enviar\]/, DIREITA, SETA_BAIXO);
-  await app.ir(/Recusado: esta operação ainda não tem ligação com a mesa neste executável/, ENTER);
-  assert.deepEqual(await c.escritas(), []);
+  await app.ir(/> Valor \(pontos\)\s+40_/, SETA_BAIXO, '40');
+  await app.ir(/> \[Enviar\]/, SETA_BAIXO);
+  await app.ir(/OK: Aplicado na mesa simulada\./, ENTER);
+  assert.deepEqual(await c.escritas(), ['3:::SETD^i.0.mix^0.4']);
+  await app.ir(/OK: Aplicado na mesa simulada\./, 'd');
+  assert.deepEqual(await c.escritas(), ['3:::SETD^i.0.mix^0.4', '3:::SETD^i.0.mix^0.5']);
 });
 
 test('uma operação nova do catálogo aparece com o formulário certo sem mudança na tela', async (t) => {

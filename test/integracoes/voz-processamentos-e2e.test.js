@@ -4,9 +4,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { setTimeout as esperar } from "node:timers/promises";
-import { SoundcraftUI } from "soundcraft-ui-fork";
 import { criarLacoVozPiloto } from "../../src/aplicacao/composicao-teste-voz-piloto.js";
-import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
+import { concessoesIniciais, semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
 import { criarComposicaoProcessamentos } from "../../src/composicao/processamentos.js";
 import { converterParametroProcessamento } from "../../src/integracoes/adapters/soundcraft-ui-processamentos.js";
 import { criarBancoLocalSQLite } from "../../src/integracoes/banco-local-sqlite.js";
@@ -64,12 +63,16 @@ async function preparar(t, {
     banco, contexto: "ev", envios, canais,
     retornosDosMusicos: [{ papel: "musico-davi", alvos: envios.filter(({ saida }) => saida === "aux-8") }],
   });
+  // O administrador do evento alcança a mesa toda; o técnico, só o que foi concedido, e pode ser revogado.
+  banco.pessoas.cadastrarPapel({ id: "tecnico", codigo: "tecnico", nome: "tecnico" });
+  for (const regra of concessoesIniciais({ contexto: "ev", envios, canais })) {
+    if (regra.papel === "administrador" && regra.escopo.mesa) banco.acesso.conceder({ ...regra, papel: "tecnico" });
+  }
   const participante = (pessoa, papel) => ({ id: `p-${pessoa}`, evento: "ev", pessoa, papeis: [papel] });
   banco.eventos.criarEvento({
-    id: "ev", participantes: [participante("bia", "dirigente"), participante("caio", "dirigente"),
+    id: "ev", participantes: [participante("bia", "tecnico"), participante("caio", "dirigente"),
       participante("davi", "musico-davi")],
   });
-  banco.eventos.restaurarPapelOperador("ev", "bia", "administrador");
   banco.eventos.registrarUltimoEvento("ev");
 
   const simulador = criarMesaUiSimulada({ atrasoMs });
@@ -77,20 +80,19 @@ async function preparar(t, {
   const composicao = criarComposicaoProcessamentos({
     consultarConexao: () => ({ endereco: `127.0.0.1:${porta}` }), prazoObservacaoMs: 2000, prazoConfirmacaoMs,
   });
-  const ui = new SoundcraftUI({ targetIP: `127.0.0.1:${porta}` });
-  await ui.connect();
+  const chamadas = [];
+  const mesa = criarPortaMesaPontos({ porta, chamadas });
   t.after(async () => {
-    await ui.disconnect();
+    await mesa.encerrar();
     await composicao.encerrar();
     await simulador.close();
   });
-  const chamadas = [];
   const processamentos = envolver({
     observar(alvo) { chamadas.push(["observar", alvo.canal]); return composicao.observar(alvo); },
     aplicar(pedido) { chamadas.push(["aplicar", pedido.alvo.canal]); return composicao.aplicar(pedido); },
   }, { banco, simulador });
   const laco = criarLacoVozPiloto({
-    banco, mesa: criarPortaMesaPontos({ simulador, ui, chamadas }), ...(comProcessamentos && { processamentos }),
+    banco, mesa, ...(comProcessamentos && { processamentos }),
     registrarUso: () => {}, limiteBytes: 65536, maximoAcoes: 3,
   });
   const falar = criarFala({ arquivo: path.join(pasta, "piloto.json"), laco, config: CONFIG });
@@ -277,7 +279,7 @@ test("revogação entre a interpretação e o efeito ou durante a leitura não e
     },
   }) });
   const revogar = (canal) => c.banco.acesso.revogar({
-    papel: "administrador", permissao: "gate_canal_mesa", contexto: "ev", escopo: { mesa: ENDERECO, canal },
+    papel: "tecnico", permissao: "gate_canal_mesa", contexto: "ev", escopo: { mesa: ENDERECO, canal },
   });
 
   aoObservar = () => revogar("canal-3");

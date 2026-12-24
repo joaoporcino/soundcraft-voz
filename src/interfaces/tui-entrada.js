@@ -1,4 +1,5 @@
 import { criarComposicaoTerminal } from "../aplicacao/composicao-terminal.js";
+import { criarComposicaoMesaOperacoes } from "../composicao/mesa-operacoes.js";
 import { criarComposicaoProcessamentos } from "../composicao/processamentos.js";
 import { criarFachadaOperacoes } from "./dispatch-operacoes.js";
 import { criarFronteiraTui } from "./tui/fronteira.js";
@@ -7,23 +8,26 @@ const USO = "Uso: soundcraft tui\n\nAbre o terminal administrativo. Usa SOUNDCRA
   + "NO_COLOR desliga as cores; INK_SCREEN_READER=true pede texto linear para leitor de tela.\n";
 
 /**
- * Porta das telas sobre a composição comum, com os mesmos pontos de mesa da CLI. A porta dos processamentos
- * só conecta quando uma operação a usa, e `encerrar` fecha a conexão.
+ * Porta das telas sobre a composição comum, com os mesmos pontos de mesa da CLI. As portas de mesa só
+ * conectam quando uma operação as usa, e `encerrar` fecha as conexões.
  */
 export function comporPortaTerminal({ ambiente, registrosAdicionais = [], prazoObservacaoMs, prazoConfirmacaoMs }) {
   const { registros, ator, contexto, cadastros, operacoesMesa } = criarComposicaoTerminal({ ambiente });
-  const processamentos = criarComposicaoProcessamentos({
+  const conexoes = {
     consultarConexao: (mesa) => cadastros.conexaoMesa.consultar(mesa), prazoObservacaoMs, prazoConfirmacaoMs,
-  });
+  };
+  const processamentos = criarComposicaoProcessamentos(conexoes);
+  const mesaOperacoes = criarComposicaoMesaOperacoes(conexoes);
   const porta = criarFronteiraTui({
     fachada: criarFachadaOperacoes([...registros, ...registrosAdicionais]),
     ator,
     contexto: {
-      ...contexto, processamentos, mesaOperacoes: operacoesMesa.mesa, fabricaAcesso: operacoesMesa.fabricaAcesso,
+      ...contexto, processamentos, mesaOperacoes, fabricaAcesso: operacoesMesa.fabricaAcesso,
       historicoAjustes: operacoesMesa.historico,
     },
   });
-  return Object.freeze({ porta, encerrar: () => processamentos.encerrar() });
+  const encerrar = async () => { await Promise.all([processamentos.encerrar(), mesaOperacoes.encerrar()]); };
+  return Object.freeze({ porta, encerrar });
 }
 
 /** Entrada de `soundcraft tui`. Devolve o código de saída: 0 encerrado, 1 sem terminal interativo, 2 uso. */
