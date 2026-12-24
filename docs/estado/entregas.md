@@ -57,9 +57,9 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
-| [CADASTRO-EQUIPAMENTOS](#cadastro-equipamentos) | Cadastro local e exclusão de equipamentos | contrato | pausado |
+| [CADASTRO-EQUIPAMENTOS](#cadastro-equipamentos) | Cadastro local e exclusão de equipamentos | contrato | descartado |
 | [CADASTRO-EVENTOS](#cadastro-eventos) | Cadastro local de eventos e participantes | ci | proximo |
-| [CADASTRO-PESSOAS-EQUIPES](#cadastro-pessoas-equipes) | Cadastro local de pessoas e equipes | contrato | pausado |
+| [CADASTRO-PESSOAS-EQUIPES](#cadastro-pessoas-equipes) | Cadastro local de pessoas e equipes | contrato | descartado |
 | [DOMINIO-CALENDARIO](#dominio-calendario) | Domínio de calendário dos eventos: ocorrências com início e fim | simulado | proximo |
 | [DOMINIO-EQUIPAMENTOS](#dominio-equipamentos) | Domínio de equipamentos, funções de áudio e portas | ci | pausado |
 | [DOMINIO-EVENTOS](#dominio-eventos) | Domínio de participante e uso de equipamento no evento | ci | pausado |
@@ -262,7 +262,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Fader de envio simulado com limites por capacidade
 - **Nível/andamento:** ci / pausado
 - **Depende de:** MESA-CAPACIDADE, ACL-CONCESSOES
-- **Especificação:** [docs/especificacoes/dominio/mesa/envio.md](../especificacoes/dominio/mesa/envio.md), [docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md](../especificacoes/aplicacao/casos-uso-mesa-detalhados.md), [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md)
+- **Especificação:** [docs/especificacoes/dominio/mesa/envio.md](../especificacoes/dominio/mesa/envio.md), [docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md](../especificacoes/aplicacao/casos-uso-mesa-detalhados.md), [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/especificacoes/aplicacao/casos/mesa/fader-envio-simulado.md](../especificacoes/aplicacao/casos/mesa/fader-envio-simulado.md)
 - **Código:** [src/integracoes/fader-simulada.js](../../src/integracoes/fader-simulada.js), [src/aplicacao/casos-de-uso/mesa/fader-envio-simulado.js](../../src/aplicacao/casos-de-uso/mesa/fader-envio-simulado.js)
 - **Testes:** [test/integracoes/fader-simulada.test.js](../../test/integracoes/fader-simulada.test.js), [test/aplicacao/fader-envio-simulado.test.js](../../test/aplicacao/fader-envio-simulado.test.js), [test/integracoes/fader-acesso-e2e.test.js](../../test/integracoes/fader-acesso-e2e.test.js), [test/integracoes/capacidade-fader-e2e.test.js](../../test/integracoes/capacidade-fader-e2e.test.js), [test/integracoes/lote-fader-mute-e2e.test.js](../../test/integracoes/lote-fader-mute-e2e.test.js), [test/integracoes/operacoes-genericas-mesa-e2e.test.js](../../test/integracoes/operacoes-genericas-mesa-e2e.test.js)
 - **Critérios rastreados:** [AUTORIZACAO-FADER-SIMULADO](../especificacoes/aplicacao/casos-uso-mesa-detalhados.md#mesa-03--ajustar-n%C3%ADvel-de-envio), [VARIACAO-SOBRE-OBSERVADO](../especificacoes/harness-interpretacao.md#execu%C3%A7%C3%A3o-das-opera%C3%A7%C3%B5es-gen%C3%A9ricas)
@@ -380,14 +380,16 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
 - **Limitações:**
   - Viabilidade depende do teste T1 (USB continua com o canal mutado)
-- **Próximo passo:** Decidir acionamento e supressão após medir o vazamento. Se houver mute e watchdog, fechar recuperação e limites de T4/T11 antes de implementar (PU-17, PU-18, PU-20).
+  - Fora do M1 desde 23/12/2026, por decisão do usuário: só volta ao plano se o pedal ou o mute durante a fala for adotado.
+  - Mutar o canal durante a fala muda o som do PA. Antes de implementar, confirmar com o usuário se isso é compatível com a regra de não mexer na mesa para a transcrição.
+- **Próximo passo:** Decidir acionamento e supressão após medir o vazamento. Se houver mute e watchdog, fechar recuperação e limites de T4/T11 antes de implementar (PU-21, PU-18, PU-20).
 
 ### PILOTO-TRAVAS
 
 - **Título:** Travas de passo, teto, frequência e desfazer
 - **Nível/andamento:** ci / proximo
 - **Depende de:** PILOTO-CONFIG
-- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/aplicacao/casos/mesa/ajustar-retorno-simulado.md](../especificacoes/aplicacao/casos/mesa/ajustar-retorno-simulado.md), [docs/especificacoes/aplicacao/casos/mesa/sessao-retorno.md](../especificacoes/aplicacao/casos/mesa/sessao-retorno.md)
 - **Código:** [src/aplicacao/casos-de-uso/mesa/ajustar-retorno-simulado.js](../../src/aplicacao/casos-de-uso/mesa/ajustar-retorno-simulado.js), [src/aplicacao/composicao-retorno-simulado.js](../../src/aplicacao/composicao-retorno-simulado.js), [src/aplicacao/casos-de-uso/mesa/sessao-retorno.js](../../src/aplicacao/casos-de-uso/mesa/sessao-retorno.js), [src/dominio/mesa/restauracao-retorno.js](../../src/dominio/mesa/restauracao-retorno.js), [src/aplicacao/composicao-acesso-restauracao-piloto.js](../../src/aplicacao/composicao-acesso-restauracao-piloto.js)
 - **Testes:** [test/aplicacao/ajustar-retorno-simulado.test.js](../../test/aplicacao/ajustar-retorno-simulado.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js), [test/aplicacao/composicao-escolha-comando-jev.test.js](../../test/aplicacao/composicao-escolha-comando-jev.test.js), [test/interfaces/cli-registro-piloto-e2e.test.js](../../test/interfaces/cli-registro-piloto-e2e.test.js), [test/interfaces/cli-restauracao-piloto-e2e.test.js](../../test/interfaces/cli-restauracao-piloto-e2e.test.js), [test/interfaces/piloto-parakeet-simulado-e2e.test.js](../../test/interfaces/piloto-parakeet-simulado-e2e.test.js)
 - **Critérios rastreados:** [RECUPERACAO-T6](../especificacoes/aplicacao/piloto-voz-retorno.md#sess%C3%A3o-de-controle-do-retorno), [AJUSTE-SIMULADO-POR-PORTAS](../especificacoes/aplicacao/piloto-voz-retorno.md#primeiro-ajuste-simulado-de-envio), [RESTAURACAO-EXATA-E-COTA](../especificacoes/aplicacao/piloto-voz-retorno.md#sess%C3%A3o-de-controle-do-retorno), [VOZ-SIMULADA-COM-TRAVAS](../especificacoes/aplicacao/piloto-voz-retorno.md#integra%C3%A7%C3%A3o-simulada-da-frase-%C3%A0-sess%C3%A3o), [CICLOS-DA-VOZ-SIMULADA](../especificacoes/aplicacao/piloto-voz-retorno.md#registro-por-pedido-simulado), [RESTAURACAO-ADMINISTRATIVA](../especificacoes/aplicacao/piloto-voz-retorno.md#restaura%C3%A7%C3%A3o-administrativa), [VOZ-PARAKEET-SOBRE-WEBSOCKET](../especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local), [CAPTURA-REVALIDADA-ANTES-DA-ESCRITA](../especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local)
@@ -573,6 +575,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-29 — fisico: Mute do envio canal 17/AUX 03 ligado e restaurado, observado por outra conexão (fachada da biblioteca; adapter inexistente)
 - **Limitações:**
   - Mute de envio é separado do mute principal e vincula-se com o canal na visão AUX (manual v1.0)
+  - Fora do M1 desde 23/12/2026, por decisão do usuário: só volta ao plano se o pedal ou o mute durante a fala for adotado.
 - **Próximo passo:** Se a solução de supressão exigir mute de envio, confirmar o escopo observado e fechar o contrato do adapter antes de implementá-lo (PU-20).
 
 ### SOUNDCRAFT-OBSERVACOES
@@ -750,7 +753,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### CADASTRO-EQUIPAMENTOS
 
 - **Título:** Cadastro local e exclusão de equipamentos
-- **Nível/andamento:** contrato / pausado
+- **Nível/andamento:** contrato / descartado
 - **Depende de:** DOMINIO-EQUIPAMENTOS
 - **Especificação:** [docs/especificacoes/aplicacao/casos-uso-equipamentos.md](../especificacoes/aplicacao/casos-uso-equipamentos.md)
 - **Evidências:**
@@ -759,7 +762,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-23 — documental: Decisão do usuário: remover protótipos usados só por testes. Removido o cadastro em memória de equipamentos, ligação de portas e exclusão transacional de equipamento. Nível volta a contrato.
 - **Limitações:**
   - Sem implementação desde 2026-12-23: cadastro em memória de equipamentos, ligação de portas e exclusão transacional de equipamento eram protótipos usados só por testes e foram removidos; o que provavam (inclusive a CI de 2026-11-29) não vale para o código atual
-- **Próximo passo:** Reimplementar sobre o banco da aplicação se um marco exigir; senão descartar
+  - Descartada em 23/12/2026, por decisão do usuário: os cadastros em uso são os de GESTAO-CADASTROS-CLI.
+- **Próximo passo:** Nenhum
 
 ### CADASTRO-EVENTOS
 
@@ -786,7 +790,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### CADASTRO-PESSOAS-EQUIPES
 
 - **Título:** Cadastro local de pessoas e equipes
-- **Nível/andamento:** contrato / pausado
+- **Nível/andamento:** contrato / descartado
 - **Depende de:** DOMINIO-PESSOAS
 - **Especificação:** [docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md](../especificacoes/aplicacao/casos-uso-pessoas-eventos.md)
 - **Evidências:**
@@ -795,7 +799,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - Sem implementação desde 2026-12-23: cadastro em memória de pessoas e equipes eram protótipos usados só por testes e foram removidos; o que provavam (inclusive a CI de 2026-11-29) não vale para o código atual
   - Lacunas de identidade, duplicidade, cardinalidade e elegibilidade
-- **Próximo passo:** Reimplementar sobre o banco da aplicação se um marco exigir; senão descartar
+  - Descartada em 23/12/2026, por decisão do usuário: os cadastros em uso são os de GESTAO-CADASTROS-CLI.
+- **Próximo passo:** Nenhum
 
 ### DOMINIO-CALENDARIO
 
@@ -817,13 +822,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - A voz não expõe ocorrências, encerrar nem o limite; a CLI e a TUI expõem.
   - O marcador de sessão do serviço existe só como regra de domínio; nenhum residente o grava, e a seleção termina por pedido, fim da ocorrência, nova ocorrência ou inatividade (CAL-09 parcial).
   - A marca do pedido só é gravada quando a operação conclui com sucesso; um pedido aceito pela ACL e recusado pelo domínio não renova a seleção.
-  - Encerrar, agendar e equipe por ocorrência seguem sem decisão (PU-37, PU-35, PU-42); as operações novas ficam na CLI e na TUI, com operador local.
   - Eventos com ACL semeada antes não recebem as permissões gestao_<id> novas; a atualização das concessões fica para a etapa de voz.
   - O SQLite experimental não tem calendário; com ele a resolução usa a seleção registrada.
   - A troca é percebida no despacho e nas escritas do calendário; uma sessão longa que só resolve o evento pela ACL grava a linha no despacho seguinte
   - A causa encerramento_servico existe na porta de sessão do adapter, sem executável que a componha
   - A TUI não exibe a falha ao gravar a troca; a pendência fica para o pedido seguinte
   - Guardam-se no máximo 200 trocas pendentes; sem SOUNDCRAFT_REGISTRO as mais antigas se perdem
+  - Fora dos marcos em 23/12/2026: a tela depende de INTERFACE-TUI (M5), e o que falta é a voz, que está no M4 em VOZ-CADASTROS.
+  - Encerrar, agendar e equipe por ocorrência seguem sem decisão (PU-37, PU-35, PU-42); as operações novas ficam na CLI e na TUI, com operador local.
   - A troca do ou para o evento padrão só é consultável pelo outro evento citado
 - **Critério de promoção:** CI verde da revisão em Windows e Linux; TUI e voz com as mesmas operações e recusas (CAL-09 e CAL-13) e a troca no registro operacional.
 - **Próximo passo:** (1) Voz: exposição das operações e permissões gestao_<id> (src/aplicacao/perfis-iniciais.js e atualização das concessões já semeadas), depois de VOZ-EVENTO-PADRAO e VOZ-LOOP-HARNESS; marcador do serviço na composição residente; aceite: CAL-09, CAL-11 e CAL-13. Decisões em aberto que seguram partes: proteção de encerrar (PU-37); trava de acesso ao agendar (PU-35); equipe por ocorrência (PU-42).
@@ -978,7 +984,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Persistência de eventos e último evento selecionado
 - **Nível/andamento:** simulado / proximo
 - **Depende de:** BANCO-LOCAL-ARQUIVO, DOMINIO-EVENTOS
-- **Especificação:** [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md), [docs/especificacoes/dominio/eventos/participante-evento.md](../especificacoes/dominio/eventos/participante-evento.md), [docs/especificacoes/dominio/eventos/uso-equipamento-evento.md](../especificacoes/dominio/eventos/uso-equipamento-evento.md), [docs/especificacoes/dominio/eventos/etapa.md](../especificacoes/dominio/eventos/etapa.md), [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md)
+- **Especificação:** [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md), [docs/especificacoes/dominio/eventos/participante-evento.md](../especificacoes/dominio/eventos/participante-evento.md), [docs/especificacoes/dominio/eventos/uso-equipamento-evento.md](../especificacoes/dominio/eventos/uso-equipamento-evento.md), [docs/especificacoes/dominio/eventos/etapa.md](../especificacoes/dominio/eventos/etapa.md), [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md), [docs/especificacoes/aplicacao/casos/eventos/consultar-evento-atual.md](../especificacoes/aplicacao/casos/eventos/consultar-evento-atual.md)
 - **Código:** [src/integracoes/persistencia-eventos-sqlite.js](../../src/integracoes/persistencia-eventos-sqlite.js), [src/integracoes/repositorio-etapas-evento-sqlite.js](../../src/integracoes/repositorio-etapas-evento-sqlite.js), [src/aplicacao/casos-de-uso/eventos/consultar-evento-atual.js](../../src/aplicacao/casos-de-uso/eventos/consultar-evento-atual.js)
 - **Testes:** [test/integracoes/persistencia-eventos-sqlite.test.js](../../test/integracoes/persistencia-eventos-sqlite.test.js), [test/interfaces/cli-etapas-evento-e2e.test.js](../../test/interfaces/cli-etapas-evento-e2e.test.js), [test/interfaces/cli-administracao-acl-e2e.test.js](../../test/interfaces/cli-administracao-acl-e2e.test.js), [test/interfaces/cli-evento-atual-e2e.test.js](../../test/interfaces/cli-evento-atual-e2e.test.js)
 - **Critérios rastreados:** [PERSISTENCIA-REVISIONADA-DE-ETAPAS](../especificacoes/dominio/eventos/etapa.md#cadastro-local-da-etapa), [PAPEL-ADMINISTRADOR-NA-ESCALA](../especificacoes/dominio/acesso/gestao-acesso.md#administra%C3%A7%C3%A3o-local-de-concess%C3%B5es), [RECUPERACAO-DO-ULTIMO-EVENTO](../especificacoes/dominio/eventos/evento.md#recupera%C3%A7%C3%A3o-do-%C3%BAltimo-evento-selecionado), [RECUPERACAO-SEM-EVENTO-VALIDO-SEM-EFEITO](../especificacoes/dominio/eventos/evento.md#recupera%C3%A7%C3%A3o-do-%C3%BAltimo-evento-selecionado)
@@ -1086,7 +1092,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - A CLI aceita somente listas de texto e não expõe objeto
   - Cobertura de objetos e listas aguarda CI em Windows e Linux
 - **Critério de promoção:** CI em Windows e Linux no commit desta mudança; avaliação com cenários repetíveis (HARNESS-AVALIACAO) e consumo pelo fluxo de M3
-- **Próximo passo:** Avaliar o preflight nos cenários de HARNESS-AVALIACAO e registrar o consumo pelo fluxo de M3
+- **Próximo passo:** Conferir a promoção para ci: HARNESS-AVALIACAO já executa 29 cenários fictícios contra o preflight; falta confirmar o consumo pelo fluxo de M3.
 
 ### HARNESS-PROPOSTA-MUTE
 
@@ -1142,7 +1148,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Subconjunto fechado de JSON Schema; não valida os envelopes do harness
   - Cobertura de objetos e listas aguarda CI em Windows e Linux
 - **Critério de promoção:** CI em Windows e Linux no commit desta mudança e avaliação em HARNESS-AVALIACAO
-- **Próximo passo:** Avaliar a validação semântica em HARNESS-AVALIACAO
+- **Próximo passo:** Conferir a promoção para ci: HARNESS-AVALIACAO já executa 29 cenários fictícios contra a validação semântica.
 
 ### JEV-CHOICE-ACOES
 
@@ -1219,7 +1225,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - O catálogo não sai pela porta sobre o retrato e nenhuma interface a usa; o retorno por texto segue na fronteira comum com projeção própria
   - Autorização de envio e registro de uso são funções injetadas, sem persistência nem revogação gravada; não há preço, teto nem bloqueio de gasto
 - **Critério de promoção:** receber um provedor real com política de contexto e custo definidas e ser avaliado em HARNESS-AVALIACAO
-- **Próximo passo:** Especificar a projeção autorizada do catálogo e o controle de gasto antes de ligar um provedor real (PU-04)
+- **Próximo passo:** Fechar o controle de gasto antes de ligar um provedor real (PU-04). A projeção autorizada do catálogo já existe desde a E3 de VOZ-LOOP-HARNESS.
 
 ### LLM-PROVEDOR-REAL
 
@@ -1412,13 +1418,17 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** contrato / pausado
 - **Depende de:** PILOTO-DIAG-USB, PILOTO-DIAG-PEDAL, TRANSCRICAO-MOTOR-REAL
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
-- **Próximo passo:** Se pedal for escolhido (PU-18), validar acionamento junto à captura USB antes de integrá-lo à transcrição (PU-17).
+- **Limitações:**
+  - Fora do M1 desde 23/12/2026, por decisão do usuário: só volta ao plano se o pedal ou o mute durante a fala for adotado.
+- **Próximo passo:** Se pedal for escolhido (PU-18), validar acionamento junto à captura USB antes de integrá-lo à transcrição (PU-21).
 
 ### PILOTO-DIAG-PEDAL
 
 - **Título:** Diagnóstico de identificação dos pedais
 - **Nível/andamento:** contrato / pausado
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md)
+- **Limitações:**
+  - Fora do M1 desde 23/12/2026, por decisão do usuário: só volta ao plano se o pedal ou o mute durante a fala for adotado.
 - **Próximo passo:** Se pedal for escolhido (PU-18), autorizar e executar identificação e confiabilidade em T7.
 
 ### PILOTO-DIAG-USB
@@ -1439,15 +1449,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - T2 mediu apenas as entradas 19 e 20.
   - WASAPI apresentou níveis iguais no par USB 29/30 durante a rodada de identificação.
-- **Critério de promoção:** Confirmar em T2 a correspondência da entrada de cada músico ao canal USB e registrar as medidas de captura das vias usadas no piloto (PU-17, PU-21).
-- **Próximo passo:** Listar entradas ASIO e executar o diagnóstico T2 para os pares de entrada e via dos músicos. Validar origem e latência na captura autorizada (PU-17, PU-21).
+- **Critério de promoção:** Confirmar em T2 a correspondência da entrada de cada músico ao canal USB e registrar as medidas de captura das vias usadas no piloto (PU-21).
+- **Próximo passo:** Listar entradas ASIO e executar o diagnóstico T2 para os pares de entrada e via dos músicos. Validar origem e latência na captura autorizada (PU-21).
 
 ### PILOTO-INTERPRETADOR
 
 - **Título:** Catálogo de comandos da pessoa e escolha pelo Jev
 - **Nível/andamento:** ci / pausado
 - **Depende de:** PILOTO-CONFIG, PILOTO-TRAVAS, JEV-TRANSPORTE
-- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md)
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/integracoes/adapters/jev.md](../especificacoes/integracoes/adapters/jev.md), [docs/especificacoes/aplicacao/casos/voz/escolher-comando-pessoa.md](../especificacoes/aplicacao/casos/voz/escolher-comando-pessoa.md), [docs/especificacoes/aplicacao/casos/voz/guarda-frase.md](../especificacoes/aplicacao/casos/voz/guarda-frase.md)
 - **Código:** [src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js](../../src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js), [src/aplicacao/composicao-escolha-comando-jev.js](../../src/aplicacao/composicao-escolha-comando-jev.js), [src/integracoes/adapters/jev-escolha-comando.js](../../src/integracoes/adapters/jev-escolha-comando.js), [src/aplicacao/casos-de-uso/voz/guarda-frase.js](../../src/aplicacao/casos-de-uso/voz/guarda-frase.js)
 - **Testes:** [test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js](../../test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js), [test/aplicacao/composicao-escolha-comando-jev.test.js](../../test/aplicacao/composicao-escolha-comando-jev.test.js), [test/interfaces/piloto-parakeet-simulado-e2e.test.js](../../test/interfaces/piloto-parakeet-simulado-e2e.test.js), [test/aplicacao/casos-de-uso/voz/guarda-frase.test.js](../../test/aplicacao/casos-de-uso/voz/guarda-frase.test.js), [test/interfaces/cli-voz-piloto-e2e.test.js](../../test/interfaces/cli-voz-piloto-e2e.test.js)
 - **Critérios rastreados:** [INTERPRETACAO-JEV-PILOTO](../especificacoes/aplicacao/piloto-voz-retorno.md#cat%C3%A1logo-da-pessoa-e-escolha-pelo-jev), [ESCOLHA-DO-PARAKEET-EM-LOOPBACK](../especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local), [GUARDA-LOCAL-DA-FRASE](../especificacoes/aplicacao/piloto-voz-retorno.md#guarda-local-da-frase)
@@ -1496,7 +1506,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Registro local dos acionamentos do piloto
 - **Nível/andamento:** ci / proximo
 - **Depende de:** PILOTO-INTERPRETADOR
-- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/especificacoes/dominio/analise/registro-operacional.md](../especificacoes/dominio/analise/registro-operacional.md)
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/especificacoes/dominio/analise/registro-operacional.md](../especificacoes/dominio/analise/registro-operacional.md), [docs/especificacoes/aplicacao/casos/voz/registrar-desfecho-piloto.md](../especificacoes/aplicacao/casos/voz/registrar-desfecho-piloto.md), [docs/especificacoes/aplicacao/casos/voz/registrar-pedido-simulado.md](../especificacoes/aplicacao/casos/voz/registrar-pedido-simulado.md)
 - **Código:** [src/aplicacao/casos-de-uso/voz/registrar-pedido-simulado.js](../../src/aplicacao/casos-de-uso/voz/registrar-pedido-simulado.js), [src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js](../../src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js), [src/aplicacao/composicao-registro-piloto.js](../../src/aplicacao/composicao-registro-piloto.js), [src/dominio/analise/registro-operacional.js](../../src/dominio/analise/registro-operacional.js), [src/integracoes/registro-piloto-jsonl.js](../../src/integracoes/registro-piloto-jsonl.js)
 - **Testes:** [test/aplicacao/composicao-escolha-comando-jev.test.js](../../test/aplicacao/composicao-escolha-comando-jev.test.js), [test/interfaces/cli-registro-piloto-e2e.test.js](../../test/interfaces/cli-registro-piloto-e2e.test.js), [test/integracoes/registro-piloto-jsonl.test.js](../../test/integracoes/registro-piloto-jsonl.test.js), [test/interfaces/cli-restauracao-piloto-e2e.test.js](../../test/interfaces/cli-restauracao-piloto-e2e.test.js), [test/interfaces/piloto-parakeet-simulado-e2e.test.js](../../test/interfaces/piloto-parakeet-simulado-e2e.test.js), [test/interfaces/cli-voz-piloto-e2e.test.js](../../test/interfaces/cli-voz-piloto-e2e.test.js), [test/aplicacao/executar-cadastro-voz.test.js](../../test/aplicacao/executar-cadastro-voz.test.js), [test/integracoes/registro-troca-evento.test.js](../../test/integracoes/registro-troca-evento.test.js)
 - **Critérios rastreados:** [REGISTRO-SIMULADO-POR-FRASE](../especificacoes/aplicacao/piloto-voz-retorno.md#registro-por-pedido-simulado), [HISTORICO-JSONL-E-EXPURGO](../especificacoes/aplicacao/piloto-voz-retorno.md#registro-local), [HISTORICO-DO-OPERADOR](../especificacoes/dominio/analise/registro-operacional.md#consulta-e-an%C3%A1lise), [VINCULO-DE-PEDIDOS-NA-RESTAURACAO](../especificacoes/aplicacao/piloto-voz-retorno.md#restaura%C3%A7%C3%A3o-administrativa), [JSONL-DO-PARAKEET](../especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local), [EVENTO-DA-CAPTURA-NO-HISTORICO](../especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local), [JSONL-DO-COMANDO-DE-VOZ](../especificacoes/aplicacao/piloto-voz-retorno.md#hist%C3%B3rico-da-invoca%C3%A7%C3%A3o-de-voz), [HISTORICO-CADASTRO-E-TROCA](../especificacoes/dominio/analise/registro-operacional.md#tipos-de-registro-e-compatibilidade)
@@ -1521,7 +1531,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Teste supervisionado de voz pela CLI com retorno simulado
 - **Nível/andamento:** ci / concluido
 - **Depende de:** PILOTO-DIAG-USB, PILOTO-PARAKEET-SIMULADO
-- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md)
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md), [docs/especificacoes/aplicacao/casos/voz/testar-voz-piloto.md](../especificacoes/aplicacao/casos/voz/testar-voz-piloto.md)
 - **Código:** [src/aplicacao/composicao-teste-voz-piloto.js](../../src/aplicacao/composicao-teste-voz-piloto.js), [src/integracoes/adapters/captura-usb-trecho.js](../../src/integracoes/adapters/captura-usb-trecho.js), [src/aplicacao/casos-de-uso/voz/testar-voz-piloto.js](../../src/aplicacao/casos-de-uso/voz/testar-voz-piloto.js)
 - **Testes:** [test/interfaces/cli-voz-piloto-e2e.test.js](../../test/interfaces/cli-voz-piloto-e2e.test.js), [test/scripts/diagnostico-t2.test.js](../../test/scripts/diagnostico-t2.test.js), [test/integracoes/adapters/captura-usb-trecho.test.js](../../test/integracoes/adapters/captura-usb-trecho.test.js)
 - **Critérios rastreados:** [VOZ-CLI-CAPTURA-AJUSTE](../especificacoes/aplicacao/piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli), [CAPTURA-USB-PROCESSO](../especificacoes/interfaces/cli/especificacao.md#teste-de-voz-do-piloto), [DESFECHO-DE-VOZ-CORRELACIONADO](../especificacoes/aplicacao/piloto-voz-retorno.md#hist%C3%B3rico-da-invoca%C3%A7%C3%A3o-de-voz), [VOZ-CLI-COMISSIONAMENTO](../especificacoes/aplicacao/piloto-voz-retorno.md#comissionamento-de-voz-de-um-envio)
@@ -1541,7 +1551,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Motor real de transcrição
 - **Nível/andamento:** ci / proximo
 - **Depende de:** TRANSCRICAO-PORTA
-- **Especificação:** [docs/especificacoes/integracoes/transcritor-audio.md](../especificacoes/integracoes/transcritor-audio.md), [docs/especificacoes/integracoes/adapters/whisper.md](../especificacoes/integracoes/adapters/whisper.md), [docs/especificacoes/integracoes/adapters/parakeet.md](../especificacoes/integracoes/adapters/parakeet.md)
+- **Especificação:** [docs/especificacoes/integracoes/transcritor-audio.md](../especificacoes/integracoes/transcritor-audio.md), [docs/especificacoes/integracoes/adapters/whisper.md](../especificacoes/integracoes/adapters/whisper.md), [docs/especificacoes/integracoes/adapters/parakeet.md](../especificacoes/integracoes/adapters/parakeet.md), [docs/especificacoes/aplicacao/casos/voz/transcrever-arquivo-local.md](../especificacoes/aplicacao/casos/voz/transcrever-arquivo-local.md)
 - **Código:** [requirements-whisper.txt](../../requirements-whisper.txt), [src/aplicacao/casos-de-uso/voz/transcrever-arquivo-local.js](../../src/aplicacao/casos-de-uso/voz/transcrever-arquivo-local.js), [src/aplicacao/composicao-transcricao-local.js](../../src/aplicacao/composicao-transcricao-local.js), [src/integracoes/adapters/whisper-local.js](../../src/integracoes/adapters/whisper-local.js), [src/integracoes/adapters/whisper-worker.py](../../src/integracoes/adapters/whisper-worker.py)
 - **Testes:** [test/interfaces/cli-whisper.test.js](../../test/interfaces/cli-whisper.test.js), [test/integracoes/test_whisper_worker.py](../../test/integracoes/test_whisper_worker.py)
 - **Critérios rastreados:** [WAV-SINTETICO-NA-CLI](../especificacoes/integracoes/adapters/whisper.md#comando-operacional)
@@ -1561,8 +1571,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - Na CLI, o Whisper carrega o modelo a cada chamada. A CLI recebe WAV PCM16 mono de até 30 s a 16 ou 48 kHz.
   - A mediana de 5,23 s com processo novo excedeu a proposta T8 de 2 s para o fluxo todo. Mesmo com modelo pré-carregado, houve dois desvios de texto em cinco frases sintéticas.
-- **Critério de promoção:** Medir captura e transcrição com o modelo escolhido no cenário T2 autorizado. Registrar latência e qualidade por etapa (PU-02, PU-17, PU-21).
-- **Próximo passo:** Usar a base de latência do Parakeet pré-carregado para preparar a rodada T2 autorizada. Confirmar canal USB, trechos e latência da captura à transcrição (PU-02, PU-17, PU-21).
+- **Critério de promoção:** Medir captura e transcrição com o modelo escolhido no cenário T2 autorizado. Registrar latência e qualidade por etapa (PU-21).
+- **Próximo passo:** Usar a base de latência do Parakeet pré-carregado para preparar a rodada T2 autorizada. Confirmar canal USB, trechos e latência da captura à transcrição (PU-21).
 
 ### TRANSCRICAO-PORTA
 
@@ -1582,8 +1592,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - **PORTA-T2-USB-SIMULADO** · 2026-12-12 — teste_local: O WAV mono da fonte USB simulada passou pela porta com consentimento explícito. Perda, via divergente e WAV inválido foram barrados antes do motor. (`test/scripts/diagnostico-t2.test.js`)
 - **Limitações:**
   - Valida presença do áudio, não formato nem qualidade; cancelamento não garante interromper o motor
-- **Critério de promoção:** Validar a rota do piloto com Whisper e consentimento por pedido no CI; medir captura e transcrição no cenário T2 autorizado conforme PU-02.
-- **Próximo passo:** Validar em T2 a origem da captura e a latência do trecho na rota exercitada com duas vias simuladas, com consentimento registrado (PU-02, PU-17, PU-21).
+- **Critério de promoção:** Validar a rota do piloto com Whisper e consentimento por pedido no CI; medir captura e transcrição no cenário T2 autorizado conforme PU-21.
+- **Próximo passo:** Validar em T2 a origem da captura e a latência do trecho na rota exercitada com duas vias simuladas, com consentimento registrado (PU-21).
 
 ### VOZ-CADASTROS
 
@@ -1647,20 +1657,20 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-23 — teste_local: CLI em processos separados sobre documento temporário (definir, consultar sem Python, remover e recusas com o documento inalterado) e descoberta simulada (disponível, ausente, ambíguo, via indisponível, backend indisponível); nenhum dispositivo real enumerado; Windows (`test/interfaces/cli-entrada-computador-e2e.test.js`)
 - **Limitações:**
   - Nenhum dispositivo real foi listado: a descoberta com sounddevice e ASIO só foi exercitada com backend simulado
-  - O vínculo não é consumido pela voz e as operações ainda não são expostas na TUI, que tem projeção fechada e não tem tela para elas; o piloto segue com --dispositivo, --api e canal_usb
+  - O vínculo não é consumido pela voz; o piloto segue com --dispositivo, --api, canal_usb e o Python das variáveis (o .venv só vale para a descoberta)
   - definir grava o que foi declarado, sem exigir o dispositivo ligado; um nome digitado errado aparece como ausente na consulta
   - Pessoa inativada conserva o vínculo e o par ocupado até a remoção
   - Persistência só no documento JSON; o SQLite não tem o campo
   - A composição da descoberta ficou em src/aplicacao/composicao-terminal.js, que não pode importar src/composicao/; a entrega também altera banco-local-json.js, cadastros-locais.js, cli-leitura.js e voz/index.js, registrados em outras entregas
-- **Critério de promoção:** CI verde em Windows e Linux; para uso, a fase 2 (TUI e testar-voz) e, com autorização, listar os dispositivos reais e conferir nome, API e vias da Ui24R
-- **Próximo passo:** Fase 2: tela "Áudio e voz" na TUI com as operações entrada_computador_* (acrescentar a exposição tui em catalogo-entradas-computador.js e os IDs na projeção fechada da TUI), e uso do vínculo por retorno testar-voz quando --dispositivo e --api forem omitidos (hoje a via vem de canal_usb no arquivo do piloto). O consumo precisa recusar pessoa inativa e situação diferente de disponivel.
+- **Critério de promoção:** CI verde em Windows e Linux; para uso, o consumo por testar-voz e, com autorização, listar os dispositivos reais e conferir nome, API e vias da Ui24R
+- **Próximo passo:** Uso do vínculo por retorno testar-voz quando --dispositivo e --api forem omitidos (hoje a via vem de canal_usb no arquivo do piloto). O consumo precisa recusar pessoa inativa e situação diferente de disponivel. A tela "Áudio e voz" está na INTERFACE-TUI (TUI-07).
 
 ### APP-COMPOSICAO
 
 - **Título:** Composição da aplicação
 - **Nível/andamento:** fisico / em_andamento
 - **Depende de:** SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-FORK-EMPACOTAMENTO
-- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/arquitetura.md](../arquitetura.md)
+- **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/arquitetura.md](../arquitetura.md), [docs/especificacoes/aplicacao/casos/mesa/comissionar-envio.md](../especificacoes/aplicacao/casos/mesa/comissionar-envio.md), [docs/especificacoes/aplicacao/casos/mesa/consulta-limitada-mesa.md](../especificacoes/aplicacao/casos/mesa/consulta-limitada-mesa.md), [docs/especificacoes/aplicacao/casos/mesa/executar-ajustes-supervisionados.md](../especificacoes/aplicacao/casos/mesa/executar-ajustes-supervisionados.md)
 - **Código:** [src/integracoes/adapters/soundcraft-ui-leitura-mesa.js](../../src/integracoes/adapters/soundcraft-ui-leitura-mesa.js), [src/integracoes/adapters/soundcraft-ui-observacoes-envio.js](../../src/integracoes/adapters/soundcraft-ui-observacoes-envio.js), [src/aplicacao/casos-de-uso/mesa/consulta-limitada-mesa.js](../../src/aplicacao/casos-de-uso/mesa/consulta-limitada-mesa.js), [src/aplicacao/casos-de-uso/mesa/executar-ajustes-supervisionados.js](../../src/aplicacao/casos-de-uso/mesa/executar-ajustes-supervisionados.js), [src/integracoes/adapters/soundcraft-ui-sessao-leitura.js](../../src/integracoes/adapters/soundcraft-ui-sessao-leitura.js), [src/aplicacao/composicao-controle-retorno.js](../../src/aplicacao/composicao-controle-retorno.js), [src/aplicacao/composicao-consulta-leitura.js](../../src/aplicacao/composicao-consulta-leitura.js), [src/aplicacao/composicao-comissionamento-envio.js](../../src/aplicacao/composicao-comissionamento-envio.js), [src/aplicacao/casos-de-uso/mesa/comissionar-envio.js](../../src/aplicacao/casos-de-uso/mesa/comissionar-envio.js)
 - **Testes:** [test/integracoes/adapters/soundcraft-ui-leitura-mesa.test.js](../../test/integracoes/adapters/soundcraft-ui-leitura-mesa.test.js), [test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js](../../test/integracoes/adapters/soundcraft-ui-observacoes-envio.test.js), [test/aplicacao/consulta-limitada-mesa.test.js](../../test/aplicacao/consulta-limitada-mesa.test.js), [test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js](../../test/integracoes/adapters/soundcraft-ui-sessao-leitura.test.js), [test/interfaces/cli-controle-e2e.test.js](../../test/interfaces/cli-controle-e2e.test.js), [test/aplicacao/composicao-controle-capacidade.test.js](../../test/aplicacao/composicao-controle-capacidade.test.js), [test/interfaces/piloto-parakeet-simulado-e2e.test.js](../../test/interfaces/piloto-parakeet-simulado-e2e.test.js), [test/interfaces/cli-comissionamento-envio-e2e.test.js](../../test/interfaces/cli-comissionamento-envio-e2e.test.js), [test/aplicacao/comissionar-envio.test.js](../../test/aplicacao/comissionar-envio.test.js), [test/interfaces/cli-voz-piloto-e2e.test.js](../../test/interfaces/cli-voz-piloto-e2e.test.js)
 - **Critérios rastreados:** [ENCERRAMENTO-SO-COM-CLOSE](../especificacoes/aplicacao/piloto-voz-retorno.md#composi%C3%A7%C3%A3o-inicial-de-leitura), [CAPACIDADE-NA-COMPOSICAO-SIMULADA](../especificacoes/aplicacao/piloto-voz-retorno.md#verifica%C3%A7%C3%A3o-de-capacidade-com-mesa-simulada), [RECONEXOES-SEM-CALLBACK-ANTIGO](../especificacoes/aplicacao/piloto-voz-retorno.md#composi%C3%A7%C3%A3o-inicial-de-leitura), [COMPOSICAO-RECUSA-CAPACIDADE-AUSENTE](../especificacoes/aplicacao/piloto-voz-retorno.md#verifica%C3%A7%C3%A3o-de-capacidade-com-mesa-simulada), [CAPACIDADE-VIGENTE-NA-RESTAURACAO](../especificacoes/aplicacao/piloto-voz-retorno.md#restaura%C3%A7%C3%A3o-administrativa), [CONTROLE-DE-VOZ-SO-LOOPBACK](../especificacoes/aplicacao/piloto-voz-retorno.md#piloto-de-voz-com-parakeet-sobre-websocket-local), [COMISSIONAMENTO-POR-DUAS-CONEXOES](../especificacoes/aplicacao/piloto-voz-retorno.md#comissionamento-de-n%C3%ADvel-de-envio-no-t5), [APP-COMISSIONAMENTO-VOZ](../especificacoes/aplicacao/piloto-voz-retorno.md#comissionamento-de-voz-de-um-envio)
@@ -1744,7 +1754,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI
 - **Nível/andamento:** ci / concluido
 - **Depende de:** INTERFACE-DISPATCH, BANCO-LOCAL-ARQUIVO
-- **Especificação:** [docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md](../especificacoes/aplicacao/casos-uso-pessoas-eventos.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md), [docs/especificacoes/aplicacao/cadastro-instalacao.md](../especificacoes/aplicacao/cadastro-instalacao.md), [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md), [docs/especificacoes/dominio/equipamentos/equipamento.md](../especificacoes/dominio/equipamentos/equipamento.md), [docs/especificacoes/dominio/analise/registro-operacional.md](../especificacoes/dominio/analise/registro-operacional.md)
+- **Especificação:** [docs/especificacoes/aplicacao/casos-uso-pessoas-eventos.md](../especificacoes/aplicacao/casos-uso-pessoas-eventos.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md), [docs/especificacoes/aplicacao/cadastro-instalacao.md](../especificacoes/aplicacao/cadastro-instalacao.md), [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md), [docs/especificacoes/dominio/equipamentos/equipamento.md](../especificacoes/dominio/equipamentos/equipamento.md), [docs/especificacoes/dominio/analise/registro-operacional.md](../especificacoes/dominio/analise/registro-operacional.md), [docs/especificacoes/aplicacao/casos-uso-equipamentos.md](../especificacoes/aplicacao/casos-uso-equipamentos.md)
 - **Código:** [src/aplicacao/catalogo-gestao-cadastros.js](../../src/aplicacao/catalogo-gestao-cadastros.js), [src/integracoes/exclusao-cadastros-sqlite.js](../../src/integracoes/exclusao-cadastros-sqlite.js), [src/integracoes/inativos-sqlite.js](../../src/integracoes/inativos-sqlite.js), [src/integracoes/banco-local-json.js](../../src/integracoes/banco-local-json.js), [src/integracoes/cadastros-json.js](../../src/integracoes/cadastros-json.js), [src/integracoes/eventos-json.js](../../src/integracoes/eventos-json.js), [src/integracoes/acesso-mesa-json.js](../../src/integracoes/acesso-mesa-json.js)
 - **Testes:** [test/interfaces/cli-gestao-cadastros-e2e.test.js](../../test/interfaces/cli-gestao-cadastros-e2e.test.js), [test/interfaces/cli-gestao-executavel-e2e.test.js](../../test/interfaces/cli-gestao-executavel-e2e.test.js), [test/interfaces/cli-gestao-acl-e2e.test.js](../../test/interfaces/cli-gestao-acl-e2e.test.js), [test/aplicacao/perfis-iniciais.test.js](../../test/aplicacao/perfis-iniciais.test.js), [test/interfaces/cli-conexao-mesa-e2e.test.js](../../test/interfaces/cli-conexao-mesa-e2e.test.js), [test/interfaces/cli-administracao-acl-e2e.test.js](../../test/interfaces/cli-administracao-acl-e2e.test.js), [test/interfaces/cli-etapas-evento-e2e.test.js](../../test/interfaces/cli-etapas-evento-e2e.test.js), [test/interfaces/cli-observacao-patch-e2e.test.js](../../test/interfaces/cli-observacao-patch-e2e.test.js), [test/integracoes/banco-local-json-descritivos.test.js](../../test/integracoes/banco-local-json-descritivos.test.js), [test/integracoes/registro-troca-evento.test.js](../../test/integracoes/registro-troca-evento.test.js)
 - **Critérios rastreados:** [ADMINISTRACAO-DA-CONEXAO-DA-MESA](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial), [ADMINISTRACAO-DE-CONCESSOES-PELA-CLI](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial), [CADASTRO-DE-ETAPAS-PELA-CLI](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial), [CONSULTA-DE-PATCH-PELA-CLI](../especificacoes/interfaces/cli/especificacao.md#acesso-administrativo-inicial), [CADASTROS-E-ACL-NO-JSON](../especificacoes/aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json), [NOME-DO-EVENTO-NO-CATALOGO-E-NO-JSON](../especificacoes/dominio/eventos/evento.md#nome-do-evento), [ATRIBUTOS-DO-EQUIPAMENTO-NO-CATALOGO-E-NO-JSON](../especificacoes/dominio/equipamentos/equipamento.md#atributos-descritivos), [EXCLUSAO-DE-EVENTO-ANOTA-TROCA](../especificacoes/dominio/analise/registro-operacional.md#troca-do-evento-atual)
@@ -1854,10 +1864,10 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** simulado / proximo
 - **Depende de:** INTERFACE-CLI, GESTAO-CADASTROS-CLI
 - **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026 para iniciar o terminal administrativo.
-- **Especificação:** [docs/especificacoes/interfaces/tui/especificacao.md](../especificacoes/interfaces/tui/especificacao.md), [docs/especificacoes/interfaces/indice.md](../especificacoes/interfaces/indice.md), [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md), [docs/especificacoes/dominio/equipamentos/equipamento.md](../especificacoes/dominio/equipamentos/equipamento.md), [docs/especificacoes/dominio/instalacao/vinculo-entrada.md](../especificacoes/dominio/instalacao/vinculo-entrada.md), [docs/especificacoes/dominio/eventos/calendario.md](../especificacoes/dominio/eventos/calendario.md), [docs/especificacoes/aplicacao/cadastro-instalacao.md](../especificacoes/aplicacao/cadastro-instalacao.md), [docs/especificacoes/dominio/analise/registro-operacional.md](../especificacoes/dominio/analise/registro-operacional.md)
-- **Código:** [src/aplicacao/composicao-terminal.js](../../src/aplicacao/composicao-terminal.js), [src/aplicacao/validacao-parametros.js](../../src/aplicacao/validacao-parametros.js), [src/interfaces/tui-entrada.js](../../src/interfaces/tui-entrada.js), [src/interfaces/tui/aplicativo.js](../../src/interfaces/tui/aplicativo.js), [src/interfaces/tui/componentes.js](../../src/interfaces/tui/componentes.js), [src/interfaces/tui/contexto.js](../../src/interfaces/tui/contexto.js), [src/interfaces/tui/desfechos.js](../../src/interfaces/tui/desfechos.js), [src/interfaces/tui/fronteira.js](../../src/interfaces/tui/fronteira.js), [src/interfaces/tui/inicio.js](../../src/interfaces/tui/inicio.js), [src/interfaces/tui/navegacao.js](../../src/interfaces/tui/navegacao.js), [src/interfaces/tui/pessoas.js](../../src/interfaces/tui/pessoas.js), [src/interfaces/tui/equipamentos.js](../../src/interfaces/tui/equipamentos.js), [src/interfaces/tui/equipes.js](../../src/interfaces/tui/equipes.js), [src/interfaces/tui/eventos.js](../../src/interfaces/tui/eventos.js), [src/interfaces/tui/acessos.js](../../src/interfaces/tui/acessos.js), [src/interfaces/tui/tema.js](../../src/interfaces/tui/tema.js), [src/interfaces/tui/instalacao.js](../../src/interfaces/tui/instalacao.js)
-- **Testes:** [test/interfaces/tui.test.js](../../test/interfaces/tui.test.js), [test/interfaces/tui-executavel-e2e.test.js](../../test/interfaces/tui-executavel-e2e.test.js), [test/interfaces/tui-visual.test.js](../../test/interfaces/tui-visual.test.js), [test/aplicacao/composicao-terminal.test.js](../../test/aplicacao/composicao-terminal.test.js), [test/scripts/fronteiras-arquitetura.test.js](../../test/scripts/fronteiras-arquitetura.test.js), [test/interfaces/tui-instalacao.test.js](../../test/interfaces/tui-instalacao.test.js)
-- **Critérios rastreados:** [ENTRADA-E-TERMINAL](../especificacoes/interfaces/tui/especificacao.md#entrada-e-terminal), [CATALOGO-COMUM](../especificacoes/interfaces/tui/especificacao.md#composi%C3%A7%C3%A3o-e-fronteiras), [ESTADO-E-DESFECHOS](../especificacoes/interfaces/tui/especificacao.md#estado-pedidos-e-desfechos), [ERROS-POR-CAMPO](../especificacoes/interfaces/tui/especificacao.md#valida%C3%A7%C3%A3o-e-erros-por-campo), [TUI-01](../especificacoes/interfaces/tui/especificacao.md#tui-01-in%C3%ADcio-e-diagn%C3%B3stico), [TUI-02](../especificacoes/interfaces/tui/especificacao.md#tui-02-pessoas), [TUI-03](../especificacoes/interfaces/tui/especificacao.md#tui-03-equipamentos-e-conex%C3%B5es), [TUI-04](../especificacoes/interfaces/tui/especificacao.md#tui-04-equipes-e-eventos), [TUI-05](../especificacoes/interfaces/tui/especificacao.md#tui-05-perfis-e-acessos), [APRESENTACAO](../especificacoes/interfaces/tui/especificacao.md#apresenta%C3%A7%C3%A3o), [BUSCA](../especificacoes/interfaces/tui/especificacao.md#busca), [SEM-COR-E-LEITOR](../especificacoes/interfaces/tui/especificacao.md#sem-cor-e-leitor-de-tela), [TUI-NOME-DO-EVENTO](../especificacoes/dominio/eventos/evento.md#nome-do-evento), [TUI-ATRIBUTOS-DO-EQUIPAMENTO](../especificacoes/dominio/equipamentos/equipamento.md#atributos-descritivos), [TUI-ENTRADA-NA-MESA](../especificacoes/dominio/instalacao/vinculo-entrada.md#opera%C3%A7%C3%B5es), [ARMAZENAMENTO-NA-COMPOSICAO](../especificacoes/interfaces/tui/especificacao.md#composi%C3%A7%C3%A3o-e-fronteiras), [TUI-CALENDARIO](../especificacoes/interfaces/tui/especificacao.md#tui-04-equipes-e-eventos), [TUI-CARREGAMENTO](../especificacoes/interfaces/tui/especificacao.md#carregamento-de-tela), [TUI-INSTALACAO](../especificacoes/interfaces/tui/especificacao.md#instala%C3%A7%C3%A3o-levantamento-cadastrado), [ARQUIVO-DE-CADASTRO-AUSENTE](../especificacoes/interfaces/tui/especificacao.md#arquivo-de-cadastro-ausente-ou-ileg%C3%ADvel), [REGISTRO-NO-CONTEXTO-DO-TERMINAL](../especificacoes/dominio/analise/registro-operacional.md#entrega-sem-duplicata)
+- **Especificação:** [docs/especificacoes/interfaces/tui/especificacao.md](../especificacoes/interfaces/tui/especificacao.md), [docs/especificacoes/interfaces/indice.md](../especificacoes/interfaces/indice.md), [docs/especificacoes/dominio/eventos/evento.md](../especificacoes/dominio/eventos/evento.md), [docs/especificacoes/dominio/equipamentos/equipamento.md](../especificacoes/dominio/equipamentos/equipamento.md), [docs/especificacoes/dominio/instalacao/vinculo-entrada.md](../especificacoes/dominio/instalacao/vinculo-entrada.md), [docs/especificacoes/dominio/eventos/calendario.md](../especificacoes/dominio/eventos/calendario.md), [docs/especificacoes/aplicacao/cadastro-instalacao.md](../especificacoes/aplicacao/cadastro-instalacao.md), [docs/especificacoes/dominio/analise/registro-operacional.md](../especificacoes/dominio/analise/registro-operacional.md), [docs/especificacoes/dominio/voz/vinculo-entrada-computador.md](../especificacoes/dominio/voz/vinculo-entrada-computador.md)
+- **Código:** [src/aplicacao/composicao-terminal.js](../../src/aplicacao/composicao-terminal.js), [src/aplicacao/validacao-parametros.js](../../src/aplicacao/validacao-parametros.js), [src/interfaces/tui-entrada.js](../../src/interfaces/tui-entrada.js), [src/interfaces/tui/aplicativo.js](../../src/interfaces/tui/aplicativo.js), [src/interfaces/tui/componentes.js](../../src/interfaces/tui/componentes.js), [src/interfaces/tui/contexto.js](../../src/interfaces/tui/contexto.js), [src/interfaces/tui/desfechos.js](../../src/interfaces/tui/desfechos.js), [src/interfaces/tui/fronteira.js](../../src/interfaces/tui/fronteira.js), [src/interfaces/tui/inicio.js](../../src/interfaces/tui/inicio.js), [src/interfaces/tui/navegacao.js](../../src/interfaces/tui/navegacao.js), [src/interfaces/tui/pessoas.js](../../src/interfaces/tui/pessoas.js), [src/interfaces/tui/equipamentos.js](../../src/interfaces/tui/equipamentos.js), [src/interfaces/tui/equipes.js](../../src/interfaces/tui/equipes.js), [src/interfaces/tui/eventos.js](../../src/interfaces/tui/eventos.js), [src/interfaces/tui/acessos.js](../../src/interfaces/tui/acessos.js), [src/interfaces/tui/tema.js](../../src/interfaces/tui/tema.js), [src/interfaces/tui/instalacao.js](../../src/interfaces/tui/instalacao.js), [src/interfaces/tui/audio-voz.js](../../src/interfaces/tui/audio-voz.js)
+- **Testes:** [test/interfaces/tui.test.js](../../test/interfaces/tui.test.js), [test/interfaces/tui-executavel-e2e.test.js](../../test/interfaces/tui-executavel-e2e.test.js), [test/interfaces/tui-visual.test.js](../../test/interfaces/tui-visual.test.js), [test/aplicacao/composicao-terminal.test.js](../../test/aplicacao/composicao-terminal.test.js), [test/scripts/fronteiras-arquitetura.test.js](../../test/scripts/fronteiras-arquitetura.test.js), [test/interfaces/tui-instalacao.test.js](../../test/interfaces/tui-instalacao.test.js), [test/interfaces/tui-audio-voz.test.js](../../test/interfaces/tui-audio-voz.test.js), [test/interfaces/cli-entrada-computador-e2e.test.js](../../test/interfaces/cli-entrada-computador-e2e.test.js)
+- **Critérios rastreados:** [ENTRADA-E-TERMINAL](../especificacoes/interfaces/tui/especificacao.md#entrada-e-terminal), [CATALOGO-COMUM](../especificacoes/interfaces/tui/especificacao.md#composi%C3%A7%C3%A3o-e-fronteiras), [ESTADO-E-DESFECHOS](../especificacoes/interfaces/tui/especificacao.md#estado-pedidos-e-desfechos), [ERROS-POR-CAMPO](../especificacoes/interfaces/tui/especificacao.md#valida%C3%A7%C3%A3o-e-erros-por-campo), [TUI-01](../especificacoes/interfaces/tui/especificacao.md#tui-01-in%C3%ADcio-e-diagn%C3%B3stico), [TUI-02](../especificacoes/interfaces/tui/especificacao.md#tui-02-pessoas), [TUI-03](../especificacoes/interfaces/tui/especificacao.md#tui-03-equipamentos-e-conex%C3%B5es), [TUI-04](../especificacoes/interfaces/tui/especificacao.md#tui-04-equipes-e-eventos), [TUI-05](../especificacoes/interfaces/tui/especificacao.md#tui-05-perfis-e-acessos), [APRESENTACAO](../especificacoes/interfaces/tui/especificacao.md#apresenta%C3%A7%C3%A3o), [BUSCA](../especificacoes/interfaces/tui/especificacao.md#busca), [SEM-COR-E-LEITOR](../especificacoes/interfaces/tui/especificacao.md#sem-cor-e-leitor-de-tela), [TUI-NOME-DO-EVENTO](../especificacoes/dominio/eventos/evento.md#nome-do-evento), [TUI-ATRIBUTOS-DO-EQUIPAMENTO](../especificacoes/dominio/equipamentos/equipamento.md#atributos-descritivos), [TUI-ENTRADA-NA-MESA](../especificacoes/dominio/instalacao/vinculo-entrada.md#opera%C3%A7%C3%B5es), [ARMAZENAMENTO-NA-COMPOSICAO](../especificacoes/interfaces/tui/especificacao.md#composi%C3%A7%C3%A3o-e-fronteiras), [TUI-CALENDARIO](../especificacoes/interfaces/tui/especificacao.md#tui-04-equipes-e-eventos), [TUI-CARREGAMENTO](../especificacoes/interfaces/tui/especificacao.md#carregamento-de-tela), [TUI-INSTALACAO](../especificacoes/interfaces/tui/especificacao.md#instala%C3%A7%C3%A3o-levantamento-cadastrado), [ARQUIVO-DE-CADASTRO-AUSENTE](../especificacoes/interfaces/tui/especificacao.md#arquivo-de-cadastro-ausente-ou-ileg%C3%ADvel), [REGISTRO-NO-CONTEXTO-DO-TERMINAL](../especificacoes/dominio/analise/registro-operacional.md#entrega-sem-duplicata), [TUI-07](../especificacoes/interfaces/tui/especificacao.md#tui-07-%C3%A1udio-e-voz), [TUI-PYTHON-DA-DESCOBERTA](../especificacoes/dominio/voz/vinculo-entrada-computador.md#opera%C3%A7%C3%B5es)
 - **Evidências:**
   - 2026-12-23 — teste_local: TUI-01 e TUI-02 com porta simulada em ink-testing-library, equivalência com a CLI sobre JSON temporário e executável sem TTY; Windows, Node 24 (`test/interfaces/tui.test.js`)
   - 2026-12-23 — teste_local: TUI-03 com porta simulada em ink-testing-library e fronteira real sobre JSON temporário (equivalência com a CLI e conflito de revisão); Windows, Node 24 (`test/interfaces/tui.test.js`)
@@ -1873,6 +1883,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-23 — teste_local: Tela Instalação e mensagem de arquivo ausente, ilegível ou sem JSON, com fixture sintética, a composição e a fachada reais, ink-testing-library e a CLI em processo; Windows, Node 24 (`test/interfaces/tui-instalacao.test.js`)
   - 2026-12-23 — teste_local: A composição do terminal entrega o registro ao despacho só com SOUNDCRAFT_REGISTRO (`test/aplicacao/composicao-terminal.test.js`)
   - 2026-12-23 — teste_local: Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas (`test/interfaces/cli-terminal-administrador-e2e.test.js`)
+  - 2026-12-23 — teste_local: TUI-07 (áudio e voz) com porta simulada em ink-testing-library e fronteira real sobre JSON temporário com descoberta simulada; resolução do Python do .venv com pasta temporária; nenhum dispositivo real enumerado; Windows (`test/interfaces/tui-audio-voz.test.js`)
 - **Limitações:**
   - TUI-01 a TUI-05 estão implementadas e provadas só com fronteira simulada e JSON temporário; falta CI e o aceite do marco M5
   - Sem autenticação nem ACL por operação ou campo na gestão: quem usa o terminal é administrador e a proteção é o acesso ao computador
@@ -1885,6 +1896,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Teste intermitente sob carga: "terminal pequeno mostra aviso, ignora ações e preserva o formulário ao voltar ao tamanho" estourou a espera (cerca de 10 s) em 23/12/2026, antes da união com a apresentação nova, ao rodar junto de outros arquivos; isolado passa
   - A origem do evento atual não se atualiza sozinha: vale o momento da consulta. A lista de ocorrências é por evento e traz o período inteiro, sem escolha de datas
   - A tela Instalação é somente leitura: não edita a topologia nem mostra vias, caminho do sinal ou conexão de rede. A ocultação de endereço de rede cobre só IPv4 em texto livre
+  - TUI-07 só com descoberta simulada: nenhum dispositivo real foi listado e a tela não foi vista em terminal real
+  - Sair de uma tela da TUI-07 descarta a resposta, mas não interrompe o processo Python da descoberta, que termina sozinho ou no prazo de 15 s
 - **Critério de promoção:** CI verde em Windows e Linux com os testes do terminal e aceite do marco M5.
 - **Próximo passo:** Conferir a tela Instalação em terminal real com o arquivo do usuário, rodar o CI verde em Windows e Linux e obter o aceite do marco M5.
 
