@@ -14111,6 +14111,23 @@
               "cenario": "a palavra de aviso mostra o padrão e é alterada com a revisão consultada"
             }
           ]
+        },
+        {
+          "id": "PALAVRA-DETECCAO",
+          "secao": "docs/especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso",
+          "codigo": [
+            "src/dominio/voz/palavra-de-aviso.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/voz/palavra-de-aviso.test.js",
+              "cenario": "o pedido é o que vem depois da palavra no início do trecho, como foi transcrito"
+            },
+            {
+              "arquivo": "test/dominio/voz/palavra-de-aviso.test.js",
+              "cenario": "palavra parecida, no meio ou sozinha não gera pedido"
+            }
+          ]
         }
       ]
     },

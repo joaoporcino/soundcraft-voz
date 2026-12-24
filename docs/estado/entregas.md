@@ -1736,7 +1736,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/dominio/voz/origem-voz.md](../especificacoes/dominio/voz/origem-voz.md), [docs/avaliacoes.md](../avaliacoes.md)
 - **Código:** [src/dominio/voz/palavra-de-aviso.js](../../src/dominio/voz/palavra-de-aviso.js), [src/integracoes/palavra-aviso-json.js](../../src/integracoes/palavra-aviso-json.js)
 - **Testes:** [test/dominio/voz/palavra-de-aviso.test.js](../../test/dominio/voz/palavra-de-aviso.test.js), [test/interfaces/cli-palavra-aviso-e2e.test.js](../../test/interfaces/cli-palavra-aviso-e2e.test.js), [test/interfaces/tui-audio-voz.test.js](../../test/interfaces/tui-audio-voz.test.js)
-- **Critérios rastreados:** [PALAVRA-CONFIGURACAO](../especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso)
+- **Critérios rastreados:** [PALAVRA-CONFIGURACAO](../especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso), [PALAVRA-DETECCAO](../especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso)
 - **Evidências:**
   - 2026-12-23 — documental: Decisão do usuário: escutar o tempo todo as entradas de áudio do tipo microfone e só iniciar o comando depois de uma palavra de aviso, configurável por instalação, com "mesa de som" como primeira escolha. Substitui a proposta de habilitar a palavra apenas na passagem de som. (`docs/especificacoes/dominio/voz/origem-voz.md`)
 - **Limitações:**

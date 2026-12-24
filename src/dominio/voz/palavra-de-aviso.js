@@ -20,3 +20,18 @@ export function palavraValida(texto) {
   const quantas = palavrasDe(texto.normalize("NFC")).length;
   return quantas >= 1 && quantas <= MAXIMO_PALAVRAS;
 }
+
+/**
+ * O pedido dito depois da palavra, ou `undefined`. A palavra só vale no início do trecho e sozinha não gera
+ * pedido (PU-50 aberta). O pedido segue como foi transcrito, sem a pontuação que o separava da palavra.
+ */
+export function pedidoDepoisDaPalavra(texto, palavra) {
+  if (typeof texto !== "string" || !palavraValida(palavra)) return undefined;
+  const transcrito = texto.normalize("NFC");
+  const esperadas = palavrasDe(palavra.normalize("NFC"));
+  const ditas = palavrasDe(transcrito);
+  if (ditas.length <= esperadas.length
+    || !esperadas.every(({ chave }, posicao) => ditas[posicao].chave === chave)) return undefined;
+  return transcrito.slice(ditas[esperadas.length - 1].fim)
+    .replace(/^[\s,.;:!?…]*(?:[-–—]+\s+)?/, "").trimEnd();
+}
