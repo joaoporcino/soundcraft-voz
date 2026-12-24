@@ -95,7 +95,7 @@ export function TelaInicio({ ativo, aviso: recebido, abrir }) {
   return h(Tela, {
     cabecalho: h(Box, { flexDirection: compacto ? "column" : "row", columnGap: 4 },
       h(Titulo, null, "SOUNDCRAFT — INÍCIO"),
-      h(Text, null, "Terminal local: administrador")),
+      h(Text, null, "Terminal local: acesso administrativo")),
     teclas: "Setas/Tab: mover · Enter ou número: abrir · a: evento atual · Esc ou q: sair",
     mensagens: [resposta?.explicacao && { tipo: "erro", texto: limpar(resposta.explicacao) },
       recebido, aviso && { tipo: "aviso", texto: aviso }],

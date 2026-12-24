@@ -85,7 +85,7 @@ function porta(respostas = {}) {
   const pedidos = [];
   return {
     pedidos,
-    escritas: () => pedidos.filter(([id]) => !/_(listar|consultar)$|evento_atual/.test(id)),
+    escritas: () => pedidos.filter(([id]) => !/_(listar|consultar)$|evento_atual|acl_permissoes/.test(id)),
     listar: () => catalogo,
     async despachar(id, parametros) {
       pedidos.push([id, parametros]);
@@ -492,6 +492,8 @@ test('a ficha do papel distingue as etapas e mostra a recusa da exclusão', asyn
   dados.cadastros.papeis = [...PAPEIS, { id: 'voz', nome: 'Voz', codigo: 'vz' }];
   const fronteira = porta({ ...fichas(dados, etapas),
     papel_consultar: { estado: 'lido', papel: PAPEIS[0] },
+    acl_consultar: { estado: 'consultado', revisao: 0, regras: [] },
+    acl_permissoes: { estado: 'consultado', permissoes: [] },
     papel_excluir: { estado: 'recusado', motivo: 'papel_em_uso_na_etapa',
       etapas: etapas.map(({ id }) => ({ evento: 'culto', etapa: id })) } });
   const c = await abrir(t, fronteira);

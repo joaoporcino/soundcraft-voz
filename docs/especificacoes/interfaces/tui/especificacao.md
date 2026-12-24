@@ -8,7 +8,7 @@ links_referencia: ["../indice.md", "../cli/especificacao.md", "../../aplicacao/e
 
 ## Situação atual
 
-- Entregas: INTERFACE-TUI, DOMINIO-CALENDARIO, INSTALACAO-CONEXAO-PORTAS
+- Entregas: INTERFACE-TUI, DOMINIO-CALENDARIO, INSTALACAO-CONEXAO-PORTAS, ACL-UNICA
 
 # Terminal administrativo em Ink
 
@@ -132,7 +132,7 @@ Vale para TUI-01 a TUI-07. Não muda operações, parâmetros, desfechos nem a r
 
 Toda tela tem três faixas:
 
-1. **Cabeçalho:** o caminho desde o início, derivado da pilha de navegação (`Início > Pessoas > João`). Abaixo de 60 colunas, encurta para `.. > João`. No início, o título e `Terminal local: administrador`.
+1. **Cabeçalho:** o caminho desde o início, derivado da pilha de navegação (`Início > Pessoas > João`). Abaixo de 60 colunas, encurta para `.. > João`. No início, o título e `Terminal local: acesso administrativo`.
 2. **Corpo:** no máximo uma moldura, com o título da tela em CAIXA ALTA e negrito. A única moldura interna é a caixa de recusa do formulário.
 3. **Rodapé:** a mensagem do último resultado e, sempre, as teclas válidas na tela.
 
@@ -337,10 +337,9 @@ Fontes indicadas no contrato (não relidas nesta revisão): [DWP, Add another th
 
 ## TUI-05 Perfis e acessos
 
-- **Estado do contrato:** especificado para as operações de papéis e concessões do catálogo comum. Concessões por campo, o catálogo de permissões e as concessões fora das permissões operacionais aparecem como indisponíveis.
-- **Finalidade:** consultar e ajustar os perfis (papéis), os perfis habituais das pessoas e as concessões operacionais de um perfil no evento atual, por operação e escopo.
+- **Finalidade:** consultar e ajustar os perfis (papéis), as regras da ACL e os perfis habituais das pessoas.
 - **Fonte:** [gestão de acesso](../../dominio/acesso/gestao-acesso.md#administração-local-de-concessões), [papel](../../dominio/pessoas/papel.md), [casos de uso de pessoas, equipes e eventos](../../aplicacao/casos-uso-pessoas-eventos.md) (PES-03 e AC-01) e [catálogo de gestão](../../../../src/aplicacao/operacoes/catalogo-gestao-cadastros.js).
-- **Navegação:** início → Perfis e acessos → Perfis, Concessões no evento atual ou Perfis das pessoas. Perfil → alteração ou concessões. Concessões → conceder ou concessão → revogar. Pessoa → associar perfil ou perfil da pessoa → remover. Esc volta um nível. Após salvar, excluir, revogar ou remover, volta ao nível anterior com o aviso e consulta de novo.
+- **Navegação:** início → Perfis e acessos → Perfis, Concessões do perfil ou Perfis das pessoas. A ficha do perfil e a entrada de concessões mostram as mesmas regras. Esc volta um nível. Após salvar, a tela consulta de novo.
 
 | Vista | Campos | Ação e operação | Parâmetros |
 | --- | --- | --- | --- |
@@ -349,25 +348,19 @@ Fontes indicadas no contrato (não relidas nesta revisão): [DWP, Add another th
 | Perfil | | lista de marcar: `papel_vincular_pessoas` | `id`, `adicionar`, `remover` |
 | Perfil | | Excluir: `papel_excluir` | `id` |
 | Cadastro e alteração de perfil | identificador (fixo na alteração), código e nome | Salvar: `papel_cadastrar` ou `papel_atualizar` | `id`, `codigo`, `nome` |
-| Escolha do perfil para concessões | os perfis | abrir ou `r`: `papel_listar` | nenhum |
-| Concessões do perfil | evento, revisão, permissão e escopo de cada regra | abrir ou `r`: `acl_consultar` | `papel` |
-| Conceder | evento, perfil e revisão fixos; permissão, mesa, canal e saída | Salvar: `acl_conceder` | `evento`, `papel`, `permissao`, `mesa`, `canal`, `saida` quando informada, `revisao` |
-| Concessão | evento, permissão e escopo | consultar: `acl_consultar`; Revogar: `acl_revogar` | os mesmos de `acl_conceder`, com o escopo da regra |
+| Regras do perfil | O que pode, Onde e, em Só em um evento, o evento | abrir ou `r`: `acl_consultar` e `acl_permissoes` | `papel` na consulta das regras |
+| Acrescentar | operações por caso de uso, alcance comum, evento opcional e campos do alvo específico | Salvar: `acl_conceder` por regra | `papel`, `permissao`, `alcance`, `revisao`, evento e alvo quando informados |
+| Retirar | uma ou mais regras da tabela | Enter: `acl_revogar` por regra | os mesmos campos da regra exibida e a revisão |
+| Criar perfil copiando este | dados do novo perfil e regras gerais e por evento da origem | `papel_cadastrar`, depois `acl_conceder` por regra | ID do papel criado, regra original e revisão |
 | Perfis das pessoas | nome e identificador | abrir ou `r`: `pessoa_listar` | nenhum |
 | Perfis da pessoa e perfil da pessoa | identificador, nome e perfis habituais | abrir ou `r`: `pessoa_consultar` | `id` |
 | Associação de perfil | pessoa fixa, perfil e evento opcional | Salvar: `pessoa_associar_papel` | `id`, `papel`, `evento` quando informado |
 | Perfil da pessoa | | Remover: `pessoa_remover_papel` | `id`, `papel` |
-| Retirar Administrador de um evento | pessoa e perfil fixos; evento | Salvar: `pessoa_remover_papel` | `id`, `papel`, `evento` |
+| Retirar perfil de um evento | pessoa fixa, perfil e evento | Salvar: `pessoa_remover_papel` | `id`, `papel`, `evento` |
 
-- **Autorização:** `acl_consultar`, `acl_conceder` e `acl_revogar` usam a identidade do terminal e exigem um evento atual, selecionado na TUI-04. A aplicação decide e devolve `acesso_negado`, `sem_evento_atual`, `evento_divergente`, `privilegio_protegido`, `escopo_invalido` ou `papel_invalido`; a tela não esconde ação por essas regras. Os demais cadastros usam a mesma identidade, como na CLI. Não há ACL por campo na gestão.
-- **Operação e escopo:** a permissão é uma das operacionais do contrato de `acl_conceder` (`mute_envio_mesa`, `nivel_envio_mesa`, `mute_canal_mesa`, `nivel_canal_mesa` e as de [processamento de canal](../../aplicacao/executor-operacoes.md#processamentos-de-canal)). O escopo é mesa, canal e, nos envios, saída, digitados por identificador; a aplicação recusa a combinação inválida.
-- **Indisponível:** Concessões por campo e Catálogo de permissões (AC-01) não têm operação. Uma regra cuja permissão não está no contrato de `acl_revogar` (gestão de cadastros, histórico e restauração) é mostrada, e a revogação aparece como indisponível. A consulta cobre só o evento atual. Enter explica o motivo, sem pedido.
-- **Perfis das pessoas:** são as opções habituais do cadastro e não concedem acesso. O papel efetivo é o da participação no evento (TUI-04). O [perfil Administrador](../../dominio/acesso/gestao-acesso.md#perfil-administrador-de-pessoas) com o evento informado é dado ou retirado na participação; `evento` só vale para ele.
-- **Estados:** `Carregando…`; lista vazia (`Nenhum perfil cadastrado.`, `Nenhuma concessão deste perfil neste evento.`), com a opção de incluir; falha ou recusa da consulta, sem itens nem ações de escrita; registro ausente; `Salvando…` e `Enviando…`. Repetir uma concessão ou revogação responde `inalterada`, e o aviso diz que nada mudou.
-- **Exclusões, revogações e remoções:** são a própria solicitação, sem confirmação adicional.
-- **Erros:** por campo quando a fachada devolve `invalido`; recusa do domínio na própria tela, sem perder o digitado.
-- **Concorrência:** `acl_conceder` e `acl_revogar` enviam o evento e a revisão consultados. `conflito_revisao` mostra o conflito, preserva o formulário e não reenvia; voltar ou `r` consultam de novo. As operações de papel e de pessoa não têm revisão: a última alteração prevalece.
-- **Fora:** demais papéis do participante no evento e do integrante da equipe (TUI-04), hierarquia entre perfis, perfis iniciais e recuperação do administrador (instalador), identidade e autenticação.
+- **TUI-PERFIL-ALCANCE:** a ficha separa as regras gerais das restritas a um evento. Espaço marca operações, Enter apresenta a interseção dos alcances do catálogo (Próprio retorno, Próprio microfone, Qualquer, Alvo específico). O formulário pede só os campos de alvo das operações escolhidas. Sem evento, a regra vale em todos. Para retirar, Enter na linha abre a seleção com aquela regra marcada. A ação Retirar regras começa sem marcas.
+- **Escritas:** a primeira alteração usa a revisão consultada. Cada resposta de sucesso fornece a revisão seguinte, inclusive em `inalterada`. A primeira falha interrompe a sequência. A tela informa o que ficou pendente e preserva o que foi gravado, inclusive o perfil criado. A aplicação valida o alcance, o alvo e o acesso. A gestão é local e independe de evento selecionado.
+- **Estados:** carregando, vazio, falha de consulta, salvando e recusa. Falha na consulta impede a edição das regras. Uma recusa antes da primeira gravação preserva o formulário. Em conflito, volte e consulte de novo. Concessões por campo permanecem indisponíveis.
 
 ## TUI-06 Mesa
 

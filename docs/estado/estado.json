@@ -11726,7 +11726,11 @@
             "src/interfaces/tui/componentes.js",
             "src/interfaces/tui/desfechos.js",
             "src/interfaces/tui/inicio.js",
-            "src/interfaces/tui/aplicativo.js"
+            "src/interfaces/tui/aplicativo.js",
+            "src/interfaces/tui/contexto.js",
+            "src/interfaces/tui/ficha.js",
+            "src/interfaces/tui/formulario.js",
+            "src/interfaces/tui/navegacao.js"
           ],
           "testes": [
             {
@@ -12405,6 +12409,27 @@
               "cenario": "equipamentos homônimos têm no seletor e no campo o mesmo rótulo da ficha"
             }
           ]
+        },
+        {
+          "id": "TUI-PERFIL-ALCANCE",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#tui-05-perfis-e-acessos",
+          "codigo": [
+            "src/interfaces/tui/acessos.js",
+            "src/interfaces/tui/contexto.js",
+            "src/interfaces/tui/ficha.js",
+            "src/interfaces/tui/formulario.js",
+            "src/interfaces/tui/navegacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "TUI-PERFIL-ALCANCE: a ficha filtra os alcances comuns e grava e retira várias regras no JSON"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "TUI-PERFIL-ALCANCE: a cópia preserva regras gerais e de evento e o conflito interrompe a segunda cópia"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -12536,6 +12561,12 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/tui-fichas.test.js",
           "descricao": "Cinco correções das fichas e seletores, cada uma reproduzida por teste antes do código: uso removido, administrador protegido, marca vencida, ficha de etapa em 40x12 e rótulo de homônimos; suíte tui*.test.js com concorrência 1; Windows, Node 24"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/tui.test.js",
+          "descricao": "TUI-PERFIL-ALCANCE em Ink com fachada real e JSON temporário reaberto, Windows, Node 24.21.0. Alcances comuns, concessão e retirada múltiplas, cópia de regras gerais e por evento e conflito após a primeira concessão."
         }
       ],
       "limitacoes": [
@@ -12544,7 +12575,7 @@
         "Recusas do domínio não informam o campo",
         "Sem verificação em cmd, PowerShell, Windows Terminal, acentos no console clássico, leitor de tela, Linux interativo ou Node 22",
         "TUI-03 sem exclusão de equipamento, inclusão ou remoção de porta, conexões entre portas, vias e caminho: não há operação no catálogo comum; o cadastro aceita uma porta e as operações de equipamento não têm revisão",
-        "TUI-05 sem concessões por campo, catálogo de permissões, concessões de gestão, histórico ou restauração (só leitura) e consulta de outro evento: não há operação no catálogo comum; canal e saída do escopo são digitados e as operações de papel não têm revisão",
+        "TUI-05 sem concessões por campo. Canal e saída do alvo específico são digitados. As operações de papel não têm revisão.",
         "Apresentação sem teste em terminal real nem em leitor de tela: cores, molduras, acentos e anúncio do foco só foram observados em quadros simulados",
         "TUI-04 sem troca de etapa na TUI de voz nem etapa ativa além das operações do catálogo, alteração de evento restrita ao nome, sem equipe do evento, estado, substituição de participante, alteração do retorno digital ou dos papéis habituais de um integrante; só as etapas comparam revisão",
         "Teste intermitente sob carga: \"terminal pequeno mostra aviso, ignora ações e preserva o formulário ao voltar ao tamanho\" estourou a espera (cerca de 10 s) em 23/12/2026, antes da união com a apresentação nova, ao rodar junto de outros arquivos; isolado passa",
@@ -15791,7 +15822,8 @@
         "docs/especificacoes/dominio/acesso/regra-acesso.md",
         "docs/especificacoes/dominio/instalacao/vinculo-retorno.md",
         "docs/especificacoes/dominio/eventos/etapa.md",
-        "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md"
+        "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md",
+        "docs/especificacoes/interfaces/tui/especificacao.md"
       ],
       "codigo": [
         "src/dominio/eventos/evento-padrao.js",
@@ -15836,17 +15868,23 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/cli-administracao-acl-e2e.test.js",
           "descricao": "CLI com terminal local e JSON temporário, sem evento selecionado, consulta do catálogo, alteração do administrador, revogação e recusas sem gravação."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/tui.test.js",
+          "descricao": "TUI-PERFIL-ALCANCE em Ink com fachada real e JSON temporário reaberto, Windows, Node 24.21.0. Alcances comuns, concessão e retirada múltiplas, cópia de regras gerais e por evento e conflito após a primeira concessão. Rastreabilidade em INTERFACE-TUI, dona das telas."
         }
       ],
       "limitacoes": [
         "O JSON grava o evento padrão com conteúdo e conserva a revisão ao esvaziar. O SQLite experimental retorna armazenamento_sem_suporte para o cadastro e as etapas do padrão, pois o schema não conserva a revisão do agregado ausente.",
         "Faltam a avaliação pela ACL, o vínculo de retorno, o perfil por pessoa na etapa e a ligação na voz. A porta iniciarSessaoServico foi exercitada diretamente no JSON.",
         "A avaliação aceita alvos próprios fornecidos pelo chamador. A resolução dos vínculos e a integração com a voz ainda estão pendentes.",
-        "A TUI lê as regras gerais e por evento. A edição de novos alcances está disponível na CLI.",
+        "Na TUI, cada regra tem sua própria escrita. Em falha parcial, as anteriores permanecem e a tela lista as pendentes. Prova em Ink sem terminal interativo.",
         "O evento padrão em memória, as restrições de etapa e as verificações de acesso da voz seguem para as demais fatias."
       ],
       "criterio_promocao": "Os critérios do acesso pelo evento atual e do vínculo de retorno passam pelas três interfaces com a mesa simulada.",
-      "proximo_passo": "Juntar o vínculo de retorno e o perfil por pessoa na etapa. Ligar o evento em uso, os papéis e os alvos da pessoa à voz, retirar as regras de acesso dos scripts e entregar as telas.",
+      "proximo_passo": "Juntar o vínculo de retorno e o perfil por pessoa na etapa. Ligar o evento em uso, os papéis e os alvos da pessoa à voz, retirar as regras de acesso dos scripts.",
       "rastreabilidade": [
         {
           "id": "EVENTO-PADRAO-GRAVADO",

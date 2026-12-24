@@ -67,7 +67,7 @@ const RECUSAS_ETAPA = {
   perfil_igual_ao_papel: "escolha um perfil diferente do papel.",
   papel_nao_encontrado: "papel ou perfil não encontrado. Recarregue a lista.",
   perfil_nao_encontrado: "este papel já está sem indicação de perfil nesta etapa.",
-  privilegio_protegido: "o papel de administrador é protegido.",
+  privilegio_protegido: "este perfil é protegido.",
   mesa_nao_encontrada_ou_inativa: "mesa não encontrada ou inativa. Escolha uma mesa ativa.",
   posicao_ocupada: "já há uma configuração nesta posição. Desvincule-a antes ou escolha outra posição.",
   configuracao_nao_encontrada: "não há configuração nesta posição. Recarregue a etapa.",
