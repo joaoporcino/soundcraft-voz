@@ -17,7 +17,7 @@ const lida = (resposta) => {
  * Achata a ficha em linhas, na ordem da tela. `bloco` agrupa o que o Tab salta; a linha com `acao` ou
  * `teclas` recebe foco.
  */
-function linhasDaFicha({ dados = [], secoes = [], acoes = [] }, permitida, compacto) {
+function linhasDaFicha({ dados = [], secoes = [], acoes = [] }, permitida, compacto, largura) {
   const linhas = [];
   const espaco = (chave) => { if (!compacto) linhas.push({ tipo: "texto", chave, texto: " " }); };
   const coluna = Math.max(0, ...dados.map(({ rotulo }) => comprimento(rotulo ?? ""))) + 2;
@@ -31,7 +31,8 @@ function linhasDaFicha({ dados = [], secoes = [], acoes = [] }, permitida, compa
       rotulo: secao.total === undefined ? secao.rotulo : `${secao.rotulo} (${secao.total})`,
       nota: acao ? secao.nota : undefined });
     if (secao.erro) linhas.push({ tipo: "erro", chave: `x:${secao.chave}`, texto: secao.erro });
-    else if (secao.itens && !secao.itens.length && secao.vazio) {
+    else if (secao.orientacao) linhas.push({ tipo: "texto", chave: `o:${secao.chave}`, texto: secao.orientacao });
+    if (!secao.erro && secao.itens && !secao.itens.length && secao.vazio) {
       linhas.push({ tipo: "texto", chave: `v:${secao.chave}`,
         texto: `  ${secao.vazio}${acao && secao.convite ? ` ${secao.convite}` : ""}` });
     }
@@ -43,11 +44,20 @@ function linhasDaFicha({ dados = [], secoes = [], acoes = [] }, permitida, compa
     if (secao.cabecalho && secao.itens.length) {
       linhas.push({ tipo: "cabecalho", chave: `h:${secao.chave}`, tabela: secao });
     }
+    const visiveis = secao.mostrarRestantes && secao.itens.length
+      ? colunasDaTabela(secao, largura - 4).colunas.length : undefined;
     for (const item of secao.itens ?? []) {
       const teclas = Object.fromEntries(Object.entries(item.teclas ?? {})
         .map(([tecla, valor]) => [tecla, permitida(valor)]).filter(([, valor]) => valor));
       linhas.push({ tipo: "item", bloco: secao.chave, ...item, chave: `${secao.chave}:${item.chave}`, tabela: secao,
         acao: permitida(item.acao), teclas });
+      if (visiveis) {
+        for (const [i, valor] of item.colunas.entries()) {
+          if (i < visiveis || !valor || valor === "-") continue;
+          linhas.push({ tipo: "texto", chave: `${secao.chave}:${item.chave}:${i}`,
+            texto: `    ${secao.cabecalho[i]}: ${valor}` });
+        }
+      }
     }
     const adicionar = secao.adicionar;
     if (adicionar && permitida(adicionar.acao)) {
@@ -70,11 +80,14 @@ function linhasDaFicha({ dados = [], secoes = [], acoes = [] }, permitida, compa
  * Larguras da tabela embutida. Sem espaço, saem colunas da direita para a esquerda; a identidade, a primeira,
  * fica sempre e só então é truncada.
  */
-function colunasDaTabela({ cabecalho, itens }, disponivel) {
+function colunasDaTabela({ cabecalho, itens, mostrarRestantes }, disponivel) {
   const marca = Math.max(0, ...itens.map((item) => comprimento(item.marca ?? "")));
   const colunas = cabecalho.map((titulo, i) => Math.max(comprimento(titulo),
     ...itens.map((item) => comprimento(limpar(item.colunas[i] ?? "")))) + 2);
   const teto = disponivel - marca;
+  if (mostrarRestantes && colunas.reduce((soma, largura) => soma + largura, 0) > teto) {
+    for (let i = 0; i < colunas.length; i += 1) colunas[i] -= 1;
+  }
   while (colunas.length > 1 && colunas.reduce((soma, largura) => soma + largura, 0) > teto) colunas.pop();
   colunas[0] = Math.min(colunas[0], teto);
   return { colunas, marca };
@@ -124,7 +137,7 @@ export function Ficha({ consultas, montar, ativo, aviso, visao, lembrar, abrir, 
     const exigida = acao.operacao ?? acao.requer;
     return exigida && !operacao(exigida) ? undefined : acao;
   };
-  const linhas = montada ? linhasDaFicha(montada, permitida, compacto) : [];
+  const linhas = montada ? linhasDaFicha(montada, permitida, compacto, largura) : [];
   const focaveis = linhas.filter(focavel);
   const lembrado = focaveis.findIndex(({ chave }) => chave === visao.foco);
   const atual = lembrado >= 0 ? lembrado : Math.max(0, Math.min(visao.posicao ?? 0, focaveis.length - 1));

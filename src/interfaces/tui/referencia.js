@@ -26,7 +26,8 @@ export const FONTES = Object.freeze({
 });
 
 /** Parâmetros que guardam o ID de outro cadastro: o formulário os oferece em lista, pelo nome. */
-export const fonteDoCampo = (nome) => (["pessoa", "equipamento", "papel", "evento", "mesa"].includes(nome)
+export const fonteDoCampo = (nome) => (nome === "perfil" ? FONTES.papel
+  : ["pessoa", "equipamento", "papel", "evento", "mesa"].includes(nome)
   ? FONTES[nome] : undefined);
 
 /** Rótulo de cada registro: o nome, com o ID só quando há homônimos ou não há nome. */

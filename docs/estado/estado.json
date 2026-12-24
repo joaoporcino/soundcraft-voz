@@ -11535,7 +11535,14 @@
             "src/interfaces/tui/componentes.js",
             "src/interfaces/tui/desfechos.js",
             "src/interfaces/tui/inicio.js",
-            "src/interfaces/tui/aplicativo.js"
+            "src/interfaces/tui/aplicativo.js",
+            "src/interfaces/tui/ficha.js",
+            "src/interfaces/tui/formulario.js",
+            "src/interfaces/tui/navegacao.js",
+            "src/interfaces/tui/referencia.js",
+            "src/interfaces/tui/relacoes.js",
+            "src/interfaces/tui/acessos.js",
+            "src/interfaces/tui/equipamentos.js"
           ],
           "testes": [
             {
@@ -11573,6 +11580,26 @@
             {
               "arquivo": "test/interfaces/tui.test.js",
               "cenario": "o terminal encerra com Ctrl+C na área de eventos e devolve o modo de entrada"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "etapa no JSON: define, troca, remove, vincula e desvincula pela ficha"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "troca de etapa relata as tentativas e mantém a etapa anterior sem reenvio"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "a ficha do papel distingue as etapas e mostra a recusa da exclusão"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "etapa em 50 colunas: a colisão revela o ID e preserva nome e acesso"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "a ficha da mesa mostra as configurações de duas etapas do mesmo evento"
             }
           ]
         },
@@ -12354,6 +12381,12 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/tui-fichas.test.js",
           "descricao": "Fichas, tabelas embutidas, seletor múltiplo e campo de referência com porta simulada em ink-testing-library e consultas de ficha reais sobre retrato fictício; suíte tui*.test.js com concorrência 1; Windows, Node 24"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/tui.test.js",
+          "descricao": "TUI-04 em Ink, Windows, Node 24.21.0. Perfil definido, substituído e removido, cue vinculada e desvinculada, recusa sem mesa e troca conferidas no JSON temporário. Porta falsa para os desfechos da carga, a recusa de exclusão do papel, as referências inversas e a colisão de ID. Quadros a 50 colunas."
         }
       ],
       "limitacoes": [
@@ -12375,7 +12408,7 @@
         "TUI-06 não atualiza sozinha o valor atual: ele é lido ao escolher mesa e canal e depois de cada envio. Sem verificação em terminal real",
         "Pedidos de voz: só as ações tentadas existem no histórico, sem as planejadas depois da falha; no máximo 200 pedidos, de um evento por vez, sem filtro de data; evento excluído não pode ser escolhido; ocorrência, uso e etapa aparecem pelo ID; sem verificação em terminal real",
         "Fichas e seletores provados com porta simulada: as consultas de ficha usam a leitura real sobre retrato fictício, mas as operações de vínculo em lote não foram exercitadas pela tela sobre JSON real; sem terminal real nem leitor de tela",
-        "As seções da etapa (perfil por papel, quem pode o quê e configuração da mesa) seguem o formato de vinculos-etapas-telas, provado só com porta simulada; não há tela para editar perfil nem configuração da etapa",
+        "A troca com carga foi exercitada com respostas simuladas. A fronteira real sobre JSON temporário recusou a carga sem porta de mesa e confirmou a troca depois de desvincular a cue.",
         "O identificador é derivado do nome pela aplicação e o campo só aparece quando a resposta o aponta; o rótulo de homônimos do seletor é calculado na TUI pela mesma regra das fichas",
         "papel-habitual começa desligado e é ligado pela tecla h; a tabela omite o código da porta e mostra o nome"
       ],

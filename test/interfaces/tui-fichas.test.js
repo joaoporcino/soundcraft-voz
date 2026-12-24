@@ -334,10 +334,10 @@ test('a ficha da etapa mostra quem pode o quê e a configuração só quando a c
     configuracoes: [{ posicao: 1, mesa: link('ui24r', 'Mesa da sala'), tipo: 'snapshot', show: 'Domingo',
       nome: 'Louvor' }] };
   await c.ir(/QUEM PODE O QUÊ NESTA ETAPA \(2\)[\s\S]*CONFIGURAÇÃO DA MESA \(1\)/, 'r');
-  assert.match(c.tela(), /Cantor\s+vale Cantor na passagem/);
+  assert.match(c.tela(), /Papel\s+Vale como[\s\S]*Cantor\s+Cantor na passagem/);
   assert.match(c.tela(), /Ana\s+Cantor\s+vale Cantor\s+aux-3: nivel_envio_mesa: 24 canais/);
   assert.match(c.tela(), /Bia\s+sem papel\s+vale nenhum perfil\s+sem alcance/);
-  assert.match(c.tela(), /1\s+snapshot\s+Domingo \/ Louvor\s+Mesa da sala/);
+  assert.match(c.tela(), /Posição\s+Tipo\s+Show\s+Nome\s+Mesa[\s\S]*1\s+snapshot\s+Domingo\s+Louvor\s+Mesa da sala/);
 });
 
 test('em 50 colunas e 16 linhas a ficha e o seletor cabem e a janela acompanha o foco', async (t) => {
@@ -438,4 +438,90 @@ test('homônimos levam o identificador no mesmo rótulo na ficha e no seletor', 
   await abrirEvento(c);
   assert.match(c.tela(), /Eva · eva-1[\s\S]*Eva · eva-2/);
   await c.ir(/\[x\] Eva · eva-1[\s\S]*\[x\] Eva · eva-2/, ...ADICIONAR_PESSOA);
+});
+
+test('troca de etapa relata as tentativas e mantém a etapa anterior sem reenvio', async (t) => {
+  const cue = { posicao: 1, tipo: 'cue', show: 'Domingo', nome: 'Abertura', mesa: 'ui24r' };
+  const carregada = { ...cue, estado: 'observado' };
+  const falha = { ...cue, posicao: 2, tipo: 'snapshot', nome: 'Louvor', estado: 'falhou',
+    motivo: 'mesa_fora_da_simulacao' };
+  const incerta = { ...cue, posicao: 3, nome: 'Final', estado: 'indeterminado' };
+  const respostas = [
+    { estado: 'etapa_trocada', tentativas: [carregada], efeitosObservados: [cue] },
+    { estado: 'etapa_trocada', tentativas: [carregada, falha], efeitosObservados: [cue] },
+    { estado: 'nao_confirmada', etapaConfirmada: 'passagem-de-som', motivo: 'carregamento_nao_confirmado',
+      tentativas: [carregada, falha, incerta], efeitosObservados: [cue] },
+  ];
+  const fronteira = porta({
+    evento_etapa_consultar: { estado: 'lido', revisao: { encarnacao: 2, contador: 5 }, etapa: ETAPAS[1] },
+    evento_etapa_trocar: () => respostas.shift(),
+  });
+  const c = await abrir(t, fronteira);
+  await abrirEvento(c);
+  const trocar = async (esperado) => {
+    await c.ir(/ETAPA: Louvor/, ENTER);
+    await c.ir(/> Tornar etapa atual/, TAB);
+    await c.ir(esperado, ENTER);
+  };
+  await c.ir(/>\s+Louvor\s+restrita/, TAB, TAB, TAB, SETA_BAIXO);
+  await trocar(/OK: Etapa atual definida\.\s+1\. cue Abertura .*carregado/);
+  await trocar(/AVISO: Etapa trocada com falhas[\s\S]*Abertura .*carregado[\s\S]*Louvor .*falhou: .*simulador/);
+  await trocar(/AVISO: Troca não confirmada.*passagem-de-som continua atual.*Nada foi reenviado/);
+  assert.match(c.tela(), /1\. cue Abertura .*carregado\n2\. snapshot Louvor .*falhou: .*simulador.*\n3\. cue Final .*sem confirmação/);
+  assert.doesNotMatch(c.tela(), /OK:|Etapa atual definida|Etapa trocada/);
+  if (process.env.MOSTRAR_QUADROS) console.log('QUADRO TROCA\n' + c.tela());
+  assert.deepEqual(fronteira.escritas(), Array(3).fill(['evento_etapa_trocar', { evento: 'culto', id: 'louvor' }]));
+});
+
+test('a ficha do papel distingue as etapas e mostra a recusa da exclusão', async (t) => {
+  const etapas = ETAPAS.map((item, i) => ({ ...item, perfis: [
+    { papel: 'cantor', perfil: i ? 'violao' : 'voz' }, { papel: i ? 'voz' : 'violao', perfil: 'cantor' },
+  ] }));
+  const dados = retrato({ eventos: [{ ...CULTO, etapas }] });
+  dados.cadastros.papeis = [...PAPEIS, { id: 'voz', nome: 'Voz', codigo: 'vz' }];
+  const fronteira = porta({ ...fichas(dados, etapas),
+    papel_consultar: { estado: 'lido', papel: PAPEIS[0] },
+    papel_excluir: { estado: 'recusado', motivo: 'papel_em_uso_na_etapa',
+      etapas: etapas.map(({ id }) => ({ evento: 'culto', etapa: id })) } });
+  const c = await abrir(t, fronteira);
+  await c.ir(/PERFIS E ACESSOS/, '4');
+  await c.ir(/PERFIS[\s\S]*Cantor/, ENTER);
+  await c.ir(/PERFIL: Cantor[\s\S]*PERFIS POR ETAPA/, SETA_BAIXO, ENTER);
+  assert.match(c.tela(), /Culto de domingo\s+Louvor, Violão[^\n]*\n.*Culto de domingo\s+Passagem de som, Voz/);
+  assert.match(c.tela(), /PAPÉIS POR ETAPA.*\n.*Culto de domingo\s+Louvor, Voz[^\n]*\n.*Culto de domingo\s+Passagem de som, Violão/);
+  await c.ir(/> Excluir perfil/, '\x1b[A');
+  await c.ir(/Este papel está em uso nas etapas abaixo, como papel ou perfil\. Remova ou altere os vínculos\s+antes de excluí-lo\.\s+culto \/ passagem-de-som\s+culto \/ louvor/, ENTER);
+  assert.deepEqual(fronteira.escritas(), [['papel_excluir', { id: 'cantor' }]]);
+});
+
+test('etapa em 50 colunas: a colisão revela o ID e preserva nome e acesso', async (t) => {
+  const fronteira = porta({ evento_etapa_criar: ({ id }) => id ? { estado: 'alterada' }
+    : { estado: 'recusado', motivo: 'id_duplicado' } });
+  const c = await abrir(t, fronteira, { colunas: 50, linhas: 24 });
+  await abrirEvento(c);
+  await c.ir(/CADASTRAR ETAPA/, TAB, TAB, TAB, SETA_BAIXO, SETA_BAIXO, ENTER);
+  assert.doesNotMatch(c.tela(), /Identificador|Encarnação|Revisão/);
+  await c.ir(/> Identificador\s+_/, 'Louvor', ENTER, ' ', ENTER, ENTER);
+  assert.match(c.tela(), /Nome \*\s+Louvor[\s\S]*Acesso \*\s+< liberado >/);
+  assert.ok(c.tela().split('\n').every((linha) => [...linha].length <= 50));
+  await c.ir(/Etapa cadastrada\./, 'louvor-2', ENTER, ENTER, ENTER, ENTER);
+  const pedido = { evento: 'culto', nome: 'Louvor', acesso: 'liberado', encarnacao: 1, revisao: 0 };
+  assert.deepEqual(fronteira.escritas(), [
+    ['evento_etapa_criar', pedido], ['evento_etapa_criar', { ...pedido, id: 'louvor-2' }],
+  ]);
+});
+
+test('a ficha da mesa mostra as configurações de duas etapas do mesmo evento', async (t) => {
+  const mesa = { id: 'ui24r', nome: 'Mesa', tipo: 'mesa_digital', portas: [] };
+  const etapas = ETAPAS.map((item, i) => ({ ...item, configuracoes: [
+    { mesa: mesa.id, posicao: 1, tipo: 'cue', show: 'Culto', nome: i ? 'Final' : 'Abertura' },
+  ] }));
+  const dados = { ...retrato({ eventos: [{ ...CULTO, etapas }] }), equipamentos: [...EQUIPAMENTOS, mesa] };
+  const c = await abrir(t, porta({ ...fichas(dados, etapas),
+    equipamento_listar: { estado: 'lido', equipamentos: [mesa] },
+    equipamento_consultar: { estado: 'lido', equipamento: mesa } }));
+  await c.ir(/EQUIPAMENTOS E CONEXÕES[\s\S]*Mesa/, '2');
+  await c.ir(/CONFIGURAÇÕES POR ETAPA/, SETA_BAIXO, ENTER);
+  assert.match(c.tela(), /Culto de domingo\s+Louvor, 1, cue, Culto, Final[^\n]*\n.*Culto de domingo\s+Passagem de som, 1, cue, Culto, Abertura/);
+  assert.deepEqual(c.fronteira.escritas(), []);
 });

@@ -66,7 +66,7 @@ O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json)
 - O SQLite experimental não grava configurações por etapa: as duas operações respondem `armazenamento_sem_suporte`.
 - **Carregamento na troca (somente simulação em loopback):** trocar para uma etapa com configurações as carrega na ordem das posições, pela mesma porta e permissão de `carregar_cue_mesa` e `carregar_snapshot_mesa`, pelo caso de uso [trocar etapa com configurações](../../aplicacao/casos/eventos/trocar-etapa-com-configuracoes.md). Segue a PU-08: tenta os demais após uma falha, preserva o que entrou e mantém a última etapa confirmada se algum item ficar sem confirmação. Nunca há reenvio. Etapa sem configurações, ou que já é a atual, não usa a mesa.
 - Quem troca precisa também da permissão de carregar; sem ela, `negado` antes de qualquer envio.
-- **Limite:** a voz não tem a porta da mesa e responde `mesa_indisponivel` para etapa com configurações. A TUI envia o pedido, mas não tem apresentação própria para `nao_confirmada`.
+- **Limite:** a voz não tem a porta da mesa e responde `mesa_indisponivel` para etapa com configurações. A [TUI](../../interfaces/tui/especificacao.md#tui-04-equipes-e-eventos) mostra a etapa confirmada e o resultado de cada tentativa em `nao_confirmada`.
 
 ### Operações
 

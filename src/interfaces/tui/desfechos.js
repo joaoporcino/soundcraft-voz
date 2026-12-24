@@ -64,6 +64,17 @@ const RECUSAS_CALENDARIO = {
 
 /** Recusas das etapas, explicadas ao operador; nenhuma grava. */
 const RECUSAS_ETAPA = {
+  perfil_igual_ao_papel: "escolha um perfil diferente do papel.",
+  papel_nao_encontrado: "papel ou perfil não encontrado. Recarregue a lista.",
+  perfil_nao_encontrado: "este papel já está sem indicação de perfil nesta etapa.",
+  privilegio_protegido: "o papel de administrador é protegido.",
+  mesa_nao_encontrada_ou_inativa: "mesa não encontrada ou inativa. Escolha uma mesa ativa.",
+  posicao_ocupada: "já há uma configuração nesta posição. Desvincule-a antes ou escolha outra posição.",
+  configuracao_nao_encontrada: "não há configuração nesta posição. Recarregue a etapa.",
+  armazenamento_sem_suporte: "este armazenamento não aceita perfis ou configurações por etapa.",
+  mesa_indisponivel: "a mesa simulada está indisponível para a troca de etapa.",
+  mesa_fora_da_simulacao: "a carga só é permitida no simulador em loopback.",
+  falha_persistencia: "falha ao gravar a etapa.",
   passagem_sempre_liberada: "a passagem de som é sempre liberada.",
   etapa_inicial_fixa: "a passagem de som faz parte de todo evento: não é renomeada nem excluída.",
   etapa_atual_em_uso: "esta é a etapa atual. Troque de etapa antes de excluir.",
@@ -85,12 +96,42 @@ function motivoLegivel(motivo) {
   return conhecido ? limpar(motivo) : "a aplicação recusou o pedido";
 }
 
+const motivoDaEtapa = (motivo) => Object.hasOwn(RECUSAS_ETAPA, motivo) ? RECUSAS_ETAPA[motivo] : motivoLegivel(motivo);
+
+function relatoDaTroca(tentativas) {
+  return tentativas.map(({ posicao, tipo, nome, show, mesa, estado, motivo }) => {
+    const alvo = limpar(`${posicao}. ${tipo} ${nome} (${show}, ${mesa})`);
+    if (estado === "observado") return `${alvo} — carregado`;
+    if (estado === "falhou") return `${alvo} — falhou: ${motivoDaEtapa(motivo)}`;
+    return `${alvo} — sem confirmação`;
+  }).join("\n");
+}
+
+export function avisoDaTroca({ estado, tentativas = [] }) {
+  if (estado === "inalterada") return { tipo: "info", texto: "Esta etapa já é a atual." };
+  if (!tentativas.length) return "Etapa atual definida.";
+  const falhas = tentativas.some((item) => item.estado !== "observado");
+  const titulo = falhas ? "Etapa trocada com falhas na carga." : "Etapa atual definida.";
+  return { tipo: falhas ? "aviso" : "ok", texto: `${titulo}\n${relatoDaTroca(tentativas)}` };
+}
+
 export function classificar(resposta, { mutacao = false } = {}) {
   const { estado, motivo } = resposta ?? {};
   if (resposta?.explicacao) return { tipo: "indisponivel", mensagem: limpar(resposta.explicacao) };
   if (CONSULTAS.has(estado) && !mutacao) {
     const lista = Object.values(resposta).find(Array.isArray);
     return { tipo: lista && !lista.length ? "vazio" : "dados", mensagem: "" };
+  }
+  if (estado === "nao_confirmada") {
+    const anterior = limpar(resposta.etapaConfirmada);
+    const causa = motivo === "carregamento_nao_confirmado" ? "" : ` ${motivoDaEtapa(motivo)}`;
+    return { tipo: "efeito_desconhecido", mensagem: `Troca não confirmada. A etapa ${anterior} continua atual. `
+      + `Nada foi reenviado.${causa}\n${relatoDaTroca(resposta.tentativas)}` };
+  }
+  if (estado === "recusado" && motivo === "papel_em_uso_na_etapa") {
+    const etapas = resposta.etapas.map(({ evento, etapa }) => limpar(`${evento} / ${etapa}`)).join("\n");
+    return { tipo: "recusado", mensagem: "Este papel está em uso nas etapas abaixo, como papel ou perfil. "
+      + `Remova ou altere os vínculos antes de excluí-lo.\n${etapas}` };
   }
   if (PERSISTIDOS.has(estado) && mutacao) return { tipo: "persistido", mensagem: "" };
   if (NEGADOS.has(estado)) return { tipo: "recusado", mensagem: "Acesso negado pela aplicação." };

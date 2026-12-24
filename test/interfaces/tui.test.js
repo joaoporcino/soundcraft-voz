@@ -659,7 +659,7 @@ test('inativar e reativar equipamento, com recusa mantendo o detalhe', async (t)
   await c.ver(/Mesa\s+ui24r\s+mesa\s+\[inativo\]/);
   assert.deepEqual(fronteira.pedidos.at(-1), ['equipamento_listar', { inativos: true }]);
   await c.teclas(SETA_BAIXO, ENTER);
-  await c.ver(/Reativar/);
+  await c.ver(/Situação\s+inativo/);
   await pausa(30);
   await escolher(c, /> Reativar/);
   await c.ver(/Equipamento reativado\./);
@@ -707,7 +707,7 @@ test('conexão da mesa: conflito de revisão e recusa preservam o digitado e vol
   assert.match(c.tela(), /Endereço \*\s+10\.0\.0\.25/);
   resposta = { estado: 'recusado', motivo: 'mesa_nao_encontrada_ou_inativa' };
   await c.teclas(ENTER);
-  await c.ver(/Recusado: mesa_nao_encontrada_ou_inativa/);
+  await c.ver(/Recusado: mesa não encontrada ou inativa/);
   const esperado = ['conexao_mesa_salvar', { mesa: 'ui24r', revisao: 3, endereco: '10.0.0.25', adapter: 'fork-fixado' }];
   assert.deepEqual(fronteira.escritas(), [esperado, esperado]);
   const consultas = (nome) => fronteira.pedidos.filter(([id]) => id === nome).length;
@@ -1117,8 +1117,9 @@ test('etapas: consulta, criação, renomeação e exclusão levam a revisão con
   const c = await abrirEvento(t, fronteira);
   assert.match(c.tela(), /ETAPAS \(1\)[\s\S]*Passagem\s+liberada/);
   await escolher(c, />\s+\+ Adicionar etapa/);
-  await c.ir(/CADASTRAR ETAPA[\s\S]*Revisão\s+7/, '');
-  await c.ir(/Etapa cadastrada\./, 'coral', ENTER, 'Coral', ENTER, ' ', ENTER, ENTER);
+  await c.ir(/CADASTRAR ETAPA[\s\S]*Nome \*/, '');
+  assert.doesNotMatch(c.tela(), /Identificador|Revisão|Encarnação/);
+  await c.ir(/Etapa cadastrada\./, 'Coral', ENTER, ' ', ENTER, ENTER);
   await escolher(c, />\s+Passagem\s/);
   await c.ir(/ETAPA: Passagem/, '');
   assert.deepEqual(fronteira.pedidos.at(-1), ['evento_etapa_consultar', { evento: 'culto', id: 'passagem' }]);
@@ -1132,7 +1133,7 @@ test('etapas: consulta, criação, renomeação e exclusão levam a revisão con
   const base = { evento: 'culto', encarnacao: 4, revisao: 7 };
   const renomeada = ['evento_etapa_renomear', { ...base, id: 'passagem', nome: 'Passagem 2' }];
   assert.deepEqual(fronteira.escritas(), [
-    ['evento_etapa_criar', { ...base, id: 'coral', nome: 'Coral', acesso: 'liberado' }],
+    ['evento_etapa_criar', { ...base, nome: 'Coral', acesso: 'liberado' }],
     renomeada, renomeada,
     ['evento_etapa_excluir', { ...base, id: 'passagem' }],
   ]);
@@ -1295,7 +1296,7 @@ test('concessões: recusa e conflito de revisão preservam a tela e não reenvia
   assert.match(c.tela(), /Canal \(identificador\) \*\s+ch\.1/);
   await c.ir(/CONCESSÕES DO PERFIL[\s\S]*Revisão\s+5/, ESC);
   await c.ir(/CONCESSÃO\s*│?\n[\s\S]*Revogar concessão/, SETA_BAIXO, ENTER);
-  await c.ir(/Recusado: privilegio_protegido/, ENTER);
+  await c.ir(/Recusado: o papel de administrador é protegido/, ENTER);
   revogar = { estado: 'recusado', motivo: 'evento_divergente' };
   await c.ir(/Recusado: o evento atual mudou/, ENTER);
   assert.match(c.tela(), /Permissão\s+mute_envio_mesa/);
@@ -1360,7 +1361,7 @@ test('acessos pela fronteira real: a CLI vê a concessão e a revisão antiga co
   assert.deepEqual(JSON.parse(stdout).regras.map((r) => r.permissao), ['mute_envio_mesa']);
   assert.equal((await fronteira.despachar('acl_revogar', { ...alvo, revisao: JSON.parse(stdout).revisao })).estado, 'alterada');
   assert.equal(classificar(await fronteira.despachar('papel_excluir', { id: 'administrador' }), { mutacao: true }).mensagem,
-    'Recusado: privilegio_protegido');
+    'Recusado: o papel de administrador é protegido.');
   assert.equal(classificar(await fronteira.despachar('pessoa_remover_papel', { id: 'admin', papel: 'baixo' }),
     { mutacao: true }).mensagem, 'Recusado: papel não associado à pessoa');
   assert.deepEqual(await fronteiraReal(banco, undefined).despachar('acl_conceder', alvo), { estado: 'negado' });
@@ -1638,3 +1639,68 @@ test('perfil Administrador pela TUI: associa no evento e retira, pela fronteira 
   assert.deepEqual(papeis('bia'), ['administrador']);
 });
 
+
+test('etapa no JSON: define, troca, remove, vincula e desvincula pela ficha', async (t) => {
+  const { banco, arquivo } = cadastrosTemporarios(t);
+  const fronteira = fronteiraReal(banco, 'admin');
+  const enviar = (id, parametros) => fronteira.despachar(id, parametros);
+  await enviar('evento_criar', { nome: 'Culto' });
+  await enviar('evento_selecionar', { id: 'culto' });
+  for (const nome of ['Cantor', 'Cantor passagem de som', 'Voz']) await enviar('papel_cadastrar', { nome });
+  await enviar('equipamento_cadastrar', { id: 'ui24r', nome: 'Mesa da sala', tipo: 'mesa', porta: 'lan',
+    'funcao-audio': 'ambas' });
+  const dados = () => JSON.parse(readFileSync(arquivo, 'utf8')).cadastros;
+  const etapa = () => dados().eventos.find(({ id }) => id === 'culto').etapas.find(({ id }) => id === 'louvor');
+  const c = await abrirEvento(t, fronteira);
+  await escolher(c, />\s+\+ Adicionar etapa/);
+  await c.ir(/CADASTRAR ETAPA/, '');
+  await c.ir(/Etapa cadastrada\./, 'Louvor', ENTER, ' ', ENTER, ENTER);
+  await escolher(c, />\s+Louvor\s/);
+  await c.ir(/ETAPA: Louvor[\s\S]*\+ Definir perfil/, '');
+  await escolher(c, />\s+\+ Definir perfil/);
+  await c.ir(/DEFINIR PERFIL/, '');
+  assert.doesNotMatch(c.tela(), /Encarnação|Revisão/);
+  await referencia(c, 'Cantor');
+  await referencia(c, 'passagem');
+  await c.ir(/Perfil definido\./, ENTER);
+  assert.deepEqual(etapa().perfis, [{ papel: 'cantor', perfil: 'cantor-passagem-de-som' }]);
+  await escolher(c, />\s+\+ Vincular cue ou snapshot/);
+  await c.ir(/VINCULAR CUE OU SNAPSHOT/, '');
+  await c.ir(/> Mesa \*/, '1', ENTER);
+  await referencia(c, 'sala');
+  await c.ir(/< cue >/, ' ');
+  await c.ir(/Configuração vinculada\./, ENTER, 'Domingo', ENTER, 'Abertura', ENTER, ENTER);
+  assert.deepEqual(etapa().configuracoes, [{ posicao: 1, mesa: 'ui24r', tipo: 'cue', show: 'Domingo', nome: 'Abertura' }]);
+  assert.equal(dados().etapaAtual, undefined);
+  redimensionar(c.app, 120, 40);
+  await c.ir(/EVENTO: Culto[\s\S]*Cantor → Cantor passagem de som\s+1\. cue Abertura/, ESC);
+  assert.doesNotMatch(c.tela(), /PERFIS DAS ETAPAS|PAPÉIS DAS ETAPAS|CONFIGURAÇÕES DAS ETAPAS/);
+  if (process.env.MOSTRAR_QUADROS) console.log('QUADRO EVENTO\n' + c.tela());
+  redimensionar(c.app, 50, 40);
+  await c.ir(/Perfis: Cantor → Cantor passagem de som\s+Mesa: 1\. cue Abertura/, '');
+  await c.ir(/ETAPA: Louvor[\s\S]*Abertura\s+Mesa da sala/, ENTER);
+  assert.ok(c.tela().split('\n').every((linha) => [...linha].length <= 50));
+  if (process.env.MOSTRAR_QUADROS) console.log('QUADRO ETAPA\n' + c.tela());
+  redimensionar(c.app, 100, 40);
+  await c.ir(/Posição\s+Tipo\s+Show\s+Nome\s+Mesa/, '');
+  await escolher(c, /> Tornar etapa atual/);
+  await c.ir(/Recusado: a mesa simulada está indisponível/, '');
+  assert.equal(dados().etapaAtual, undefined);
+  await focar(c, />\s+1\s+cue/);
+  assert.match(c.tela(), /x: desvincular/);
+  await c.ir(/Configuração desvinculada\./, 'x');
+  assert.equal(etapa().configuracoes, undefined);
+  await escolher(c, /> Tornar etapa atual/);
+  await c.ir(/Etapa atual definida\./, '');
+  assert.equal(dados().etapaAtual.etapa, 'louvor');
+  await c.ir(/ETAPA: Louvor[\s\S]*Etapa atual\s+sim/, ENTER);
+  await escolher(c, />\s+Cantor\s+Cantor passagem de som/);
+  await c.ir(/TROCAR PERFIL: Cantor/, '');
+  await referencia(c, 'Voz');
+  await c.ir(/Perfil definido\./, ENTER);
+  assert.deepEqual(etapa().perfis, [{ papel: 'cantor', perfil: 'voz' }]);
+  await focar(c, />\s+Cantor\s+Voz/);
+  assert.match(c.tela(), /x: remover perfil/);
+  await c.ir(/Perfil removido\./, 'x');
+  assert.equal(etapa().perfis, undefined);
+});

@@ -2101,6 +2101,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-24 — teste_local: Pedidos de voz na TUI com a composição e a fachada reais, JSON e JSONL temporários e ink-testing-library; banco e histórico idênticos após a navegação; Windows, Node 24 (`test/interfaces/tui-pedidos-voz.test.js`)
   - 2026-12-24 — teste_local: Tela Mesa com os controles de canal, envio, efeito e grupo de mute, montada pela declaração do catálogo; quadros exatos na mesa simulada para pan, ganho em entrada compartilhada, phantom, envio de efeito, parâmetro de efeito e grupo de mute
   - 2026-12-24 — teste_local: Fichas, tabelas embutidas, seletor múltiplo e campo de referência com porta simulada em ink-testing-library e consultas de ficha reais sobre retrato fictício; suíte tui*.test.js com concorrência 1; Windows, Node 24 (`test/interfaces/tui-fichas.test.js`)
+  - 2026-12-24 — teste_local: TUI-04 em Ink, Windows, Node 24.21.0. Perfil definido, substituído e removido, cue vinculada e desvinculada, recusa sem mesa e troca conferidas no JSON temporário. Porta falsa para os desfechos da carga, a recusa de exclusão do papel, as referências inversas e a colisão de ID. Quadros a 50 colunas. (`test/interfaces/tui.test.js`)
 - **Limitações:**
   - TUI-01 a TUI-05 estão implementadas e provadas só com fronteira simulada e JSON temporário; falta CI e o aceite do marco M5
   - Sem autenticação nem ACL por operação ou campo na gestão: quem usa o terminal é administrador e a proteção é o acesso ao computador
@@ -2120,7 +2121,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - TUI-06 não atualiza sozinha o valor atual: ele é lido ao escolher mesa e canal e depois de cada envio. Sem verificação em terminal real
   - Pedidos de voz: só as ações tentadas existem no histórico, sem as planejadas depois da falha; no máximo 200 pedidos, de um evento por vez, sem filtro de data; evento excluído não pode ser escolhido; ocorrência, uso e etapa aparecem pelo ID; sem verificação em terminal real
   - Fichas e seletores provados com porta simulada: as consultas de ficha usam a leitura real sobre retrato fictício, mas as operações de vínculo em lote não foram exercitadas pela tela sobre JSON real; sem terminal real nem leitor de tela
-  - As seções da etapa (perfil por papel, quem pode o quê e configuração da mesa) seguem o formato de vinculos-etapas-telas, provado só com porta simulada; não há tela para editar perfil nem configuração da etapa
+  - A troca com carga foi exercitada com respostas simuladas. A fronteira real sobre JSON temporário recusou a carga sem porta de mesa e confirmou a troca depois de desvincular a cue.
   - O identificador é derivado do nome pela aplicação e o campo só aparece quando a resposta o aponta; o rótulo de homônimos do seletor é calculado na TUI pela mesma regra das fichas
   - papel-habitual começa desligado e é ligado pela tecla h; a tabela omite o código da porta e mostra o nome
 - **Critério de promoção:** CI verde em Windows e Linux com os testes do terminal e aceite do marco M5.

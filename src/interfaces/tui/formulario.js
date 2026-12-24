@@ -14,7 +14,7 @@ import { useTema } from "./tema.js";
  */
 export function FormularioOperacao({
   titulo, id, fixos = {}, iniciais = {}, rotulos = {}, orientacao, ativo, concluir, cancelar, opcoes = {}, explicar,
-  somente, referencias = {},
+  somente, referencias = {}, fixosOcultos = [],
 }) {
   const nomes = { ...ROTULOS, ...rotulos };
   const { operacao } = useOperacoes();
@@ -111,9 +111,10 @@ export function FormularioOperacao({
   }
 
   const rotuloDe = (nome, obrigatorio) => `${nomes[nome] ?? nome}${obrigatorio ? " *" : ""}`;
+  const fixosVisiveis = Object.entries(fixos).filter(([nome]) => !fixosOcultos.includes(nome));
   const coluna = Math.min(Math.floor(largura * 0.6), Math.max(
     ...campos.map(({ nome, obrigatorio }) => comprimento(rotuloDe(nome, obrigatorio))),
-    ...Object.keys(fixos).map((nome) => comprimento(nomes[nome] ?? nome))) + 4);
+    ...fixosVisiveis.map(([nome]) => comprimento(nomes[nome] ?? nome))) + 4);
   const linha = (chave, rotulo, valor, focado) => h(Box, { key: chave },
     h(Box, { width: coluna, flexShrink: 0, paddingRight: 1 },
       h(Text, { bold: focado, color: focado ? tema.foco : undefined,
@@ -129,7 +130,7 @@ export function FormularioOperacao({
     mensagens: [enviando && { tipo: "info", texto: "Salvando…" }],
   }, h(Quadro, { titulo },
     orientacao ? h(Text, null, orientacao) : null,
-    Object.entries(fixos).map(([nome, valor]) => linha(nome, nomes[nome] ?? nome, limpar(valor), false)),
+    fixosVisiveis.map(([nome, valor]) => linha(nome, nomes[nome] ?? nome, limpar(valor), false)),
     campos.map(({ nome, tipo, obrigatorio, descricao }, i) => h(Box, { key: nome, flexDirection: "column" },
       linha(nome, rotuloDe(nome, obrigatorio),
         referenciaDe({ nome, tipo })

@@ -77,13 +77,14 @@ const textoDosAtributos = (vinculos) => vinculos.map(({ atributos }) => atributo
 
 /** Itens de uma referência: o link, o tipo, os dados do vínculo e a situação. */
 function itensDaLista(secao, resposta, registro) {
-  return agrupar(secao.itens).map((vinculos) => {
+  const grupos = secao.edicao === "leitura" ? secao.itens.map((item) => [item]) : agrupar(secao.itens);
+  return grupos.map((vinculos, i) => {
     const [item] = vinculos;
     const atributos = textoDosAtributos(vinculos);
     const participacao = secao.relacao === "pessoa-evento";
     const proprios = participacao ? resposta[secao.chave]?.find(({ id }) => id === item.id) : undefined;
     return {
-      chave: item.id,
+      chave: secao.edicao === "leitura" ? `${item.id}:${i}` : item.id,
       colunas: [nomeDe(item), ...(item.tipo === undefined ? [] : [item.tipo]),
         ...(participacao ? [atributos || "sem papel"] : atributos ? [atributos] : []),
         ...(item.atual ? ["atual"] : [])],
