@@ -88,7 +88,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [HARNESS-RETRATO](#harness-retrato) | Retrato parcial autorizado do evento | ci | proximo |
 | [HARNESS-SEMANTICA](#harness-semantica) | Validação semântica de lote e envelope | simulado | proximo |
 | [JEV-CHOICE-ACOES](#jev-choice-acoes) | Loop de interpretação com Jev Choice | ci | proximo |
-| [JEV-RETORNO-EXPERIMENTAL](#jev-retorno-experimental) | Ensaio de texto com Jev e retorno simulado | ci | proximo |
+| [JEV-RETORNO-EXPERIMENTAL](#jev-retorno-experimental) | Ensaio de texto com Jev e retorno simulado | contrato | descartado |
 | [JEV-TRANSPORTE](#jev-transporte) | Transporte Jev com validação estrutural de Choice | ci | proximo |
 | [LLM-PORTA](#llm-porta) | Porta comum de interpretação com provedores | simulado | proximo |
 | [LLM-PROVEDOR-REAL](#llm-provedor-real) | Configuração da conta Jev para uso real | proposto | proximo |
@@ -1174,18 +1174,16 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### JEV-RETORNO-EXPERIMENTAL
 
 - **Título:** Ensaio de texto com Jev e retorno simulado
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** contrato / descartado
 - **Depende de:** JEV-TRANSPORTE, APP-COMPOSICAO, INTERFACE-CLI
-- **Especificação:** [docs/especificacoes/aplicacao/jev-retorno-experimental.md](../especificacoes/aplicacao/jev-retorno-experimental.md)
-- **Código:** [src/aplicacao/jev-retorno-experimental.js](../../src/aplicacao/jev-retorno-experimental.js)
-- **Testes:** [test/interfaces/cli-jev-retorno-e2e.test.js](../../test/interfaces/cli-jev-retorno-e2e.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js)
+- **Especificação:** [docs/especificacoes/aplicacao/retorno-texto-acl.md](../especificacoes/aplicacao/retorno-texto-acl.md)
 - **Evidências:**
-  - 2026-12-07 — teste_local: A entrada da CLI usou o adapter Jev com fetch simulado. O peer local recebeu uma escrita de 55 para cada pedido autorizado com nível inicial 50. Sem nova leitura, a escrita retornou resultado desconhecido. Comentário, frase incompatível, Choice inválida, falha do Jev e travas de nível deixaram o peer sem escritas. (`test/interfaces/cli-jev-retorno-e2e.test.js`)
+  - 2026-12-07 — teste_local: A entrada da CLI usou o adapter Jev com fetch simulado. O peer local recebeu uma escrita de 55 para cada pedido autorizado com nível inicial 50. Sem nova leitura, a escrita retornou resultado desconhecido. Comentário, frase incompatível, Choice inválida, falha do Jev e travas de nível deixaram o peer sem escritas.
   - 2026-12-22 — ci: Os testes do executável Jev experimental cobrem ajuda pelo catálogo, validação de argumentos, recusa de intenção incompatível, falha antes de conectar e as travas de teto, passo e nova leitura antes de escrita, e passaram na matriz Node e Python em Windows e Ubuntu. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1](https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1)) · revisão `b65ca00b6bd5aee84c0f2d0178fa8534e259735a`
+  - 2026-12-23 — documental: Decisão do usuário: remover o comando testar-jev-retorno, que ajustava a mesa simulada sem preflight, validação semântica nem ACL. O retorno por texto (RETORNO-TEXTO-ACL) faz o mesmo ajuste com as três validações.
 - **Limitações:**
-  - A verificação local reconhece somente a frase de ajuste para 55 documentada no experimento.
-- **Critério de promoção:** Definir o protocolo do ensaio com transcrição local e uma fonte; antes de ampliar as frases, verificar falsos positivos e cobertura de intenções em uma avaliação repetível.
-- **Próximo passo:** Definir o protocolo do ensaio com transcrição local e uma fonte.
+  - Descartada em 2026-12-23: código, testes e especificação foram removidos; as evidências anteriores valem só para o código daquelas revisões
+- **Próximo passo:** Nenhum
 
 ### JEV-TRANSPORTE
 

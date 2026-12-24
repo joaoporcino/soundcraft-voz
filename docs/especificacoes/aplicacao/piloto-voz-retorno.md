@@ -99,7 +99,7 @@ O caso de uso monta o catálogo determinístico a partir da configuração e man
 
 - **Pedido.** Uma pergunta Choice `comando`. `state` contém só `{ "pedido": <frase> }`. As opções são `<intenção>_<canal>` para `aumentar`, `diminuir`, `mutar` e `desmutar` em cada fonte configurada, mais `desfazer`, `sem_comando` e `duvida`. O critério de cada opção de fonte cita os `nomes` configurados. O nome da pessoa, o endereço da mesa e os canais de microfone e USB não são enviados.
 - **Antes de chamar.** Frase vazia, pessoa fora da configuração, configuração inválida ou falta de autorização do envio ao provedor encerram sem chamada.
-- **Transporte.** Uma tentativa com o prazo informado pelo chamador e cancelamento. O modelo e o endpoint são os do ensaio Jev de retorno até a conclusão da PU-04. O limite de 16 KiB vale para o pedido e para a resposta.
+- **Transporte.** Uma tentativa com o prazo informado pelo chamador e cancelamento. O modelo é `jev-latest` e o endpoint é `https://api.typesafe.ai/v1/systemone` até a conclusão da PU-04. O limite de 16 KiB vale para o pedido e para a resposta.
 - **Resposta.** Só a escolha de uma opção do catálogo enviado é aceita; a pessoa e o canal do comando vêm da configuração. Resposta recebida depois do cancelamento é descartada.
 
 ```json
