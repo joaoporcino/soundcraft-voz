@@ -270,7 +270,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/dominio/mesa/envio.md](../especificacoes/dominio/mesa/envio.md), [docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md](../especificacoes/aplicacao/casos-uso-mesa-detalhados.md), [docs/especificacoes/harness-interpretacao.md](../especificacoes/harness-interpretacao.md), [docs/especificacoes/aplicacao/casos/mesa/fader-envio-simulado.md](../especificacoes/aplicacao/casos/mesa/fader-envio-simulado.md)
 - **Código:** [src/integracoes/fader-simulada.js](../../src/integracoes/fader-simulada.js), [src/aplicacao/casos-de-uso/mesa/fader-envio-simulado.js](../../src/aplicacao/casos-de-uso/mesa/fader-envio-simulado.js)
 - **Testes:** [test/integracoes/fader-simulada.test.js](../../test/integracoes/fader-simulada.test.js), [test/aplicacao/fader-envio-simulado.test.js](../../test/aplicacao/fader-envio-simulado.test.js), [test/integracoes/fader-acesso-e2e.test.js](../../test/integracoes/fader-acesso-e2e.test.js), [test/integracoes/capacidade-fader-e2e.test.js](../../test/integracoes/capacidade-fader-e2e.test.js), [test/integracoes/lote-fader-mute-e2e.test.js](../../test/integracoes/lote-fader-mute-e2e.test.js), [test/integracoes/operacoes-genericas-mesa-e2e.test.js](../../test/integracoes/operacoes-genericas-mesa-e2e.test.js)
-- **Critérios rastreados:** [AUTORIZACAO-FADER-SIMULADO](../especificacoes/aplicacao/casos-uso-mesa-detalhados.md#mesa-03--ajustar-n%C3%ADvel-de-envio), [VARIACAO-SOBRE-OBSERVADO](../especificacoes/harness-interpretacao.md#execu%C3%A7%C3%A3o-das-opera%C3%A7%C3%B5es-gen%C3%A9ricas)
+- **Critérios rastreados:** [AUTORIZACAO-FADER-SIMULADO](../especificacoes/aplicacao/casos-uso-mesa-detalhados.md#mesa-03--ajustar-n%C3%ADvel-de-envio), [VARIACAO-SOBRE-OBSERVADO](../especificacoes/harness-interpretacao.md#execu%C3%A7%C3%A3o-das-opera%C3%A7%C3%B5es-gen%C3%A9ricas), [OBSERVACAO-REVISADA-FADER-SIMULADO](../especificacoes/aplicacao/casos-uso-mesa-detalhados.md#mesa-03--ajustar-n%C3%ADvel-de-envio)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — teste_local: Fluxo de nível absoluto com ACL SQLite em memória, limites por fixture e revogação
@@ -2056,8 +2056,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-23 — teste_local: Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas (`test/interfaces/cli-terminal-administrador-e2e.test.js`)
   - 2026-12-23 — teste_local: TUI-07 (áudio e voz) com porta simulada em ink-testing-library e fronteira real sobre JSON temporário com descoberta simulada; resolução do Python do .venv com pasta temporária; nenhum dispositivo real enumerado; Windows (`test/interfaces/tui-audio-voz.test.js`)
   - 2026-12-23 — teste_local: TUI-06 (tela Mesa) com a composição real do terminal, JSON temporário e mesa Ui simulada em loopback: gate ajustado e desfeito com os quadros conferidos, recusas sem escrita, resultado desconhecido sem reenvio e operação fictícia montada pela declaração; Windows, Node 24 (`test/interfaces/tui-mesa.test.js`)
-  - 2026-12-24 — teste_local: Pedidos de voz na TUI com a composição e a fachada reais, JSON e JSONL temporários e ink-testing-library; banco e histórico idênticos após a navegação; Windows, Node 24 (`test/interfaces/tui-pedidos-voz.test.js`)
   - 2026-12-24 — teste_local: Nível da principal ajustado e desfeito pela tela Mesa sobre a porta real e a mesa simulada. (`test/interfaces/tui-mesa.test.js`)
+  - 2026-12-24 — teste_local: Pedidos de voz na TUI com a composição e a fachada reais, JSON e JSONL temporários e ink-testing-library; banco e histórico idênticos após a navegação; Windows, Node 24 (`test/interfaces/tui-pedidos-voz.test.js`)
   - 2026-12-24 — teste_local: Tela Mesa com os controles de canal, envio, efeito e grupo de mute, montada pela declaração do catálogo; quadros exatos na mesa simulada para pan, ganho em entrada compartilhada, phantom, envio de efeito, parâmetro de efeito e grupo de mute
 - **Limitações:**
   - TUI-01 a TUI-05 estão implementadas e provadas só com fronteira simulada e JSON temporário; falta CI e o aceite do marco M5
@@ -2073,10 +2073,10 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - A tela Instalação é somente leitura: não edita a topologia nem mostra vias, caminho do sinal ou conexão de rede. A ocultação de endereço de rede cobre só IPv4 em texto livre
   - TUI-07 só com descoberta simulada: nenhum dispositivo real foi listado e a tela não foi vista em terminal real
   - Sair de uma tela da TUI-07 descarta a resposta, mas não interrompe o processo Python da descoberta, que termina sozinho ou no prazo de 15 s
+  - TUI-06 opera só a mesa simulada em loopback: nível, mute e processamentos
   - TUI-06 reconhece os alvos pelo nome do parâmetro (mesa, canal, destino, saida, saidas); outro parâmetro é digitado. Canais 1 a 24 e AUX 1 a 10 são fixos na tela; o nome do AUX depende de o levantamento citar o AUX na saída do retorno
   - TUI-06 não atualiza sozinha o valor atual: ele é lido ao escolher mesa e canal e depois de cada envio. Sem verificação em terminal real
   - Pedidos de voz: só as ações tentadas existem no histórico, sem as planejadas depois da falha; no máximo 200 pedidos, de um evento por vez, sem filtro de data; evento excluído não pode ser escolhido; ocorrência, uso e etapa aparecem pelo ID; sem verificação em terminal real
-  - TUI-06 opera só a mesa simulada em loopback: nível, mute e processamentos
 - **Critério de promoção:** CI verde em Windows e Linux com os testes do terminal e aceite do marco M5.
 - **Próximo passo:** Conferir a tela Instalação em terminal real com o arquivo do usuário, rodar o CI verde em Windows e Linux e obter o aceite do marco M5. Conferir a tela Mesa em terminal real com o simulador.
 
