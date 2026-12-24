@@ -87,7 +87,6 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
       - [escolher-comando-pessoa.md](especificacoes/aplicacao/casos/voz/escolher-comando-pessoa.md) — 100% (1/1) · 0 critérios declarados
       - [executar-cadastro-voz.md](especificacoes/aplicacao/casos/voz/executar-cadastro-voz.md) — 0% (0/1) · 0 critérios declarados
       - [executar-pedido-pelo-laco.md](especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md) — 0% (0/1) · 1 critério declarado
-      - [guarda-frase.md](especificacoes/aplicacao/casos/voz/guarda-frase.md) — 100% (1/1) · 0 critérios declarados
       - [listar-entradas-computador.md](especificacoes/aplicacao/casos/voz/listar-entradas-computador.md) — 100% (1/1) · 1 critério declarado
       - [registrar-desfecho-piloto.md](especificacoes/aplicacao/casos/voz/registrar-desfecho-piloto.md) — 100% (1/1) · 0 critérios declarados
       - [registrar-pedido-simulado.md](especificacoes/aplicacao/casos/voz/registrar-pedido-simulado.md) — 100% (1/1) · 0 critérios declarados

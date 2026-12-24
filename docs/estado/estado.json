@@ -8714,8 +8714,7 @@
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/integracoes/adapters/jev.md",
-        "docs/especificacoes/aplicacao/casos/voz/escolher-comando-pessoa.md",
-        "docs/especificacoes/aplicacao/casos/voz/guarda-frase.md"
+        "docs/especificacoes/aplicacao/casos/voz/escolher-comando-pessoa.md"
       ],
       "proximo_passo": "Executar a bateria rotulada já validada com transporte simulado quando houver autorização para o Jev real (PU-04). Para a sessão supervisionada, confirmar capacidade e escala da mesa (PU-01, PU-12). Manter o catálogo atual até a virada (E7 de VOZ-LOOP-HARNESS), sem novas opções por intenção e fonte.",
       "pendencias_usuario": [
@@ -8727,7 +8726,7 @@
         "src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js",
         "src/aplicacao/composicao-escolha-comando-jev.js",
         "src/integracoes/adapters/jev-escolha-comando.js",
-        "src/aplicacao/casos-de-uso/voz/guarda-frase.js"
+        "src/aplicacao/casos-de-uso/voz/apoio/guarda-frase.js"
       ],
       "testes": [
         "test/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.test.js",
@@ -8793,7 +8792,7 @@
           "id": "GUARDA-LOCAL-DA-FRASE",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#guarda-local-da-frase",
           "codigo": [
-            "src/aplicacao/casos-de-uso/voz/guarda-frase.js",
+            "src/aplicacao/casos-de-uso/voz/apoio/guarda-frase.js",
             "src/aplicacao/casos-de-uso/voz/escolher-comando-pessoa.js"
           ],
           "testes": [
