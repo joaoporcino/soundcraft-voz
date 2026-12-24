@@ -336,12 +336,12 @@ test('cadastro mostra no campo os erros devolvidos pela fronteira e envia os val
   const c = await abrirPessoas(t, fronteira);
   await c.teclas(ENTER);
   await c.ver(/CADASTRAR PESSOA/);
-  await c.teclas(ENTER, ENTER, ENTER);
-  await c.ver(/> Identificador \*\s+_[\s\S]*?ERRO: Obrigatório\.[\s\S]*Nome \*[\s\S]*?ERRO: Valor inválido\./);
+  await c.teclas(ENTER, ENTER);
+  await c.ver(/> Identificador\s+_[\s\S]*?ERRO: Obrigatório\.[\s\S]*Nome \*[\s\S]*?ERRO: Valor inválido\./);
   assert.deepEqual(fronteira.escritas(), [['pessoa_cadastrar', {}]]);
 
   await c.teclas('b', 'i', 'x', APAGAR, 'a');
-  await c.ver(/Identificador \*\s+bia_/);
+  await c.ver(/Identificador\s+bia_/);
   await c.teclas(ENTER, 'Bia Conceição q', APAGAR, APAGAR);
   await c.ver(/Nome \*\s+Bia Conceição_/);
   await c.teclas(ENTER, ENTER);
@@ -354,8 +354,10 @@ test('recusa do cadastro aparece no campo e preserva o que foi digitado', async 
   const c = await abrirPessoas(t, fronteira);
   await c.teclas(ENTER);
   await c.ver(/CADASTRAR PESSOA/);
-  await c.teclas('ana', ENTER, 'Outra', ENTER, ENTER);
-  await c.ver(/CADASTRAR PESSOA[\s\S]*Identificador \*\s+ana[\s\S]*ERRO: Recusado: ID já cadastrado: ana/);
+  await c.teclas('Outra', ENTER, ENTER);
+  await c.ver(/CADASTRAR PESSOA[\s\S]*> Identificador[\s\S]*ERRO: Recusado: ID já cadastrado: ana/);
+  await c.teclas('ana');
+  await c.ver(/Identificador\s+ana_/);
   assert.match(c.tela(), /Nome \*\s+Outra/);
   assert.equal(fronteira.escritas().length, 1);
 });
@@ -444,6 +446,7 @@ test('terminal pequeno mostra aviso, ignora ações e preserva o formulário ao 
   await c.teclas(ENTER);
   await c.ver(/CADASTRAR PESSOA/);
   await c.teclas('bia');
+  await c.ver(/Nome \*\s+bia_/);
   redimensionar(c.app, 30, 10);
   await c.ver(/Terminal pequeno/);
   // O manipulador de teclas só é desativado no efeito que segue o quadro.
@@ -451,7 +454,7 @@ test('terminal pequeno mostra aviso, ignora ações e preserva o formulário ao 
   assert.doesNotMatch(c.tela(), /CADASTRAR/);
   await c.teclas('z', ENTER, ESC);
   redimensionar(c.app, 100, 40);
-  await c.ver(/> Identificador \*\s+bia_/);
+  await c.ver(/> Nome \*\s+bia_/);
   assert.deepEqual(fronteira.escritas(), []);
 });
 
@@ -583,8 +586,8 @@ test('cadastro de equipamento escolhe a função de áudio, mostra erros por cam
   const c = await abrirEquipamentos(t, fronteira);
   await c.teclas(ENTER);
   await c.ver(/CADASTRAR EQUIPAMENTO/);
-  await c.teclas(...descer(5), ENTER);
-  await c.ver(/Identificador \*\s+_[\s\S]*?ERRO: Obrigatório\.[\s\S]*Função de áudio \*\s+< escolha >[\s\S]*?ERRO: Obrigatório\./);
+  await c.teclas(...descer(4), ENTER);
+  await c.ver(/Identificador\s+_[\s\S]*?ERRO: Obrigatório\.[\s\S]*Função de áudio \*\s+< escolha >[\s\S]*?ERRO: Obrigatório\./);
   assert.deepEqual(fronteira.escritas(), [['equipamento_cadastrar', {}]]);
   await c.teclas('mic1', ENTER, 'microfone', ENTER, 'Voz 1', ENTER, 'xlr', ENTER, 'z', ESQUERDA);
   await c.ver(/Função de áudio \*\s+< ambas >/);
@@ -603,9 +606,10 @@ test('recusa do cadastro de equipamento preserva o digitado e não repete o pedi
   const c = await abrirEquipamentos(t, fronteira);
   await c.teclas(ENTER);
   await c.ver(/CADASTRAR EQUIPAMENTO/);
-  await c.teclas('ui24r', ENTER, 'mesa', ENTER, 'Outra', ENTER, 'lan', ENTER, DIREITA, ENTER, ENTER);
+  await c.teclas('mesa', ENTER, 'Outra', ENTER, 'lan', ENTER, DIREITA, ENTER, ENTER);
   await c.ver(/Recusado: ID já cadastrado: ui24r/);
-  assert.match(c.tela(), /Identificador \*\s+ui24r[\s\S]*Nome \*\s+Outra/);
+  await c.teclas('ui24r');
+  await c.ver(/Identificador\s+ui24r_[\s\S]*Nome \*\s+Outra/);
   assert.equal(fronteira.escritas().length, 1);
 });
 
@@ -848,7 +852,7 @@ test('a fachada devolve erros por campo sem autorizar nem executar', async (t) =
   const antes = readFileSync(arquivo, 'utf8');
   const resposta = await fronteiraReal(banco, 'admin').despachar('pessoa_cadastrar', { nome: '   ', extra: 'x' });
   assert.deepEqual(resposta, { estado: 'invalido', erros: [
-    { campo: 'id', codigo: 'obrigatorio' }, { campo: 'nome', codigo: 'invalido' }, { campo: 'extra', codigo: 'desconhecido' },
+    { campo: 'nome', codigo: 'invalido' }, { campo: 'extra', codigo: 'desconhecido' },
   ] });
   assert.equal(readFileSync(arquivo, 'utf8'), antes);
 });
@@ -974,12 +978,13 @@ async function abrirEvento(t, fronteira) {
 
 test('equipes: consulta, cadastro, alteração e integrantes enviam o ID e os parâmetros de cada operação', async (t) => {
   const fronteira = fronteiraSimulada({ pessoa_listar: { estado: 'lido',
-    pessoas: [ANA, { id: 'bia', nome: 'Bia', ativa: true }] } });
+    pessoas: [ANA, { id: 'bia', nome: 'Bia', ativa: true }] },
+  equipe_criar: { estado: 'equipe_criada', equipe: { id: 'coral', nome: 'Coral' } } });
   const c = await abrirAreaEventos(t, fronteira);
   await c.ir(/Louvor\s+louvor\s+lv/, ENTER);
   assert.deepEqual(fronteira.pedidos.at(-1), ['equipe_listar', {}]);
   await c.ir(/CADASTRAR EQUIPE/, ENTER);
-  await c.ir(/Equipe cadastrada\./, 'coral', ENTER, 'cr', ENTER, 'Coral', ENTER, ENTER);
+  await c.ir(/Equipe cadastrada\./, 'Coral', ENTER, ENTER);
   await c.ir(/EQUIPE: /, '');
   await c.ir(/EQUIPES[\s\S]*Louvor\s+louvor/, ESC);
   await c.ir(/EQUIPE: Louvor[\s\S]*INTEGRANTES \(1\)[\s\S]*Ana\s+Baixo/, SETA_BAIXO, ENTER);
@@ -1001,7 +1006,7 @@ test('equipes: consulta, cadastro, alteração e integrantes enviam o ID e os pa
   await escolher(c, /> Excluir equipe/);
   await c.ir(/Equipe excluída\./, '');
   assert.deepEqual(fronteira.escritas(), [
-    ['equipe_criar', { id: 'coral', codigo: 'cr', nome: 'Coral' }],
+    ['equipe_criar', { nome: 'Coral' }],
     ['equipe_atualizar', { id: 'louvor', codigo: 'lv', nome: 'Louvor Novo' }],
     ['equipe_adicionar_integrante', { id: 'louvor', pessoa: 'bia' }],
     ['equipe_remover_integrante', { id: 'louvor', pessoa: 'ana' }],
@@ -1024,9 +1029,9 @@ test('eventos: vazio, falha, negação e recusa têm mensagens diferentes e não
   resposta = { estado: 'lido', eventos: [] };
   await c.ir(/\+ Cadastrar evento/, 'r');
   await c.ir(/CADASTRAR EVENTO/, ENTER);
-  await c.ir(/Recusado: ID já cadastrado: culto/, 'culto', ENTER, 'Culto', ENTER, ENTER);
-  assert.match(c.tela(), /Identificador(?: \*)?\s+culto/);
-  assert.deepEqual(fronteira.escritas(), [['evento_criar', { id: 'culto', nome: 'Culto' }]]);
+  await c.ir(/Recusado: ID já cadastrado: culto/, 'Culto', ENTER, ENTER);
+  assert.match(c.tela(), /> Identificador[\s\S]*Nome \*\s+Culto/);
+  assert.deepEqual(fronteira.escritas(), [['evento_criar', { nome: 'Culto' }]]);
   await c.ir(/Cadastrar evento/, ESC);
   await c.ir(/EQUIPES E EVENTOS/, ESC);
   await c.ir(/EVENTO ATUAL[\s\S]*Não foi possível consultar\. Falha na consulta/, SETA_BAIXO, SETA_BAIXO, ENTER);

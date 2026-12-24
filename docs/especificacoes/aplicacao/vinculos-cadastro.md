@@ -92,4 +92,4 @@ Uma relação nova na tabela aparece em `secoes` das duas fichas sem código por
 
 ## Identificador derivado do nome
 
-`id` é opcional em `evento_criar`, `pessoa_cadastrar`, `equipamento_cadastrar`, `equipe_criar` e `papel_cadastrar`. Sem ele, vale a derivação da voz: nome sem acentos, em minúsculas, com hífens. Nome sem letra nem número é `nome_invalido`; ID já usado é `id_duplicado`, sem sufixo. `codigo` ausente segue o `id`. `evento_etapa_criar` entra com a frente das etapas.
+`id` é opcional em `evento_criar`, `pessoa_cadastrar`, `equipamento_cadastrar`, `equipe_criar` e `papel_cadastrar`. Sem ele, vale a derivação da voz: nome sem acentos, em minúsculas, com hífens. Nome sem letra nem número é `nome_invalido`; ID já usado é `id_duplicado`, sem sufixo. Com `--id`, nada muda. Em `equipe_criar` e `papel_cadastrar`, `codigo` também é opcional e segue o `id`. `evento_etapa_criar` entra com a frente das etapas.

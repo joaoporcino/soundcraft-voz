@@ -246,7 +246,8 @@ test('cadastrar nova no seletor volta com o item marcado sem perder as marcas', 
   const pessoas = [...PESSOAS];
   const fronteira = porta({
     pessoa_listar: () => ({ estado: 'lido', pessoas: [...pessoas] }),
-    pessoa_cadastrar: ({ id, nome }) => {
+    pessoa_cadastrar: ({ nome }) => {
+      const id = nome.toLowerCase();
       pessoas.push({ id, nome, ativa: true });
       return { estado: 'pessoa_cadastrada', pessoa: { id, nome } };
     },
@@ -258,10 +259,10 @@ test('cadastrar nova no seletor volta com o item marcado sem perder as marcas', 
   await c.ir(/> \+ Cadastrar nova pessoa/, '\x1b[A');
   await c.ir(/CADASTRAR PESSOA/, ENTER);
   await c.ir(/Pessoa cadastrada\.[\s\S]*\[x\] Gil|\[x\] Gil[\s\S]*Pessoa cadastrada\./,
-    'gil', ENTER, 'Gil', ENTER, ENTER);
+    'Gil', ENTER, ENTER);
   assert.match(c.tela(), /\[ \] Ana/);
   assert.match(c.tela(), /3 marcadas · \+1 -1 para salvar/);
-  assert.deepEqual(fronteira.escritas(), [['pessoa_cadastrar', { id: 'gil', nome: 'Gil' }]]);
+  assert.deepEqual(fronteira.escritas(), [['pessoa_cadastrar', { nome: 'Gil' }]]);
 });
 
 test('criar um evento pede o nome e abre a ficha com a Passagem de som padrão', async (t) => {
@@ -274,8 +275,24 @@ test('criar um evento pede o nome e abre a ficha com a Passagem de som padrão',
   await c.ir(/CADASTRAR EVENTO/, ENTER);
   assert.doesNotMatch(c.tela(), /Pessoa|Papel/);
   await c.ir(/EVENTO: Vigília[\s\S]*Nenhuma pessoa\.[\s\S]*\+ Adicionar participante[\s\S]*padrão do evento/,
-    'vigilia', ENTER, 'Vigília', ENTER, ENTER);
+    'Vigília', ENTER, ENTER);
+  assert.deepEqual(fronteira.escritas(), [['evento_criar', { nome: 'Vigília' }]]);
   await c.ir(/EVENTOS[\s\S]*Culto de domingo/, ESC);
+});
+
+test('identificador derivado repetido faz o campo aparecer, sem perder o nome', async (t) => {
+  const fronteira = porta({ pessoa_cadastrar: ({ id, nome }) => (id
+    ? { estado: 'pessoa_cadastrada', pessoa: { id, nome } } : { estado: 'recusado', motivo: 'id_duplicado' }),
+    pessoa_consultar: ({ id }) => ({ estado: 'lido', pessoa: { id, nome: 'Ana' } }) });
+  const c = await abrir(t, fronteira);
+  await c.ir(/PESSOAS[\s\S]*Ana/, '1');
+  await c.ir(/CADASTRAR PESSOA/, ENTER);
+  assert.doesNotMatch(c.tela(), /Identificador/);
+  await c.ir(/> Identificador\s+_[\s\S]*já existe um cadastro com o identificador derivado/, 'Ana', ENTER, ENTER);
+  assert.match(c.tela(), /Nome \*\s+Ana/);
+  await c.ir(/Pessoa cadastrada\./, 'ana-2', ENTER, ENTER, ENTER);
+  assert.deepEqual(fronteira.escritas(),
+    [['pessoa_cadastrar', { nome: 'Ana' }], ['pessoa_cadastrar', { id: 'ana-2', nome: 'Ana' }]]);
 });
 
 test('campo de referência escolhe pelo nome, com busca, e envia o identificador', async (t) => {
@@ -308,15 +325,19 @@ test('a ficha da etapa mostra quem pode o quê e a configuração só quando a c
   await abrirEvento(c);
   await c.ir(/ETAPA: Louvor/, TAB, TAB, TAB, SETA_BAIXO, ENTER);
   assert.doesNotMatch(c.tela(), /QUEM PODE|CONFIGURAÇÃO DA MESA/);
+  const link = (id, rotulo) => ({ id, rotulo, ativo: true });
   resposta = { ...etapa,
-    pessoas: [{ pessoa: 'ana', nome: 'Ana', papeis: ['cantor'], perfis: ['cantor'],
+    perfis: [{ papel: link('cantor', 'Cantor'), perfil: link('cantor-som', 'Cantor na passagem') }],
+    pessoas: [{ pessoa: link('ana', 'Ana'), papeis: [link('cantor', 'Cantor')], perfis: [link('cantor', 'Cantor')],
       alcance: [{ saida: 'aux-3', permissoes: ['nivel_envio_mesa'], canais: 24 }] },
-    { pessoa: 'bia', nome: 'Bia', papeis: [], perfis: [], alcance: [] }],
-    configuracoes: [{ posicao: 1, mesa: 'ui24r', tipo: 'snapshot', show: 'Domingo', nome: 'Louvor' }] };
+    { pessoa: link('bia', 'Bia'), papeis: [], perfis: [], alcance: [] }],
+    configuracoes: [{ posicao: 1, mesa: link('ui24r', 'Mesa da sala'), tipo: 'snapshot', show: 'Domingo',
+      nome: 'Louvor' }] };
   await c.ir(/QUEM PODE O QUÊ NESTA ETAPA \(2\)[\s\S]*CONFIGURAÇÃO DA MESA \(1\)/, 'r');
-  assert.match(c.tela(), /Ana\s+cantor\s+vale cantor\s+aux-3: nivel_envio_mesa: 24 canais/);
+  assert.match(c.tela(), /Cantor\s+vale Cantor na passagem/);
+  assert.match(c.tela(), /Ana\s+Cantor\s+vale Cantor\s+aux-3: nivel_envio_mesa: 24 canais/);
   assert.match(c.tela(), /Bia\s+sem papel\s+vale nenhum perfil\s+sem alcance/);
-  assert.match(c.tela(), /1\s+snapshot\s+Domingo \/ Louvor\s+ui24r/);
+  assert.match(c.tela(), /1\s+snapshot\s+Domingo \/ Louvor\s+Mesa da sala/);
 });
 
 test('em 50 colunas e 16 linhas a ficha e o seletor cabem e a janela acompanha o foco', async (t) => {

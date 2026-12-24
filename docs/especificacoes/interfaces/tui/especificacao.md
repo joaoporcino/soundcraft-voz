@@ -191,7 +191,7 @@ Vale para pessoa, equipamento, evento, etapa, equipe e perfil. A [tabela de rela
 - **Seletor múltiplo:** `[x]` e `[ ]`, marcados primeiro na abertura, ordem estável, inativo só quando já vinculado (`[inativo]`). Espaço marca; `/` busca, e na busca o espaço é texto e o Tab marca; Enter encerra a busca ou grava tudo em uma operação; Esc limpa a busca ou descarta. A recusa mantém as marcas, aponta o registro e não reenvia. `+ Cadastrar ...` abre o cadastro e volta com o item marcado. Nos eventos, `h` liga `papel-habitual`, desligado por padrão.
 - **Campo de referência:** nos formulários, pessoa, equipamento, papel, evento e mesa são escolhidos pelo nome, com busca; o identificador é o que se envia. Nada é digitado.
 - **Identidade:** o mesmo rótulo na ficha, no seletor e no campo; o identificador só entra quando os campos de identidade não distinguem os homônimos.
-- **Cadastro:** pede só o que o catálogo exige (no equipamento, também tipo e porta) e abre a ficha, onde o resto é preenchido. O contrato prevê o identificador [derivado do nome](../../aplicacao/vinculos-cadastro.md#identificador-derivado-do-nome); o catálogo desta revisão ainda o exige, e o campo some quando ele ficar opcional.
+- **Cadastro:** pede só o que o catálogo exige (no equipamento, também tipo e porta) e abre a ficha, onde o resto é preenchido. O identificador é [derivado do nome](../../aplicacao/vinculos-cadastro.md#identificador-derivado-do-nome); o campo só aparece quando a resposta o aponta, como na recusa `id_duplicado`.
 - **Tela estreita:** a tabela perde colunas da direita para a esquerda, nunca a de identidade.
 
 Fontes indicadas no contrato (não relidas nesta revisão): [DWP, Add another thing](https://design-system.dwp.gov.uk/patterns/add-another-thing/how-it-works), [Monospace Design, padrões de TUI](https://coreyt.github.io/monospace-design-tui/patterns/), [Primer, SelectPanel](https://primer.style/product/components/select-panel/), [Smashing, combobox e listbox](https://smashingmagazine.com/2026/02/combobox-vs-multiselect-vs-listbox/) e [Microsoft, muitos para muitos](https://learn.microsoft.com/en-us/training/modules/reduce-complexity-dataverse-table/3-many-to-many-relationships). O DWP confirma remoções; o usuário decidiu manter sem confirmação.
@@ -222,7 +222,7 @@ Fontes indicadas no contrato (não relidas nesta revisão): [DWP, Add another th
 | Ficha | | listas de marcar: `pessoa_vincular_papeis`, `pessoa_vincular_equipamentos`, `pessoa_vincular_equipes`, `pessoa_vincular_eventos` | `id`, `adicionar`, `remover`, `papel-habitual` |
 | Detalhe | | Remover (inativar): `pessoa_inativar` | `id` |
 | Detalhe de inativa | | Reativar: `pessoa_reativar` | `id` |
-| Cadastro | identificador e nome | Salvar: `pessoa_cadastrar` | `id`, `nome` |
+| Cadastro | nome | Salvar: `pessoa_cadastrar` | `nome` |
 | Alteração | identificador fixo e nome | Salvar: `pessoa_atualizar` | `id`, `nome` |
 
 - **Remover é inativar**, conforme o contrato de pessoas: não há exclusão no catálogo. A situação vem da consulta de vínculos.
@@ -247,7 +247,7 @@ Fontes indicadas no contrato (não relidas nesta revisão): [DWP, Add another th
 | Ficha | | lista de marcar: `equipamento_vincular_pessoas` | `id`, `adicionar`, `remover` |
 | Detalhe | | Inativar: `equipamento_inativar` | `id` |
 | Detalhe de inativo | | Reativar: `equipamento_reativar` | `id` |
-| Cadastro | identificador, tipo, nome, código da porta e função de áudio | Salvar: `equipamento_cadastrar` | `id`, `tipo`, `nome`, `porta`, `funcao-audio` |
+| Cadastro | tipo, nome, código da porta e função de áudio | Salvar: `equipamento_cadastrar` | `tipo`, `nome`, `porta`, `funcao-audio` |
 | Alteração | identificador fixo, nome, tipo, cor, conexão, modelo e fabricante | Salvar: `equipamento_atualizar` | `id`, `nome`, `tipo`, `cor`, `conexao`, `modelo`, `fabricante` |
 | Porta | identificador e código fixos, nome e função de áudio | Salvar: `equipamento_atualizar_porta` | `id`, `porta`, `nome`, `funcao-audio` |
 | Conexão da mesa (na ficha) | endereço e adapter | abrir ou `r`: `equipamento_vinculos_consultar` | `id` |
@@ -277,13 +277,13 @@ Fontes indicadas no contrato (não relidas nesta revisão): [DWP, Add another th
 | Equipe | nome, código, identificador e tabela de integrantes com o papel habitual | abrir: `equipe_consultar` e `equipe_vinculos_consultar` | `id` |
 | Equipe | | lista de marcar: `equipe_vincular_pessoas` | `id`, `adicionar`, `remover` |
 | Equipe | | Excluir: `equipe_excluir` | `id` |
-| Cadastro de equipe | identificador, código e nome | Salvar: `equipe_criar` | `id`, `codigo`, `nome` |
+| Cadastro de equipe | nome | Salvar: `equipe_criar` | `nome` |
 | Alteração de equipe | identificador fixo, código e nome | Salvar: `equipe_atualizar` | `id`, `codigo`, `nome` |
 | Integrante | pessoa (link) e papéis habituais | abrir: `equipe_vinculos_consultar` | `id` |
 | Inclusão de integrante | pessoa e papel opcional | Salvar: `equipe_adicionar_integrante` | `id`, `pessoa`, `papel` |
 | Integrante | | Remover: `equipe_remover_integrante` | `id`, `pessoa` |
 | Eventos | [nome](../../dominio/eventos/evento.md#nome-do-evento) e identificador; só o identificador no evento sem nome | abrir ou `r`: `evento_listar` | nenhum |
-| Cadastro de evento | identificador e nome | Salvar: `evento_criar` | `id`, `nome` |
+| Cadastro de evento | nome | Salvar: `evento_criar` | `nome` |
 | Alteração de evento | identificador fixo e nome | Salvar: `evento_atualizar` | `id`, `nome` |
 | Evento | nome, identificador e as tabelas de participantes, equipamentos, etapas (com `padrão do evento`) e ocorrências | abrir: `evento_vinculos_consultar` e `evento_ocorrencia_listar` | `id` |
 | Evento | | listas de marcar: `evento_vincular_pessoas`; `p` na linha: `evento_definir_papeis` | `id`, `adicionar`, `remover`, `papel-habitual`; `evento`, `pessoa`, `papeis` |
@@ -321,7 +321,7 @@ Fontes indicadas no contrato (não relidas nesta revisão): [DWP, Add another th
 - **Limite:** vale para a instalação inteira e encerra o evento selecionado sem pedido depois das horas informadas; sem valor gravado, a consulta devolve o padrão, com revisão 0.
 - **Etapa atual e acesso:** trocar a etapa atual e restringir ou liberar são pedidos explícitos, sem confirmação adicional, e voltam à lista com o aviso. A passagem de som não oferece renomear, excluir nem restringir. A [etapa](../../dominio/eventos/etapa.md#etapa-inicial-e-acesso) não limita o terminal. `evento etapa simular-troca` continua exclusivo da CLI.
 - **Indisponível:** Associar equipe e Estado do evento (EVT-01 a EVT-03); Substituir participante (EVT-02); Alterar papéis habituais do integrante (PES-05). Não há operação para alterar o retorno digital de quem já participa.
-- **Etapa:** a ficha mostra `Quem pode o quê nesta etapa` e `Configuração da mesa` somente quando a consulta as trouxer; hoje nenhuma as traz.
+- **Etapa:** a ficha mostra `Perfil de cada papel nesta etapa`, `Quem pode o quê nesta etapa` e `Configuração da mesa` quando `evento_etapa_consultar` trouxer `perfis`, `pessoas` e `configuracoes`, com pessoas, papéis, perfis e mesas como links. É leitura: editar o perfil e a configuração da etapa não tem tela.
 - **Estados:** `Carregando…`; lista ou coleção vazia, com a opção de incluir; falha ou recusa da consulta (`Não foi possível listar.` ou `Não foi possível consultar.` e o motivo), sem itens nem ações de escrita; origem `padrao` (sem ações sobre evento) e seleção apontando para evento não encontrado, distintas de falha de leitura; `Nenhuma ocorrência cadastrada neste evento.`; `Salvando…` e `Enviando…`.
 - **Exclusões e remoções:** são a própria solicitação, sem confirmação adicional. A aplicação recusa excluir evento com etapas e remover o último administrador, e a tela mantém o detalhe.
 - **Erros:** por campo quando a fachada devolve `invalido`; recusa do domínio na própria tela, sem perder o digitado.

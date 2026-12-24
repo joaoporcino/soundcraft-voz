@@ -20,9 +20,11 @@ export function FormularioOperacao({
   const { operacao } = useOperacoes();
   const tema = useTema();
   const { compacto, moldura, largura } = useLayout();
-  // Com `somente`, o cadastro pede o indispensável: os campos listados e os obrigatórios do catálogo.
+  const [revelados, setRevelados] = useState([]);
+  // Com `somente`, o cadastro pede o indispensável: os campos listados, os obrigatórios do catálogo e os que uma
+  // resposta apontou.
   const campos = operacao(id).parametros.filter(({ nome, obrigatorio }) => !Object.hasOwn(fixos, nome)
-    && (!somente || obrigatorio || somente.includes(nome)));
+    && (!somente || obrigatorio || somente.includes(nome) || revelados.includes(nome)));
   const [escolhendo, setEscolhendo] = useState();
   const [escolhidos, setEscolhidos] = useState({});
   // Campo que guarda o ID de outro cadastro é escolhido pelo nome, nunca digitado.
@@ -30,11 +32,22 @@ export function FormularioOperacao({
     if (tipo !== "texto") return undefined;
     return [referencias[nome], fonteDoCampo(nome)].find((fonte) => fonte && operacao(fonte.consulta));
   };
-  const [valores, setValores] = useState(() => Object.fromEntries(campos.map(({ nome }) => [nome, iniciais[nome] ?? ""])));
+  const [valores, setValores] = useState(() => Object.fromEntries(operacao(id).parametros
+    .map(({ nome }) => [nome, iniciais[nome] ?? ""])));
   const [foco, setFoco] = useState(0);
   const [desfecho, setDesfecho] = useState();
   const { enviando, emVoo, enviar } = useMutacao();
   const errosDeCampo = desfecho?.campos ?? {};
+
+  /** Traz à tela o campo oculto que a resposta apontou e leva o foco ao primeiro apontado. */
+  function apontar(nomesApontados) {
+    const todos = operacao(id).parametros.map(({ nome }) => nome);
+    const ocultos = nomesApontados.filter((nome) => todos.includes(nome) && !campos.some((c) => c.nome === nome));
+    const visiveis = todos.filter((nome) => campos.some((c) => c.nome === nome) || ocultos.includes(nome));
+    const primeiro = visiveis.findIndex((nome) => nomesApontados.includes(nome));
+    if (ocultos.length) setRevelados((atual) => [...atual, ...ocultos]);
+    if (primeiro >= 0) setFoco(primeiro);
+  }
 
   async function salvar() {
     setDesfecho(undefined);
@@ -45,10 +58,13 @@ export function FormularioOperacao({
     const recebido = classificar(resposta, { mutacao: true });
     if (recebido.tipo === "persistido") return concluir(resposta, Object.fromEntries(digitados));
     // A tela pode explicar uma recusa própria; o tipo do desfecho não muda.
-    const explicada = explicar?.(resposta);
+    // O identificador derivado do nome já existe: só aí o operador precisa informar um.
+    const repetido = resposta?.motivo === "id_duplicado";
+    const explicada = explicar?.(resposta) ?? (repetido
+      ? "Recusado: já existe um cadastro com o identificador derivado deste nome. Informe um identificador."
+      : undefined);
     setDesfecho(explicada ? { ...recebido, mensagem: explicada } : recebido);
-    const comErro = campos.findIndex(({ nome }) => recebido.campos?.[nome]);
-    if (comErro >= 0) setFoco(comErro);
+    apontar(repetido || /^ID já cadastrado: /.test(resposta?.motivo ?? "") ? ["id"] : Object.keys(recebido.campos ?? {}));
   }
 
   useInput((entrada, tecla) => {

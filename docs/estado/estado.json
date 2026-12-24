@@ -11932,6 +11932,10 @@
             {
               "arquivo": "test/interfaces/tui-fichas.test.js",
               "cenario": "homônimos levam o identificador no mesmo rótulo na ficha e no seletor"
+            },
+            {
+              "arquivo": "test/interfaces/tui-fichas.test.js",
+              "cenario": "identificador derivado repetido faz o campo aparecer, sem perder o nome"
             }
           ]
         }
@@ -12074,8 +12078,8 @@
         "TUI-06 não atualiza sozinha o valor atual: ele é lido ao escolher mesa e canal e depois de cada envio. Sem verificação em terminal real",
         "Pedidos de voz: só as ações tentadas existem no histórico, sem as planejadas depois da falha; no máximo 200 pedidos, de um evento por vez, sem filtro de data; evento excluído não pode ser escolhido; ocorrência, uso e etapa aparecem pelo ID; sem verificação em terminal real",
         "Fichas e seletores provados com porta simulada: as consultas de ficha usam a leitura real sobre retrato fictício, mas as operações de vínculo em lote não foram exercitadas pela tela sobre JSON real; sem terminal real nem leitor de tela",
-        "As seções da etapa (quem pode o quê e configuração da mesa) esperam a consulta, que ainda não as traz",
-        "O identificador ainda é pedido nos cadastros porque o catálogo o exige; o rótulo de homônimos do seletor é calculado na TUI pela mesma regra das fichas",
+        "As seções da etapa (perfil por papel, quem pode o quê e configuração da mesa) seguem o formato de vinculos-etapas-telas, provado só com porta simulada; não há tela para editar perfil nem configuração da etapa",
+        "O identificador é derivado do nome pela aplicação e o campo só aparece quando a resposta o aponta; o rótulo de homônimos do seletor é calculado na TUI pela mesma regra das fichas",
         "papel-habitual começa desligado e é ligado pela tecla h; a tabela omite o código da porta e mostra o nome"
       ],
       "criterio_promocao": "CI verde em Windows e Linux com os testes do terminal e aceite do marco M5.",
@@ -13072,6 +13076,7 @@
         "src/aplicacao/casos-de-uso/instalacao/consultar-vinculos.js",
         "src/dominio/instalacao/lote-vinculos.js",
         "src/aplicacao/casos-de-uso/pessoas/index.js",
+        "src/dominio/instalacao/identificador-cadastro.js",
         "src/aplicacao/casos-de-uso/eventos/vincular-participantes.js",
         "src/aplicacao/casos-de-uso/eventos/definir-papeis.js",
         "src/aplicacao/casos-de-uso/pessoas/vincular-equipamentos.js",
@@ -13116,6 +13121,19 @@
             {
               "arquivo": "test/interfaces/cli-fichas-vinculos-e2e.test.js",
               "cenario": "CLI mostra cada vínculo pelos dois lados com nomes, a Passagem de som e sem gravar"
+            }
+          ]
+        },
+        {
+          "id": "VINCULOS-ID-DERIVADO",
+          "secao": "docs/especificacoes/aplicacao/vinculos-cadastro.md#identificador-derivado-do-nome",
+          "codigo": [
+            "src/dominio/instalacao/identificador-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-vinculos-lote-e2e.test.js",
+              "cenario": "sem --id o cadastro deriva o ID do nome, o código o segue e a colisão é recusada sem gravar"
             }
           ]
         },

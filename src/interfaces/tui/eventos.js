@@ -227,28 +227,34 @@ const trocar = (evento, id) => ({ chave: "trocar", rotulo: "Tornar etapa atual",
 
 /** O que uma pessoa alcança pela voz, em dados; a consulta decide, a tela só escreve. */
 function descreverAlcance(alcance) {
-  const partes = [].concat(alcance ?? []).map(({ saida, permissoes = [], canais }) => [
-    saida, permissoes.join(", "), canais === undefined ? "" : `${canais} canais`,
-  ].filter(Boolean).join(": "));
+  const partes = (alcance ?? []).map(({ operadorDeMesa, permissoes = [], canais, ...alvo }) => {
+    if (operadorDeMesa) return "operador de mesa";
+    return [Object.values(alvo).join(" "), permissoes.join(", "), canais === undefined ? "" : `${canais} canais`]
+      .filter(Boolean).join(": ");
+  });
   return partes.filter(Boolean).join("; ") || "sem alcance";
 }
 
-
-/** Seções da etapa: só existem quando a consulta as traz. */
-function secoesDaEtapa({ pessoas, configuracoes }) {
+/** Seções da etapa: só existem quando a consulta as traz. Pessoas, papéis, perfis e mesas chegam como links. */
+function secoesDaEtapa({ perfis, pessoas, configuracoes }) {
   return [
+    ...(perfis ? [{ chave: "perfis", rotulo: "PERFIL DE CADA PAPEL NESTA ETAPA", total: perfis.length,
+      vazio: "Cada papel vale o próprio perfil.",
+      itens: perfis.map(({ papel, perfil }) => ({
+        chave: papel.id, colunas: [nomesDe([papel]), `vale ${nomesDe([perfil])}`],
+      })) }] : []),
     ...(pessoas ? [{ chave: "pessoas", rotulo: "QUEM PODE O QUÊ NESTA ETAPA", total: pessoas.length,
       vazio: "Nenhuma pessoa no evento.",
       itens: pessoas.map((item) => ({
-        chave: item.pessoa,
-        colunas: [limpar(item.nome ?? item.pessoa), nomesDe(item.papeis) || "sem papel",
+        chave: item.pessoa.id,
+        colunas: [nomesDe([item.pessoa]), nomesDe(item.papeis) || "sem papel",
           `vale ${nomesDe(item.perfis) || "nenhum perfil"}`, descreverAlcance(item.alcance)],
-        acao: abrirFicha("pessoa", item),
+        acao: abrirFicha("pessoa", item.pessoa),
       })) }] : []),
     ...(configuracoes ? [{ chave: "configuracoes", rotulo: "CONFIGURAÇÃO DA MESA", total: configuracoes.length,
       vazio: "Nenhuma cue ou snapshot vinculado.",
       itens: configuracoes.map(({ posicao, mesa, tipo, show, nome }) => ({
-        chave: String(posicao), colunas: [String(posicao), tipo, limpar(`${show} / ${nome}`), limpar(mesa)],
+        chave: String(posicao), colunas: [String(posicao), tipo, limpar(`${show} / ${nome}`), nomesDe([mesa])],
       })) }] : []),
   ];
 }
