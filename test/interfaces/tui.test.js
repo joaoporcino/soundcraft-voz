@@ -512,6 +512,10 @@ test('os desfechos separam vazio, ausência, recusa, conflito, falha e efeito de
   assert.equal(tipo({ estado: 'falha' }, true), 'efeito_desconhecido');
   assert.equal(tipo({ estado: 'algo_novo' }, true), 'efeito_desconhecido');
   assert.equal(tipo({ estado: 'algo_novo' }), 'falha');
+  assert.match(classificar({ estado: 'recusado', motivo: 'etapa_com_vinculos', perfis: 1, configuracoes: 2 },
+    { mutacao: true }).mensagem, /remova antes os perfis e as configurações da mesa/);
+  assert.match(classificar({ estado: 'nao_confirmada', motivo: 'conflito_revisao', etapaConfirmada: 'coral', tentativas: [] },
+    { mutacao: true }).mensagem, /coral continua atual.*as configurações desta etapa mudaram durante a troca/s);
   assert.equal(classificar({ estado: 'recusado', motivo: "ENOENT: open 'C:/segredo'" }).mensagem,
     'Recusado: a aplicação recusou o pedido');
 });
