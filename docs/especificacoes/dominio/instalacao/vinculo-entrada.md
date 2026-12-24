@@ -18,6 +18,8 @@ Registrar a informação do operador "o microfone do João está na entrada 5". 
 
 O vínculo é uma declaração de cadastro. Ele não comprova cabo, sinal nem roteamento e não envia comandos à mesa.
 
+O dispositivo do computador que leva a voz de uma pessoa é outro cadastro: o [vínculo com a entrada do computador](../voz/vinculo-entrada-computador.md), com operações `entrada_computador_*`.
+
 ## Contrato
 
 ```json

@@ -6,6 +6,7 @@ import { exigirNomeEventoUnico } from "../eventos/nome-evento.js";
 import { criarParticipanteEvento } from "../eventos/participante-evento.js";
 import { substituirUsosEquipamentoEvento } from "../eventos/uso-equipamento-evento.js";
 import { dataHoraLocalValida } from "../eventos/ocorrencia.js";
+import { vinculosComputadorValidos } from "../voz/vinculo-entrada-computador.js";
 import { limiteValido } from "./limite-evento.js";
 import { normalizarRotasPatch } from "../mesa/patch-mesa.js";
 import { validarParametrosConexaoMesa } from "./conexao-mesa.js";
@@ -91,6 +92,12 @@ function calendarioValido(banco, eventos) {
     && (limite === undefined || (limiteValido(limite?.horas) && positivo(limite.revisao)));
 }
 
+/** Campos opcionais: documento anterior segue válido. */
+function entradasComputadorValidas({ vinculosEntradaComputador = [], revisaoEntradasComputador = 0 }, pessoas) {
+  return natural(revisaoEntradasComputador) && vinculosComputadorValidos(vinculosEntradaComputador)
+    && vinculosEntradaComputador.every(({ pessoa }) => pessoas.has(pessoa));
+}
+
 export function cadastrosLocaisInvalidos(banco, equipamentos) {
   if (banco === undefined) return false;
   try {
@@ -100,7 +107,7 @@ export function cadastrosLocaisInvalidos(banco, equipamentos) {
     const eventos = ids(banco.eventos);
     conferirNomes(banco.eventos);
     if (banco.ultimoEvento !== null && !eventos.has(banco.ultimoEvento)) return true;
-    if (!calendarioValido(banco, eventos)) return true;
+    if (!calendarioValido(banco, eventos) || !entradasComputadorValidas(banco, pessoas)) return true;
     referencias(banco.pessoasInativas, pessoas);
     referencias(banco.equipamentosInativos, equipamentos);
     banco.papeis.forEach(criarPapel);
