@@ -238,6 +238,13 @@ const EMISSORES = Object.freeze({
   pan_canal: (ui, { numero }, destino) => ui.master.input(numero).setPan(destino),
   pan_envio: (ui, { numero, aux }, destino) => ui.aux(aux).input(numero).setPan(destino),
   post_envio: (ui, { numero, aux }, destino) => ui.aux(aux).input(numero).setPost(Boolean(destino)),
+  nivel_envio_fx: (ui, { numero, efeito }, destino) => ui.fx(efeito).input(numero).setFaderLevel(destino),
+  mute_envio_fx: (ui, { numero, efeito }, destino) => ui.fx(efeito).input(numero).setMute(Boolean(destino)),
+  post_envio_fx: (ui, { numero, efeito }, destino) => ui.fx(efeito).input(numero).setPost(Boolean(destino)),
+  nivel_retorno_fx: (ui, { efeito }, destino) => ui.master.fx(efeito).setFaderLevel(destino),
+  mute_retorno_fx: (ui, { efeito }, destino) => ui.master.fx(efeito).setMute(Boolean(destino)),
+  parametro_fx: (ui, { efeito, posicao }, destino) => ui.fx(efeito).setParam(posicao, destino),
+  bpm_fx: (ui, { efeito }, destino) => ui.fx(efeito).setBpm(destino),
 });
 const CAMPOS_DA_MESA = Object.freeze({
   gate: {
@@ -495,7 +502,7 @@ export function criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservac
       const resolvido = resolverControle(item, leitura);
       if (resolvido.motivo) { publicos[item.nome] = { motivo: resolvido.motivo }; continue; }
       internos[item.nome] = resolvido.campos;
-      publicos[item.nome] = { campos: Object.fromEntries(Object.entries(resolvido.campos).map(([nome, campo]) => [nome, {
+      publicos[item.nome] = { contexto: resolvido.contexto, campos: Object.fromEntries(Object.entries(resolvido.campos).map(([nome, campo]) => [nome, {
         limite: campo.limite,
         alvos: campo.locais.map(({ alvo }) => ({ ...alvo })),
         lidos: campo.locais.map(({ chave }) => {

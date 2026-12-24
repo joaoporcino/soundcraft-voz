@@ -443,6 +443,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Somente CLI: o harness e a voz não recebem estas operações, e a TUI não foi alterada
   - Só o perfil inicial do operador de mesa recebe as permissões; a administração manual de concessões não as oferece e instalações já semeadas precisam ser semeadas de novo
   - Desfazer só dentro do mesmo processo e quando os locais alcançados tinham o mesmo valor; o valor volta com o passo da leitura
+  - O fork não diz o significado dos parâmetros de efeito por algoritmo: o valor é linear, sem unidade; BPM só com delay observado; o algoritmo não é trocado
 - **Critério de promoção:** Conferência em mesa física autorizada de cada chave, escala, alcance e repasse de confirmação, com restauração observada
 - **Próximo passo:** Conferir chaves, escalas e repasse de confirmação em mesa física autorizada; expor na TUI e na voz; decidir se o operador pode conceder estas permissões a outros papéis
 

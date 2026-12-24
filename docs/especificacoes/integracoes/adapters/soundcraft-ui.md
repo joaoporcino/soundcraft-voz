@@ -370,6 +370,12 @@ A [porta de processamento](#porta-de-processamento-do-canal) também atende os [
 | pan principal | `i.N.pan` | `master.input(n).setPan` | (posição + 100) / 200, três casas |
 | pan do envio | `i.N.aux.M.pan` | `aux(m).input(n).setPan` | idem |
 | pré/pós do envio | `i.N.aux.M.post` | `aux(m).input(n).setPost` | 1 é pós-fader |
+| nível para efeito | `i.N.fx.F.value` | `fx(f).input(n).setFaderLevel` | `DBToFaderValue` |
+| mute e pré/pós para efeito | `i.N.fx.F.mute`, `.post` | `fx(f).input(n).setMute`, `setPost` | 0 ou 1 |
+| retorno do efeito | `f.F.mix`, `f.F.mute` | `master.fx(f).setFaderLevel`, `setMute` | `DBToFaderValue`; 0 ou 1 |
+| algoritmo (só leitura) | `f.F.fxtype` | — | 0 reverb, 1 delay, 2 chorus, 3 room |
+| parâmetros | `f.F.par1` a `par6` | `fx(f).setParam` | linear |
+| BPM | `f.F.bpm` | `fx(f).setBpm` | inteiro |
 
 O vínculo do AUX vem de `a.M.stereoIndex`, com par recíproco, e o modo matriz de `a.M.matrix`. Nenhuma chave foi conferida em mesa física.
 

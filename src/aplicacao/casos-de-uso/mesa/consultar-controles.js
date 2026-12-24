@@ -20,15 +20,17 @@ export async function consultarControles({ consulta, alvo, sinal } = {}, { permi
   const controles = {};
   const limites = {};
   const indisponiveis = {};
+  const contexto = {};
   for (const [nome, item] of Object.entries(retrato.itens)) {
     if (!item.campos) {
       indisponiveis[nome] = item.motivo;
       continue;
     }
+    Object.assign(contexto, item.contexto);
     // O primeiro local de cada campo é o alvo pedido.
     controles[nome] = Object.fromEntries(Object.entries(item.campos)
       .filter(([, campo]) => campo.lidos[0] !== undefined).map(([campo, { lidos }]) => [campo, lidos[0]]));
     limites[nome] = Object.fromEntries(Object.entries(item.campos).map(([campo, { limite }]) => [campo, limite]));
   }
-  return { estado: 'consultado', ...destino, controles, limites, indisponiveis };
+  return { estado: 'consultado', ...destino, ...contexto, controles, limites, indisponiveis };
 }

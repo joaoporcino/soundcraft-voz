@@ -5,6 +5,16 @@ import { motivoForaDoLimite } from './processamento-canal.js';
 
 const numero = (descricao) => Object.freeze({ tipo: 'numero', descricao });
 const booleano = (descricao) => Object.freeze({ tipo: 'booleano', descricao });
+const opcional = (definicao) => Object.freeze({ ...definicao, opcional: true });
+/** Não é escrito: precisa coincidir com o que a mesa mostra para o pedido valer. */
+const condicao = (valores, descricao) => Object.freeze({
+  tipo: 'enum', valores: Object.freeze(valores), descricao, condicao: true,
+});
+export const ALGORITMOS_FX = Object.freeze(['reverb', 'delay', 'chorus', 'room']);
+const PARAMETROS_FX = Object.fromEntries([1, 2, 3, 4, 5, 6].map((posicao) => [`parametro${posicao}`,
+  opcional(numero(`Parâmetro ${posicao} do algoritmo, de 0 a 1; o significado depende do algoritmo.`))]));
+const NIVEL_DB = numero('Nível em dB, de -90 a 10.');
+
 const controle = (operacao, alvo, comando, descricao, campos, extras = {}) => Object.freeze({
   operacao, alvo, comando: Object.freeze(comando), descricao, campos: Object.freeze(campos), ...extras,
 });
@@ -13,6 +23,8 @@ const controle = (operacao, alvo, comando, descricao, campos, extras = {}) => Ob
 export const ALVOS_CONTROLE = Object.freeze({
   canal: Object.freeze(['mesa', 'canal']),
   envio: Object.freeze(['mesa', 'canal', 'saida']),
+  envio_fx: Object.freeze(['mesa', 'canal', 'efeito']),
+  efeito: Object.freeze(['mesa', 'efeito']),
 });
 
 /** A chave é o nome do controle no retrato; `operacao` é também a permissão da ACL. */
@@ -28,6 +40,31 @@ export const CONTROLES_MESA = Object.freeze({
     'Define se o envio AUX do canal sai antes ou depois do fader.', {
       pos: booleano('true para pós-fader, false para pré-fader.'),
     }),
+  nivel_envio_fx: controle('nivel_envio_fx_mesa', 'envio_fx', ['mesa', 'envio-fx', 'nivel'],
+    'Ajusta o nível do envio de um canal para um efeito.', { 'nivel-db': NIVEL_DB }),
+  mute_envio_fx: controle('mute_envio_fx_mesa', 'envio_fx', ['mesa', 'envio-fx', 'mute'],
+    'Silencia ou libera o envio de um canal para um efeito.', {
+      mute: booleano('true para silenciar, false para liberar.'),
+    }),
+  prepos_envio_fx: controle('prepos_envio_fx_mesa', 'envio_fx', ['mesa', 'envio-fx', 'pre-pos'],
+    'Define se o envio do canal para o efeito sai antes ou depois do fader.', {
+      pos: booleano('true para pós-fader, false para pré-fader.'),
+    }),
+  nivel_retorno_fx: controle('nivel_retorno_fx_mesa', 'efeito', ['mesa', 'efeito', 'nivel'],
+    'Ajusta o nível do retorno de um efeito na mixagem principal.', { 'nivel-db': NIVEL_DB }),
+  mute_retorno_fx: controle('mute_retorno_fx_mesa', 'efeito', ['mesa', 'efeito', 'mute'],
+    'Silencia ou libera o retorno de um efeito na mixagem principal.', {
+      mute: booleano('true para silenciar, false para liberar.'),
+    }),
+  parametros_fx: controle('parametros_fx_mesa', 'efeito', ['mesa', 'efeito', 'parametro'],
+    'Ajusta parâmetros do processador de um efeito; vale para todos os canais que o usam.', {
+      algoritmo: condicao(ALGORITMOS_FX, 'Algoritmo que o efeito precisa estar usando.'),
+      ...PARAMETROS_FX,
+    }),
+  bpm_fx: controle('bpm_fx_mesa', 'efeito', ['mesa', 'efeito', 'bpm'],
+    'Ajusta o BPM de um efeito de delay; vale para todos os canais que o usam.', {
+      bpm: numero('Batidas por minuto, de 20 a 400.'),
+    }),
 });
 
 const consulta = (operacao, alvo, comando, descricao, controles) => Object.freeze({
@@ -41,6 +78,10 @@ export const CONSULTAS_CONTROLE = Object.freeze({
     'Consulta os controles de um canal de entrada.', controlesDoAlvo('canal')),
   envio: consulta('controles_envio_mesa', 'envio', ['mesa', 'envio', 'controles'],
     'Consulta os controles do envio AUX de um canal.', controlesDoAlvo('envio')),
+  envio_fx: consulta('controles_envio_fx_mesa', 'envio_fx', ['mesa', 'envio-fx', 'controles'],
+    'Consulta o envio de um canal para um efeito.', controlesDoAlvo('envio_fx')),
+  efeito: consulta('controles_fx_mesa', 'efeito', ['mesa', 'efeito', 'controles'],
+    'Consulta algoritmo, parâmetros, BPM e retorno de um efeito.', controlesDoAlvo('efeito')),
 });
 
 export const AJUSTES_CONTROLE = Object.freeze(Object.values(CONTROLES_MESA).map(({ operacao }) => operacao));
@@ -58,6 +99,11 @@ export function itensDaConsulta(nome, alvo) {
   }));
 }
 
+function valorDoTipo(valor, { tipo, valores }) {
+  if (tipo === 'booleano') return typeof valor === 'boolean';
+  return tipo === 'enum' ? valores.includes(valor) : Number.isFinite(valor);
+}
+
 /** Confere controle, nomes e tipos, antes de qualquer leitura da mesa. Devolve o motivo ou `null`. */
 export function motivoControleInvalido(nome, valores) {
   if (!Object.hasOwn(CONTROLES_MESA, nome)) return 'controle_desconhecido';
@@ -67,10 +113,12 @@ export function motivoControleInvalido(nome, valores) {
   if (!pedidos.length) return 'sem_campos';
   for (const [campo, valor] of pedidos) {
     if (!Object.hasOwn(campos, campo)) return 'campo_sem_mapeamento';
-    const valido = campos[campo].tipo === 'booleano' ? typeof valor === 'boolean' : Number.isFinite(valor);
-    if (!valido) return 'valor_invalido';
+    if (!valorDoTipo(valor, campos[campo])) return 'valor_invalido';
   }
-  return null;
+  if (Object.entries(campos).some(([campo, definicao]) => definicao.condicao && !Object.hasOwn(valores, campo))) {
+    return 'condicao_ausente';
+  }
+  return pedidos.some(([campo]) => !campos[campo].condicao) ? null : 'sem_campos';
 }
 
 /** O silêncio (`-infinito`) só existe onde o adapter o declara; o resto segue a faixa e o passo. */

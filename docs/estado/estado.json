@@ -1610,7 +1610,8 @@
         "A composição só abre mesa em loopback (simulada); a confirmação depende de a mesa repassar o SETD a outra conexão, o que não foi conferido na mesa física",
         "Somente CLI: o harness e a voz não recebem estas operações, e a TUI não foi alterada",
         "Só o perfil inicial do operador de mesa recebe as permissões; a administração manual de concessões não as oferece e instalações já semeadas precisam ser semeadas de novo",
-        "Desfazer só dentro do mesmo processo e quando os locais alcançados tinham o mesmo valor; o valor volta com o passo da leitura"
+        "Desfazer só dentro do mesmo processo e quando os locais alcançados tinham o mesmo valor; o valor volta com o passo da leitura",
+        "O fork não diz o significado dos parâmetros de efeito por algoritmo: o valor é linear, sem unidade; BPM só com delay observado; o algoritmo não é trocado"
       ],
       "proximo_passo": "Conferir chaves, escalas e repasse de confirmação em mesa física autorizada; expor na TUI e na voz; decidir se o operador pode conceder estas permissões a outros papéis",
       "codigo": [
@@ -1644,6 +1645,14 @@
             {
               "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
               "cenario": "o executável ajusta o pan do canal na mesa simulada com a conexão cadastrada"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "envio, retorno, parâmetro e BPM de efeito escrevem somente o destino e o valor pedidos"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "o envio para efeito de canal em par escreve e autoriza os dois lados"
             }
           ]
         },
@@ -1675,6 +1684,14 @@
             {
               "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
               "cenario": "mesa cadastrada fora do loopback não é aberta pelos controles"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "músico e dirigente não alteram nem consultam efeitos, e a mesa não é lida"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "faixa, algoritmo divergente, BPM sem delay e algoritmo desconhecido recusam sem escrever"
             }
           ]
         },
@@ -1697,6 +1714,14 @@
             {
               "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
               "cenario": "desfazer restaura pan do canal, pan do envio e pré/pós"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "escritas de efeito sem confirmação ficam desconhecidas sem reenvio"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "desfazer restaura envio, retorno, parâmetro e BPM de efeito"
             }
           ]
         },
@@ -1711,6 +1736,10 @@
             {
               "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
               "cenario": "operador consulta pan do canal e pan e pré/pós do envio sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-controles-e2e.test.js",
+              "cenario": "operador consulta o envio para efeito e o algoritmo, parâmetros e retorno do efeito"
             }
           ]
         }

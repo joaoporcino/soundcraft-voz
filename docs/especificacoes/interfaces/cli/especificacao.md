@@ -112,6 +112,14 @@ soundcraft mesa canal controles --mesa ui --canal canal-1
 soundcraft mesa canal pan --mesa ui --canal canal-1 --posicao -20
 soundcraft mesa envio pan --mesa ui --canal canal-1 --saida aux-3 --posicao 0
 soundcraft mesa envio pre-pos --mesa ui --canal canal-1 --saida aux-3 --pos true
+soundcraft mesa envio-fx nivel --mesa ui --canal canal-1 --efeito fx-1 --nivel-db -10
+soundcraft mesa envio-fx mute --mesa ui --canal canal-1 --efeito fx-1 --mute true
+soundcraft mesa envio-fx pre-pos --mesa ui --canal canal-1 --efeito fx-1 --pos true
+soundcraft mesa efeito controles --mesa ui --efeito fx-1
+soundcraft mesa efeito nivel --mesa ui --efeito fx-1 --nivel-db -6
+soundcraft mesa efeito mute --mesa ui --efeito fx-1 --mute false
+soundcraft mesa efeito parametro --mesa ui --efeito fx-1 --algoritmo reverb --parametro1 0.5
+soundcraft mesa efeito bpm --mesa ui --efeito fx-2 --bpm 96
 ```
 
 ### Compatibilidade do piloto

@@ -21,6 +21,7 @@ export const PAPEL_DIRIGENTE = Object.freeze({ id: 'dirigente', codigo: 'dirigen
 
 const OPERACOES_ENVIO = Object.freeze(['mute_envio_mesa', 'nivel_envio_mesa']);
 const OPERACOES_CANAL = Object.freeze(['mute_canal_mesa', 'nivel_canal_mesa']);
+const EFEITOS = Object.freeze(['fx-1', 'fx-2', 'fx-3', 'fx-4']);
 const GRUPOS_DIRIGENTE = Object.freeze(['evento', 'pessoa', 'equipamento']);
 
 function texto(valor) {
@@ -62,6 +63,9 @@ export function concessoesIniciais({ contexto, envios, canais, retornosDosMusico
   if (!texto(contexto)) throw new TypeError('contexto deve ser informado');
   const todosEnvios = lista(envios, 'envios').map(alvoEnvio);
   const todosCanais = lista(canais, 'canais').map(alvoCanal);
+  // Efeitos não têm canal nem saída: o alvo é materializado por mesa citada.
+  const todasMesas = [...new Set([...todosCanais, ...todosEnvios].map(({ mesa }) => mesa))];
+  const porEfeito = (alvo) => EFEITOS.map((efeito) => ({ ...alvo, efeito }));
   const regras = [];
   const conceder = (papel, permissao, escopo) => regras.push({ papel, permissao, contexto, escopo });
 
@@ -74,6 +78,10 @@ export function concessoesIniciais({ contexto, envios, canais, retornosDosMusico
     ...todosCanais.flatMap((alvo) => [...OPERACOES_CANAL, ...PERMISSOES_PROCESSAMENTO, ...permissoesDeControle('canal')]
       .map((permissao) => ({ permissao, escopo: alvo }))),
     ...todosEnvios.flatMap((alvo) => permissoesDeControle('envio').map((permissao) => ({ permissao, escopo: alvo }))),
+    ...todosCanais.flatMap(porEfeito)
+      .flatMap((alvo) => permissoesDeControle('envio_fx').map((permissao) => ({ permissao, escopo: alvo }))),
+    ...todasMesas.flatMap((mesa) => porEfeito({ mesa }))
+      .flatMap((alvo) => permissoesDeControle('efeito').map((permissao) => ({ permissao, escopo: alvo }))),
     ...permissoesGestao(null),
     { permissao: CONSULTAR_HISTORICO, escopo: ALVO_HISTORICO },
     ...todosEnvios.map((alvo) => ({ permissao: RESTAURAR_ENVIO_PILOTO, escopo: alvo })),

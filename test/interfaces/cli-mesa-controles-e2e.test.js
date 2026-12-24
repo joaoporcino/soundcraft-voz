@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as esperar } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { DBToFaderValue } from 'soundcraft-ui-fork';
 import { criarComposicaoOperacoesMesa } from '../../src/aplicacao/composicao-operacoes-mesa.js';
 import { semearPerfisIniciais } from '../../src/aplicacao/perfis-iniciais.js';
 import { criarComposicaoProcessamentos } from '../../src/composicao/processamentos.js';
@@ -290,4 +291,103 @@ test('o executável ajusta o pan do canal na mesa simulada com a conexão cadast
   const [codigo] = await once(filho, 'close');
   assert.deepEqual([codigo, JSON.parse(stdout)], [0, { estado: 'aplicado_simulado' }]);
   assert.deepEqual(await c.escritas(), quadros('i.0.pan^0.5'));
+});
+
+const FX = { ...ALVO, efeito: 'fx-1' };
+const RETORNO = { mesa: 'mesa-1', efeito: 'fx-1' };
+const DELAY = { mesa: 'mesa-1', efeito: 'fx-2' };
+const COM_DELAY = { 'f.1.fxtype': 1 };
+// Valores normalizados que o fork envia para -10 dB e 0 dB.
+const MENOS_10_DB = DBToFaderValue(-10);
+const ZERO_DB = DBToFaderValue(0);
+const EFEITOS = [
+  ['envio-fx nivel', { ...FX, 'nivel-db': -10 }],
+  ['envio-fx mute', { ...FX, mute: true }],
+  ['envio-fx pre-pos', { ...FX, pos: false }],
+  ['efeito nivel', { ...RETORNO, 'nivel-db': -10 }],
+  ['efeito mute', { ...RETORNO, mute: true }],
+  ['efeito parametro', { ...RETORNO, algoritmo: 'reverb', parametro1: 0.25 }],
+  ['efeito bpm', { ...DELAY, bpm: 90 }],
+];
+const QUADROS_EFEITOS = [
+  [`i.0.fx.0.value^${MENOS_10_DB}`], ['i.0.fx.0.mute^1'], ['i.0.fx.0.post^0'],
+  [`f.0.mix^${MENOS_10_DB}`], ['f.0.mute^1'], ['f.0.par1^0.25'], ['f.1.bpm^90'],
+];
+
+test('operador consulta o envio para efeito e o algoritmo, parâmetros e retorno do efeito', async (t) => {
+  const c = await preparar(t);
+  const envio = await c.mesa('envio-fx controles', FX);
+  assert.deepEqual([envio.codigo, envio.resultado.estado], [0, 'consultado']);
+  assert.deepEqual(Object.keys(envio.resultado.controles), ['nivel_envio_fx', 'mute_envio_fx', 'prepos_envio_fx']);
+  assert.deepEqual(envio.resultado.controles.prepos_envio_fx, { pos: true });
+  const efeito = (await c.mesa('efeito controles', RETORNO)).resultado;
+  assert.equal(efeito.algoritmo, 'reverb');
+  assert.deepEqual(efeito.controles.parametros_fx,
+    { parametro1: 0.5, parametro2: 0.4, parametro3: 0.5, parametro4: 1, parametro5: 0, parametro6: 0 });
+  assert.deepEqual(efeito.controles.mute_retorno_fx, { mute: false });
+  assert.deepEqual(efeito.indisponiveis, { bpm_fx: 'algoritmo_sem_bpm' });
+  assert.deepEqual(efeito.limites.bpm_fx, undefined);
+  assert.deepEqual(await c.escritas(), []);
+});
+
+test('envio, retorno, parâmetro e BPM de efeito escrevem somente o destino e o valor pedidos', async (t) => {
+  const c = await preparar(t, { sobrescritas: COM_DELAY });
+  await conferirEscritas(c, EFEITOS.map(([comando, campos], i) => [comando, campos, QUADROS_EFEITOS[i]]));
+  await conferirEscritas(c, [
+    ['efeito parametro', { ...RETORNO, algoritmo: 'reverb', parametro2: 0, parametro6: 1 },
+      ['f.0.par2^0', 'f.0.par6^1']],
+    ['efeito nivel', { ...RETORNO, 'nivel-db': 0 }, [`f.0.mix^${ZERO_DB}`]],
+  ]);
+});
+
+test('o envio para efeito de canal em par escreve e autoriza os dois lados', async (t) => {
+  const c = await preparar(t, { sobrescritas: PAR_CANAL });
+  const afetados = [FX, { ...FX, canal: 'canal-2' }];
+  await conferirEscritas(c, [['envio-fx mute', { ...FX, mute: true }, ['i.0.fx.0.mute^1', 'i.1.fx.0.mute^1'],
+    { ...APLICADO, resultado: { estado: 'aplicado_simulado', afetados } }]]);
+  const semPar = await preparar(t, { sobrescritas: PAR_CANAL, canais: ['canal-1'] });
+  assert.deepEqual(await semPar.mesa('envio-fx mute', { ...FX, mute: true }), recusa({ estado: 'negado' }));
+  assert.deepEqual(await semPar.escritas(), []);
+});
+
+test('músico e dirigente não alteram nem consultam efeitos, e a mesa não é lida', async (t) => {
+  const c = await preparar(t, { sobrescritas: COM_DELAY });
+  await conferirAcl(c, [...EFEITOS, ['envio-fx controles', FX], ['efeito controles', RETORNO]]);
+});
+
+test('faixa, algoritmo divergente, BPM sem delay e algoritmo desconhecido recusam sem escrever', async (t) => {
+  const c = await preparar(t);
+  await conferirLimites(c, [
+    ['envio-fx nivel', { ...FX, 'nivel-db': 10.1 }, 'fora_da_faixa'],
+    ['efeito nivel', { ...RETORNO, 'nivel-db': -90.5 }, 'fora_da_faixa'],
+    ['efeito parametro', { ...RETORNO, algoritmo: 'reverb', parametro1: 1.001 }, 'fora_da_faixa'],
+    ['efeito parametro', { ...RETORNO, algoritmo: 'reverb', parametro1: 0.0005 }, 'fora_do_passo'],
+    ['efeito parametro', { ...RETORNO, algoritmo: 'delay', parametro1: 0.2 }, 'algoritmo_divergente'],
+    ['efeito parametro', { ...RETORNO, algoritmo: 'reverb' }, 'sem_campos'],
+  ]);
+  assert.deepEqual(await c.mesa('efeito bpm', { ...RETORNO, bpm: 90 }),
+    recusa({ estado: 'indisponivel', motivo: 'algoritmo_sem_bpm' }));
+  const semAlgoritmo = await preparar(t, { sobrescritas: { 'f.0.fxtype': -1 } });
+  assert.deepEqual(await semAlgoritmo.mesa('efeito parametro', { ...RETORNO, algoritmo: 'reverb', parametro1: 0.2 }),
+    recusa({ estado: 'indisponivel', motivo: 'algoritmo_desconhecido' }));
+  const delay = await preparar(t, { sobrescritas: COM_DELAY });
+  await conferirLimites(delay, [
+    ['efeito bpm', { ...DELAY, bpm: 401 }, 'fora_da_faixa'],
+    ['efeito bpm', { ...DELAY, bpm: 90.5 }, 'fora_do_passo'],
+  ]);
+  assert.deepEqual(await c.escritas(), []);
+  assert.deepEqual(await semAlgoritmo.escritas(), []);
+});
+
+test('escritas de efeito sem confirmação ficam desconhecidas sem reenvio', { timeout: 90000 }, async (t) => {
+  await conferirSemEco(t, EFEITOS.map(([comando, campos], i) => [comando, campos, QUADROS_EFEITOS[i]]), COM_DELAY);
+});
+
+test('desfazer restaura envio, retorno, parâmetro e BPM de efeito', async (t) => {
+  const c = await preparar(t, { sobrescritas: { ...COM_DELAY, 'i.0.fx.0.value': ZERO_DB, 'f.0.mix': 0 } });
+  const voltas = [
+    [`i.0.fx.0.value^${ZERO_DB}`], ['i.0.fx.0.mute^0'], ['i.0.fx.0.post^1'],
+    ['f.0.mix^0'], ['f.0.mute^0'], ['f.0.par1^0.5'], ['f.1.bpm^120'],
+  ];
+  await conferirDesfazer(c, EFEITOS.map(([comando, campos], i) => [comando, campos, voltas[i]]));
 });

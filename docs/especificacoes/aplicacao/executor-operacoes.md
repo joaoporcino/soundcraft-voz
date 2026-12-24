@@ -79,7 +79,7 @@ Todo pedido leva `mesa` e `canal` (`canal-1` a `canal-24`). O ajuste exige ao me
 
 ### Controles de canal, envio, efeito e grupo de mute
 
-Operações do catálogo comum sobre métodos do fork, expostas só na CLI. O harness e a voz não as recebem neste recorte. Cada operação é uma permissão própria, e cada tipo de alvo tem uma consulta. Canal é `canal-1` a `canal-24` e saída é `aux-1` a `aux-10`.
+Operações do catálogo comum sobre métodos do fork, expostas só na CLI. O harness e a voz não as recebem neste recorte. Cada operação é uma permissão própria, e cada tipo de alvo tem uma consulta. Canal é `canal-1` a `canal-24`, saída é `aux-1` a `aux-10` e efeito é `fx-1` a `fx-4`.
 
 | Operação e permissão | Comando | Alvo | Campos do pedido |
 | --- | --- | --- | --- |
@@ -88,8 +88,24 @@ Operações do catálogo comum sobre métodos do fork, expostas só na CLI. O ha
 | `controles_envio_mesa` | `mesa envio controles` | mesa, canal, saida | nenhum: consulta |
 | `pan_envio_mesa` | `mesa envio pan` | mesa, canal, saida | `posicao` |
 | `prepos_envio_mesa` | `mesa envio pre-pos` | mesa, canal, saida | `pos`: `true` é pós-fader, `false` é pré-fader |
+| `controles_envio_fx_mesa` | `mesa envio-fx controles` | mesa, canal, efeito | nenhum: consulta |
+| `nivel_envio_fx_mesa` | `mesa envio-fx nivel` | mesa, canal, efeito | `nivel-db` |
+| `mute_envio_fx_mesa` | `mesa envio-fx mute` | mesa, canal, efeito | `mute` |
+| `prepos_envio_fx_mesa` | `mesa envio-fx pre-pos` | mesa, canal, efeito | `pos` |
+| `controles_fx_mesa` | `mesa efeito controles` | mesa, efeito | nenhum: consulta; devolve `algoritmo` |
+| `nivel_retorno_fx_mesa` | `mesa efeito nivel` | mesa, efeito | `nivel-db` |
+| `mute_retorno_fx_mesa` | `mesa efeito mute` | mesa, efeito | `mute` |
+| `parametros_fx_mesa` | `mesa efeito parametro` | mesa, efeito | `algoritmo` (`reverb`, `delay`, `chorus` ou `room`) e `parametro1` a `parametro6` |
+| `bpm_fx_mesa` | `mesa efeito bpm` | mesa, efeito | `bpm` |
 
-`posicao` vai de -100 (esquerda) a 100 (direita), em passos de 0,2: o fork envia o pan com três casas.
+| Campo | Faixa | Passo |
+| --- | --- | --- |
+| `posicao` | -100 (esquerda) a 100 (direita) | 0,2: o fork envia o pan com três casas |
+| `nivel-db` | -90 a 10 dB; o silêncio é lido como `-infinito` e não pode ser pedido | 0,1 |
+| `parametro1` a `parametro6` | 0 a 1, linear | 0,001 |
+| `bpm` | 20 a 400 | 1 |
+
+**Processador de efeito.** O retorno, os parâmetros e o BPM valem para todos os canais que usam o efeito. O pedido de parâmetro leva o `algoritmo` esperado e é recusado com `algoritmo_divergente` quando a mesa mostra outro, ou `algoritmo_desconhecido` quando não mostra nenhum dos quatro. O fork não diz o que cada parâmetro significa em cada algoritmo, e por isso o valor é o número linear, sem unidade. O BPM só é aceito com `delay` observado; nos demais, `algoritmo_sem_bpm`. O algoritmo não é trocado por nenhuma operação.
 
 **Fluxo.** Como nos [processamentos](#processamentos-de-canal): ler, conferir faixa e passo sem arredondar o pedido, autorizar tudo o que a escrita alcança, escrever uma vez e confirmar pela conexão que só lê. Mudança no que a leitura usou é `conflito`. Todos os locais já no valor pedido dão `sem_alteracao`. Sem confirmação o resultado é `resultado_desconhecido`, sem reenvio. A consulta devolve `consultado` com `controles`, `limites` e `indisponiveis` (controle e motivo), do alvo pedido.
 
@@ -100,6 +116,8 @@ Operações do catálogo comum sobre métodos do fork, expostas só na CLI. O ha
 | Pan principal | só o canal pedido | — |
 | Pan do envio | só o canal pedido | exige AUX em par; escreve nos dois lados do par |
 | Pré/pós do envio | os dois canais | AUX em par: os dois lados |
+| Nível, mute e pré/pós para efeito | os dois canais | — |
+| Retorno, parâmetros e BPM | não se aplica: o efeito inteiro | — |
 
 Vínculo desconhecido recusa com `escopo_negado` e `vinculo_desconhecido`. Pan de envio em AUX mono recusa com `aux_sem_par_estereo`, porque o fork escreveria um valor sem efeito. AUX em modo matriz recusa o envio com `aux_em_modo_matriz`.
 

@@ -89,7 +89,8 @@ function operacoesProcessamento() {
 }
 
 /** Parâmetros que identificam o alvo de um controle. */
-const PARAMETROS_DO_ALVO = Object.freeze({ mesa: MESA, canal: CANAL, saida: SAIDA });
+const EFEITO = parametro('efeito', 'texto', 'Identificador do efeito, de fx-1 a fx-4.');
+const PARAMETROS_DO_ALVO = Object.freeze({ mesa: MESA, canal: CANAL, saida: SAIDA, efeito: EFEITO });
 
 /** Controles e suas consultas vão somente à CLI; a voz os recebe depois. */
 function operacoesControle() {

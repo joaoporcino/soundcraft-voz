@@ -1,7 +1,8 @@
 // Mapeamento puro dos controles de canal, envio, efeito e grupo de mute: onde cada campo mora na mesa, quem a
 // escrita alcança, a faixa, o passo e a conversão. Não escreve: a emissão fica no adapter de escrita.
 // Contrato: docs/especificacoes/integracoes/adapters/soundcraft-ui.md#porta-de-controles
-import { CONTROLES_MESA } from "../../dominio/mesa/controle-mesa.js";
+import { DBToFaderValue, faderValueToDB } from "soundcraft-ui-fork";
+import { ALGORITMOS_FX, CONTROLES_MESA } from "../../dominio/mesa/controle-mesa.js";
 
 const ENTRADAS = 24;
 const AUXILIARES = 10;
@@ -12,6 +13,7 @@ const indiceDe = (prefixo, maximo) => valor => {
 };
 const numeroDoCanal = indiceDe("canal", ENTRADAS);
 const numeroDoAux = indiceDe("aux", AUXILIARES);
+const numeroDoEfeito = indiceDe("fx", 4);
 
 const arredondar = (valor, casas) => Number(valor.toFixed(casas)) + 0;
 const tresCasas = valor => Math.round((valor + 2 ** -52) * 1000) / 1000;
@@ -29,8 +31,28 @@ const PAN = Object.freeze({
   bruto: valor => tresCasas((valor + 100) / 200),
 });
 
-const campo = (escala, locais, emissor) => ({
-  ...escala, limite: { ...escala.limite }, locais, emissor,
+const NIVEL = Object.freeze({
+  limite: { tipo: "numero", unidade: "dB", minimo: -90, maximo: 10, passo: 0.1, silencio: true },
+  ler: bruto => {
+    if (!(bruto >= 0 && bruto <= 1)) return undefined;
+    const db = faderValueToDB(bruto);
+    return db === -Infinity ? "-infinito" : db;
+  },
+  bruto: valor => valor === "-infinito" ? 0 : DBToFaderValue(valor),
+});
+const PARAMETRO = Object.freeze({
+  limite: { tipo: "numero", unidade: "linear", minimo: 0, maximo: 1, passo: 0.001 },
+  ler: bruto => bruto >= 0 && bruto <= 1 ? arredondar(bruto, 3) : undefined,
+  bruto: valor => valor,
+});
+const BPM = Object.freeze({
+  limite: { tipo: "numero", unidade: "BPM", minimo: 20, maximo: 400, passo: 1 },
+  ler: bruto => Number.isInteger(bruto) && bruto >= 20 && bruto <= 400 ? bruto : undefined,
+  bruto: valor => Math.round(valor),
+});
+
+const campo = (escala, locais, emissor, contexto) => ({
+  ...escala, limite: { ...escala.limite }, locais, emissor, contexto,
 });
 const recusa = motivo => ({ motivo });
 
@@ -53,7 +75,58 @@ function canalEAux(alvo) {
 const chaveEnvio = (canal, aux, parametro) => `i.${canal - 1}.aux.${aux - 1}.${parametro}`;
 const alvoDeEnvio = (alvo, canal, aux) => ({ mesa: alvo.mesa, canal: `canal-${canal}`, saida: `aux-${aux}` });
 
+/** Envio do canal para um efeito: o fork escreve também no par do canal. */
+const envioParaEfeito = (escala, parametro, tipo) => (alvo, leitura) => {
+  const canal = numeroDoCanal(alvo.canal);
+  if (!canal) return recusa("canal_nao_resolvido");
+  const efeito = numeroDoEfeito(alvo.efeito);
+  if (!efeito) return recusa("efeito_nao_resolvido");
+  const canais = leitura.vinculoCanal(canal);
+  if (canais.vinculo === "desconhecido") return recusa("vinculo_desconhecido");
+  return campo(escala, canais.numeros.map(numero => ({
+    chave: `i.${numero - 1}.fx.${efeito - 1}.${parametro}`,
+    alvo: { mesa: alvo.mesa, canal: `canal-${numero}`, efeito: alvo.efeito },
+  })), { tipo, numero: canal, efeito });
+};
+
+const localDoEfeito = (alvo, efeito, parametro) =>
+  [{ chave: `f.${efeito - 1}.${parametro}`, alvo: { mesa: alvo.mesa, efeito: alvo.efeito } }];
+
+/** Retorno e processador: valem para o efeito inteiro. `algoritmo` é o observado na mesa. */
+function doEfeito(montar) {
+  return (alvo, leitura) => {
+    const efeito = numeroDoEfeito(alvo.efeito);
+    return efeito ? montar(alvo, efeito, leitura) : recusa("efeito_nao_resolvido");
+  };
+}
+const algoritmoDe = (efeito, leitura) => ALGORITMOS_FX[leitura.numero(`f.${efeito - 1}.fxtype`)];
+const retorno = (escala, parametro, tipo) => doEfeito((alvo, efeito) =>
+  campo(escala, localDoEfeito(alvo, efeito, parametro), { tipo, efeito }));
+
+const PARAMETROS_DO_PROCESSADOR = Object.fromEntries([1, 2, 3, 4, 5, 6].map(posicao => [`parametro${posicao}`,
+  doEfeito((alvo, efeito, leitura) => {
+    const algoritmo = algoritmoDe(efeito, leitura);
+    if (!algoritmo) return recusa("algoritmo_desconhecido");
+    return campo(PARAMETRO, localDoEfeito(alvo, efeito, `par${posicao}`),
+      { tipo: "parametro_fx", efeito, posicao }, { algoritmo });
+  })]));
+
 const CAMPOS = Object.freeze({
+  nivel_envio_fx: { "nivel-db": envioParaEfeito(NIVEL, "value", "nivel_envio_fx") },
+  mute_envio_fx: { mute: envioParaEfeito(CHAVE, "mute", "mute_envio_fx") },
+  prepos_envio_fx: { pos: envioParaEfeito(CHAVE, "post", "post_envio_fx") },
+  nivel_retorno_fx: { "nivel-db": retorno(NIVEL, "mix", "nivel_retorno_fx") },
+  mute_retorno_fx: { mute: retorno(CHAVE, "mute", "mute_retorno_fx") },
+  parametros_fx: PARAMETROS_DO_PROCESSADOR,
+  bpm_fx: {
+    bpm: doEfeito((alvo, efeito, leitura) => {
+      const algoritmo = algoritmoDe(efeito, leitura);
+      if (!algoritmo) return recusa("algoritmo_desconhecido");
+      // Só o delay tem BPM neste recorte: o fork avisa que os demais podem não usá-lo.
+      if (algoritmo !== "delay") return recusa("algoritmo_sem_bpm");
+      return campo(BPM, localDoEfeito(alvo, efeito, "bpm"), { tipo: "bpm_fx", efeito }, { algoritmo });
+    }),
+  },
   pan_canal: {
     posicao(alvo) {
       const numero = numeroDoCanal(alvo.canal);
@@ -94,10 +167,13 @@ const CAMPOS = Object.freeze({
 /** Campos de um controle no alvo, ou o motivo que o torna indisponível. */
 export function resolverControle({ controle, alvo }, leitura) {
   const campos = {};
-  for (const nome of Object.keys(CONTROLES_MESA[controle].campos)) {
+  const contexto = {};
+  for (const [nome, definicao] of Object.entries(CONTROLES_MESA[controle].campos)) {
+    if (definicao.condicao) continue;
     const resolvido = CAMPOS[controle][nome](alvo, leitura);
     if (resolvido.motivo) return { motivo: resolvido.motivo };
+    Object.assign(contexto, resolvido.contexto);
     campos[nome] = resolvido;
   }
-  return { campos };
+  return { campos, contexto };
 }
