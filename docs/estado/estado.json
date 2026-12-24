@@ -3950,7 +3950,9 @@
         "test/interfaces/cli-mesa-acl-e2e.test.js",
         "test/harness/schema-catalogo-comum.test.js",
         "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
-        "test/integracoes/registro-troca-evento.test.js"
+        "test/integracoes/registro-troca-evento.test.js",
+        "test/harness/valores-controle.test.js",
+        "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -4015,6 +4017,23 @@
             {
               "arquivo": "test/integracoes/registro-troca-evento.test.js",
               "cenario": "CAL-10: falha ao gravar a troca é publicada sem negar o pedido e a pendência é gravada depois"
+            }
+          ]
+        },
+        {
+          "id": "CATALOGO-EVENTO-EXIGIDO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#operações-que-exigem-evento-definido",
+          "codigo": [
+            "src/aplicacao/operacoes/catalogo-operacoes-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/valores-controle.test.js",
+              "cenario": "o catálogo só expõe à voz os controles que a análise da fala reconhece"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
+              "cenario": "no evento padrão o provedor não recebe essas operações, e a forma não reconhecida não escreve"
             }
           ]
         }
@@ -9906,7 +9925,8 @@
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/interfaces/cli/especificacao.md",
         "docs/especificacoes/aplicacao/casos/voz/testar-voz-piloto.md",
-        "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md"
+        "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md",
+        "docs/especificacoes/harness-interpretacao.md"
       ],
       "codigo": [
         "src/composicao/voz-piloto.js",
@@ -9918,7 +9938,9 @@
         "test/scripts/diagnostico-t2.test.js",
         "test/integracoes/adapters/captura-usb-trecho.test.js",
         "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
-        "test/interfaces/cli-voz-cadastro-e2e.test.js"
+        "test/interfaces/cli-voz-cadastro-e2e.test.js",
+        "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
+        "test/interfaces/cli-voz-residente-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -10049,6 +10071,31 @@
             {
               "arquivo": "test/integracoes/adapters/captura-usb-trecho.test.js",
               "cenario": "captura pelo índice da descoberta habilita ASIO como na descoberta"
+            }
+          ]
+        },
+        {
+          "id": "PILOTO-RECUSA-SEM-EVENTO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#operações-que-exigem-evento-definido",
+          "codigo": [
+            "src/composicao/voz-piloto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
+              "cenario": "no evento padrão ganho, grupo de mute, EQ gráfico e os quatro processamentos são recusados sem chamar o provedor nem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
+              "cenario": "no evento padrão nível, mute, solo, pan, inversão, delay, efeitos, automix, dim, player e gravação continuam valendo"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
+              "cenario": "com evento definido cada uma dessas operações chega à mesa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-SIMULACAO: sem evento definido o residente recusa ganho, grupo de mute e filtro antes do Jev"
             }
           ]
         }
@@ -11969,6 +12016,12 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/cli-voz-sem-volta-e2e.test.js",
           "descricao": "Snapshot, cue, soundcheck e modo matriz por voz, com Jev falso e mesa Ui simulada: recusa no evento padrão sem chamada nem quadro, evento encerrado antes do efeito e desfazer sem efeito depois de comando sem volta. Sem fala real, provedor nem mesa física"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "PU-62 pela CLI, pelo residente e pelo laço, com mesa Ui simulada e Jev falso: no evento padrão ganho, grupo de mute, EQ gráfico e os quatro processamentos são recusados sem chamada ao provedor nem escrita, inclusive em pedido misto, após o fim do evento e no desfaz; com evento definido chegam à mesa",
+          "ref": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js"
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
@@ -12006,7 +12059,8 @@
         "test/harness/valores-controle-transporte.test.js",
         "test/interfaces/cli-voz-transporte-e2e.test.js",
         "test/interfaces/cli-voz-sem-volta-e2e.test.js",
-        "test/interfaces/cli-voz-residente-e2e.test.js"
+        "test/interfaces/cli-voz-residente-e2e.test.js",
+        "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js"
       ],
       "limitacoes": [
         "Somente as etapas E1 a E5, em simulação; o nível permanece contrato até a voz ter o loop na sessão real",
@@ -12025,12 +12079,12 @@
         "Processamentos por voz só com a porta composta, em loopback",
         "Os valores ditos vêm de regras locais de pt-BR sem avaliação com fala ou transcrição real; frase fora delas vira duvida, e a associação de dois valores do mesmo campo a dois canais é escolha do modelo",
         "Sem consulta de processamentos por voz; master e barramentos fora; os canais oferecidos são as fontes da configuração (PU-31)",
-        "No evento padrão, quem fala recebe o perfil de operador de mesa e, com ele, os processamentos e os controles, inclusive ganho, phantom e grupo de mute",
+        "No evento padrão, quem fala recebe o perfil de operador de mesa e, com ele, os controles que não exigem evento; ganho, phantom, grupo de mute, EQ gráfico, processamentos de canal, snapshot, cue, soundcheck e modo matriz exigem evento definido (PU-52 e PU-62)",
         "Faixa e passo são conferidos na vez de cada ação: a recusa de uma ação posterior conserva as anteriores",
         "Controles por voz só nas formas de frase do contrato, sem avaliação com fala, transcrição real ou provedor; consultas dos controles não vão à voz",
         "Na opção --laco, evento criado por voz concede pelo endereço da configuração: com mesa cadastrada de outro ID, o resultado é nada_concedido",
         "As frequências do EQ gráfico por voz são as centrais ISO de 1/3 de oitava, suposição não conferida na mesa; o EQ gráfico por voz só alcança os retornos das pessoas e a master",
-        "Por voz, snapshot, cue, soundcheck e modo matriz exigem evento definido (regra provisória, PU-52 aberta); no residente com --cadastro, a pergunta do tipo de pedido pode ir ao Jev antes da recusa"
+        "No residente com --cadastro, a pergunta do tipo de pedido pode ir ao Jev antes da recusa por falta de evento definido"
       ],
       "rastreabilidade": [
         {
@@ -12549,6 +12603,27 @@
               "cenario": "PALAVRA-SIMULACAO: um pedido dos controles de mesa passa pelo laço do residente"
             }
           ]
+        },
+        {
+          "id": "LACO-PROCESSAMENTO-CITADO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#operações-que-exigem-evento-definido",
+          "codigo": [
+            "src/harness/valores-processamento.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
+              "cenario": "no evento padrão ganho, grupo de mute, EQ gráfico e os quatro processamentos são recusados sem chamar o provedor nem escrever"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "sem evento definido o pedido de processamento é recusado sem ler nem escrever a mesa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
+              "cenario": "no evento padrão o provedor não recebe essas operações, e a forma não reconhecida não escreve"
+            }
+          ]
         }
       ],
       "codigo": [
@@ -12758,6 +12833,12 @@
           "data": "2026-12-23",
           "ref": "test/interfaces/cli-voz-evento-e2e.test.js",
           "descricao": "P2 em simulação: o evento criado por voz recebe os perfis dos papéis; a seleção por pedido explícito aplica as concessões do evento e é recusada quando não há operador de mesa"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "PU-62 pela CLI, pelo residente e pelo laço, com mesa Ui simulada e Jev falso: no evento padrão ganho, grupo de mute, EQ gráfico e os quatro processamentos são recusados sem chamada ao provedor nem escrita, inclusive em pedido misto, após o fim do evento e no desfaz; com evento definido chegam à mesa",
+          "ref": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js"
         }
       ],
       "justificativa_fora_marco": "Decisão do usuário de 23/12/2026 para a voz operar antes de um evento existir.",
@@ -12767,7 +12848,8 @@
         "PU-34",
         "PU-37",
         "PU-38",
-        "PU-52"
+        "PU-52",
+        "PU-62"
       ],
       "proximo_passo": "P1 e P2 implementadas em simulação. Pendem a PU-37 (operador de mesa no evento novo por voz) e a avaliação com fala real antes do uso.",
       "codigo": [
@@ -12775,7 +12857,8 @@
       ],
       "testes": [
         "test/integracoes/voz-evento-padrao-e2e.test.js",
-        "test/interfaces/cli-perfil-administrador-e2e.test.js"
+        "test/interfaces/cli-perfil-administrador-e2e.test.js",
+        "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -12831,6 +12914,27 @@
             {
               "arquivo": "test/integracoes/voz-evento-padrao-e2e.test.js",
               "cenario": "troca de evento entre a leitura da mesa e a escrita nega sem emitir"
+            }
+          ]
+        },
+        {
+          "id": "EVENTO-PADRAO-EXIGE-EVENTO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#operações-que-exigem-evento-definido",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/acesso/avaliar-acesso-pelo-evento-atual.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
+              "cenario": "evento encerrado entre a interpretação e o efeito não escreve ganho, grupo de mute, EQ gráfico nem processamento"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
+              "cenario": "desfaz no evento padrão não reverte ganho, grupo de mute, EQ gráfico nem processamento feito com evento"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
+              "cenario": "no evento padrão o provedor não recebe essas operações, e a forma não reconhecida não escreve"
             }
           ]
         }
@@ -15367,7 +15471,8 @@
       ],
       "pendencias_usuario": [
         "PU-52",
-        "PU-58"
+        "PU-58",
+        "PU-62"
       ]
     },
     {
@@ -16018,7 +16123,8 @@
       "tipo": "decisao",
       "titulo": "Comandos de risco por voz sem evento definido",
       "descricao": "Sem evento definido, todo canal vinculado tem o perfil de operador de mesa. Assim, qualquer microfone vinculado alcança por voz também filtros, ganho, phantom e grupos de mute, por enquanto só na mesa simulada. Confirmar, ou limitar esses comandos a quem é operador de mesa num evento definido. Até a decisão, sem evento definido a voz recusa phantom, snapshot, cue, soundcheck e modo matriz; nos demais comandos vale a regra geral do evento padrão.",
-      "estado": "aberta"
+      "estado": "resolvida",
+      "resolucao": "Em 24/12/2026, confirmado pelo usuário (\"Só com evento\"): por voz, phantom, snapshot, cue, soundcheck e modo matriz só valem com evento definido. A pergunta tratou desses cinco comandos; ganho, filtros e grupos de mute seguem na PU-62. CLI e TUI não mudam."
     },
     {
       "id": "PU-53",
@@ -16082,6 +16188,14 @@
       "titulo": "Mudança da palavra de aviso por voz",
       "descricao": "A palavra de aviso muda pela CLI e pela TUI. Deve mudar também por voz? Nesse caso o texto novo viria da transcrição, com risco de gravar uma palavra errada. Até a decisão, não muda por voz.",
       "estado": "aberta"
+    },
+    {
+      "id": "PU-62",
+      "tipo": "decisao",
+      "titulo": "Ganho, filtros e grupos de mute por voz sem evento definido",
+      "descricao": "A PU-52 limitou phantom, snapshot, cue, soundcheck e modo matriz a evento definido. Sem evento definido, qualquer microfone vinculado ainda alcança por voz ganho de entrada, filtros e grupos de mute, porque todos têm o perfil de operador de mesa. Confirmar, ou exigir evento definido também para eles. Até a decisão, vale a regra geral do evento padrão.",
+      "estado": "resolvida",
+      "resolucao": "Em 24/12/2026, confirmado pelo usuário (\"Também só com evento\"): por voz, ganho de entrada, filtros e grupos de mute só valem com evento definido, como os comandos da PU-52. As operações são ganho_canal_mesa, grupo_mute_mesa, gate_canal_mesa, compressor_canal_mesa, deesser_canal_mesa, eq_canal_mesa e eq_grafico_mesa. O equalizador gráfico de saída não foi citado na pergunta feita ao usuário; entra por ser equalizador. CLI e TUI não mudam."
     }
   ]
 }
