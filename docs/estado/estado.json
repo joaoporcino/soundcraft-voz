@@ -15871,7 +15871,8 @@
         "src/dominio/instalacao/vinculo-retorno.js",
         "src/aplicacao/casos-de-uso/acesso/alvos-da-pessoa.js",
         "src/dominio/eventos/perfil-da-etapa.js",
-        "src/composicao/acesso-pessoa.js"
+        "src/composicao/acesso-pessoa.js",
+        "src/dominio/eventos/administradores-efetivos.js"
       ],
       "testes": [
         "test/integracoes/calendario-json.test.js",
@@ -15897,7 +15898,9 @@
         "test/integracoes/voz-etapa-evento-e2e.test.js",
         "test/integracoes/voz-acl-unica-e2e.test.js",
         "test/aplicacao/retrato-acesso.test.js",
-        "test/interfaces/cli-voz-residente-e2e.test.js"
+        "test/interfaces/cli-voz-residente-e2e.test.js",
+        "test/aplicacao/perfil-administrador-efetivo.test.js",
+        "test/interfaces/cli-voz-administrador-efetivo-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -16246,6 +16249,39 @@
             {
               "arquivo": "test/integracoes/voz-acl-unica-e2e.test.js",
               "cenario": "ACL-VOZ: vínculo de retorno de uma mesa não vale para o pedido identificado por outra"
+            }
+          ]
+        },
+        {
+          "id": "ACL-ADMINISTRADOR-EFETIVO",
+          "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#perfil-de-administrador-e-última-proteção",
+          "codigo": [
+            "src/dominio/eventos/administradores-efetivos.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/perfil-administrador-efetivo.test.js",
+              "cenario": "ACL-ADMINISTRADOR-EFETIVO A: participante com o papel indicado"
+            },
+            {
+              "arquivo": "test/aplicacao/perfil-administrador-efetivo.test.js",
+              "cenario": "ACL-ADMINISTRADOR-EFETIVO B: remover o participante"
+            },
+            {
+              "arquivo": "test/aplicacao/perfil-administrador-efetivo.test.js",
+              "cenario": "ACL-ADMINISTRADOR-EFETIVO C: remover devolve o perfil habitual"
+            },
+            {
+              "arquivo": "test/aplicacao/perfil-administrador-efetivo.test.js",
+              "cenario": "ACL-ADMINISTRADOR-EFETIVO D: indicar outro perfil para quem administra pelo papel"
+            },
+            {
+              "arquivo": "test/aplicacao/perfil-administrador-efetivo.test.js",
+              "cenario": "ACL-ADMINISTRADOR-EFETIVO o que não mexe no perfil passa sem a permissão"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-administrador-efetivo-e2e.test.js",
+              "cenario": "ACL-ADMINISTRADOR-EFETIVO: por voz, o papel indicado como administrador exige a permissão"
             }
           ]
         }

@@ -100,12 +100,17 @@ test("VOZ-CADASTROS C5: falha no meio do plano mantém o gravado e não tenta o 
 test("VOZ-CADASTROS C5: perda de confirmação vira resultado desconhecido, sem reenvio", async (t) => {
   const c = await preparar(t);
   let gravacoes = 0;
-  const equipamentos = { ...c.banco.equipamentos, cadastrarEquipamento(dados) {
-    gravacoes += 1;
-    c.banco.equipamentos.cadastrarEquipamento(dados);
-    throw new Error("conexao_perdida");
-  } };
-  const { codigo, resultado } = await c.falar(ROTEIRO, { cadastros: { ...c.banco, equipamentos } });
+  // A falha envolve também a vista guardada, que é a que o catálogo usa para gravar.
+  const comFalha = (banco) => ({
+    ...banco,
+    equipamentos: { ...banco.equipamentos, cadastrarEquipamento(dados) {
+      gravacoes += 1;
+      banco.equipamentos.cadastrarEquipamento(dados);
+      throw new Error("conexao_perdida");
+    } },
+    guardado: (pode) => comFalha(banco.guardado(pode)),
+  });
+  const { codigo, resultado } = await c.falar(ROTEIRO, { cadastros: comFalha(c.banco) });
 
   assert.equal(codigo, 1);
   assert.deepEqual([resultado.estado, resultado.motivo], ["falha", "resultado_desconhecido"]);

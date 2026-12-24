@@ -1,3 +1,4 @@
+import { exigirPermissaoDoPerfil, ID_PAPEL_ADMINISTRADOR } from '../dominio/acesso/perfis.js';
 import { exigirEventoEditavel, ID_EVENTO_PADRAO } from '../dominio/eventos/evento-padrao.js';
 import { criarParticipanteEvento } from '../dominio/eventos/participante-evento.js';
 import { substituirUsosEquipamentoEvento } from '../dominio/eventos/uso-equipamento-evento.js';
@@ -388,6 +389,13 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
     return { id, participantes, usosEquipamento };
   }
 
+  /** Se `alvo` tem o perfil e nenhuma outra pessoa ativa do evento o tem. */
+  function ultimoAdministrador(evento, alvo) {
+    return alvo.papeis.includes(ID_PAPEL_ADMINISTRADOR) && !evento.participantes.some((item) =>
+      item.pessoa !== alvo.pessoa && item.papeis.includes(ID_PAPEL_ADMINISTRADOR)
+      && !estaInativo(db, 'pessoa', item.pessoa));
+  }
+
   return Object.freeze({
     criarEvento(dados) {
       if (dados?.id === ID_EVENTO_PADRAO) throw new RangeError('id_reservado');
@@ -555,7 +563,7 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
       });
     },
 
-    removerParticipante(eventoId, participanteId, { protegerPapel } = {}) {
+    removerParticipante(eventoId, participanteId, { podeAtribuirAdministrador } = {}) {
       exigirSuporte(eventoId);
       const id = texto(eventoId, 'id do evento');
       const participante = texto(participanteId, 'id do participante');
@@ -564,10 +572,8 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
         if (atual === undefined) throw new RangeError('evento não encontrado');
         const alvo = atual.participantes.find((item) => item.id === participante);
         if (!alvo) throw new RangeError("participante não encontrado");
-        if (protegerPapel && alvo.papeis.includes(protegerPapel) && !atual.participantes.some((item) =>
-          item.id !== participante && item.papeis.includes(protegerPapel) && !estaInativo(db, "pessoa", item.pessoa))) {
-          throw new RangeError("ultimo_administrador");
-        }
+        for (const papel of alvo.papeis) exigirPermissaoDoPerfil(papel, podeAtribuirAdministrador);
+        if (ultimoAdministrador(atual, alvo)) throw new RangeError("ultimo_administrador");
         db.prepare(`UPDATE ${T_USO} SET participante_id = NULL WHERE evento_id = ? AND participante_id = ?`).run(id, participante);
         db.prepare(`DELETE FROM ${T_PAPEL} WHERE evento_id = ? AND participante_id = ?`).run(id, participante);
         db.prepare(`DELETE FROM ${T_PARTICIPANTE} WHERE evento_id = ? AND id = ?`).run(id, participante);
@@ -596,14 +602,13 @@ export function criarPersistenciaEventosSQLite(db, { inicializando = false } = {
       });
     },
 
-    removerPapelParticipante(eventoId, participanteId, papel, { proteger } = {}) {
+    removerPapelParticipante(eventoId, participanteId, papel) {
       exigirSuporte(eventoId);
       return transacionar(db, () => {
         const atual = consultar(eventoId);
         const alvo = atual?.participantes.find((item) => item.id === participanteId);
         if (!alvo?.papeis.includes(papel)) throw new RangeError('papel não atribuído no evento');
-        if (proteger && !atual.participantes.some((item) =>
-          item.id !== participanteId && item.papeis.includes(papel) && !estaInativo(db, 'pessoa', item.pessoa))) {
+        if (papel === ID_PAPEL_ADMINISTRADOR && ultimoAdministrador(atual, alvo)) {
           throw new RangeError('ultimo_administrador');
         }
         db.prepare(`DELETE FROM ${T_PAPEL} WHERE evento_id = ? AND participante_id = ?`).run(eventoId, participanteId);

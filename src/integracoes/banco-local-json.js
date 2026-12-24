@@ -1,6 +1,8 @@
 import { campoInvalidoCadastroInstalacao } from "../dominio/instalacao/cadastro-instalacao.js";
 import { criarCadastrosLocais } from "../dominio/instalacao/cadastros-locais.js";
 import { eventoPadraoVazio, ID_EVENTO_PADRAO, temConteudo } from "../dominio/eventos/evento-padrao.js";
+import { mudaramOsAdministradores } from "../dominio/eventos/administradores-efetivos.js";
+import { exigirPermissaoDoPerfil, ID_PAPEL_ADMINISTRADOR } from "../dominio/acesso/perfis.js";
 import { buscar, criarCadastrosJson, incrementar } from "./cadastros-json.js";
 import { criarEventosJson } from "./eventos-json.js";
 import { criarAcessoEMesaJson } from "./acesso-mesa-json.js";
@@ -54,7 +56,16 @@ export function criarBancoLocalJson(repositorio, { relogio = relogioSistema } = 
     }
   }
 
-  function alterar(executar) {
+  /** A permissão que vale é a de antes da escrita: a própria escrita não a concede. */
+  function exigirPermissaoSeMudarAdministrador(anterior, depois, podeAtribuirAdministrador) {
+    const antes = JSON.parse(anterior);
+    if (!mudaramOsAdministradores(antes.cadastros, depois)) return;
+    documentoAtivo = antes;
+    exigirPermissaoDoPerfil(ID_PAPEL_ADMINISTRADOR, podeAtribuirAdministrador);
+  }
+
+  /** Com `guarda`, a escrita que dá ou retira o perfil de administrador sem a permissão é recusada. */
+  function gravar(executar, guarda) {
     const resposta = repositorio.atualizarSincrono((documento) => {
       try {
         const banco = validar(documento);
@@ -64,6 +75,8 @@ export function criarBancoLocalJson(repositorio, { relogio = relogioSistema } = 
         const valor = executar(banco, documento);
         const resultado = { estado: "concluido", valor };
         if (anterior === JSON.stringify(documento)) return { resultado };
+        if (guarda) exigirPermissaoSeMudarAdministrador(anterior, banco, guarda.podeAtribuirAdministrador);
+        documentoAtivo = documento;
         fecharPadrao(banco);
         validar(documento);
         return { cadastro: documento, resultado };
@@ -78,10 +91,20 @@ export function criarBancoLocalJson(repositorio, { relogio = relogioSistema } = 
     throw new Error(resposta.estado);
   }
 
-  const cadastros = criarCadastrosJson(ler, alterar);
+  const alterar = (executar) => gravar(executar);
   const calendario = criarCalendarioJson(ler, alterar, relogio);
-  const eventos = criarEventosJson(ler, alterar, calendario);
-  return Object.freeze({ ...cadastros, ...eventos, ...criarAcessoEMesaJson(ler, alterar), calendario,
-    conexoesPortas: criarConexoesPortasJson(ler, alterar), relacoesCadastro: criarVinculosCadastroJson(ler, alterar, calendario),
-    entradasComputador: criarEntradasComputadorJson(ler, alterar), palavraDeAviso: criarPalavraAvisoJson(ler, alterar) });
+  /** As portas que gravam papéis, pessoas, equipes, eventos, etapas e relações. O calendário não dá perfil. */
+  const portasDoCadastro = (escrever) => ({
+    ...criarCadastrosJson(ler, escrever), ...criarEventosJson(ler, escrever, calendario),
+    relacoesCadastro: criarVinculosCadastroJson(ler, escrever, calendario),
+  });
+  const banco = Object.freeze({ ...portasDoCadastro(alterar), ...criarAcessoEMesaJson(ler, alterar), calendario,
+    conexoesPortas: criarConexoesPortasJson(ler, alterar),
+    entradasComputador: criarEntradasComputadorJson(ler, alterar), palavraDeAviso: criarPalavraAvisoJson(ler, alterar),
+    /** O mesmo banco para quem age sob a ACL: `podeAtribuirAdministrador()` diz se pode mexer no perfil. */
+    guardado: (podeAtribuirAdministrador) => Object.freeze({
+      ...banco, ...portasDoCadastro((executar) => gravar(executar, { podeAtribuirAdministrador })),
+    }),
+  });
+  return banco;
 }

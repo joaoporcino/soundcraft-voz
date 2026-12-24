@@ -25,7 +25,7 @@ Marcar o que a pessoa faz naquele evento. Nível: básico.
 
 1. Exigir uma única participação da pessoa.
 2. Exigir pessoa ativa para acrescentar qualquer papel. Para pessoa inativa, recusar com o ID da pessoa e permitir somente manter ou retirar papéis.
-3. Retirar os papéis fora da lista, menos o `administrador`, e acrescentar os novos.
+3. Substituir os papéis pela lista, que vale para todos, inclusive o `administrador`: retirar os que saíram e acrescentar os novos. Dar ou retirar o `administrador` exige a permissão, e o último do evento não sai.
 
 ## Autorização
 
@@ -41,4 +41,4 @@ Nenhum.
 
 ## Critérios de aceite
 
-- `VINCULOS-PAPEIS-NO-EVENTO`: substitui os papéis e preserva o administrador.
+- `VINCULOS-PAPEIS-NO-EVENTO`: a lista substitui todos os papéis; dar ou retirar o `administrador` exige a permissão, e o último do evento não sai.

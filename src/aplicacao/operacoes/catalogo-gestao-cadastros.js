@@ -101,7 +101,9 @@ function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
       let resultado;
       const podeAtribuirAdministrador = contexto.podeAtribuirAdministrador ?? (() => ehTerminalLocal(contexto.terminal));
       try {
-        const dados = await executar(banco, valores, { ...contexto, podeAtribuirAdministrador });
+        // Nenhuma operação grava o perfil de administrador sem a permissão, por qualquer caminho.
+        const vista = banco.guardado?.(podeAtribuirAdministrador) ?? banco;
+        const dados = await executar(vista, valores, { ...contexto, podeAtribuirAdministrador });
         resultado = dados === undefined ? { estado: 'nao_encontrado' } : { estado: estados[0], ...dados };
       } catch (erro) {
         resultado = recusa(erro);
@@ -707,7 +709,9 @@ function catalogoEtapasEvento() {
         };
         return banco.relacoesCadastro ? banco.relacoesCadastro.ler(consultar) : consultar();
       } catch (erro) {
-        if (erro instanceof RangeError && ['nome_invalido', 'id_duplicado'].includes(erro.message)) return recusa(erro);
+        if (erro instanceof RangeError && ['nome_invalido', 'id_duplicado', 'acesso_negado'].includes(erro.message)) {
+          return recusa(erro);
+        }
         return falha();
       }
     }));

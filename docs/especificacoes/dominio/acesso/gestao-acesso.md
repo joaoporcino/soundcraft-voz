@@ -41,7 +41,7 @@ Uma integração experimental de teste poderá compor um vínculo explícito de 
 
 ### Perfil de administrador e última proteção
 
-- Dar ou retirar o perfil `administrador`, inclusive por etapa ou no evento padrão, exige a permissão `atribuir_perfil_administrador`. Ela é concedida à parte: a permissão `todas` não a inclui, e nenhum perfil inicial a recebe. Substitui as recusas fixas `privilegio_protegido`. O terminal local a tem. Sem ela, a recusa é `acesso_negado`, sem gravar.
+- Dar ou retirar o perfil `administrador`, inclusive por etapa ou no evento padrão, exige a permissão `atribuir_perfil_administrador`. Ela é concedida à parte: a permissão `todas` não a inclui, e nenhum perfil inicial a recebe. Substitui as recusas fixas `privilegio_protegido`. O terminal local a tem. Sem ela, a recusa é `acesso_negado`, sem gravar. Vale o perfil efetivo em cada etapa, por qualquer caminho: papel, equipe, indicação por papel ou por pessoa e fim de uma restrição.
 - Retirar ou inativar o último administrador ativo continua recusado (`ultimo_administrador`). É integridade do cadastro, não acesso.
 
 ## Decisões acordadas

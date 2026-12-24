@@ -242,7 +242,7 @@ test('papéis habituais somam aos da escala só no padrão e a última proteçã
   assert.deepEqual(papeis('culto'), ['administrador']);
   assert.equal(eventos.pessoaEhUltimaComPapel('ana', 'administrador'), true);
   const antes = c.texto();
-  const retirar = (evento) => eventos.removerPapelParticipante(evento, 'p', 'administrador', { proteger: true });
+  const retirar = (evento) => eventos.removerPapelParticipante(evento, 'p', 'administrador');
   assert.throws(() => retirar('culto'), /ultimo_administrador/);
   assert.equal(c.texto(), antes);
   retirar(padrao);

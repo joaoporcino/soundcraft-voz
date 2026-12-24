@@ -17,7 +17,8 @@ export function criarAcessoPeloEventoAtual({
   let recusa;
 
   function retratar(ator) {
-    return ler((cadastro) => {
+    // A leitura devolve só dados: numa transação em curso o banco os copia, e função não se copia.
+    const lido = ler((cadastro) => {
       const evento = eventoAtual();
       if (!evento) throw new Error("evento_nao_encontrado");
       const etapa = etapaAtual(evento);
@@ -29,21 +30,23 @@ export function criarAcessoPeloEventoAtual({
       const tokens = revisoesDoContexto({
         evento, fonte: revisoes(evento, etapa, cadastro), acl: "acl:" + politica.revisao,
       });
-
-      function permite({ ator: pessoa, operacao, alvo }) {
-        if (pessoa !== ator || !ator || !perfis.length) return false;
-        const pedido = { contexto: evento, papeis: perfis, regras: politica.regras, permissao: operacao, alvo, proprios };
-        if (avaliarConcessao(pedido)) return true;
-        if (avaliarConcessao({ ...pedido, papeis })) {
-          recusa = { motivo: "perfil_da_etapa", explicacao: explicarRecusaDaEtapa(etapa, nomes) };
-        } else {
-          const motivo = motivoVinculoAusente(pedido);
-          if (motivo) recusa ??= { motivo, explicacao: explicacoes[motivo] };
-        }
-        return false;
-      }
-      return { permite, revisoes: tokens, proprios };
+      return { evento, etapa, papeis, perfis, politica, proprios, nomes, tokens };
     });
+    const { evento, etapa, papeis, perfis, politica, proprios, nomes, tokens } = lido;
+
+    function permite({ ator: pessoa, operacao, alvo }) {
+      if (pessoa !== ator || !ator || !perfis.length) return false;
+      const pedido = { contexto: evento, papeis: perfis, regras: politica.regras, permissao: operacao, alvo, proprios };
+      if (avaliarConcessao(pedido)) return true;
+      if (avaliarConcessao({ ...pedido, papeis })) {
+        recusa = { motivo: "perfil_da_etapa", explicacao: explicarRecusaDaEtapa(etapa, nomes) };
+      } else {
+        const motivo = motivoVinculoAusente(pedido);
+        if (motivo) recusa ??= { motivo, explicacao: explicacoes[motivo] };
+      }
+      return false;
+    }
+    return { permite, revisoes: tokens, proprios };
   }
 
   function acessoDaOperacao(interpretadas) {
