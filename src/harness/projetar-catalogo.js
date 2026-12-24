@@ -69,14 +69,16 @@ function projetarParametro(definicao, referencia) {
 
 /** Confere a declaração de origens. Só o escopo `cadastro` as tem; devolve `null` nos demais. */
 function origensDeCadastro(id, parametros, harness) {
-  const { escopo, efeito, capacidade, confirmacao, referencias = {}, origens, valores = {}, cria } = harness;
+  const { escopo, efeito, capacidade, confirmacao, referencias = {}, origens, valores = {}, cria, referenciaOpcional } = harness;
   if (escopo !== "cadastro") {
-    if (origens !== undefined || harness.valores !== undefined || cria !== undefined) falha(id);
+    if (origens !== undefined || harness.valores !== undefined || cria !== undefined || referenciaOpcional !== undefined) falha(id);
     return null;
   }
   const nomes = new Set(parametros.map(({ nome }) => nome));
   if (efeito !== "cadastro" || capacidade !== id || confirmacao !== "politica_local"
     || (cria !== undefined && !(typeof cria === "string" && cria.trim() !== ""))
+    || (referenciaOpcional !== undefined && (typeof referenciaOpcional !== "string"
+      || !Object.hasOwn(referencias, referenciaOpcional)))
     || !objetoPlano(origens) || !objetoPlano(valores) || Object.keys(origens).length !== nomes.size
     || [...nomes].some((nome) => !Object.hasOwn(origens, nome))
     || Object.keys(referencias).some((nome) => origens[nome] !== "referencia")
@@ -110,8 +112,10 @@ export function projetarOperacoesHarness(registros) {
       id, descricao, efeito, capacidade, confirmacao, revisao_exigida, ...(cria === undefined ? {} : { cria }),
       parametros: parametros.filter(({ nome }) => origens?.[nome] !== "local").map((parametro) => {
         const referencia = proprio(referencias, parametro.nome);
+        const definicao = parametro.nome === exposicao.harness.referenciaOpcional
+          ? { ...parametro, obrigatorio: false } : parametro;
         return origens
-          ? projetarComOrigem(parametro, origens[parametro.nome], referencia, proprio(valores, parametro.nome))
+          ? projetarComOrigem(definicao, origens[parametro.nome], referencia, proprio(valores, parametro.nome))
           : projetarParametro(parametro, referencia);
       }),
     };

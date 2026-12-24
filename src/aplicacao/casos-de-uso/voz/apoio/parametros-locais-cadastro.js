@@ -37,23 +37,49 @@ function removerVinculo({ equipamento }, { mesa, vinculosDe, revisaoVinculos }) 
   return { parametros: { mesa: id, equipamento, porta: vinculos[0].porta, revisao: revisaoVinculos(id) } };
 }
 
-/** `participante` segue o ID que a operação do catálogo monta a partir do evento e da pessoa. */
-function participante({ id, pessoa }, { evento }) {
-  return evento(id)?.participantes.find((item) => item.id === `${id}-${pessoa}`);
+function naEscala(conferir) {
+  return (ditos, portas) => {
+    const id = ditos.id ?? portas.eventoAtual();
+    if (id === undefined) return recusado("sem_evento_atual");
+    const evento = portas.evento(id);
+    if (!evento) return recusado("evento_nao_encontrado");
+    return conferir({ ...ditos, id }, evento);
+  };
 }
 
-function adicionarParticipante(parametros, portas) {
-  if (!portas.evento(parametros.id)) return recusado("evento_nao_encontrado");
-  return participante(parametros, portas) ? recusado("participante_duplicado") : { parametros };
+function adicionarParticipante(parametros, evento) {
+  return evento.participantes.some(({ pessoa }) => pessoa === parametros.pessoa)
+    ? recusado("participante_duplicado") : { parametros };
 }
 
-function adicionarEquipamento(parametros, portas) {
-  const { id, equipamento, pessoa, canal } = parametros;
-  const evento = portas.evento(id);
-  if (!evento) return recusado("evento_nao_encontrado");
-  if (pessoa !== undefined && !participante(parametros, portas)) return recusado("participante_nao_encontrado");
-  const uso = canal === undefined ? `${id}-${equipamento}` : `${id}-${equipamento}-${canal}`;
-  return evento.usosEquipamento.some((item) => item.id === uso) ? recusado("uso_duplicado") : { parametros };
+function removerParticipante(parametros, evento) {
+  const alvos = evento.participantes.filter(({ pessoa }) => pessoa === parametros.pessoa);
+  if (!alvos.length) return recusado("participante_nao_encontrado");
+  if (alvos.some(({ papeis }) => papeis.includes(ID_PAPEL_ADMINISTRADOR))) return recusado("privilegio_protegido");
+  if (alvos.length > 1) return recusado("participacao_ambigua");
+  return { parametros };
+}
+
+function adicionarEquipamento(parametros, evento) {
+  const { equipamento, pessoa, canal } = parametros;
+  if (pessoa !== undefined && !evento.participantes.some((item) => item.pessoa === pessoa)) {
+    return recusado("participante_nao_encontrado");
+  }
+  return evento.usosEquipamento.some((uso) => uso.equipamento === equipamento && uso.canal === canal)
+    ? recusado("uso_duplicado") : { parametros };
+}
+
+function removerEquipamento(parametros, evento) {
+  const { equipamento, canal } = parametros;
+  const usos = evento.usosEquipamento.filter((uso) => uso.equipamento === equipamento
+    && (canal === undefined || uso.canal === canal));
+  if (!usos.length) return recusado("uso_nao_encontrado");
+  if (usos.length > 1) return recusado("uso_ambiguo");
+  return { parametros: usos[0].canal === undefined ? parametros : { ...parametros, canal: usos[0].canal } };
+}
+
+function vinculo(parametros) {
+  return parametros.papel === ID_PAPEL_ADMINISTRADOR ? recusado("privilegio_protegido") : { parametros };
 }
 
 /** Alguém ativo como operador de mesa na escala, com o perfil dele concedido no evento. */
@@ -104,12 +130,20 @@ export const PARAMETROS_LOCAIS = Object.freeze({
   },
   pessoa_atualizar: (parametros, portas) => renomear("modelo.pessoa", parametros, portas),
   pessoa_inativar: (parametros) => ({ parametros }),
+  pessoa_associar_papel: vinculo,
+  pessoa_remover_papel: vinculo,
+  pessoa_associar_equipamento: vinculo,
+  pessoa_remover_equipamento: vinculo,
+  equipe_adicionar_integrante: vinculo,
+  equipe_remover_integrante: vinculo,
   equipamento_atualizar: atualizarEquipamento,
   equipamento_inativar: (parametros) => ({ parametros }),
   vinculo_entrada_remover: removerVinculo,
   evento_criar: (parametros, portas) => itemNovo("modelo.evento", parametros, portas),
-  evento_adicionar_participante: adicionarParticipante,
-  evento_adicionar_equipamento: adicionarEquipamento,
+  evento_adicionar_participante: naEscala(adicionarParticipante),
+  evento_remover_participante: naEscala(removerParticipante),
+  evento_adicionar_equipamento: naEscala(adicionarEquipamento),
+  evento_remover_equipamento: naEscala(removerEquipamento),
   evento_selecionar: selecionarEvento,
   evento_encerrar: encerrarEvento,
   evento_etapa_trocar: trocarEtapa,

@@ -104,6 +104,7 @@ test("declaração de cadastro incompleta ou incoerente não é projetada", () =
   const origens = registro().exposicao.harness.origens;
   const semId = Object.fromEntries(Object.entries(origens).filter(([nome]) => nome !== "id"));
   const invalidas = [
+    { referenciaOpcional: "nome" }, { referenciaOpcional: "ausente" },
     { origens: undefined }, { origens: semId }, { origens: { ...origens, extra: "local" } },
     { origens: { ...origens, nome: "modelo" } }, { origens: { ...origens, nome: "fechado" } },
     { origens: { ...origens, entrada: "trecho" } }, { origens: { ...origens, dono: "trecho" } },
