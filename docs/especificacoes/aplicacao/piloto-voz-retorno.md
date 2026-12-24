@@ -99,7 +99,7 @@ O caso de uso monta o catálogo determinístico a partir da configuração e man
 
 - **Pedido.** Uma pergunta Choice `comando`. `state` contém só `{ "pedido": <frase> }`. As opções são `<intenção>_<canal>` para `aumentar`, `diminuir`, `mutar` e `desmutar` em cada fonte configurada, mais `desfazer`, `sem_comando` e `duvida`. O critério de cada opção de fonte cita os `nomes` configurados. O nome da pessoa, o endereço da mesa e os canais de microfone e USB não são enviados.
 - **Antes de chamar.** Frase vazia, pessoa fora da configuração, configuração inválida ou falta de autorização do envio ao provedor encerram sem chamada.
-- **Transporte.** Uma tentativa com o prazo informado pelo chamador e cancelamento. O modelo e o endpoint são os do ensaio Jev de retorno até a conclusão da PU-04. O limite de 16 KiB vale para o pedido e para a resposta.
+- **Transporte.** Uma tentativa com o prazo informado pelo chamador e cancelamento. O modelo é `jev-latest` e o endpoint é `https://api.typesafe.ai/v1/systemone` até a conclusão da PU-04. O limite de 16 KiB vale para o pedido e para a resposta.
 - **Resposta.** Só a escolha de uma opção do catálogo enviado é aceita; a pessoa e o canal do comando vêm da configuração. Resposta recebida depois do cancelamento é descartada.
 
 ```json
@@ -179,6 +179,8 @@ A [captura multicanal simulada](../integracoes/capturador-audio.md#captura-multi
 ### Teste supervisionado do microfone na CLI
 
 `soundcraft retorno testar-voz` captura um trecho pela entrada USB da mesa e encaminha a transcrição local do Parakeet ao catálogo de escolhas Jev. A invocação seleciona uma pessoa da configuração do piloto. A entrada física do microfone, a via de captura USB e o AUX vêm dessa pessoa. As fontes ajustáveis e as travas vêm do mesmo arquivo. O operador confere os vínculos antes de autorizar a captura. A entrada selecionada por dispositivo e API deve corresponder ao mapeamento verificado no T2. O canal do microfone identifica a origem do pedido. O canal a ajustar é o da fonte escolhida no catálogo.
+
+Com `--dispositivo` **e** `--api` omitidos, o dispositivo, a API, a via e o canal da mesa vêm do [vínculo salvo da pessoa com a entrada do computador](../dominio/voz/vinculo-entrada-computador.md#uso-pela-voz), que não precisa passar pela mesa. A origem do resultado passa a ser `{vinculo: "entrada_computador", dispositivo, api, via, canal_microfone?, aux_retorno}`. O AUX, as fontes e as travas continuam no arquivo do piloto.
 
 A simulação usa um nível inicial explícito e uma sessão de retorno em memória. Usa o cadastro mínimo do piloto, sem carregar evento, participantes ou etapa. A janela dura de 250 ms até o menor valor entre 30000 ms e o limite da configuração. A CLI avisa em stderr quando a captura abre. Cada execução aceita um trecho. O encerramento fecha o processo de transcrição e descarta a sessão.
 

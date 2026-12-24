@@ -29,8 +29,11 @@ function exposicaoMesa(capacidade, referencias) {
   };
 }
 
-/** `regra` declara a condição entre parâmetros que os tipos não expressam. */
-function operacao(id, caminho, descricao, parametros, harness, regra, portas = ['mesaOperacoes']) {
+/**
+ * `regra` declara a condição entre parâmetros que os tipos não expressam. `tui` completa o que a tela Mesa lê:
+ * grupo, consulta do valor atual, atalho e a regra em texto (interfaces/tui/especificacao.md#tui-06-mesa).
+ */
+function operacao(id, caminho, descricao, parametros, harness, regra, portas = ['mesaOperacoes'], tui = {}) {
   return {
     ...(regra ? { regra } : {}),
     id,
@@ -44,6 +47,7 @@ function operacao(id, caminho, descricao, parametros, harness, regra, portas = [
           return ['aplicado_simulado', 'sem_alteracao', 'consultado'].includes(resultado.estado) ? 0 : 1;
         },
       },
+      tui: { validarParametros: true, mesa: { caminho, ...tui } },
       ...(harness ? { harness } : {}),
     },
     autorizar: (_solicitacao, contexto) => ehTerminalLocal(contexto?.terminal)
@@ -66,18 +70,22 @@ function operacao(id, caminho, descricao, parametros, harness, regra, portas = [
   };
 }
 
-/** Processamentos de canal de entrada, só pela CLI. Faixa e passo vêm do adapter na leitura. */
+/**
+ * Processamentos de canal de entrada. Os ajustes vão à CLI, ao terminal e ao harness; a consulta, à CLI e ao
+ * terminal. Faixa e passo vêm do adapter na leitura.
+ */
 function operacoesProcessamento() {
   const portas = ['processamentos'];
   return [
     operacao(CONSULTAR_PROCESSAMENTOS, ['mesa', 'canal', 'processamentos'],
       'Consulta gate, compressor, de-esser e equalizador de um canal de entrada.',
-      [MESA, CANAL], undefined, undefined, portas),
-    ...Object.values(PROCESSAMENTOS_CANAL).map(({ operacao: id, comando, descricao, campos }) => operacao(
+      [MESA, CANAL], undefined, undefined, portas, { grupo: 'processamentos' }),
+    ...Object.entries(PROCESSAMENTOS_CANAL).map(([secao, { operacao: id, comando, descricao, campos }]) => operacao(
       id, ['mesa', 'canal', comando], descricao,
       [MESA, CANAL, ...Object.entries(campos).map(([nome, { tipo, descricao: texto }]) =>
         parametro(nome, tipo, texto, { obrigatorio: false }))],
-      undefined, undefined, portas,
+      exposicaoMesa(id, { canal: REFERENCIAS.canal }), undefined, portas,
+      { grupo: 'processamentos', consulta: { operacao: CONSULTAR_PROCESSAMENTOS, secao } },
     )),
   ];
 }
@@ -88,11 +96,12 @@ export function criarCatalogoOperacoesMesa() {
     operacao(MUTE_CONTRIBUICOES, ['mesa', 'mute'], 'Silencia ou reativa um canal nas mixagens selecionadas.',
       [MESA, CANAL, SAIDAS, MUTE], exposicaoMesa(MUTE_CONTRIBUICOES)),
     operacao(AJUSTAR_NIVEL, ['mesa', 'ajustar-nivel'], 'Aumenta, diminui ou define o nível de um canal num destino permitido.',
-      [MESA, DESTINO, CANAL, VARIACAO, VALOR], exposicaoMesa(AJUSTAR_NIVEL, REFERENCIAS), ajusteNivelValido),
+      [MESA, DESTINO, CANAL, VARIACAO, VALOR], exposicaoMesa(AJUSTAR_NIVEL, REFERENCIAS), ajusteNivelValido,
+      undefined, { ajuda: 'Informe só um: variacao (diferente de zero) ou valor.' }),
     operacao(DEFINIR_MUTE, ['mesa', 'definir-mute'], 'Silencia ou libera um canal num destino permitido.',
       [MESA, DESTINO, CANAL, MUTE], exposicaoMesa(DEFINIR_MUTE, REFERENCIAS)),
     operacao(DESFAZER_AJUSTE, ['mesa', 'desfazer'], 'Desfaz o último ajuste genérico observado do operador.',
-      [], exposicaoMesa(DESFAZER_AJUSTE), undefined, ['mesaOperacoes', 'processamentos']),
+      [], exposicaoMesa(DESFAZER_AJUSTE), undefined, ['mesaOperacoes', 'processamentos'], { atalho: 'd' }),
     operacao('mute_envio_mesa', ['mesa', 'envio', 'mute'], 'Silencia ou libera o envio de um canal.', [MESA, CANAL, SAIDA, MUTE]),
     operacao('nivel_envio_mesa', ['mesa', 'envio', 'nivel'], 'Ajusta o nível absoluto do envio de um canal.', [MESA, CANAL, SAIDA, NIVEL, UNIDADE]),
     operacao('mute_canal_mesa', ['mesa', 'canal', 'mute'], 'Silencia ou reativa a contribuição na mixagem principal.', [MESA, CANAL, MUTE]),

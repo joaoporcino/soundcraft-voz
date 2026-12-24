@@ -2,12 +2,12 @@
 nome: "Origem de comando de voz"
 resumo: "Interface proposta para vínculos de origem de comandos de voz configurados por evento."
 status: "em_construcao"
-ultima_alteracao: "2026-12-03"
+ultima_alteracao: "2026-12-23"
 links_referencia: ["origem-microfone-mesa.md", "../eventos/evento.md", "../acesso/gestao-acesso.md", "../../integracoes/capturador-audio.md"]
 ---
 ## Situação atual
 
-- Entregas: VOZ-ORIGEM
+- Entregas: VOZ-ORIGEM, VOZ-PALAVRA-DE-AVISO
 
 # Origem de comando de voz
 
@@ -47,9 +47,18 @@ A implementação por microfone referencia o uso do equipamento no evento e o ca
 
 A [interface de captura](../../integracoes/capturador-audio.md) descreve como obter o áudio, não substitui esta interface de domínio nem identifica o falante. O harness interpreta texto e não concede autorização. Uma implementação futura de origem pode ter outro modo de vínculo, ainda não especificado. O tipo discriminador e a identidade permanecem pendentes. A decisão proposta é reter vínculos configurados entre sessões; mecanismo e esquema de persistência não estão implementados.
 
-## Palavra de comando no M4
+## Palavra de aviso
 
-A aplicação habilita a palavra de comando apenas durante a passagem de som e para origens de voz habilitadas. Uma etapa desconhecida ou fora da passagem mantém o acionamento desabilitado. A etapa e a palavra ouvida não concedem permissões. A execução segue as verificações de origem, ator, alvo e ACL. A origem confiável da etapa e o mecanismo de detecção ainda precisam ser definidos. O [roteiro T9](../../../avaliacoes.md#t9--palavra-de-comando-na-passagem-de-som) avalia a ativação e a desativação.
+**Decisão de 23/12/2026 (usuário):** o residente de voz escuta o tempo todo as entradas de áudio que são microfone, e um comando só começa depois da palavra de aviso. A palavra é configurável em cada instalação e pode mudar depois; o padrão é "mesa de som". Esta regra substitui a proposta de habilitar a palavra apenas na passagem de som. A [etapa atual](../eventos/etapa.md#etapa-inicial-e-acesso) pode limitar o que o pedido alcança, sem desligar a escuta. Ainda não está implementada (entrega VOZ-PALAVRA-DE-AVISO).
+
+1. A captura abre as entradas do computador com [vínculo salvo](vinculo-entrada-computador.md) de pessoa ativa. Uma via sem vínculo não é escutada.
+2. O detector de voz separa os trechos de fala de cada via, sem misturar vias, e a transcrição ocorre neste computador.
+3. A palavra é procurada no início do trecho transcrito, sem diferenciar acento, caixa ou pontuação. Palavra parecida não vale.
+4. Sem a palavra, áudio e texto são descartados. Não vão ao provedor, ao histórico nem ao log.
+5. Com a palavra, só o que vem depois dela segue para o [laço do harness](../../harness-interpretacao.md#voz-e-texto-no-mesmo-loop), com a pessoa do vínculo como ator. A palavra ouvida não concede permissão.
+6. A palavra sozinha, sem pedido em seguida, não gera comando.
+
+A palavra é um texto de uma a cinco palavras; quanto mais curta ou comum, maior o risco de disparo em conversa. Fica com a configuração da instalação, ao lado do limite de horas do [calendário](../eventos/calendario.md), e muda pelas três interfaces por quem administra a instalação. Está em aberto na PU-50 se a palavra pode aparecer no meio da frase e se o pedido pode vir num trecho seguinte, depois de uma pausa. A capacidade do computador para transcrever todos os microfones ao mesmo tempo ainda não foi medida: a fila é limitada, e um trecho que espere além do limite é descartado com registro da contagem, sem o conteúdo. O [roteiro T9](../../../avaliacoes.md#t9--palavra-de-aviso) mede os disparos falsos.
 
 ## Histórico da decisão
 

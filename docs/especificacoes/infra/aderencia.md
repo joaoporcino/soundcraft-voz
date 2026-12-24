@@ -89,7 +89,7 @@ Cada arquivo de caso de uso exige o documento de mesmo caminho relativo em `docs
 
 Violação corrigida que continua registrada é erro. `npm run organizacao:base` a retira, no modo `shrink-only`, que não acrescenta violações.
 
-A linha de base inicial tem as violações transitivas de escrita em quatro arquivos: `catalogo-operacoes-piloto`, `nivel-envio-retorno`, `retorno-texto-acl` e `jev-retorno-experimental`. Todas passam por `composicao-controle-retorno` e saem quando a sessão de controle for injetada nesses módulos. As demais são imports de casos de uso sem `index.js` e os dois imports diretos da composição.
+As violações transitivas de escrita registradas estão em três arquivos: `catalogo-operacoes-piloto`, `nivel-envio-retorno` e `retorno-texto-acl`. Todas passam por `composicao-controle-retorno` e saem quando a sessão de controle for injetada nesses módulos. As demais são imports de casos de uso sem `index.js` e os dois imports diretos da composição.
 
 ## Comportamento e integrações
 
