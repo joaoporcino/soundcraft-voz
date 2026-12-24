@@ -76,16 +76,12 @@
         "TRANSCRICAO-MOTOR-REAL",
         "JEV-TRANSPORTE",
         "PILOTO-INTERPRETADOR",
-        "PILOTO-DIAG-PEDAL",
-        "PILOTO-CAPTURA-PEDAL",
         "PILOTO-REGISTRO",
         "PILOTO-PARAKEET-SIMULADO",
         "PILOTO-VOZ-CLI",
         "PILOTO-CAPTURA-MULTICANAL-SIMULADA",
         "LLM-PROVEDOR-REAL",
-        "SOUNDCRAFT-MUTE-ENVIO-ADAPTER",
         "SOUNDCRAFT-MUTE-CANAL",
-        "PILOTO-MUTE-FALA",
         "PILOTO-AVALIACAO-ENSAIO"
       ]
     },
@@ -225,7 +221,10 @@
       "entregas": [
         "CAPTURA-AUDIO",
         "VOZ-VINCULO-ENTRADA-COMPUTADOR",
-        "VOZ-ORIGEM"
+        "VOZ-ORIGEM",
+        "VOZ-LOOP-HARNESS",
+        "VOZ-EVENTO-PADRAO",
+        "VOZ-CADASTROS"
       ]
     },
     {
@@ -1276,7 +1275,8 @@
         }
       ],
       "limitacoes": [
-        "Mute de envio é separado do mute principal e vincula-se com o canal na visão AUX (manual v1.0)"
+        "Mute de envio é separado do mute principal e vincula-se com o canal na visão AUX (manual v1.0)",
+        "Fora do M1 desde 23/12/2026, por decisão do usuário: só volta ao plano se o pedal ou o mute durante a fala for adotado."
       ],
       "proximo_passo": "Se a solução de supressão exigir mute de envio, confirmar o escopo observado e fechar o contrato do adapter antes de implementá-lo (PU-20).",
       "pendencias_usuario": [
@@ -1778,7 +1778,8 @@
       "spec": [
         "docs/especificacoes/dominio/mesa/envio.md",
         "docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md",
-        "docs/especificacoes/harness-interpretacao.md"
+        "docs/especificacoes/harness-interpretacao.md",
+        "docs/especificacoes/aplicacao/casos/mesa/fader-envio-simulado.md"
       ],
       "codigo": [
         "src/integracoes/fader-simulada.js",
@@ -2879,7 +2880,8 @@
         "docs/especificacoes/dominio/eventos/participante-evento.md",
         "docs/especificacoes/dominio/eventos/uso-equipamento-evento.md",
         "docs/especificacoes/dominio/eventos/etapa.md",
-        "docs/especificacoes/dominio/acesso/gestao-acesso.md"
+        "docs/especificacoes/dominio/acesso/gestao-acesso.md",
+        "docs/especificacoes/aplicacao/casos/eventos/consultar-evento-atual.md"
       ],
       "codigo": [
         "src/integracoes/persistencia-eventos-sqlite.js",
@@ -3088,7 +3090,7 @@
       "titulo": "Cadastro local de pessoas e equipes",
       "area": "cadastros",
       "nivel": "contrato",
-      "andamento": "pausado",
+      "andamento": "descartado",
       "depende_de": [
         "DOMINIO-PESSOAS"
       ],
@@ -3112,16 +3114,17 @@
       ],
       "limitacoes": [
         "Sem implementação desde 2026-12-23: cadastro em memória de pessoas e equipes eram protótipos usados só por testes e foram removidos; o que provavam (inclusive a CI de 2026-11-29) não vale para o código atual",
-        "Lacunas de identidade, duplicidade, cardinalidade e elegibilidade"
+        "Lacunas de identidade, duplicidade, cardinalidade e elegibilidade",
+        "Descartada em 23/12/2026, por decisão do usuário: os cadastros em uso são os de GESTAO-CADASTROS-CLI."
       ],
-      "proximo_passo": "Reimplementar sobre o banco da aplicação se um marco exigir; senão descartar"
+      "proximo_passo": "Nenhum"
     },
     {
       "id": "CADASTRO-EQUIPAMENTOS",
       "titulo": "Cadastro local e exclusão de equipamentos",
       "area": "cadastros",
       "nivel": "contrato",
-      "andamento": "pausado",
+      "andamento": "descartado",
       "depende_de": [
         "DOMINIO-EQUIPAMENTOS"
       ],
@@ -3149,9 +3152,10 @@
         }
       ],
       "limitacoes": [
-        "Sem implementação desde 2026-12-23: cadastro em memória de equipamentos, ligação de portas e exclusão transacional de equipamento eram protótipos usados só por testes e foram removidos; o que provavam (inclusive a CI de 2026-11-29) não vale para o código atual"
+        "Sem implementação desde 2026-12-23: cadastro em memória de equipamentos, ligação de portas e exclusão transacional de equipamento eram protótipos usados só por testes e foram removidos; o que provavam (inclusive a CI de 2026-11-29) não vale para o código atual",
+        "Descartada em 23/12/2026, por decisão do usuário: os cadastros em uso são os de GESTAO-CADASTROS-CLI."
       ],
-      "proximo_passo": "Reimplementar sobre o banco da aplicação se um marco exigir; senão descartar"
+      "proximo_passo": "Nenhum"
     },
     {
       "id": "CADASTRO-EVENTOS",
@@ -4386,7 +4390,10 @@
       ],
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
-        "docs/arquitetura.md"
+        "docs/arquitetura.md",
+        "docs/especificacoes/aplicacao/casos/mesa/comissionar-envio.md",
+        "docs/especificacoes/aplicacao/casos/mesa/consulta-limitada-mesa.md",
+        "docs/especificacoes/aplicacao/casos/mesa/executar-ajustes-supervisionados.md"
       ],
       "limitacoes": [
         "Fontes de canal e envio têm ciclos de assinatura separados; consolidar sem perder isolamento e testes",
@@ -4737,7 +4744,8 @@
         "test/integracoes/preflight-fila-e2e.test.js",
         "test/harness/schema-catalogo-comum.test.js",
         "test/integracoes/interface-harness-e2e.test.js",
-        "test/integracoes/lote-fader-mute-e2e.test.js"
+        "test/integracoes/lote-fader-mute-e2e.test.js",
+        "test/harness/cadastro-perguntas.test.js"
       ],
       "evidencias": [
         {
@@ -4772,7 +4780,7 @@
         "Cobertura de objetos e listas aguarda CI em Windows e Linux"
       ],
       "criterio_promocao": "CI em Windows e Linux no commit desta mudança; avaliação com cenários repetíveis (HARNESS-AVALIACAO) e consumo pelo fluxo de M3",
-      "proximo_passo": "Avaliar o preflight nos cenários de HARNESS-AVALIACAO e registrar o consumo pelo fluxo de M3",
+      "proximo_passo": "Conferir a promoção para ci: HARNESS-AVALIACAO já executa 29 cenários fictícios contra o preflight; falta confirmar o consumo pelo fluxo de M3.",
       "rastreabilidade": [
         {
           "id": "SCHEMA-DERIVADO-DO-CATALOGO",
@@ -4833,6 +4841,29 @@
               "cenario": "operação fora do catálogo projetado é recusada sem despacho"
             }
           ]
+        },
+        {
+          "id": "C3-REFERENCIA-A-ACAO-E-TRECHOS-CADASTRO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#preflight-local-do-lote-proposto",
+          "codigo": [
+            "src/harness/preflight-lote-proposto.js",
+            "src/harness/resolver-referencias-acoes.js",
+            "src/harness/projetar-catalogo.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "a frase de exemplo vira três ações em ordem, com o vínculo apontando para as ações anteriores"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "preflight recusa trecho inventado e referência para frente, própria, incompatível ou a ação recusada"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "laço recusa referência para frente ou incompatível entregue por outro adapter"
+            }
+          ]
         }
       ]
     },
@@ -4884,7 +4915,7 @@
         "Cobertura de objetos e listas aguarda CI em Windows e Linux"
       ],
       "criterio_promocao": "CI em Windows e Linux no commit desta mudança e avaliação em HARNESS-AVALIACAO",
-      "proximo_passo": "Avaliar a validação semântica em HARNESS-AVALIACAO",
+      "proximo_passo": "Conferir a promoção para ci: HARNESS-AVALIACAO já executa 29 cenários fictícios contra a validação semântica.",
       "rastreabilidade": [
         {
           "id": "SEMANTICA-OBJETOS-E-LISTAS",
@@ -5239,7 +5270,7 @@
         "Autorização de envio e registro de uso são funções injetadas, sem persistência nem revogação gravada; não há preço, teto nem bloqueio de gasto"
       ],
       "criterio_promocao": "receber um provedor real com política de contexto e custo definidas e ser avaliado em HARNESS-AVALIACAO",
-      "proximo_passo": "Especificar a projeção autorizada do catálogo e o controle de gasto antes de ligar um provedor real (PU-04)",
+      "proximo_passo": "Fechar o controle de gasto antes de ligar um provedor real (PU-04). A projeção autorizada do catálogo já existe desde a E3 de VOZ-LOOP-HARNESS.",
       "pendencias_usuario": [
         "PU-04"
       ],
@@ -5499,7 +5530,8 @@
         "test/integracoes/adapters/jev-transporte.test.js",
         "test/integracoes/adapters/jev-choice-validacao.test.js",
         "test/integracoes/porta-transporte-jev.test.js",
-        "test/integracoes/porta-jev-choice.test.js"
+        "test/integracoes/porta-jev-choice.test.js",
+        "test/harness/cadastro-perguntas.test.js"
       ],
       "evidencias": [
         {
@@ -5569,6 +5601,24 @@
             {
               "arquivo": "test/integracoes/adapters/jev-choice-validacao.test.js",
               "cenario": "recusa tipo incorreto e choice fora das opções explícitas"
+            }
+          ]
+        },
+        {
+          "id": "C3-NOUL-NO-TRANSPORTE-CADASTRO",
+          "secao": "docs/especificacoes/integracoes/adapters/jev.md#validação-estrutural-local-de-respostas-choice",
+          "codigo": [
+            "src/integracoes/adapters/jev-transporte.js",
+            "src/integracoes/adapters/jev-choice-validacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "a frase de exemplo vira três ações em ordem, com o vínculo apontando para as ações anteriores"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "transporte recusa resposta Noul fora da faixa ou do tipo, e o contexto recusa texto acima do limite"
             }
           ]
         }
@@ -5755,7 +5805,8 @@
       ],
       "testes": [
         "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
-        "test/harness/planejar-acoes.test.js"
+        "test/harness/planejar-acoes.test.js",
+        "test/harness/cadastro-perguntas.test.js"
       ],
       "evidencias": [
         {
@@ -5841,6 +5892,27 @@
               "cenario": "loop pelo executável usa Choice por etapa e aplica dois ajustes em ordem após fim"
             }
           ]
+        },
+        {
+          "id": "C3-REFERENCIA-A-ACAO-E-TRECHOS-CADASTRO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#preflight-local-do-lote-proposto",
+          "codigo": [
+            "src/harness/planejar-retorno-texto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "a frase de exemplo vira três ações em ordem, com o vínculo apontando para as ações anteriores"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "preflight recusa trecho inventado e referência para frente, própria, incompatível ou a ação recusada"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "laço recusa referência para frente ou incompatível entregue por outro adapter"
+            }
+          ]
         }
       ]
     },
@@ -5915,11 +5987,9 @@
       "limitacoes": [
         "Valida presença do áudio, não formato nem qualidade; cancelamento não garante interromper o motor"
       ],
-      "criterio_promocao": "Validar a rota do piloto com Whisper e consentimento por pedido no CI; medir captura e transcrição no cenário T2 autorizado conforme PU-02.",
-      "proximo_passo": "Validar em T2 a origem da captura e a latência do trecho na rota exercitada com duas vias simuladas, com consentimento registrado (PU-02, PU-17, PU-21).",
+      "criterio_promocao": "Validar a rota do piloto com Whisper e consentimento por pedido no CI; medir captura e transcrição no cenário T2 autorizado conforme PU-21.",
+      "proximo_passo": "Validar em T2 a origem da captura e a latência do trecho na rota exercitada com duas vias simuladas, com consentimento registrado (PU-21).",
       "pendencias_usuario": [
-        "PU-02",
-        "PU-17",
         "PU-21"
       ],
       "rastreabilidade": [
@@ -5971,7 +6041,8 @@
       "spec": [
         "docs/especificacoes/integracoes/transcritor-audio.md",
         "docs/especificacoes/integracoes/adapters/whisper.md",
-        "docs/especificacoes/integracoes/adapters/parakeet.md"
+        "docs/especificacoes/integracoes/adapters/parakeet.md",
+        "docs/especificacoes/aplicacao/casos/voz/transcrever-arquivo-local.md"
       ],
       "codigo": [
         "requirements-whisper.txt",
@@ -6064,11 +6135,9 @@
         "Na CLI, o Whisper carrega o modelo a cada chamada. A CLI recebe WAV PCM16 mono de até 30 s a 16 ou 48 kHz.",
         "A mediana de 5,23 s com processo novo excedeu a proposta T8 de 2 s para o fluxo todo. Mesmo com modelo pré-carregado, houve dois desvios de texto em cinco frases sintéticas."
       ],
-      "criterio_promocao": "Medir captura e transcrição com o modelo escolhido no cenário T2 autorizado. Registrar latência e qualidade por etapa (PU-02, PU-17, PU-21).",
-      "proximo_passo": "Usar a base de latência do Parakeet pré-carregado para preparar a rodada T2 autorizada. Confirmar canal USB, trechos e latência da captura à transcrição (PU-02, PU-17, PU-21).",
+      "criterio_promocao": "Medir captura e transcrição com o modelo escolhido no cenário T2 autorizado. Registrar latência e qualidade por etapa (PU-21).",
+      "proximo_passo": "Usar a base de latência do Parakeet pré-carregado para preparar a rodada T2 autorizada. Confirmar canal USB, trechos e latência da captura à transcrição (PU-21).",
       "pendencias_usuario": [
-        "PU-02",
-        "PU-17",
         "PU-21"
       ],
       "rastreabilidade": [
@@ -6120,7 +6189,7 @@
       ],
       "proximo_passo": "Compor o backend contínuo com o consumidor de voz, informando o Python por SOUNDCRAFT_PYTHON_CAPTURA ou SOUNDCRAFT_PYTHON, e, com autorização, abrir um dispositivo real para conferir descoberta, separação das vias, desconexão e encerramento.",
       "pendencias_usuario": [
-        "PU-02"
+        "PU-21"
       ],
       "codigo": [
         "src/integracoes/captura-porta.js",
@@ -6396,7 +6465,7 @@
       ],
       "proximo_passo": "Validar o caminho microfone, mesa, driver e canal e definir como a aplicação identifica a etapa de passagem para habilitar e avaliar a palavra de comando (T9)",
       "pendencias_usuario": [
-        "PU-02"
+        "PU-21"
       ]
     },
     {
@@ -8208,9 +8277,8 @@
         "T2 mediu apenas as entradas 19 e 20.",
         "WASAPI apresentou níveis iguais no par USB 29/30 durante a rodada de identificação."
       ],
-      "proximo_passo": "Listar entradas ASIO e executar o diagnóstico T2 para os pares de entrada e via dos músicos. Validar origem e latência na captura autorizada (PU-17, PU-21).",
+      "proximo_passo": "Listar entradas ASIO e executar o diagnóstico T2 para os pares de entrada e via dos músicos. Validar origem e latência na captura autorizada (PU-21).",
       "pendencias_usuario": [
-        "PU-17",
         "PU-21"
       ],
       "codigo": [
@@ -8223,7 +8291,7 @@
         "test/integracoes/test_diagnostico_t2.py",
         "test/scripts/diagnostico-t2.test.js"
       ],
-      "criterio_promocao": "Confirmar em T2 a correspondência da entrada de cada músico ao canal USB e registrar as medidas de captura das vias usadas no piloto (PU-17, PU-21).",
+      "criterio_promocao": "Confirmar em T2 a correspondência da entrada de cada músico ao canal USB e registrar as medidas de captura das vias usadas no piloto (PU-21).",
       "rastreabilidade": [
         {
           "id": "DIAGNOSTICO-USB-ASIO",
@@ -8286,6 +8354,9 @@
       "proximo_passo": "Se pedal for escolhido (PU-18), autorizar e executar identificação e confiabilidade em T7.",
       "pendencias_usuario": [
         "PU-18"
+      ],
+      "limitacoes": [
+        "Fora do M1 desde 23/12/2026, por decisão do usuário: só volta ao plano se o pedal ou o mute durante a fala for adotado."
       ]
     },
     {
@@ -8368,7 +8439,9 @@
         "PILOTO-CONFIG"
       ],
       "spec": [
-        "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
+        "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
+        "docs/especificacoes/aplicacao/casos/mesa/ajustar-retorno-simulado.md",
+        "docs/especificacoes/aplicacao/casos/mesa/sessao-retorno.md"
       ],
       "proximo_passo": "No T10 autorizado, confirmar frequência, alvo, escala, escopo e restauração pelo operador observada por outra conexão (PU-12, PU-19).",
       "pendencias_usuario": [
@@ -8640,7 +8713,9 @@
       ],
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
-        "docs/especificacoes/integracoes/adapters/jev.md"
+        "docs/especificacoes/integracoes/adapters/jev.md",
+        "docs/especificacoes/aplicacao/casos/voz/escolher-comando-pessoa.md",
+        "docs/especificacoes/aplicacao/casos/voz/guarda-frase.md"
       ],
       "proximo_passo": "Executar a bateria rotulada já validada com transporte simulado quando houver autorização para o Jev real (PU-04). Para a sessão supervisionada, confirmar capacidade e escala da mesa (PU-01, PU-12). Manter o catálogo atual até a virada (E7 de VOZ-LOOP-HARNESS), sem novas opções por intenção e fonte.",
       "pendencias_usuario": [
@@ -8823,10 +8898,13 @@
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
-      "proximo_passo": "Se pedal for escolhido (PU-18), validar acionamento junto à captura USB antes de integrá-lo à transcrição (PU-17).",
+      "proximo_passo": "Se pedal for escolhido (PU-18), validar acionamento junto à captura USB antes de integrá-lo à transcrição (PU-21).",
       "pendencias_usuario": [
-        "PU-17",
+        "PU-21",
         "PU-18"
+      ],
+      "limitacoes": [
+        "Fora do M1 desde 23/12/2026, por decisão do usuário: só volta ao plano se o pedal ou o mute durante a fala for adotado."
       ]
     },
     {
@@ -8844,11 +8922,13 @@
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
       "limitacoes": [
-        "Viabilidade depende do teste T1 (USB continua com o canal mutado)"
+        "Viabilidade depende do teste T1 (USB continua com o canal mutado)",
+        "Fora do M1 desde 23/12/2026, por decisão do usuário: só volta ao plano se o pedal ou o mute durante a fala for adotado.",
+        "Mutar o canal durante a fala muda o som do PA. Antes de implementar, confirmar com o usuário se isso é compatível com a regra de não mexer na mesa para a transcrição."
       ],
-      "proximo_passo": "Decidir acionamento e supressão após medir o vazamento. Se houver mute e watchdog, fechar recuperação e limites de T4/T11 antes de implementar (PU-17, PU-18, PU-20).",
+      "proximo_passo": "Decidir acionamento e supressão após medir o vazamento. Se houver mute e watchdog, fechar recuperação e limites de T4/T11 antes de implementar (PU-21, PU-18, PU-20).",
       "pendencias_usuario": [
-        "PU-17",
+        "PU-21",
         "PU-20",
         "PU-18"
       ]
@@ -8865,7 +8945,9 @@
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/harness-interpretacao.md",
-        "docs/especificacoes/dominio/analise/registro-operacional.md"
+        "docs/especificacoes/dominio/analise/registro-operacional.md",
+        "docs/especificacoes/aplicacao/casos/voz/registrar-desfecho-piloto.md",
+        "docs/especificacoes/aplicacao/casos/voz/registrar-pedido-simulado.md"
       ],
       "proximo_passo": "Conferir na execução autorizada a correlação entre acionamento, voz, desfecho e histórico, consultando o pedido pelo operador do evento.",
       "pendencias_usuario": [
@@ -9423,7 +9505,8 @@
       ],
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
-        "docs/especificacoes/interfaces/cli/especificacao.md"
+        "docs/especificacoes/interfaces/cli/especificacao.md",
+        "docs/especificacoes/aplicacao/casos/voz/testar-voz-piloto.md"
       ],
       "codigo": [
         "src/aplicacao/composicao-teste-voz-piloto.js",
@@ -9782,7 +9865,8 @@
         "docs/especificacoes/aplicacao/cadastro-instalacao.md",
         "docs/especificacoes/dominio/eventos/evento.md",
         "docs/especificacoes/dominio/equipamentos/equipamento.md",
-        "docs/especificacoes/dominio/analise/registro-operacional.md"
+        "docs/especificacoes/dominio/analise/registro-operacional.md",
+        "docs/especificacoes/aplicacao/casos-uso-equipamentos.md"
       ],
       "codigo": [
         "src/aplicacao/catalogo-gestao-cadastros.js",
@@ -11243,7 +11327,8 @@
         "test/harness/projetar-contexto-acl.test.js",
         "test/integracoes/adapters/jev-interpretacao.test.js",
         "test/integracoes/porta-jev-interpretacao.test.js",
-        "test/integracoes/voz-laco-piloto-e2e.test.js"
+        "test/integracoes/voz-laco-piloto-e2e.test.js",
+        "test/harness/cadastro-perguntas.test.js"
       ],
       "limitacoes": [
         "Somente as etapas E1 a E5, em simulação; o nível permanece contrato até a voz ter o loop na sessão real",
@@ -11401,6 +11486,60 @@
             {
               "arquivo": "test/integracoes/voz-laco-piloto-e2e.test.js",
               "cenario": "comissionar-voz ignora o laço e mantém o catálogo da pessoa"
+            }
+          ]
+        },
+        {
+          "id": "C3-CONTEXTO-LOCAL-CADASTRO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#contexto-local-do-cadastro",
+          "codigo": [
+            "src/harness/porta-interpretacao-acl.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "a frase de exemplo vira três ações em ordem, com o vínculo apontando para as ações anteriores"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "o corpo enviado não contém nome que a pessoa não citou nem ID interno"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "homônimo escolhido vira duvida, sem plano nem escrita"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "nome mais completo desfaz a ambiguidade somente a favor do candidato que casa mais palavras"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "transporte recusa resposta Noul fora da faixa ou do tipo, e o contexto recusa texto acima do limite"
+            }
+          ]
+        },
+        {
+          "id": "C3-PERGUNTAS-FECHADAS-CADASTRO",
+          "secao": "docs/especificacoes/integracoes/adapters/jev.md#perguntas-dos-cadastros-por-voz",
+          "codigo": [
+            "src/integracoes/adapters/jev-interpretacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "a frase de exemplo vira três ações em ordem, com o vínculo apontando para as ações anteriores"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "resposta fora dos candidatos ou posição inválida recusa o plano inteiro sem escrita"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "Noul em desacordo, incerto ou sem limiar e obrigatório não informado viram duvida"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "sem limiares configurados o trecho não é aceito"
             }
           ]
         }
@@ -11582,7 +11721,8 @@
       ],
       "spec": [
         "docs/especificacoes/dominio/acesso/gestao-acesso.md",
-        "docs/especificacoes/harness-interpretacao.md"
+        "docs/especificacoes/harness-interpretacao.md",
+        "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md"
       ],
       "evidencias": [
         {
@@ -11590,6 +11730,12 @@
           "data": "2026-12-23",
           "descricao": "Decisão do usuário: \"Todos os canais\". Sem evento definido, todos os canais têm o perfil de operador de mesa até um evento ser selecionado. Risco apresentado e aceito: qualquer microfone pode mexer na master, nos cadastros e na ACL enquanto não houver evento.",
           "ref": "docs/especificacoes/dominio/acesso/gestao-acesso.md"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "P1 em simulação: teste de voz pelo laço sobre banco JSON temporário, transporte Jev falso e mesa Ui simulada: envio e master no evento padrão com destino e valor conferidos e arquivo da instalação inalterado, ACL exclusiva do evento selecionado, falhas de leitura sem escrita e troca de evento antes do efeito negada; nenhuma chamada ao provedor",
+          "ref": "test/integracoes/voz-evento-padrao-e2e.test.js"
         }
       ],
       "justificativa_fora_marco": "Decisão do usuário de 23/12/2026 para a voz operar antes de um evento existir.",
@@ -11600,7 +11746,80 @@
         "PU-37",
         "PU-38"
       ],
-      "proximo_passo": "P1 (depois de E3 do VOZ-LOOP-HARNESS; PU-32 e PU-33 ajustam o alcance e o registro): novo src/aplicacao/contexto-acl-voz.js resolve o contexto (evento selecionado ou padrão) e materializa em memória as concessões de administrador com concessoesIniciais de src/aplicacao/perfis-iniciais.js; usado pela projeção e pelo executor (src/aplicacao/composicao-operacoes-mesa.js); testes novos em test/aplicacao; aceite: sem seleção, canal com e sem pessoa ajusta a master; com evento, vale só a ACL dele e o canal sem vínculo é negado; falha de leitura, documento ausente e evento não encontrado negam sem escrita; nada é gravado na ACL. P2 (fluxo decidido na PU-34): aplicar ao evento criado os perfis dos papéis informados no pedido, em src/integracoes/eventos-json.js ou na composição, e selecioná-lo como atual (PU-37); a ativação é só por pedido explícito (PU-38, resolvida); aceite: criar e selecionar um evento não deixa o ator sem acesso de forma silenciosa, e selecionar um evento existente aplica as concessões dele."
+      "proximo_passo": "P1 implementada em simulação (src/aplicacao/casos-de-uso/acesso/). P2 (fluxo decidido na PU-34; depende da PU-37): aplicar ao evento criado por voz os perfis dos papéis informados no pedido, em src/integracoes/eventos-json.js ou na composição; a ativação é só por pedido explícito (PU-38, resolvida); aceite: criar e selecionar um evento não deixa o ator sem acesso de forma silenciosa, e selecionar um evento existente aplica as concessões dele.",
+      "codigo": [
+        "src/aplicacao/casos-de-uso/acesso/avaliar-acesso-pelo-evento-atual.js"
+      ],
+      "testes": [
+        "test/integracoes/voz-evento-padrao-e2e.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "EVENTO-PADRAO-OPERADOR",
+          "secao": "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/acesso/avaliar-acesso-pelo-evento-atual.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/voz-evento-padrao-e2e.test.js",
+              "cenario": "sem seleção, via com e sem pessoa vinculada ajusta o envio e a master sem gravar na ACL"
+            }
+          ]
+        },
+        {
+          "id": "EVENTO-PADRAO-ACL-DO-EVENTO",
+          "secao": "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/acesso/avaliar-acesso-pelo-evento-atual.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/voz-evento-padrao-e2e.test.js",
+              "cenario": "com evento selecionado vale só a ACL dele e a via sem vínculo é negada sem escrita"
+            }
+          ]
+        },
+        {
+          "id": "EVENTO-PADRAO-FALHA-FECHADA",
+          "secao": "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/acesso/avaliar-acesso-pelo-evento-atual.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/voz-evento-padrao-e2e.test.js",
+              "cenario": "falha de leitura, documento ausente e evento não encontrado negam sem cair no evento padrão"
+            }
+          ]
+        },
+        {
+          "id": "EVENTO-PADRAO-TROCA",
+          "secao": "docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/acesso/avaliar-acesso-pelo-evento-atual.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/voz-evento-padrao-e2e.test.js",
+              "cenario": "evento selecionado entre a interpretação e o efeito reavalia cada ação e nega o que não permite"
+            },
+            {
+              "arquivo": "test/integracoes/voz-evento-padrao-e2e.test.js",
+              "cenario": "troca de evento entre a leitura da mesa e a escrita nega sem emitir"
+            }
+          ]
+        }
+      ],
+      "limitacoes": [
+        "Somente a P1, no pedido de voz pelo laço, com mesa e Jev simulados; o nível permanece contrato até existir o caminho real. CLI, TUI, catálogo da pessoa e comissionar-voz não mudam",
+        "No teste de voz a via continua vindo da configuração do piloto, com uma pessoa por entrada e o argumento de pessoa obrigatório; via sem pessoa vinculada é a de pessoa sem cadastro na instalação. Captura de canal sem nenhuma entrada na configuração não existe",
+        "No evento padrão, as concessões cobrem somente os candidatos do piloto: as fontes da configuração, os AUX das pessoas configuradas e a principal (PU-31). Cadastros e ACL por voz não estão no catálogo do laço",
+        "Na troca de evento, a ação é avaliada pela ACL do contexto novo; se o evento termina e volta o padrão antes do efeito, a ação já interpretada segue no padrão",
+        "Não há atomicidade entre a resolução do evento e a emissão na mesa",
+        "Nada específico do evento padrão é registrado no histórico (PU-33)",
+        "A composição fica em composicao-teste-voz-piloto.js e composicao-contexto-acl.js, rastreadas nas entregas PILOTO-VOZ-CLI e VOZ-LOOP-HARNESS"
+      ]
     },
     {
       "id": "VOZ-CADASTROS",
@@ -11634,14 +11853,17 @@
         "PU-39",
         "PU-42"
       ],
-      "proximo_passo": "C2 (depois de E3) ator de voz com gestao_<id> na ACL, sem operador local, e candidatos filtrados e ambiguidade local: composição em src/aplicacao; testes com os perfis iniciais; aceite: sem permissão, sem escrita; corpo sem nome não citado; escalada recusada se a PU-35 confirmar. C3 (depois de E4) perguntas Choice e Noul e referência a item de ação anterior: src/integracoes/adapters, src/harness/preflight-lote-proposto.js; transporte falso; aceite: frase de exemplo vira três ações; homônimo vira duvida. C5 (depois de E5) onda 1 pessoa, equipamento e vínculo, compondo executarCadastroVoz (C4) com a porta executar: exposicao.harness em catalogo-gestao-cadastros.js; e2e em loopback; aceite: a frase de exemplo grava os três e as recusas não gravam. C6 onda 1 eventos (depende de P2); aceite: criar, incluir participante e equipamento e selecionar; o cenário de referência da cantata (harness-interpretacao.md) produz, nesta ordem, evento, equipamentos, vínculos, participantes e papéis, usos e seleção como atual. Antes de C6: aplicar os perfis ao evento criado, permitir a atribuição do operador de mesa (PU-37), o nome do evento e os atributos descritivos do equipamento já existem no cadastro (lacunas resolvidas em 23/12/2026; falta usá-los como candidatos; equipe do evento na PU-42) e representar o canal da medusa. Pontos abertos do fluxo: PU-37 e PU-39; calendário em PU-32. C7 onda 2 de manutenção; aceite por operação: parâmetros exatos e uma recusa. C8 vista de pedidos de voz no terminal pela consulta ao histórico; test/interfaces/tui.test.js. C9 onda 3 (PU-35). C10 avaliação de trechos e nomes em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor.",
+      "proximo_passo": "C2 (depois de E3) ator de voz com gestao_<id> na ACL, sem operador local, e candidatos filtrados e ambiguidade local: composição em src/aplicacao; testes com os perfis iniciais; aceite: sem permissão, sem escrita; corpo sem nome não citado; escalada recusada se a PU-35 confirmar. C5 (depois de E5) onda 1 pessoa, equipamento e vínculo, compondo executarCadastroVoz (C4) com a porta executar: exposicao.harness em catalogo-gestao-cadastros.js; e2e em loopback; aceite: a frase de exemplo grava os três e as recusas não gravam. C6 onda 1 eventos (depende de P2); aceite: criar, incluir participante e equipamento e selecionar; o cenário de referência da cantata (harness-interpretacao.md) produz, nesta ordem, evento, equipamentos, vínculos, participantes e papéis, usos e seleção como atual. Antes de C6: aplicar os perfis ao evento criado, permitir a atribuição do operador de mesa (PU-37), o nome do evento e os atributos descritivos do equipamento já existem no cadastro (lacunas resolvidas em 23/12/2026; falta usá-los como candidatos; equipe do evento na PU-42) e representar o canal da medusa. Pontos abertos do fluxo: PU-37 e PU-39; calendário em PU-32. C7 onda 2 de manutenção; aceite por operação: parâmetros exatos e uma recusa. C8 vista de pedidos de voz no terminal pela consulta ao histórico; test/interfaces/tui.test.js. C9 onda 3 (PU-35). C10 avaliação de trechos e nomes em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor.",
       "codigo": [
         "src/harness/candidatos-trecho.js",
-        "src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js"
+        "src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js",
+        "src/harness/contexto-cadastro.js",
+        "src/integracoes/adapters/jev-cadastro.js"
       ],
       "testes": [
         "test/harness/declaracao-cadastro.test.js",
-        "test/aplicacao/executar-cadastro-voz.test.js"
+        "test/aplicacao/executar-cadastro-voz.test.js",
+        "test/harness/cadastro-perguntas.test.js"
       ],
       "rastreabilidade": [
         {
@@ -11714,6 +11936,60 @@
               "cenario": "VOZ-CADASTROS C4: sem registro disponível nada é executado nem gravado"
             }
           ]
+        },
+        {
+          "id": "C3-CONTEXTO-LOCAL",
+          "secao": "docs/especificacoes/harness-interpretacao.md#contexto-local-do-cadastro",
+          "codigo": [
+            "src/harness/contexto-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "a frase de exemplo vira três ações em ordem, com o vínculo apontando para as ações anteriores"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "o corpo enviado não contém nome que a pessoa não citou nem ID interno"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "homônimo escolhido vira duvida, sem plano nem escrita"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "nome mais completo desfaz a ambiguidade somente a favor do candidato que casa mais palavras"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "transporte recusa resposta Noul fora da faixa ou do tipo, e o contexto recusa texto acima do limite"
+            }
+          ]
+        },
+        {
+          "id": "C3-PERGUNTAS-FECHADAS",
+          "secao": "docs/especificacoes/integracoes/adapters/jev.md#perguntas-dos-cadastros-por-voz",
+          "codigo": [
+            "src/integracoes/adapters/jev-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "a frase de exemplo vira três ações em ordem, com o vínculo apontando para as ações anteriores"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "resposta fora dos candidatos ou posição inválida recusa o plano inteiro sem escrita"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "Noul em desacordo, incerto ou sem limiar e obrigatório não informado viram duvida"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "sem limiares configurados o trecho não é aceito"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -11728,6 +12004,12 @@
           "data": "2026-12-23",
           "ref": "test/aplicacao/executar-cadastro-voz.test.js",
           "descricao": "C4 em simulação: os quatro desfechos gravados em JSONL e consultados com a ACL, com executor injetado e cadastro fictício; sem registro disponível o executor não é chamado; nomes não entram na linha"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/harness/cadastro-perguntas.test.js",
+          "descricao": "C3 em simulação: perguntas Choice e Noul sobre candidatos locais, transporte Jev sobre fetch falso e registros fictícios; a frase de exemplo vira três ações em ordem; homônimo vira duvida; opção fora da tabela, Noul inválido, trecho inventado e referência a ação inválida não geram escrita; o corpo não leva ID local nem nome não citado; nenhuma chamada paga"
         }
       ],
       "limitacoes": [
@@ -11735,12 +12017,17 @@
         "Somente as etapas C1 e C4; o nível permanece contrato até a voz gravar um cadastro",
         "Nenhuma operação real está exposta ao harness com escopo cadastro; a exposição é da C5 em diante",
         "O ator de voz e a permissão gestao_<id> são da C2; a recusa de autorização foi testada só com autorizar injetado na fachada",
-        "As perguntas Choice e Noul e o envio dos candidatos ao provedor são da C3; nenhum executável compõe o fluxo",
         "Candidatos limitados a 254 trechos de até 6 palavras: pedidos com mais de 44 palavras distintas são recusados por limite, o que inclui a frase do cenário da cantata (C6)",
-        "O preflight não confere trechos contra o texto do pedido; a conferência está no laço",
         "O caso de uso de cadastro por voz não é composto por nenhum executável; a porta executar (autorização, revalidação e mapeamento das respostas em quatro desfechos) é da C2 e da C5",
         "No evento padrão o cadastro por voz é recusado com registro_indisponivel, porque o registro ficaria sem evento consultável (PU-33); o registro exige o terminal local e um evento atual",
-        "A disponibilidade é conferida antes de executar; uma falha posterior de gravação mantém o efeito e informa falha_registro"
+        "A disponibilidade é conferida antes de executar; uma falha posterior de gravação mantém o efeito e informa falha_registro",
+        "As mudanças de C3 em porta, adapter, transporte, preflight, laço e projeção são rastreadas nas entregas donas dos arquivos: VOZ-LOOP-HARNESS, JEV-TRANSPORTE, HARNESS-PREFLIGHT e JEV-CHOICE-ACOES",
+        "Somente as etapas C1 e C3; o nível permanece contrato até a voz gravar um cadastro",
+        "Nenhum executável compõe o contexto de cadastro; a consulta e o filtro dos cadastros por ACL, o rótulo do equipamento com o nome de quem o usa e o nome duplicado são das etapas C2 e C5",
+        "A referência ao item de uma ação anterior chega ao preflight como posição; a troca pelo ID criado na execução é da C5",
+        "Os limiares do Noul e a confiança mínima não têm valor definido (PU-30); sem limiares, todo parâmetro de trecho resulta em duvida",
+        "Parâmetro opcional de trecho é omitido quando Noul e Choice concordam que não foi informado",
+        "O preflight gera os trechos com os limites padrão; um laço configurado com mais de 6 palavras por trecho teria o excedente recusado"
       ]
     },
     {
@@ -12045,7 +12332,8 @@
         "A causa encerramento_servico existe na porta de sessão do adapter, sem executável que a componha",
         "A TUI não exibe a falha ao gravar a troca; a pendência fica para o pedido seguinte",
         "Guardam-se no máximo 200 trocas pendentes; sem SOUNDCRAFT_REGISTRO as mais antigas se perdem",
-        "No evento padrão a troca só é consultável pelo outro evento citado (PU-33)"
+        "No evento padrão a troca só é consultável pelo outro evento citado (PU-33)",
+        "Fora dos marcos em 23/12/2026: a tela depende de INTERFACE-TUI (M5), e o que falta é a voz, que está no M4 em VOZ-CADASTROS."
       ],
       "criterio_promocao": "CI verde da revisão em Windows e Linux; TUI e voz com as mesmas operações e recusas (CAL-09 e CAL-13) e a troca no registro operacional."
     },
@@ -12884,7 +13172,8 @@
       "tipo": "informacao",
       "titulo": "Microfone master, dirigente e caminho de voz",
       "descricao": "Informar as entradas do microfone master e do dirigente, quem pode mudar entre passagem e culto, e acompanhar a conferência microfone, mesa, driver e canal.",
-      "estado": "aberta"
+      "estado": "resolvida",
+      "resolucao": "Incorporada à PU-21 em 23/12/2026, com aprovação do usuário. As informações pedidas aqui continuam pendentes lá."
     },
     {
       "id": "PU-03",
@@ -12912,8 +13201,8 @@
     {
       "id": "PU-06",
       "tipo": "informacao",
-      "titulo": "Credenciais e dados iniciais do instalador",
-      "descricao": "Definir entradas e tratamento seguro de credenciais do instalador e dados iniciais comprovados por modelo; banco novo vazio, sem migração automática.",
+      "titulo": "Credencial do Jev e dados iniciais na instalação",
+      "descricao": "O terminal local age sempre como administrador desde 23/12/2026, então não há credencial de operador a definir. Falta decidir como o instalador recebe e guarda a credencial do Jev e quais dados iniciais, comprovados por modelo de mesa, ele grava. O banco novo nasce vazio, sem migração automática.",
       "estado": "aberta"
     },
     {
@@ -12997,7 +13286,8 @@
       "tipo": "teste_fisico",
       "titulo": "Viabilidade da captura e da supressão de fala",
       "descricao": "T1 e T3 foram confirmados pelo operador e T2 mediu entrada 19 → USB 29 e entrada 20 → USB 30. Confirmar se essas são as entradas de microfone do piloto (PU-21) e mapear por ASIO as demais vias que o piloto usar, se houver.",
-      "estado": "aberta"
+      "estado": "resolvida",
+      "resolucao": "Incorporada à PU-21 em 23/12/2026, com aprovação do usuário. T1 e T3 foram confirmados pelo operador e T2 mediu entrada 19 → USB 29 e entrada 20 → USB 30; a confirmação das entradas e as demais vias continuam pendentes na PU-21."
     },
     {
       "id": "PU-18",
@@ -13023,8 +13313,8 @@
     {
       "id": "PU-21",
       "tipo": "informacao",
-      "titulo": "Músicos, retornos e fontes do piloto",
-      "descricao": "O usuário informou que dois músicos já estão cadastrados em JSON. Identificar a fonte exata da configuração do piloto e conferir os vínculos pessoa–microfone–AUX, fontes permitidas e teto de nível. O cadastro local de instalação encontrado ainda não tem a estrutura validada da configuração do piloto.",
+      "titulo": "Quem usa qual microfone, entrada, via e retorno",
+      "descricao": "Informar, para cada pessoa que vai falar no piloto: o microfone, a entrada na mesa, a via que chega ao computador e o AUX do retorno, além das fontes que ela pode ajustar e do teto de nível. Incluir o microfone master e o do dirigente e quem pode mudar entre a passagem e o culto. Em 06/12/2026, o T2 mediu entrada 19 → USB 29 e entrada 20 → USB 30: confirmar se são as entradas do piloto e mapear por ASIO as demais vias usadas. Acompanhar a conferência microfone, mesa, driver e canal. O cadastro da instalação ainda não tem a estrutura validada da configuração do piloto. Reúne as antigas PU-02 e PU-17.",
       "estado": "aberta"
     },
     {

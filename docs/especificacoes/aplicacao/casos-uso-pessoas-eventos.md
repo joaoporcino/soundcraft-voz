@@ -7,7 +7,7 @@ links_referencia: ["../../arquitetura.md", "../../plano-de-execucao.md", "format
 ---
 ## Situação atual
 
-- Entregas: CADASTRO-PESSOAS-EQUIPES, CADASTRO-EVENTOS
+- Entregas: CADASTRO-EVENTOS, GESTAO-CADASTROS-CLI
 
 Fronteira durável experimental: `criarBancoLocalSQLite(caminho, {criar})` cria com reserva exclusiva quando `criar` é `true`; por padrão reabre arquivo existente reconhecido. A validação inicial usa leitura, exige identidade, versão, tabelas, integridade e FKs e os adapters conferem parcialmente seus schemas; arquivo incompleto ou incompatível é recusado sem correção automática. A conexão é compartilhada e a marca interna não é autenticação ou ACL. O último evento e vínculos sobreviveram a fechamento e reabertura em teste de arquivo temporário; seleção não aplica estado à mesa. CHECK, collation, adulteração, troca concorrente de arquivo, banco anterior, instalação, migrações e recuperação após falha de energia não foram cobertos. A exclusão de equipamento continua limitada ao banco em memória.
 

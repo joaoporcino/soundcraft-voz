@@ -1,16 +1,25 @@
 import { isDeepStrictEqual } from "node:util";
+import { erroReferenciaDeAcao } from "./resolver-referencias-acoes.js";
 import { validarSemanticaLote } from "./validar-semantica-lote.js";
+
+/** Opção oferecida do mesmo tipo, ou item que uma ação anterior do plano cria. */
+function referenciaValida(valor, tipoEsperado, { opcoes, acoes, catalogo }) {
+  if (typeof valor !== "object") return opcoes.has(valor) && (opcoes.get(valor)?.tipo ?? tipoEsperado) === tipoEsperado;
+  return valor !== null && valor.tipo === tipoEsperado
+    && erroReferenciaDeAcao(valor, acoes.length + 1, acoes, catalogo) === null;
+}
 
 /**
  * Confere os argumentos contra a declaração da operação. Referência é a chave de uma opção oferecida.
  * Valor de origem `trecho` precisa ser um dos trechos da transcrição; sem a lista, é recusado.
  * `regra` é a condição entre parâmetros que os tipos não expressam.
  */
-function argumentosValidos(operacao, parametros, opcoes, trechos, regra) {
+function argumentosValidos(operacao, parametros, dados, regra) {
+  const { trechos } = dados;
   const preflight = { valido: true, plano: { acoes: [{ posicao: 1, operacao_id: operacao.id, parametros }] } };
   return validarSemanticaLote({ preflight, catalogo: { operacoes: [operacao] } }).estado === "valido_no_recorte"
     && operacao.parametros.every(({ nome, tipo, restricoes }) => !Object.hasOwn(parametros, nome)
-      || ((tipo !== "referencia" || opcoes.has(parametros[nome]))
+      || ((tipo !== "referencia" || referenciaValida(parametros[nome], restricoes.tipo, dados))
         && (restricoes.origem !== "trecho" || trechos.includes(parametros[nome]))))
     && (!regra || regra(parametros) === true);
 }
@@ -31,8 +40,13 @@ export async function planejarRetornoTexto({ catalogo, opcoes, trechos = [] }, {
       ? await resolver(acoes, operacao.id) : { estado: "argumentos", parametros: {} };
     if (argumentos.estado !== "argumentos") return argumentos;
     const { parametros } = argumentos;
-    if (!argumentosValidos(operacao, parametros, opcoes, trechos, Object.hasOwn(regras, operacao.id) && regras[operacao.id])) {
+    const regra = Object.hasOwn(regras, operacao.id) && regras[operacao.id];
+    if (!argumentosValidos(operacao, parametros, { catalogo, opcoes, trechos, acoes }, regra)) {
       return { estado: "interpretacao_invalida" };
+    }
+    // Homônimo: a opção escolhida não se distingue de outra pelas palavras ditas.
+    if (operacao.parametros.some(({ nome, tipo }) => tipo === "referencia" && opcoes.get(parametros[nome])?.ambiguo)) {
+      return { estado: "duvida" };
     }
     if (acoes.some((acao) => acao.operacao_id === operacao.id && isDeepStrictEqual(acao.parametros, parametros))) {
       return { estado: "duvida" };

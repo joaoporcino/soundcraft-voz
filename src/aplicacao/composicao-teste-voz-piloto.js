@@ -2,6 +2,9 @@ import { randomUUID } from "node:crypto";
 import { executarTesteVozPiloto } from "./casos-de-uso/voz/testar-voz-piloto.js";
 import { iniciarCiclosDoPedido, registrarDesfechoPiloto } from "./casos-de-uso/voz/registrar-desfecho-piloto.js";
 import { executarPlanoDoLaco, interpretarPedidoNoLaco } from "./casos-de-uso/voz/index.js";
+import { criarAcessoPeloEventoAtual } from "./casos-de-uso/acesso/index.js";
+import { idEventoAtual } from "./casos-de-uso/eventos/index.js";
+import { concessoesIniciais } from "./perfis-iniciais.js";
 import { alvoRestauracaoPiloto } from "../dominio/mesa/restauracao-retorno.js";
 import { planejarRetornoTexto } from "../harness/planejar-retorno-texto.js";
 import { criarEtapasInterpretacao, criarPortaInterpretacaoAcl } from "../harness/porta-interpretacao-acl.js";
@@ -47,6 +50,16 @@ function candidatosDoPiloto({ mesa, pessoas, fontes }, vinculo) {
   };
 }
 
+/** Perfil de operador de mesa sobre os candidatos do piloto, somente em memória, para o evento padrão. */
+function concessoesDoEventoPadrao({ mesa, destinos, canais }, contexto) {
+  return concessoesIniciais({
+    contexto,
+    envios: destinos.filter(({ id }) => id !== SAIDA_CANAL)
+      .flatMap(({ id: saida }) => canais.map(({ id: canal }) => ({ mesa, canal, saida }))),
+    canais: canais.map(({ id: canal }) => ({ mesa, canal })),
+  });
+}
+
 /**
  * Laço do harness para o teste de voz, selecionado quando entregue como `laco`. Mantém o desfazer de cada
  * pessoa enquanto existir. `mesa` é a porta em pontos; hoje somente simulada, sem travas de passo ou teto.
@@ -71,8 +84,17 @@ export function criarLacoVozPiloto({
     ) {
       // O ator é a pessoa vinculada à via, conferida pelo caso de uso antes da captura.
       const vinculo = config.pessoas.find(({ id }) => id === pessoa);
-      const operacoesMesa = Object.freeze({ ...criarComposicaoOperacoesMesa({ banco, mesa, operador: vinculo.id }), historico });
-      const acl = criarComposicaoContextoAcl({ banco, operacoesMesa });
+      const candidatos = candidatosDoPiloto(config, vinculo);
+      const doEvento = criarComposicaoOperacoesMesa({ banco, mesa, operador: vinculo.id });
+      const operacoesMesa = Object.freeze({
+        ...doEvento, historico,
+        fabricaAcesso: criarAcessoPeloEventoAtual({
+          eventoAtual: () => idEventoAtual(banco),
+          acessoDoEvento: doEvento.fabricaAcesso,
+          concessoesPadrao: (contexto) => concessoesDoEventoPadrao(candidatos, contexto),
+        }),
+      });
+      const acl = criarComposicaoContextoAcl({ banco, operacoesMesa, eventoPadrao: true });
       const consentimentoId = `autorizar-jev:${pedidoId}`;
       const porta = criarPortaInterpretacaoAcl({
         provedores: { jev: criarAdapterJevInterpretacao({
@@ -86,7 +108,7 @@ export function criarLacoVozPiloto({
         registrarUso, limiteBytes, prazoMs,
       });
       const escolha = await interpretarPedidoNoLaco({ texto, sinal }, {
-        projetar: (pedido) => acl.projetar({ pedido, ...candidatosDoPiloto(config, vinculo) }),
+        projetar: (pedido) => acl.projetar({ pedido, ...candidatos }),
         planejar(contexto) {
           const { dados, etapas } = criarEtapasInterpretacao(porta, {
             selecao: { id: "jev", revisao: MODELO }, consentimentoId, pedidoId, contexto, signal: sinal,
@@ -102,7 +124,7 @@ export function criarLacoVozPiloto({
     executar({ operacoesMesa, acl, ...comando }, sinal) {
       const fila = criarComposicaoFilaHarness({
         operacoesMesa,
-        revalidarContexto: () => ({ valido: acl.revalidar(comando.contexto.revisoes) }),
+        revalidarContexto: () => ({ valido: acl.revalidarEfeito(comando.contexto.revisoes) }),
       });
       return executarPlanoDoLaco({ ...comando, provedor: "jev", geradoEm: new Date().toISOString(), sinal }, {
         validar: preflightLoteProposto,
