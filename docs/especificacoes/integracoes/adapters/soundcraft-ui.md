@@ -388,6 +388,39 @@ O fork calcula a máscara nova pelo estado da conexão de escrita; quando ele di
 
 O vínculo do AUX vem de `a.M.stereoIndex`, com par recíproco, e o modo matriz de `a.M.matrix`. Nenhuma chave foi conferida em mesa física.
 
+### Inventário dos métodos do fork sem operação
+
+Levantado em 24/12/2026 pelas declarações e pelo código de `soundcraft-ui-fork` 7.1.0 instalado. Cobre os métodos públicos que escrevem ou pedem algo à mesa e não tinham operação no catálogo depois dos [processamentos](#porta-de-processamento-do-canal) e da primeira leva de [controles](#porta-de-controles). "Leva 2" é a entrega SOUNDCRAFT-CONTROLES-MESA, para CLI e TUI.
+
+| Método do fork | Chave ou mensagem da mesa | Leva 2 | Motivo quando não entra |
+| --- | --- | --- | --- |
+| `master.input(n).automixAssignGroup`, `automixSetWeightDB` | `i.N.amixgroup`, `i.N.amix` | sim | — |
+| `automix.groups.a/b.enable`, `disable`; `setResponseTimeMs` | `automix.a.on`, `automix.b.on`, `automix.time` | sim | — |
+| `master.aux(n).graphicEq` e `master.graphicEq`: `band().setGainDB`, `setBypass` | `a.N.eq.peak.B`, `a.N.eq.bypass`, `m.eq.peak.l/r.B`, `m.eq.bypass` | sim | — |
+| `graphicEq.setHighPass`, `setLowPass`, `master.graphicEq.setLinked` | `*.eq.hpf`, `*.eq.lpf`, `m.eq.linked` | não | o fork não publica conversão para os filtros; o vínculo da curva principal só é lido |
+| `master.input(n).setName` | `i.N.name` (`SETS`) | sim | — |
+| `setName` de linha, player, FX, sub, VCA, AUX e matriz | `l`, `p`, `f`, `s`, `v`, `a` | não | fora do pedido, que é o nome do canal |
+| `master.setDim` | `m.dim` | sim | — |
+| `aux(n).switchToMatrix`, `mtx(n).switchToAux` | `a.N.matrix` | sim | — |
+| `mtx(n).aux/sub/master`: `setFaderLevel`, `setMute`, `setPan`, `setPostProc` | `a.S.mtx.B.*`, `s.S.mtx.B.*`, `m.mtx.B.*` | sim | — |
+| `shows.loadSnapshot`, `loadCue`; listas e atual | `LOADSNAPSHOT`, `LOADCUE`, `SHOWLIST`, `SNAPSHOTLIST`, `CUELIST`, `var.current*` | sim | — |
+| `shows.saveSnapshot`, `saveCue`, `updateCurrentSnapshot`, `updateCurrentCue` | `SAVESNAPSHOT`, `SAVECUE` | não | sobrescrevem arquivos da mesa, sem leitura do conteúdo nem restauração |
+| `shows.loadShow` | `LOADSHOW` | não | o pedido cobre snapshot e cue, e o fork não diz o que o carregamento do show aplica |
+| `player.play`, `pause`, `stop`, `loadPlaylist`, `loadTrack`, `setShuffle`, `setPlayMode` | `MEDIA_*`, `settings.shuffle`, `settings.playMode` | sim | — |
+| `player.next`, `prev` | `MEDIA_NEXT`, `MEDIA_PREV` | não | relativos: não há valor esperado para confirmar; use a faixa pelo nome |
+| `recorderDualTrack.recordStart`, `recordStop` | `RECTOGGLE`, `var.isRecording` | sim | — |
+| `recorderMultiTrack.play`, `pause`, `stop`, `recordStart`, `recordStop`, `setSoundcheck` | `MTK_*`, `var.mtk.*` | sim | — |
+| `master.input(n).multiTrackSelect`, `multiTrackUnselect` | `i.N.mtkrec` | sim | — |
+| `multiTrackSelect` das linhas | `l.N.mtkrec` | não | as operações de canal cobrem só as entradas 1 a 24 |
+| `master.input(1..2).digitech`: `setEnabled`, `setGain`, `setLevel`, `setTonePercent` | `i.N.digitech.*` | sim | — |
+| `digitech.setAmp`, `setCab` | `i.N.digitech.amp`, `.cab` | não | o fork aceita qualquer inteiro e não lista os modelos: não há limite a conferir |
+| `volume.solo`, `volume.headphone(n)` | `settings.solovol`, `settings.hpvol.N` | não | volumes de escuta do operador, fora desta leva |
+| `master.setPan`, `setDelayL`, `setDelayR`, `setInvertL`, `setInvertR`, `compressor` | `m.pan`, `m.delayL/R`, `m.l/r.invert`, `m.dyn.*` | não | processamento e ajustes da principal ficam para outra leva |
+| pan, solo, atraso e polaridade de linha, player, FX, sub, AUX e VCA; `aux(n).line/player/fx`, `fx(n).line/player/sub` | várias | não | fora desta leva; o nível de saídas tem contrato próprio |
+| `aux(n).input(n).setPostProc` | `i.N.aux.M.postproc` | não | fora do pedido |
+| `hw(n)` de entradas sem canal, `clearMuteGroups`, `channelSync.selectChannel` | `hw.*`, `mgmask`, `BMSG^SYNC` | não | `clearMuteGroups` é o desligamento de cada grupo, já oferecido; a seleção de canal é da tela da mesa |
+| `toggle*`, `change*`, `fadeTo*` | várias | não | alternância, variação relativa ou rampa sem valor confirmado |
+
 ### Mute de envio
 
 `enviarMuteEnvioSoundcraft(solicitacao, dependencias)`, em `src/integracoes/adapters/soundcraft-ui-mute.js`, silencia ou libera a contribuição de um canal num AUX por `aux(numeroAux).input(numeroCanal).setMute(mute)`. O fork envia `SETD^i.<canal>.aux.<aux>.mute^0|1` e, com vínculo estéreo no próprio estado, repete o quadro nos pares.
