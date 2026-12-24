@@ -8,7 +8,7 @@ links_referencia: ["../indice.md", "../../aplicacao/piloto-voz-retorno.md", "../
 
 ## Situação atual
 
-- Entregas: INTERFACE-CLI, INTERFACE-DISPATCH, PILOTO-VOZ-CLI, INSTALACAO-VINCULO-ENTRADA, SOUNDCRAFT-PROCESSAMENTOS, VOZ-CADASTROS, SOUNDCRAFT-CONTROLES-MESA, INSTALACAO-CONEXAO-PORTAS, CADASTRO-VINCULOS
+- Entregas: VOZ-PALAVRA-DE-AVISO, INTERFACE-CLI, INTERFACE-DISPATCH, PILOTO-VOZ-CLI, INSTALACAO-VINCULO-ENTRADA, SOUNDCRAFT-PROCESSAMENTOS, VOZ-CADASTROS, SOUNDCRAFT-CONTROLES-MESA, INSTALACAO-CONEXAO-PORTAS, CADASTRO-VINCULOS
 
 # Interface de linha de comando
 
@@ -92,6 +92,8 @@ A [administração de concessões](../../dominio/acesso/gestao-acesso.md#adminis
 O terminal usa `evento atual` para a [resolução do evento atual](../../dominio/eventos/calendario.md#resolução-do-evento-atual), sem parâmetros. `recuperado` traz a `origem` (`padrao`, `ocorrencia` ou `manual`) e conclui com 0, inclusive sem evento definido; `selecao_necessaria` (`referencia_invalida`) e `falha_leitura` concluem com 1.
 
 O [calendário](../../dominio/eventos/calendario.md#operações-de-catálogo) usa `evento ocorrencia criar --evento ID --id ID --inicio AAAA-MM-DDTHH:MM --fim AAAA-MM-DDTHH:MM`, `evento ocorrencia alterar --id ID --revisao N [--inicio] [--fim]`, `evento ocorrencia remover --id ID --revisao N`, `evento ocorrencia listar --de AAAA-MM-DD --ate AAAA-MM-DD [--evento ID]` e `evento encerrar [--evento ID]`. O limite por inatividade usa `instalacao limite-evento consultar` (`lido`, com `limite` `{horas, revisao, origem}`) e `instalacao limite-evento definir --horas N --revisao N` (`limite_salvo` ou `inalterado`). Sucesso conclui com 0; recusa traz `estado: recusado` com `motivo` e conclui com 1.
+
+A [instalação](../../dominio/instalacao/configuracoes-instalacao.md) oferece `instalacao configuracoes consultar`. O [serviço de voz](../../dominio/voz/configuracao-servico-voz.md) usa `instalacao servico-voz consultar` e `instalacao servico-voz definir --revisao N` com opções `--python`, `--modelo`, `--confianca-minima`, `--maximo-acoes`, `--limiar-sim`, `--limiar-nao`, `--passo` e `--limpar python,modelo`. A lista usa os nomes das opções sem os dois hífens iniciais. Na composição, `SOUNDCRAFT_PYTHON`, `SOUNDCRAFT_PARAKEET_MODELO` e os [quatro limites](../../harness-interpretacao.md#execução-do-cadastro-por-voz) substituem os respectivos valores salvos.
 
 A [palavra de aviso](../../dominio/voz/origem-voz.md#palavra-de-aviso) usa `instalacao palavra-aviso consultar` (`lido`, com `aviso` `{palavra, revisao, origem}`) e `instalacao palavra-aviso definir --palavra TEXTO --revisao N` (`palavra_salva` ou `inalterado`). As recusas são `palavra_invalida` e `conflito_revisao`. `voz residente simular` roda o [residente de voz](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#simulação-na-cli) sobre arquivos WAV e a mesa simulada; com `--cadastro true`, o pedido também pode ser um cadastro, gravado de verdade no banco local.
 

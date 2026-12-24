@@ -1,6 +1,7 @@
 import { createElement as h } from "react";
 import { useInput } from "ink";
 import { Dados, DetalheAcoes, ListaCadastro, Quadro, Tela } from "./componentes.js";
+import { dadosServico } from "./audio-voz.js";
 import { limpar } from "./desfechos.js";
 
 const CONSULTA = "instalacao_topologia_consultar";
@@ -80,8 +81,36 @@ function Item({ params, ativo, voltar }) {
   return h(Tela, { teclas: "Esc: voltar" }, h(Quadro, { titulo: params.titulo }, h(Dados, { linhas: params.campos })));
 }
 
-/** Levantamento da instalação, somente leitura: resumo da mesa, seções e itens. */
+function Configuracoes(props) {
+  return h(DetalheAcoes, {
+    ...props, titulo: "CONFIGURAÇÕES DA INSTALAÇÃO", consulta: "instalacao_configuracoes_consultar",
+    montar: ({ configuracoes: { conexoes, aviso, limite, servico } }) => {
+      const resumo = dadosServico(servico).map(([rotulo, valor]) => `${rotulo} ${valor}`).join(" · ");
+      return {
+        dados: [
+          ...conexoes.map(({ nome, conexao }) => [`Rede de ${nome}`, conexao?.endereco ?? "não cadastrada"]),
+          ...(!conexoes.length ? [["Rede", "nenhuma mesa ativa"]] : []),
+          ["Palavra de aviso", aviso.palavra], ["Limite sem pedido", `${limite.horas} h`],
+          ["Serviço de voz", resumo], ["Credencial Jev", servico.credencialJev],
+        ],
+        itens: [
+          ...conexoes.map(({ mesa, nome }) => ({ chave: `rede:${mesa}`, rotulo: `Conexão de rede da mesa · ${nome}`,
+            operacao: "conexao_mesa_salvar", tela: "equipamento-conexao-alteracao", params: { equipamento: { id: mesa, nome } } })),
+          { chave: "aviso", rotulo: "Palavra de aviso", operacao: "instalacao_palavra_aviso_definir",
+            tela: "palavra-aviso-alteracao", params: aviso },
+          { chave: "limite", rotulo: "Limite sem pedido", operacao: "instalacao_limite_evento_definir",
+            tela: "evento-limite-alteracao", params: limite },
+          { chave: "servico", rotulo: "Serviço de voz", operacao: "instalacao_servico_voz_definir",
+            tela: "servico-voz-alteracao", params: { servico } },
+        ],
+      };
+    },
+  });
+}
+
+/** Levantamento da instalação e edição das configurações comuns. */
 export const TELAS_INSTALACAO = Object.freeze({
+  configuracao: Configuracoes,
   instalacao: Resumo, "instalacao-item": Item,
   ...Object.fromEntries(SECOES.map((secao) => [secao.tela, lista(secao)])),
 });

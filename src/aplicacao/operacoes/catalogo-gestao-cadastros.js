@@ -9,6 +9,9 @@ import {
 } from '../casos-de-uso/pessoas/index.js';
 import { consultarVinculos } from '../casos-de-uso/instalacao/index.js';
 import { conectarPortas, consultarConexoesPortas, desconectarPortas } from '../casos-de-uso/equipamentos/index.js';
+import { CONFIGURACOES_INSTALACAO } from '../../dominio/instalacao/configuracoes-instalacao.js';
+import { ehEquipamentoMesa } from '../../dominio/instalacao/conexao-mesa.js';
+import { descreverServicoVoz } from '../../dominio/voz/configuracao-servico-voz.js';
 import { idDoCadastro } from '../../dominio/instalacao/identificador-cadastro.js';
 import { linkDoCadastro } from '../../dominio/instalacao/relacoes-cadastro.js';
 import { usoARemover } from '../../dominio/eventos/uso-equipamento-evento.js';
@@ -463,6 +466,7 @@ export function criarCatalogoGestaoCadastros() {
     ...catalogoOcorrenciasEvento().map(naTui),
     ...catalogoLimiteEvento().map(naTui),
     ...catalogoPalavraAviso().map(naTui),
+    ...catalogoConfiguracoes().map(naTui),
     naTui(operacao('evento_excluir', ['evento', 'excluir'], 'Exclui o evento com seus participantes e usos.',
       [ID('Identificador do evento.')],
       'evento_excluido', (b, v) => (b.eventos.excluirEvento(v.id) ? { id: v.id } : undefined))),
@@ -662,6 +666,60 @@ function catalogoPalavraAviso() {
         return { estado, aviso };
       }),
   ];
+}
+
+const camposServico = {
+  python: 'python', modelo: 'modelo', 'confianca-minima': 'confiancaMinima', 'maximo-acoes': 'maximoAcoes',
+  'limiar-sim': 'limiarSim', 'limiar-nao': 'limiarNao', passo: 'passo',
+};
+
+function consultarServico(banco, { credencialJev = 'ausente' }) {
+  if (!banco.servicoVoz) throw new RangeError('armazenamento_sem_suporte');
+  return descreverServicoVoz(banco.servicoVoz.consultar(), credencialJev);
+}
+
+function consultarConfiguracoes(banco, contexto) {
+  const servico = consultarServico(banco, contexto);
+  const consultas = {
+    conexoes: () => banco.equipamentos.listarEquipamentos().filter(ehEquipamentoMesa)
+      .map(({ id, nome }) => ({ mesa: id, nome, conexao: banco.conexaoMesa.consultar(id) ?? null })),
+    aviso: () => banco.palavraDeAviso.consultar(),
+    limite: () => banco.calendario.consultarLimite(),
+    servico: () => servico,
+  };
+  return { configuracoes: Object.fromEntries(CONFIGURACOES_INSTALACAO.map((nome) => [nome, consultas[nome]()])) };
+}
+
+function definirServico(banco, { revisao, limpar = [], ...valores }, { credencialJev = 'ausente' }) {
+  if (!banco.servicoVoz) throw new RangeError('armazenamento_sem_suporte');
+  const nomeDe = (nome) => Object.hasOwn(camposServico, nome) ? camposServico[nome] : undefined;
+  const campos = Object.fromEntries(Object.entries(valores).map(([nome, valor]) => [nomeDe(nome), valor]));
+  const { estado, servico } = banco.servicoVoz.definir({ revisao, limpar: limpar.map(nomeDe), ...campos });
+  return { estado, servico: descreverServicoVoz(servico, credencialJev) };
+}
+
+function catalogoConfiguracoes() {
+  const fracao = (nome, descricao) => parametro(nome, 'numero', descricao, { minimo: 0, maximo: 1 });
+  const campos = [
+    parametro('python', 'texto', 'Caminho do executável Python.'),
+    parametro('modelo', 'texto', 'Pasta do modelo de transcrição.'),
+    fracao('confianca-minima', 'Confiança mínima de 0 a 1.'),
+    parametro('maximo-acoes', 'inteiro', 'Máximo de ações por pedido.', { minimo: 1 }),
+    fracao('limiar-sim', 'Limiar de sim, maior que o de não.'),
+    fracao('limiar-nao', 'Limiar de não, menor que o de sim.'),
+    parametro('passo', 'inteiro', 'Passo em pontos.', { minimo: 1, maximo: 100 }),
+    parametro('limpar', 'lista', 'Campos a limpar, separados por vírgula.'),
+  ];
+  return [
+    operacao('instalacao_configuracoes_consultar', ['instalacao', 'configuracoes', 'consultar'],
+      'Consulta as configurações da instalação.', [], 'lido', (b, _v, c) => consultarConfiguracoes(b, c)),
+    operacao('instalacao_servico_voz_consultar', ['instalacao', 'servico-voz', 'consultar'],
+      'Consulta os caminhos e limites do serviço de voz.', [], 'lido', (b, _v, c) => ({ servico: consultarServico(b, c) })),
+    operacao('instalacao_servico_voz_definir', ['instalacao', 'servico-voz', 'definir'],
+      'Altera os campos informados do serviço de voz.',
+      [parametro('revisao', 'inteiro', 'Revisão atual ou zero para criar.', { minimo: 0 }), ...campos.map(opcional)],
+      ['servico_salvo', 'inalterado'], definirServico),
+  ].map((registro) => ({ ...registro, autorizar: (_pedido, contexto) => ehTerminalLocal(contexto?.terminal) }));
 }
 
 function catalogoEtapasEvento() {

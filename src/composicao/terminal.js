@@ -7,6 +7,7 @@ import { criarIdentidadeTerminal } from "../aplicacao/casos-de-uso/acesso/index.
 import { criarCatalogoGestaoCadastros, criarConsultaTopologiaInstalacao } from "../aplicacao/operacoes/catalogo-gestao-cadastros.js";
 import { criarCatalogoOperacoesMesa } from "../aplicacao/operacoes/catalogo-operacoes-mesa.js";
 import { contextoOperadorPiloto } from "../aplicacao/operacoes/catalogo-operacoes-piloto.js";
+import { presencaCredencialJev } from "./configuracao-servico-voz.js";
 import { criarComposicaoInstalacao } from "./instalacao.js";
 import { criarComposicaoOperacoesMesa } from "../aplicacao/operacoes/acesso-operacoes-mesa.js";
 import { criarComposicaoRegistroPiloto } from "./registro-piloto.js";
@@ -80,6 +81,7 @@ export function criarComposicaoTerminal({ ambiente }) {
     ator: contextoOperadorPiloto,
     registros: criarOperacoesComuns(),
     contexto: Object.freeze({
+      credencialJev: presencaCredencialJev(ambiente),
       instalacao, cadastros: banco, terminal, entradasComputador, ator: contextoOperadorPiloto, ...(registro ? { registro } : {}),
     }),
   });

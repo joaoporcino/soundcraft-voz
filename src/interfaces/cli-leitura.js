@@ -15,6 +15,7 @@ import {
 import { criarFachadaOperacoes } from "./dispatch-operacoes.js";
 import { executarCliResidenteVoz } from "./cli-voz-residente.js";
 import { criarCatalogoVozResidente } from "../aplicacao/operacoes/catalogo-voz-residente.js";
+import { presencaCredencialJev } from "../composicao/configuracao-servico-voz.js";
 import { criarComposicaoPortasMesa } from "../composicao/portas-mesa.js";
 import { criarComposicaoInstalacao } from "../composicao/instalacao.js";
 import { transcreverAudioLocal } from "../composicao/transcricao-local.js";
@@ -321,6 +322,7 @@ export async function executarCli(argv, {
     despachar(pedido, publicar) {
       const contexto = {
         stdin, stderr, publicar, forkProcess, workerPath, ambiente, fetchJev, instalacao, whisper, vozPiloto, vozResidente, criarSessaoControle, registro,
+        credencialJev: presencaCredencialJev(ambiente),
         cadastros, terminal, entradasComputador, operador: operacoesMesa?.operador, mesaOperacoes: operacoesMesa?.mesa, fabricaAcesso: operacoesMesa?.fabricaAcesso,
         historicoAjustes: operacoesMesa?.historico, processamentos, sinalAbortar, solicitarSaidaAposPublicar, fachada, ator: contextoOperadorPiloto,
       };

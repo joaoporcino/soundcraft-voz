@@ -703,7 +703,7 @@ O ID não muda ao renomear. Inativar e remover exigem o verbo na frase. Reativar
 
 `retorno testar-voz --cadastro true` usa a mesma captura e transcrição do teste de voz e troca o ajuste pelo laço de cadastro. Um pedido é de ajuste ou de cadastro, não dos dois. No [residente](aplicacao/casos/voz/escutar-palavra-de-aviso.md#simulação-na-cli) com `--cadastro true`, uma [pergunta fechada anterior](aplicacao/casos/voz/rotear-pedido-por-tipo.md) escolhe o laço: `som`, `cadastro` ou `duvida`. Ela envia somente o texto do pedido, inclusive o negado, antes da conferência de permissão; a regra de não enviar candidatos de pedido negado continua valendo no laço de cadastro. O preflight confere o plano antes da primeira gravação, e cada ação executa por [executar ação de cadastro](aplicacao/casos/voz/executar-acao-cadastro.md), pela operação do catálogo comum, dentro de [executar cadastro por voz](aplicacao/casos/voz/executar-cadastro-voz.md).
 
-**Limites (PU-30), sem valor padrão.** A composição os recebe por configuração explícita; na CLI, pelo ambiente. Sem algum deles o pedido é `recusado` com `limites_de_voz_ausentes`, e fora da faixa com `limites_de_voz_invalidos`, antes da captura.
+**Limites (PU-30), sem valor padrão.** A [configuração do serviço de voz](dominio/voz/configuracao-servico-voz.md) permite salvar os limites e compor as substituições do ambiente. A composição os recebe por configuração explícita; na CLI, pelo ambiente. Sem algum deles o pedido é `recusado` com `limites_de_voz_ausentes`, e fora da faixa com `limites_de_voz_invalidos`, antes da captura.
 
 | Variável | Valor |
 | --- | --- |

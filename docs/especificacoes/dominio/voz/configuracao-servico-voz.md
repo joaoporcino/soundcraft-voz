@@ -1,0 +1,27 @@
+---
+nome: "Configuração do serviço de voz"
+resumo: "Caminhos e limites locais para a escuta e o cadastro por voz."
+status: "em_construcao"
+ultima_alteracao: "2026-12-24"
+links_referencia: ["origem-voz.md","../../harness-interpretacao.md","../instalacao/configuracoes-instalacao.md","../../interfaces/cli/especificacao.md","../../interfaces/tui/especificacao.md"]
+---
+## Situação atual
+
+- Entregas: VOZ-PALAVRA-DE-AVISO
+
+# Configuração do serviço de voz
+
+## Registro e operações
+
+A [instalação](../instalacao/configuracoes-instalacao.md) guarda um único `cadastros.servicoVoz` no JSON, junto à [palavra de aviso](origem-voz.md#palavra-de-aviso). Sem registro, a revisão é zero e todos os campos estão ausentes. A primeira mudança cria a revisão 1. Cada mudança incrementa a revisão, inclusive ao limpar o último campo.
+
+- `transcricao` usa `adapter` igual a `parakeet-local`. `python` identifica o executável e `modelo` a pasta do modelo. São textos de até 4096 caracteres, com conteúdo e sem quebra de linha. O consumidor verifica a existência.
+- `interpretacao` usa `adapter` igual a `jev`. Os [limites (PU-30)](../../harness-interpretacao.md#execução-do-cadastro-por-voz) incluem `confiancaMinima`, `limiarSim` e `limiarNao` de 0 a 1, com sim maior que não quando ambos existem, e `maximoAcoes` inteiro positivo. `passo` (PU-28) é inteiro de 1 a 100 pontos.
+
+Na [CLI](../../interfaces/cli/especificacao.md) e no [terminal](../../interfaces/tui/especificacao.md), `instalacao_servico_voz_definir` exige a revisão consultada, preserva campos omitidos e remove os indicados em `limpar`. O domínio recusa valores inválidos, nomes desconhecidos e atribuição e limpeza simultâneas do mesmo campo com `configuracao_voz_invalida`. Revisão divergente dá `conflito_revisao`. A resposta traz `servico` e estado `servico_salvo` ou `inalterado`. O SQLite experimental responde `armazenamento_sem_suporte`.
+
+`instalacao_servico_voz_consultar` retorna `lido` com `servico`, incluindo o registro, `credencialJev` e `faltam` com listas `escutar` e `cadastrar`. Ambas exigem caminhos, confiança, máximo de ações e presença da credencial. Escutar exige passo e cadastrar exige os dois limiares. A composição verifica apenas a existência do nome `TYPESAFE_API_KEY` e informa `presente` ou `ausente`.
+
+## Composição efetiva
+
+Os seis valores de ambiente da [CLI](../../interfaces/cli/especificacao.md#convenções-para-os-comandos-gerados) prevalecem somente na composição. Variável vazia deixa o campo ausente. PU-28 e PU-30 seguem abertas, sem padrões. Os consumidores mantêm as recusas atuais. A ligação ao microfone fica para outra entrega.

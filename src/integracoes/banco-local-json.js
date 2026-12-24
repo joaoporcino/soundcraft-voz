@@ -6,7 +6,7 @@ import { criarEventosJson } from "./eventos-json.js";
 import { criarAcessoEMesaJson } from "./acesso-mesa-json.js";
 import { criarEntradasComputadorJson } from "./entradas-computador-json.js";
 import { criarCalendarioJson } from "./calendario-json.js";
-import { criarPalavraAvisoJson } from "./palavra-aviso-json.js";
+import { criarPalavraAvisoJson, criarServicoVozJson } from "./palavra-aviso-json.js";
 import { criarConexoesPortasJson } from "./conexoes-portas-json.js";
 import { criarVinculosCadastroJson } from "./vinculos-cadastro-json.js";
 import { relogioSistema } from "./relogio-sistema.js";
@@ -83,5 +83,6 @@ export function criarBancoLocalJson(repositorio, { relogio = relogioSistema } = 
   const eventos = criarEventosJson(ler, alterar, calendario);
   return Object.freeze({ ...cadastros, ...eventos, ...criarAcessoEMesaJson(ler, alterar), calendario,
     conexoesPortas: criarConexoesPortasJson(ler, alterar), relacoesCadastro: criarVinculosCadastroJson(ler, alterar, calendario),
-    entradasComputador: criarEntradasComputadorJson(ler, alterar), palavraDeAviso: criarPalavraAvisoJson(ler, alterar) });
+    entradasComputador: criarEntradasComputadorJson(ler, alterar), palavraDeAviso: criarPalavraAvisoJson(ler, alterar),
+    servicoVoz: criarServicoVozJson(ler, alterar) });
 }

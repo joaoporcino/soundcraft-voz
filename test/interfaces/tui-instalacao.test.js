@@ -97,6 +97,29 @@ async function abrir(t, porta, { colunas = 120, linhas = 40 } = {}) {
   return { app, tela, ver, ir };
 }
 
+test("a ficha da instalação consulta os quatro valores e abre as edições correspondentes", async (t) => {
+  const arquivo = gravar(t, VAZIO);
+  const { banco } = criarComposicaoInstalacao({ caminhoPadrao: arquivo });
+  banco.conexaoMesa.salvar({ mesa: "mesa-ficticia", endereco: "mesa.local", adapter: "fork-fixado", revisao: 0 });
+  banco.palavraDeAviso.definir({ palavra: "atenção", revisao: 0 });
+  banco.calendario.definirLimite({ horas: 7, revisao: 0 });
+  banco.servicoVoz.definir({ python: "python-ficticio", revisao: 0 });
+  const c = await abrir(t, fronteira(arquivo));
+  await c.ir(/mesa\.local[\s\S]*atenção[\s\S]*7 h[\s\S]*python-ficticio/, "8");
+  await c.ir(/SALVAR CONEXÃO DA MESA[\s\S]*mesa\.local/, ENTER);
+  await c.ir(/CONFIGURAÇÕES DA INSTALAÇÃO/, ESC);
+  await c.ir(/ALTERAR PALAVRA[\s\S]*atenção/, SETA_BAIXO, ENTER);
+  await c.ir(/CONFIGURAÇÕES DA INSTALAÇÃO/, ESC);
+  await c.ir(/ALTERAR LIMITE[\s\S]*Horas sem pedido.*7/, SETA_BAIXO, SETA_BAIXO, ENTER);
+  await c.ir(/CONFIGURAÇÕES DA INSTALAÇÃO/, ESC);
+  await c.ir(/ALTERAR SERVIÇO DE VOZ[\s\S]*python-ficticio/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
+  await c.ir(/Serviço de voz salvo/, ENTER, "modelo-ficticio", ENTER, "0.4", ENTER, ENTER, ENTER, ENTER, ENTER, ENTER);
+  assert.deepEqual(banco.servicoVoz.consultar(), {
+    revisao: 2, transcricao: { adapter: "parakeet-local", python: "python-ficticio", modelo: "modelo-ficticio" },
+    interpretacao: { adapter: "jev", confiancaMinima: 0.4 },
+  });
+});
+
 test("instalação: resumo e seções mostram o levantamento com nomes legíveis e sem endereço de rede", async (t) => {
   const arquivo = gravar(t, DOCUMENTO);
   const c = await abrir(t, fronteira(arquivo));
