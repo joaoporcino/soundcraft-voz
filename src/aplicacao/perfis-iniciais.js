@@ -1,4 +1,4 @@
-import { ID_PAPEL_ADMINISTRADOR } from '../dominio/acesso/perfis.js';
+import { ID_PAPEL_ADMINISTRADOR, PAPEL_ADMINISTRADOR } from '../dominio/acesso/perfis.js';
 import { ALVO_HISTORICO, CONSULTAR_HISTORICO } from "../dominio/analise/registro-operacional.js";
 import { PERMISSOES_PROCESSAMENTO } from "../dominio/mesa/processamento-canal.js";
 import { RESTAURAR_ENVIO_PILOTO } from "../dominio/mesa/restauracao-retorno.js";
@@ -15,7 +15,7 @@ import { criarCatalogoGestaoCadastros } from './catalogo-gestao-cadastros.js';
  * - administrador (o operador de som): herda do dirigente e acrescenta volume, mute e processamentos de canal
  *   e toda a gestão.
  */
-export const PAPEL_ADMINISTRADOR = Object.freeze({ id: ID_PAPEL_ADMINISTRADOR, codigo: ID_PAPEL_ADMINISTRADOR, nome: 'Administrador' });
+export { PAPEL_ADMINISTRADOR };
 export const PAPEL_DIRIGENTE = Object.freeze({ id: 'dirigente', codigo: 'dirigente', nome: 'Dirigente' });
 
 const OPERACOES_ENVIO = Object.freeze(['mute_envio_mesa', 'nivel_envio_mesa']);
@@ -90,12 +90,14 @@ export function concessoesIniciais({ contexto, envios, canais, retornosDosMusico
 
 /**
  * Semeia os papéis administrador e dirigente (se ausentes) e as concessões iniciais no banco local.
- * Os papéis dos músicos precisam existir. Devolve quantas concessões novas foram gravadas.
+ * Os papéis dos músicos precisam existir. `somente` restringe a semeadura aos papéis informados.
+ * Devolve quantas concessões novas foram gravadas.
  */
-export function semearPerfisIniciais({ banco, ...dados }) {
+export function semearPerfisIniciais({ banco, somente, ...dados }) {
   if (!banco?.acesso || !banco?.pessoas) throw new TypeError('banco local deve ser fornecido');
-  const regras = concessoesIniciais(dados);
-  for (const papel of [PAPEL_ADMINISTRADOR, PAPEL_DIRIGENTE]) {
+  const escolhido = (id) => somente === undefined || somente.includes(id);
+  const regras = concessoesIniciais(dados).filter(({ papel }) => escolhido(papel));
+  for (const papel of [PAPEL_ADMINISTRADOR, PAPEL_DIRIGENTE].filter(({ id }) => escolhido(id))) {
     if (banco.pessoas.consultarPapel(papel.id) === undefined) banco.pessoas.cadastrarPapel({ ...papel });
   }
   for (const regra of regras) {

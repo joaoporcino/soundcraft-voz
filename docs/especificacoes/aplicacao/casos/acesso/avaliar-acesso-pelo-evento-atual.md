@@ -24,12 +24,13 @@ Portas injetadas pela composição:
 
 - `eventoAtual()`: a [resolução única](../../../dominio/eventos/calendario.md#resolução-do-evento-atual). Devolve o ID, devolve `undefined` somente no evento padrão lido com sucesso e lança em falha de leitura, documento ausente ou inválido.
 - `acessoDoEvento()`: a fábrica da ACL persistida.
+- `papeisNoEvento(evento, ator)`: os papéis do ator na participação do evento; vazio para pessoa inativa, ausente ou fora dele.
 - `concessoesPadrao(contexto)`: o [perfil de operador de mesa](../../../dominio/acesso/gestao-acesso.md#perfis-iniciais-pu-05) sobre os alvos candidatos do pedido. Na voz, são as `fontes` da configuração nos AUX das pessoas configuradas e na principal.
 
 ## Fluxo
 
 1. Cada consulta de acesso resolve o evento atual de novo.
-2. Com evento, responde somente a ACL persistida dele. Evento não encontrado não tem papéis e nega.
+2. Com evento, responde a ACL persistida dele. Quem participa com o papel `administrador` recebe também o [perfil Administrador](../../../dominio/acesso/gestao-acesso.md#perfil-administrador-de-pessoas), avaliado em memória no contexto do evento. Evento não encontrado não tem papéis e nega.
 3. No evento padrão, avalia o alvo contra as concessões em memória, no contexto reservado `evento-padrao`, sem olhar a pessoa: a origem é o canal.
 4. As revisões do contexto interpretado identificam o evento. Antes de cada efeito, no mesmo contexto elas precisam ser iguais; se o evento mudou, a ação segue para o executor, que a avalia pela ACL do contexto novo.
 
@@ -50,4 +51,5 @@ Nenhum.
 - `EVENTO-PADRAO-OPERADOR`: sem seleção, a via com e sem pessoa vinculada ajusta o envio e a master, e o arquivo da instalação não muda.
 - `EVENTO-PADRAO-ACL-DO-EVENTO`: com evento, vale só a ACL dele, e a via sem vínculo é negada sem escrita.
 - `EVENTO-PADRAO-FALHA-FECHADA`: falha de leitura, documento ausente e evento não encontrado negam sem escrita.
+- `PERFIL-ADMIN-VOZ`: o papel `administrador` da participação vale sem concessão semeada; a [atribuição](atribuir-perfil-administrador.md) é do terminal.
 - `EVENTO-PADRAO-TROCA`: a troca de evento entre a interpretação e o efeito nega o que o evento novo não concede.

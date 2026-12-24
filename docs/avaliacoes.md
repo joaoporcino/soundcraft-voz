@@ -248,12 +248,13 @@ Registrar duração e períodos com música, conversa e pedidos deliberados. Com
 
 Pedir ao músico a mesma tarefa pelo celular e pela voz. Registrar facilidade, confiança e interferência no ensaio como observações separadas. Reunir cenários, resultados e limitações sem anexar material pessoal ao repositório.
 
-## T9 — Palavra de comando na passagem de som
+## T9 — Palavra de aviso
 
-A entrega VOZ-ORIGEM avalia o acionamento por palavra de comando em M4. Antes da execução, registrar a palavra escolhida, a fonte da etapa do evento, a versão e a configuração do detector, as origens testadas e o ambiente de música. Usar o mesmo indicador de acionamento nas três verificações.
+A entrega VOZ-PALAVRA-DE-AVISO avalia em M4 o início do comando pela [palavra de aviso](especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso). Antes da execução, registrar a palavra configurada, a etapa do evento, a versão e a configuração do detector, as origens testadas e o ambiente de música. Usar o mesmo indicador de acionamento nas quatro verificações.
 
-1. Durante a passagem, pronunciar a palavra deliberadamente e verificar que o acionamento é observado.
-2. Ainda em passagem, executar 15 minutos com música sem pronunciar deliberadamente a palavra. Contar toda ativação do detector que iniciaria o tratamento de um comando. O critério registrado no M4 é zero acionamentos falsos nesse intervalo.
-3. Sair da passagem e repetir a palavra. Verificar que ela não inicia tratamento de comando fora dessa etapa.
+1. Pronunciar a palavra seguida de um pedido e verificar que o acionamento é observado.
+2. Executar 15 minutos com música sem pronunciar a palavra. Contar toda ativação que iniciaria o tratamento de um comando. O critério registrado no M4 é zero acionamentos falsos nesse intervalo.
+3. Conversar 15 minutos ao microfone, com frases parecidas com a palavra, e contar as ativações pelo mesmo critério.
+4. Em etapa restrita, repetir a palavra e um pedido. Verificar que a escuta continua e que o pedido fora do alcance da etapa é negado sem efeito.
 
 Registrar os resultados por cenário e usar um observador de ativações com o despacho de efeitos desligado. Testes com áudio real dependem da autorização prevista nas regras do projeto.

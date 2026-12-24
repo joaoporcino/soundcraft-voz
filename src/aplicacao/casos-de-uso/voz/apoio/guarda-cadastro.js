@@ -1,0 +1,71 @@
+/**
+ * Conferência determinística da frase de um pedido de cadastro, além do julgamento do provedor: negação,
+ * número dito e não usado e verbo explícito nas operações que mudam o que já vale.
+ */
+const semAcentos = (texto) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const palavrasDe = (texto) => semAcentos(texto).match(/[\p{L}\p{N}]+/gu) ?? [];
+
+const NEGACOES = new Set(["nao", "nem", "nunca", "jamais"]);
+
+/** "um" e "uma" são artigos na maioria das frases e não contam. */
+const UNIDADES = ["dois", "tres", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze",
+  "treze", "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove"];
+const NUMEROS = new Map([
+  ...UNIDADES.map((palavra, indice) => [palavra, indice + 2]),
+  ["duas", 2], ["catorze", 14], ["vinte", 20], ["trinta", 30],
+]);
+const UNIDADE_COMPOSTA = new Map([["um", 1], ["uma", 1],
+  ...UNIDADES.slice(0, 8).map((palavra, indice) => [palavra, indice + 2]), ["duas", 2]]);
+
+/** Números soltos da frase, em algarismos ou por extenso; "SM58" é nome, não número. */
+function numerosDe(texto) {
+  const palavras = palavrasDe(texto);
+  const numeros = [];
+  for (let indice = 0; indice < palavras.length; indice += 1) {
+    const palavra = palavras[indice];
+    if (/^\d+$/.test(palavra)) numeros.push(Number(palavra));
+    else if (NUMEROS.has(palavra)) {
+      let valor = NUMEROS.get(palavra);
+      if (valor >= 20 && palavras[indice + 1] === "e" && UNIDADE_COMPOSTA.has(palavras[indice + 2])) {
+        valor += UNIDADE_COMPOSTA.get(palavras[indice + 2]);
+        indice += 2;
+      }
+      numeros.push(valor);
+    }
+  }
+  return numeros;
+}
+
+const formas = (...verbos) => new Set(verbos);
+const INATIVAR = formas("inativa", "inative", "inativar", "desativa", "desative", "desativar");
+/** Sem o verbo na frase, a operação escolhida não é um pedido explícito. */
+const VERBOS = Object.freeze({
+  evento_selecionar: formas("seleciona", "selecione", "selecionar", "ativa", "ative", "ativar", "aplica",
+    "aplique", "aplicar", "inicia", "inicie", "iniciar", "comeca", "comece", "comecar", "muda", "mude", "mudar",
+    "troca", "troque", "trocar", "agora"),
+  evento_encerrar: formas("encerra", "encerre", "encerrar", "termina", "termine", "terminar", "terminou",
+    "acaba", "acabe", "acabar", "acabou", "finaliza", "finalize", "finalizar", "fecha", "feche", "fechar"),
+  pessoa_inativar: INATIVAR,
+  equipamento_inativar: INATIVAR,
+  vinculo_entrada_remover: formas("remove", "remova", "remover", "tira", "tire", "tirar", "retira", "retire",
+    "retirar", "desvincula", "desvincule", "desvincular", "desfaz", "desfaca", "desfazer"),
+});
+
+export const temNegacao = (texto) => palavrasDe(texto).some((palavra) => NEGACOES.has(palavra));
+
+/**
+ * `acoes` traz os parâmetros como o laço os devolveu e `rotulos` os dos candidatos referenciados. Devolve o
+ * motivo da dúvida ou `null`.
+ */
+export function motivoDaDuvidaNoCadastro(texto, acoes, rotulos = []) {
+  const palavras = new Set(palavrasDe(texto));
+  const semVerbo = acoes.some(({ operacao_id: id }) => Object.hasOwn(VERBOS, id)
+    && ![...VERBOS[id]].some((verbo) => palavras.has(verbo)));
+  if (semVerbo) return "pedido_sem_verbo_explicito";
+  const usados = new Set([
+    ...acoes.flatMap(({ parametros }) => Object.values(parametros)
+      .flatMap((valor) => (Number.isInteger(valor) ? [valor] : typeof valor === "string" ? numerosDe(valor) : []))),
+    ...rotulos.flatMap(numerosDe),
+  ]);
+  return numerosDe(texto).every((numero) => usados.has(numero)) ? null : "numero_nao_usado";
+}

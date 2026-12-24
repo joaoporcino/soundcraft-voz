@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { capturarTrechoUsb } from "../../../src/integracoes/adapters/captura-usb-trecho.js";
+import { capturarTrechoUsb, indiceDaDescoberta } from "../../../src/integracoes/adapters/captura-usb-trecho.js";
 
 const configuracao = {
   pythonCaptura: join("ambiente de captura", "python.exe"),
@@ -91,4 +91,19 @@ test("captura USB encerra após ENOENT do Python de captura sem tentar outro exe
   assert.deepEqual(chamadas, [configuracao.pythonCaptura]);
   assert.equal(avisos, 0);
   assert.deepEqual(resultado, { estado: "falha", motivo: "falha_captura" });
+});
+
+test("captura pelo índice da descoberta habilita ASIO como na descoberta", async () => {
+  const ambientes = [];
+  await capturarTrechoUsb({ ...configuracao, dispositivo: indiceDaDescoberta("7|Windows WASAPI|Mic"),
+    api: "Windows WASAPI", habilitarAsio: true }, {
+    executarProcesso(_executavel, args, { env }) {
+      ambientes.push([args[args.indexOf("--dispositivo") + 1], env.SD_ENABLE_ASIO]);
+      const execucao = Promise.resolve({ stdout: "{}" });
+      execucao.child = { stderr: new PassThrough() };
+      return execucao;
+    },
+  });
+  assert.deepEqual(ambientes, [["7", "1"]]);
+  assert.equal(indiceDaDescoberta("sem-indice"), undefined);
 });

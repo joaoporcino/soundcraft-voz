@@ -5,6 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import { criarLacoVozPiloto } from "../../src/aplicacao/composicao-teste-voz-piloto.js";
 import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
+import { executarCli } from "../../src/interfaces/cli-leitura.js";
+import { TERMINAL } from "../fixtures/terminal.js";
 import { criarMesaUiSimulada } from "../fixtures/mesa-ui-simulada.js";
 import { criarPortaMesaPontos } from "../fixtures/porta-mesa-pontos.js";
 import { criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
@@ -181,3 +183,40 @@ test("troca de evento entre a leitura da mesa e a escrita nega sem emitir", asyn
   assert.deepEqual(c.escritas(), []);
   assert.deepEqual(c.simulador.comandos, []);
 });
+
+test("com evento, o perfil Administrador dado pelo terminal abre a principal e sem ele nada é enviado", async (t) => {
+  const c = await preparar(t);
+  c.concederAoMusico();
+  c.banco.calendario.selecionar("ev");
+  const pedirPerfil = async (acao, pessoa) => {
+    let saida = "";
+    await executarCli(["pessoa", acao, "--id", pessoa, "--papel", "administrador", "--evento", "ev", "--json"], {
+      cadastros: c.banco, terminal: TERMINAL, stdout: { write: (parte) => { saida += parte; } }, stderr: { write() {} },
+    });
+    return JSON.parse(saida).estado;
+  };
+  const semPerfil = async () => {
+    const { resultado } = await c.falar([...NA_MASTER, ...FIM]);
+    assert.notEqual(resultado.estado, "aplicado_simulado");
+  };
+
+  await semPerfil();
+  assert.deepEqual(c.escritas(), []);
+  assert.deepEqual(c.simulador.comandos, []);
+
+  assert.equal(await pedirPerfil("associar-papel", "bia"), "papel_associado");
+  const antes = c.documento();
+  const comPerfil = await c.falar([...NA_MASTER, ...FIM]);
+  assert.equal(comPerfil.resultado.estado, "aplicado_simulado");
+  assert.deepEqual(c.escritas(), [["aplicarNivel", MASTER_BIA, { valor: 45, unidade: "pontos" }]]);
+  assert.deepEqual(c.simulador.comandos, [`3:::SETD^${MASTER}^0.45`]);
+  // O pedido não grava nada: os alvos de mesa do perfil são avaliados em memória.
+  assert.equal(c.documento(), antes);
+
+  c.banco.pessoas.cadastrarPessoa({ id: "dora", nome: "Dora Fictícia" });
+  c.banco.eventos.adicionarParticipante("ev", { id: "p-dora", pessoa: "dora", papeis: ["administrador"] });
+  assert.equal(await pedirPerfil("remover-papel", "bia"), "papel_removido");
+  await semPerfil();
+  assert.equal(c.simulador.comandos.length, 1);
+});
+

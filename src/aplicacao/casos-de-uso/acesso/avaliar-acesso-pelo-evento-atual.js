@@ -14,23 +14,28 @@ export const CONTEXTO_EVENTO_PADRAO = "evento-padrao";
 /**
  * `eventoAtual()` devolve o ID do evento atual, `undefined` somente no evento padrão lido com sucesso, e
  * lança em falha de leitura. `acessoDoEvento()` é a fábrica da ACL persistida e `concessoesPadrao(contexto)`
- * devolve as concessões do perfil de operador de mesa. Devolve a fábrica de um acesso por operação.
+ * devolve as concessões do perfil de operador de mesa. `papeisNoEvento(evento, ator)` devolve os papéis da
+ * participação; quem tem o de administrador recebe o mesmo perfil no evento. Devolve a fábrica de um acesso
+ * por operação.
  */
-export function criarAcessoPeloEventoAtual({ eventoAtual, acessoDoEvento, concessoesPadrao }) {
+export function criarAcessoPeloEventoAtual({ eventoAtual, acessoDoEvento, concessoesPadrao, papeisNoEvento }) {
+  const operadorDeMesa = (contexto, { operacao, alvo }) => avaliarConcessao({
+    papeis: [ID_PAPEL_ADMINISTRADOR], regras: concessoesPadrao(contexto), permissao: operacao, contexto, alvo,
+  });
   return function acessoDaOperacao() {
     const doEvento = acessoDoEvento();
     return Object.freeze({
       async permite(solicitacao) {
         try {
-          if (eventoAtual() !== undefined) return await doEvento.permite(solicitacao) === true;
+          const evento = eventoAtual();
+          if (evento !== undefined) {
+            if (await doEvento.permite(solicitacao) === true) return true;
+            // Lido de novo a cada efeito: retirar o perfil no meio do pedido nega o seguinte.
+            return papeisNoEvento?.(evento, solicitacao.ator)?.includes(ID_PAPEL_ADMINISTRADOR) === true
+              && operadorDeMesa(evento, solicitacao);
+          }
           // No evento padrão a origem é o canal: todos têm o perfil, com ou sem pessoa vinculada.
-          return avaliarConcessao({
-            papeis: [ID_PAPEL_ADMINISTRADOR],
-            regras: concessoesPadrao(CONTEXTO_EVENTO_PADRAO),
-            permissao: solicitacao.operacao,
-            contexto: CONTEXTO_EVENTO_PADRAO,
-            alvo: solicitacao.alvo,
-          });
+          return operadorDeMesa(CONTEXTO_EVENTO_PADRAO, solicitacao);
         } catch {
           return false;
         }

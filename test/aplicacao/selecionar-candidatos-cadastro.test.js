@@ -7,7 +7,7 @@ import { selecionarCandidatosCadastro } from "../../src/aplicacao/casos-de-uso/v
 import { criarCatalogoGestaoCadastros } from "../../src/aplicacao/catalogo-gestao-cadastros.js";
 import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
 import {
-  atorDaEntradaDoPiloto, criarListaCandidatosVoz, criarPermissaoCadastroVoz,
+  atorDaEntradaDoPiloto, criarPermissaoCadastroVoz, listaDeCandidatos,
 } from "../../src/composicao/voz-cadastro.js";
 import { criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 
@@ -43,7 +43,7 @@ function preparar(t) {
 async function selecionar(banco, pessoa) {
   const permitir = criarPermissaoCadastroVoz({ banco, pessoa });
   const consultados = [];
-  const listar = criarListaCandidatosVoz({ banco });
+  const listar = listaDeCandidatos(banco);
   const resultado = await selecionarCandidatosCadastro({ operacoes: PROJETADAS }, {
     permitido: (id) => permitir(REGISTROS.find((registro) => registro.id === id)),
     listar: (tipo) => { consultados.push(tipo); return listar(tipo); },

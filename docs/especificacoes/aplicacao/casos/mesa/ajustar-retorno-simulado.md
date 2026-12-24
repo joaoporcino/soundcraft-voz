@@ -35,7 +35,7 @@ O acesso é montado no próprio caso: `nivel_envio` para a pessoa e o alvo confi
 
 ## Resultado e falhas
 
-`aplicado_simulado` com `destino`, `anterior` e `posterior`. Recusas: `configuracao_invalida`, `alvo_ou_nivel_invalido`, `escopo_negado`, `observacao_indisponivel`, `conflito`, `teto_excedido` e `passo_excedido`. Os demais estados vêm do envio simulado, sem alteração. Revisão que muda depois da primeira leitura chega como `indisponivel`.
+`aplicado_simulado` com `destino`, `anterior` e `posterior`. Recusas: `configuracao_invalida`, `alvo_ou_nivel_invalido`, `escopo_negado`, `observacao_indisponivel`, `conflito`, `teto_excedido` e `passo_excedido`. Os demais estados vêm do envio simulado, sem alteração. Revisão que muda depois da primeira leitura também retorna `conflito`, sem escrita.
 
 ## Casos de uso usados
 

@@ -54,7 +54,9 @@ async function preparar(t, legado = false) {
   const salvar = (endereco, revisao, id = alvo) => ["instalacao", "conexao", "salvar", "--mesa", id,
     "--endereco", endereco, "--adapter", "fork-fixado", "--revisao", String(revisao)];
   const consultar = ["instalacao", "conexao", "consultar", "--mesa", alvo];
-  const ler = ["observar", "--mesa", alvo, "--canal", "17", "--aux", "3", "--prazo-ms", "700"];
+  // A janela é sempre consumida por inteiro e só conta a mesa que abriu dentro dela (`prazo_sem_open`).
+  // Este cenário não mede tempo de abertura: a folga cobre a máquina carregada.
+  const ler = ["observar", "--mesa", alvo, "--canal", "17", "--aux", "3", "--prazo-ms", "5000"];
   return { arquivo, chamar, salvar, consultar, ler };
 }
 
@@ -72,7 +74,7 @@ test("CLI persiste a conexão da mesa, lê pelo ID e preserva vínculos e ACL de
   assert.deepEqual(patchVazio.dados.patch, { mesa: alvo, revisao: 0, rotas: [] });
   assert.equal((await chamar(salvar(enderecoInicial, 0))).dados.conexao.revisao, 1);
   const antes = await chamar(ler);
-  assert.equal(antes.codigo, 0);
+  assert.equal(antes.codigo, 0, JSON.stringify(antes.dados));
   assert.equal(antes.dados.alvo.mesa, alvo);
   assert.equal(antes.dados.observacoes.nivelEnvio.valor, 0.25);
   assert.equal((await chamar(salvar(enderecoNovo, 1))).dados.conexao.revisao, 2);
@@ -80,7 +82,7 @@ test("CLI persiste a conexão da mesa, lê pelo ID e preserva vínculos e ACL de
     mesa: alvo, endereco: enderecoNovo, adapter: "fork-fixado", revisao: 2,
   });
   const depois = await chamar(ler);
-  assert.equal(depois.codigo, 0);
+  assert.equal(depois.codigo, 0, JSON.stringify(depois.dados));
   assert.equal(depois.dados.alvo.mesa, alvo);
   assert.equal(depois.dados.observacoes.nivelEnvio.valor, 0.75);
   assert.deepEqual([...inicial.comandos, ...seguinte.comandos], []);

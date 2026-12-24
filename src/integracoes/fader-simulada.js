@@ -64,10 +64,16 @@ export function criarFaderSimulado(envios) {
     return estado;
   };
 
+  // Observação da porta. A forma síncrona atende a sessão de retorno, que observa sem esperar.
+  const lerObservacao = (alvoRecebido) => {
+    const estado = localizar(alvoRecebido);
+    return { ...estado.capacidade, nivel: estado.nivel.valor, revisao: String(estado.revisao) };
+  };
+
   return {
+    lerObservacao,
     async observar(alvoRecebido) {
-      const estado = localizar(alvoRecebido);
-      return { ...estado.capacidade, revisao: String(estado.revisao) };
+      return lerObservacao(alvoRecebido);
     },
     async aplicarNivel({ alvo: alvoRecebido, nivel: nivelRecebido, revisao }) {
       const estado = localizar(alvoRecebido);
