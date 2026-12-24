@@ -2,7 +2,7 @@
 nome: "Ajustar controle da mesa"
 resumo: "Altera um controle de canal, envio, efeito ou grupo de mute, com confirmação pela leitura."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-24"
 links_referencia: ["../../executor-operacoes.md", "../../../integracoes/adapters/soundcraft-ui.md"]
 ---
 ## Situação atual
@@ -25,7 +25,7 @@ O operador de mesa altera um controle de um alvo. Nível: básico.
 
 1. Validar controle, alvo, nomes e tipos dos campos.
 2. Autorizar o alvo pedido e observar pela porta.
-3. Recusar controle indisponível; conferir faixa, passo e leitura atual de cada campo.
+3. Recusar controle indisponível; conferir a condição do pedido (`algoritmo`), que não é escrita, e faixa, passo e leitura atual de cada campo.
 4. Comparar com a revisão esperada, quando houver.
 5. Autorizar todos os alvos alcançados imediatamente antes do efeito.
 6. Aplicar pela porta, com a revisão lida, e devolver o desfazer quando os locais tinham o mesmo valor.

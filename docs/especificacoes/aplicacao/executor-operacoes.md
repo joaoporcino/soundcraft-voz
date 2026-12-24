@@ -85,6 +85,11 @@ Operações do catálogo comum sobre métodos do fork, expostas só na CLI. O ha
 | --- | --- | --- | --- |
 | `controles_canal_mesa` | `mesa canal controles` | mesa, canal | nenhum: consulta |
 | `pan_canal_mesa` | `mesa canal pan` | mesa, canal | `posicao` |
+| `ganho_canal_mesa` | `mesa canal ganho` | mesa, canal | `ganho-db` |
+| `phantom_canal_mesa` | `mesa canal phantom` | mesa, canal | `ligado` |
+| `solo_canal_mesa` | `mesa canal solo` | mesa, canal | `solo` |
+| `delay_canal_mesa` | `mesa canal delay` | mesa, canal | `atraso-ms` |
+| `inversao_canal_mesa` | `mesa canal inversao` | mesa, canal | `invertido` |
 | `controles_envio_mesa` | `mesa envio controles` | mesa, canal, saida | nenhum: consulta |
 | `pan_envio_mesa` | `mesa envio pan` | mesa, canal, saida | `posicao` |
 | `prepos_envio_mesa` | `mesa envio pre-pos` | mesa, canal, saida | `pos`: `true` é pós-fader, `false` é pré-fader |
@@ -106,6 +111,10 @@ Operações do catálogo comum sobre métodos do fork, expostas só na CLI. O ha
 | `nivel-db` | -90 a 10 dB; o silêncio é lido como `-infinito` e não pode ser pedido | 0,1 |
 | `parametro1` a `parametro6` | 0 a 1, linear | 0,001 |
 | `bpm` | 20 a 400 | 1 |
+| `ganho-db` | -6 a 57 dB | 0,1 |
+| `atraso-ms` | 0 a 250 ms | 0,1 |
+
+**Entrada física e phantom.** Ganho e phantom são do pré-amplificador, e não do canal digital. A entrada é a que o patch da mesa liga ao canal (`hw.0` a `hw.19`); outra origem recusa com `sem_entrada_fisica`, e patch incompleto, com `roteamento_desconhecido`. A escrita alcança **todo canal ligado à mesma entrada**: a ACL é exigida em cada um e o resultado os lista em `afetados`. `phantom` liga ou desliga os 48 V com valor explícito, sem alternância: pode produzir estalo nas saídas e danificar equipamento não preparado. O desfazer de um phantom volta a aplicá-lo ou retirá-lo, pelo mesmo caminho e com a mesma permissão.
 
 **Processador de efeito.** O retorno, os parâmetros e o BPM valem para todos os canais que usam o efeito. O pedido de parâmetro leva o `algoritmo` esperado e é recusado com `algoritmo_divergente` quando a mesa mostra outro, ou `algoritmo_desconhecido` quando não mostra nenhum dos quatro. O fork não diz o que cada parâmetro significa em cada algoritmo, e por isso o valor é o número linear, sem unidade. O BPM só é aceito com `delay` observado; nos demais, `algoritmo_sem_bpm`. O algoritmo não é trocado por nenhuma operação.
 
@@ -117,7 +126,9 @@ Operações do catálogo comum sobre métodos do fork, expostas só na CLI. O ha
 
 | Controle | Par estéreo de canal | AUX |
 | --- | --- | --- |
-| Pan principal | só o canal pedido | — |
+| Pan principal, atraso e polaridade | só o canal pedido | — |
+| Solo | os dois canais | — |
+| Ganho e phantom | os canais ligados à mesma entrada física; o par só quando usa a mesma | — |
 | Pan do envio | só o canal pedido | exige AUX em par; escreve nos dois lados do par |
 | Pré/pós do envio | os dois canais | AUX em par: os dois lados |
 | Nível, mute e pré/pós para efeito | os dois canais | — |

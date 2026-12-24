@@ -110,6 +110,11 @@ Os [controles de canal, envio, efeito e grupo de mute](../../aplicacao/executor-
 ```sh
 soundcraft mesa canal controles --mesa ui --canal canal-1
 soundcraft mesa canal pan --mesa ui --canal canal-1 --posicao -20
+soundcraft mesa canal ganho --mesa ui --canal canal-1 --ganho-db 12
+soundcraft mesa canal phantom --mesa ui --canal canal-1 --ligado false
+soundcraft mesa canal solo --mesa ui --canal canal-1 --solo true
+soundcraft mesa canal delay --mesa ui --canal canal-1 --atraso-ms 2.5
+soundcraft mesa canal inversao --mesa ui --canal canal-1 --invertido true
 soundcraft mesa envio pan --mesa ui --canal canal-1 --saida aux-3 --posicao 0
 soundcraft mesa envio pre-pos --mesa ui --canal canal-1 --saida aux-3 --pos true
 soundcraft mesa envio-fx nivel --mesa ui --canal canal-1 --efeito fx-1 --nivel-db -10

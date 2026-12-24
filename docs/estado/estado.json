@@ -1305,7 +1305,7 @@
       "limitacoes": [
         "Pan de envio exige AUX estéreo; não criar vínculo automaticamente"
       ],
-      "proximo_passo": "Especificar o contrato e validar em AUX estéreo quando houver mesa",
+      "proximo_passo": "Pan do canal e do envio em AUX estéreo estão em SOUNDCRAFT-CONTROLES, só em simulador; validar em AUX estéreo quando houver mesa autorizada",
       "pendencias_usuario": [
         "PU-09"
       ]
@@ -1612,7 +1612,8 @@
         "Só o perfil inicial do operador de mesa recebe as permissões; a administração manual de concessões não as oferece e instalações já semeadas precisam ser semeadas de novo",
         "Desfazer só dentro do mesmo processo e quando os locais alcançados tinham o mesmo valor; o valor volta com o passo da leitura",
         "O fork não diz o significado dos parâmetros de efeito por algoritmo: o valor é linear, sem unidade; BPM só com delay observado; o algoritmo não é trocado",
-        "Grupos de mute só são acionados; o fork não altera membros. O retrato de base do simulador não traz `mgmask`: os testes a injetam, e a mesa sem a máscara observada recusa"
+        "Grupos de mute só são acionados; o fork não altera membros. O retrato de base do simulador não traz `mgmask`: os testes a injetam, e a mesa sem a máscara observada recusa",
+        "Ganho e phantom só nos canais cuja origem é `hw.0` a `hw.19`; a faixa de ganho -6 a 57 dB é a do fork e o manual cita +58 dB; o efeito elétrico do phantom não foi observado"
       ],
       "proximo_passo": "Conferir chaves, escalas e repasse de confirmação em mesa física autorizada; expor na TUI e na voz; decidir se o operador pode conceder estas permissões a outros papéis",
       "codigo": [
@@ -1660,6 +1661,18 @@
             {
               "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
               "cenario": "cada acionamento de grupo muda somente o seu bit da máscara"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "ganho, phantom, solo, atraso e polaridade escrevem somente o destino e o valor pedidos"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "ganho e phantom seguem a entrada do patch e alcançam todos os canais ligados a ela"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "em par estéreo o solo alcança os dois canais e atraso, polaridade e phantom ficam no pedido"
             }
           ]
         },
@@ -1707,6 +1720,14 @@
             {
               "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
               "cenario": "grupo inexistente, valor omitido e máscara não observada não escrevem"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "músico e dirigente não alteram a entrada do canal, e a mesa não é lida"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "faixa, passo, valor omitido e canal sem entrada física recusam sem escrever"
             }
           ]
         },
@@ -1749,6 +1770,18 @@
             {
               "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
               "cenario": "desfazer restaura o grupo de mute acionado"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "mudança no patch antes do efeito é conflito e o phantom não é escrito"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "ajustes de entrada sem confirmação ficam desconhecidos sem reenvio"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "desfazer restaura ganho, phantom, solo, atraso e polaridade"
             }
           ]
         },
@@ -1771,6 +1804,10 @@
             {
               "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
               "cenario": "operador consulta os seis grupos de mute, todos e efeitos sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-grupos-entrada-e2e.test.js",
+              "cenario": "operador consulta ganho, phantom, solo, atraso e polaridade do canal"
             }
           ]
         }
@@ -1780,7 +1817,7 @@
         {
           "id": "CONTROLES-CLI-SIMULADA",
           "tipo": "teste_local",
-          "data": "2026-12-23",
+          "data": "2026-12-24",
           "descricao": "node --test test/interfaces/cli-mesa-controles-e2e.test.js e cli-mesa-grupos-entrada-e2e.test.js: CLI, ACL persistida, fork b644662 e mesa Ui simulada com duas conexões; destino e valor de cada SETD, alcance em par, recusas sem escrita, conflito, perda de confirmação sem reenvio e desfazer. Sem mesa física."
         }
       ]
@@ -1799,7 +1836,7 @@
       "limitacoes": [
         "Sem fachada geral de patch; mudança de modo matriz pode afetar outros sinais"
       ],
-      "proximo_passo": "Especificar o contrato e o plano de recuperação por variante",
+      "proximo_passo": "Envio, retorno, parâmetros e BPM dos efeitos estão em SOUNDCRAFT-CONTROLES; aqui restam patch físico e AUX como matriz: especificar o contrato e o plano de recuperação por variante",
       "pendencias_usuario": [
         "PU-11"
       ]

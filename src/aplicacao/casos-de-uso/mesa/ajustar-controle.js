@@ -4,7 +4,9 @@ import {
 import { executarAjusteConfirmado, textoNaoVazio } from './apoio/ajuste-confirmado.js';
 
 /** Motivos do adapter que dizem que o alvo existe, mas a escrita dele não pode ser delimitada. */
-const DE_ESCOPO = Object.freeze(['vinculo_desconhecido', 'aux_sem_par_estereo', 'aux_em_modo_matriz']);
+const DE_ESCOPO = Object.freeze([
+  'vinculo_desconhecido', 'roteamento_desconhecido', 'aux_sem_par_estereo', 'aux_em_modo_matriz',
+]);
 
 /** Só há desfazer quando os locais alcançados tinham o mesmo valor e ele pode ser pedido de volta. */
 function valoresAnteriores(campos, nomes) {

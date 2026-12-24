@@ -245,6 +245,12 @@ const EMISSORES = Object.freeze({
   mute_retorno_fx: (ui, { efeito }, destino) => ui.master.fx(efeito).setMute(Boolean(destino)),
   parametro_fx: (ui, { efeito, posicao }, destino) => ui.fx(efeito).setParam(posicao, destino),
   bpm_fx: (ui, { efeito }, destino) => ui.fx(efeito).setBpm(destino),
+  ganho: (ui, { entrada }, destino) => ui.hw(entrada).setGain(destino),
+  phantom: (ui, { entrada }, destino) => ui.hw(entrada).setPhantom(Boolean(destino)),
+  solo: (ui, { numero }, destino) => ui.master.input(numero).setSolo(Boolean(destino)),
+  // O setter do atraso recebe milissegundos e envia segundos.
+  delay: (ui, { numero }, destino, valor) => ui.master.input(numero).setDelay(valor),
+  inversao: (ui, { numero }, destino) => ui.master.input(numero).setInvert(Boolean(destino)),
   grupo_mute: (ui, { grupo }, destino, valor) => {
     const alvo = ui.muteGroup(grupo);
     if (valor) alvo.mute();

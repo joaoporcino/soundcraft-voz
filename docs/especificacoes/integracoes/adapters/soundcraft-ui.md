@@ -368,6 +368,12 @@ A [porta de processamento](#porta-de-processamento-do-canal) também atende os [
 | Campo | Chave da mesa | Setter do fork | Conversão |
 | --- | --- | --- | --- |
 | pan principal | `i.N.pan` | `master.input(n).setPan` | (posição + 100) / 200, três casas |
+| origem do canal (só leitura) | `i.N.src` | — | `hw.M` é uma entrada física |
+| ganho | `hw.M.gain` | `hw(m).setGain` | (dB + 6) / 63 |
+| phantom | `hw.M.phantom` | `hw(m).setPhantom` | 0 ou 1 |
+| solo | `i.N.solo` | `master.input(n).setSolo` | 0 ou 1, nos dois lados do par |
+| atraso | `i.N.delay` | `master.input(n).setDelay` | segundos |
+| polaridade | `i.N.invert` | `master.input(n).setInvert` | 0 ou 1 |
 | pan do envio | `i.N.aux.M.pan` | `aux(m).input(n).setPan` | idem |
 | pré/pós do envio | `i.N.aux.M.post` | `aux(m).input(n).setPost` | 1 é pós-fader |
 | nível para efeito | `i.N.fx.F.value` | `fx(f).input(n).setFaderLevel` | `DBToFaderValue` |

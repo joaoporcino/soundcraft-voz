@@ -435,7 +435,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Testes:** [test/interfaces/cli-mesa-controles-e2e.test.js](../../test/interfaces/cli-mesa-controles-e2e.test.js), [test/interfaces/cli-mesa-grupos-entrada-e2e.test.js](../../test/interfaces/cli-mesa-grupos-entrada-e2e.test.js), [test/fixtures/cli-mesa-controles.js](../../test/fixtures/cli-mesa-controles.js)
 - **Critérios rastreados:** [CONTROLE-ESCRITA-CONFIRMADA](../especificacoes/aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute), [CONTROLE-RECUSA](../especificacoes/aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute), [CONTROLE-CONCORRENCIA](../especificacoes/aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute), [CONTROLE-CONSULTA](../especificacoes/integracoes/adapters/soundcraft-ui.md#porta-de-controles)
 - **Evidências:**
-  - **CONTROLES-CLI-SIMULADA** · 2026-12-23 — teste_local: node --test test/interfaces/cli-mesa-controles-e2e.test.js e cli-mesa-grupos-entrada-e2e.test.js: CLI, ACL persistida, fork b644662 e mesa Ui simulada com duas conexões; destino e valor de cada SETD, alcance em par, recusas sem escrita, conflito, perda de confirmação sem reenvio e desfazer. Sem mesa física.
+  - **CONTROLES-CLI-SIMULADA** · 2026-12-24 — teste_local: node --test test/interfaces/cli-mesa-controles-e2e.test.js e cli-mesa-grupos-entrada-e2e.test.js: CLI, ACL persistida, fork b644662 e mesa Ui simulada com duas conexões; destino e valor de cada SETD, alcance em par, recusas sem escrita, conflito, perda de confirmação sem reenvio e desfazer. Sem mesa física.
 - **Limitações:**
   - Chaves, escalas e alcance vêm do fork b644662; nada foi conferido no firmware, no áudio ou em mesa física
   - Somente canais de entrada 1 a 24 e AUX 1 a 10
@@ -445,6 +445,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Desfazer só dentro do mesmo processo e quando os locais alcançados tinham o mesmo valor; o valor volta com o passo da leitura
   - O fork não diz o significado dos parâmetros de efeito por algoritmo: o valor é linear, sem unidade; BPM só com delay observado; o algoritmo não é trocado
   - Grupos de mute só são acionados; o fork não altera membros. O retrato de base do simulador não traz `mgmask`: os testes a injetam, e a mesa sem a máscara observada recusa
+  - Ganho e phantom só nos canais cuja origem é `hw.0` a `hw.19`; a faixa de ganho -6 a 57 dB é a do fork e o manual cita +58 dB; o efeito elétrico do phantom não foi observado
 - **Critério de promoção:** Conferência em mesa física autorizada de cada chave, escala, alcance e repasse de confirmação, com restauração observada
 - **Próximo passo:** Conferir chaves, escalas e repasse de confirmação em mesa física autorizada; expor na TUI e na voz; decidir se o operador pode conceder estas permissões a outros papéis
 
@@ -566,7 +567,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/dominio/mesa/roteamento-mesa.md](../especificacoes/dominio/mesa/roteamento-mesa.md), [docs/especificacoes/dominio/mesa/preset.md](../especificacoes/dominio/mesa/preset.md)
 - **Limitações:**
   - Sem fachada geral de patch; mudança de modo matriz pode afetar outros sinais
-- **Próximo passo:** Especificar o contrato e o plano de recuperação por variante
+- **Próximo passo:** Envio, retorno, parâmetros e BPM dos efeitos estão em SOUNDCRAFT-CONTROLES; aqui restam patch físico e AUX como matriz: especificar o contrato e o plano de recuperação por variante
 
 ### SOUNDCRAFT-MUTE-CANAL
 
@@ -630,7 +631,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-11-29 — fisico: Pan do canal 17 alterado e restaurado por fachada, registrado na matriz (sem adapter)
 - **Limitações:**
   - Pan de envio exige AUX estéreo; não criar vínculo automaticamente
-- **Próximo passo:** Especificar o contrato e validar em AUX estéreo quando houver mesa
+- **Próximo passo:** Pan do canal e do envio em AUX estéreo estão em SOUNDCRAFT-CONTROLES, só em simulador; validar em AUX estéreo quando houver mesa autorizada
 
 ### SOUNDCRAFT-PONTOS-ENVIO
 

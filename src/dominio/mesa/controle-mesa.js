@@ -45,6 +45,26 @@ export const CONTROLES_MESA = Object.freeze({
     'Define se o envio AUX do canal sai antes ou depois do fader.', {
       pos: booleano('true para pós-fader, false para pré-fader.'),
     }),
+  ganho_canal: controle('ganho_canal_mesa', 'canal', ['mesa', 'canal', 'ganho'],
+    'Ajusta o ganho da entrada física do canal; vale para todos os canais ligados a essa entrada.', {
+      'ganho-db': numero('Ganho do pré-amplificador em dB, de -6 a 57.'),
+    }),
+  phantom_canal: controle('phantom_canal_mesa', 'canal', ['mesa', 'canal', 'phantom'],
+    'Liga ou desliga o phantom (48 V) da entrada física do canal; vale para todos os canais ligados a essa entrada,'
+    + ' pode produzir estalo e danificar equipamento não preparado.', {
+      ligado: booleano('true liga o phantom, false desliga; não há alternância.'),
+    }),
+  solo_canal: controle('solo_canal_mesa', 'canal', ['mesa', 'canal', 'solo'],
+    'Liga ou desliga o solo do canal, na escuta do operador.', {
+      solo: booleano('true liga o solo, false desliga.'),
+    }),
+  delay_canal: controle('delay_canal_mesa', 'canal', ['mesa', 'canal', 'delay'], 'Ajusta o atraso de um canal de entrada.', {
+    'atraso-ms': numero('Atraso em milissegundos, de 0 a 250.'),
+  }),
+  inversao_canal: controle('inversao_canal_mesa', 'canal', ['mesa', 'canal', 'inversao'],
+    'Inverte ou restaura a polaridade do canal.', {
+      invertido: booleano('true inverte a polaridade, false a restaura.'),
+    }),
   nivel_envio_fx: controle('nivel_envio_fx_mesa', 'envio_fx', ['mesa', 'envio-fx', 'nivel'],
     'Ajusta o nível do envio de um canal para um efeito.', { 'nivel-db': NIVEL_DB }),
   mute_envio_fx: controle('mute_envio_fx_mesa', 'envio_fx', ['mesa', 'envio-fx', 'mute'],

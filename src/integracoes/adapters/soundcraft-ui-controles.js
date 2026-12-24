@@ -6,6 +6,8 @@ import { ALGORITMOS_FX, CONTROLES_MESA } from "../../dominio/mesa/controle-mesa.
 
 const ENTRADAS = 24;
 const AUXILIARES = 10;
+// Entradas físicas com pré-amplificador da Ui24R (`hw.0` a `hw.19`).
+const ENTRADAS_FISICAS = 20;
 
 const indiceDe = (prefixo, maximo) => valor => {
   const numero = Number(new RegExp(`^${prefixo}-([1-9]\\d?)$`).exec(valor ?? "")?.[1]);
@@ -58,6 +60,17 @@ const grupoNaMascara = bit => ({
   ler: mascara => Number.isSafeInteger(mascara) && mascara >= 0 ? (mascara & 1 << bit) !== 0 : undefined,
   // Só o bit do grupo muda; os demais saem como foram lidos.
   bruto: (valor, mascara) => valor ? mascara | 1 << bit : mascara & ~(1 << bit),
+});
+
+const GANHO = Object.freeze({
+  limite: { tipo: "numero", unidade: "dB", minimo: -6, maximo: 57, passo: 0.1 },
+  ler: bruto => bruto >= 0 && bruto <= 1 ? arredondar(bruto * 63 - 6, 1) : undefined,
+  bruto: valor => (valor + 6) / 63,
+});
+const ATRASO = Object.freeze({
+  limite: { tipo: "numero", unidade: "ms", minimo: 0, maximo: 250, passo: 0.1 },
+  ler: bruto => bruto >= 0 && bruto <= 0.25 ? arredondar(bruto * 1000, 1) : undefined,
+  bruto: valor => valor / 1000,
 });
 
 const campo = (escala, locais, emissor, contexto) => ({
@@ -120,7 +133,48 @@ const PARAMETROS_DO_PROCESSADOR = Object.fromEntries([1, 2, 3, 4, 5, 6].map(posi
       { tipo: "parametro_fx", efeito, posicao }, { algoritmo });
   })]));
 
+/** Parâmetro do próprio canal: o fork escreve somente no canal pedido, mesmo em par estéreo. */
+const soNoCanal = (escala, parametro, tipo) => (alvo) => {
+  const numero = numeroDoCanal(alvo.canal);
+  if (!numero) return recusa("canal_nao_resolvido");
+  return campo(escala, [{ chave: `i.${numero - 1}.${parametro}`, alvo: { mesa: alvo.mesa, canal: alvo.canal } }],
+    { tipo, numero });
+};
+
+/**
+ * Pré-amplificador: a escrita é na entrada física que o patch liga ao canal, e alcança todo canal ligado à
+ * mesma entrada. O par estéreo não é escrito junto, a menos que use a mesma entrada.
+ */
+const naEntradaFisica = (escala, parametro, tipo) => (alvo, leitura) => {
+  const numero = numeroDoCanal(alvo.canal);
+  if (!numero) return recusa("canal_nao_resolvido");
+  const origens = Array.from({ length: ENTRADAS }, (_, indice) => leitura.texto(`i.${indice}.src`));
+  if (origens.includes(undefined)) return recusa("roteamento_desconhecido");
+  const origem = origens[numero - 1];
+  const entrada = Number(/^hw\.(\d\d?)$/.exec(origem)?.[1]);
+  if (!(entrada < ENTRADAS_FISICAS)) return recusa("sem_entrada_fisica");
+  const outros = origens.flatMap((outra, indice) => outra === origem && indice !== numero - 1 ? [indice + 1] : []);
+  return campo(escala, [numero, ...outros].map(canal => ({
+    chave: `hw.${entrada}.${parametro}`, alvo: { mesa: alvo.mesa, canal: `canal-${canal}` },
+  })), { tipo, entrada: entrada + 1 });
+};
+
 const CAMPOS = Object.freeze({
+  ganho_canal: { "ganho-db": naEntradaFisica(GANHO, "gain", "ganho") },
+  phantom_canal: { ligado: naEntradaFisica(CHAVE, "phantom", "phantom") },
+  delay_canal: { "atraso-ms": soNoCanal(ATRASO, "delay", "delay") },
+  inversao_canal: { invertido: soNoCanal(CHAVE, "invert", "inversao") },
+  solo_canal: {
+    solo(alvo, leitura) {
+      const numero = numeroDoCanal(alvo.canal);
+      if (!numero) return recusa("canal_nao_resolvido");
+      const canais = leitura.vinculoCanal(numero);
+      if (canais.vinculo === "desconhecido") return recusa("vinculo_desconhecido");
+      return campo(CHAVE, canais.numeros.map(lado => ({
+        chave: `i.${lado - 1}.solo`, alvo: { mesa: alvo.mesa, canal: `canal-${lado}` },
+      })), { tipo: "solo", numero });
+    },
+  },
   grupo_mute: {
     mute(alvo, leitura) {
       if (!Object.hasOwn(BIT_DO_GRUPO, alvo.grupo)) return recusa("grupo_nao_resolvido");
