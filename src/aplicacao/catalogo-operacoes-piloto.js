@@ -42,7 +42,7 @@ function operacaoEdicaoInstalacao(id, caminho, descricao, parametros, editar) {
 }
 
 export function criarCatalogoOperacoesPiloto({
-  observar, acompanharMesa, validarConfig, simularAjuste, simularSessao, controlarRetorno, testarJevRetorno, erroUsoObservacao,
+  observar, acompanharMesa, validarConfig, simularAjuste, simularSessao, controlarRetorno, erroUsoObservacao,
   registrarInstalacao, lerInstalacao, opcoesRetorno, simularTrocaEtapa,
   registrarMusico, escolherRetorno, consultarEscolha,
   transcreverAudio, interpretarRetorno, consultarRegistro, testarVoz, comissionarEnvio, comissionarVoz,
@@ -144,15 +144,6 @@ export function criarCatalogoOperacoesPiloto({
         ...prazo, formato: inteiroCanonico,
       }),
     ], controlarRetorno, SAIDA_LEGADA),
-    operacaoPiloto("testar_jev_retorno", "testar-jev-retorno",
-      "Ensaia um pedido fictício com Jev e mesa simulada em loopback.", [
-        config,
-        parametro("texto-pedido", "texto", "Frase fictícia em uma linha de até 200 caracteres.", {
-          formato: /^[^\r\n\u2028\u2029]{1,200}(?![\s\S])/.source,
-        }),
-        parametro("prazo-ms", "inteiro", "Prazo para cada etapa em milissegundos.", prazo),
-        parametro("autorizar-jev", "booleano", "Autoriza uma chamada Jev com a frase desta invocação."),
-      ], testarJevRetorno),
     operacaoPiloto("simular_troca_etapa", ["evento", "etapa", "simular-troca"],
       "Exercita a troca de etapa com configurações fictícias.", [
         parametro("evento", "texto", "Identificador do evento das etapas."),

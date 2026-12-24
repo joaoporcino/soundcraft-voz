@@ -14,16 +14,16 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 
 | Marco | Entregas | Implementadas | Concluídas | Liberadas | Com rastreabilidade | Bloqueadas | Critérios aceitos |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| M1 | 31 | 25 | 4 | 0 | 25 | 1 | 0/6 |
+| M1 | 27 | 25 | 4 | 0 | 25 | 1 | 0/6 |
 | M2 | 12 | 12 | 2 | 0 | 9 | 6 | 3/5 |
-| M3 | 11 | 11 | 0 | 0 | 10 | 0 | 0/5 |
-| M4 | 3 | 2 | 0 | 0 | 2 | 0 | 0/4 |
+| M3 | 10 | 10 | 0 | 0 | 10 | 0 | 0/5 |
+| M4 | 8 | 3 | 0 | 0 | 5 | 0 | 0/4 |
 | M5 | 1 | 1 | 0 | 0 | 1 | 0 | 0/4 |
 | M6 | 8 | 2 | 0 | 0 | 2 | 0 | 0/7 |
 
 Implementada indica nível simulado ou superior. As colunas se sobrepõem. O aceite exige revisão das evidências de cada critério.
 
-**M1 em foco** · Pendências abertas vinculadas ao trabalho restante — PU-01, PU-02, PU-04, PU-10, PU-12, PU-17, PU-18, PU-19, PU-20, PU-21, PU-27.
+**M1 em foco** · Pendências abertas vinculadas ao trabalho restante — PU-01, PU-04, PU-10, PU-12, PU-19, PU-20, PU-21, PU-27.
 
 ## Em andamento
 
@@ -79,21 +79,17 @@ Validar progressivamente leitura e ajuste de um envio pela CLI, captura e transc
 | [MESA-SESSAO-CONTINUA](estado/entregas.md#mesa-sessao-continua) | Sessão contínua de observação Soundcraft | ci | concluido | Usar a sessão contínua como observação complementar no ensaio. A coleta de M1-LEITURA segue em INTERFACE-CLI. |  |
 | [SOUNDCRAFT-FADER-ENVIO](estado/entregas.md#soundcraft-fader-envio) | Fader absoluto de envio AUX pelo adapter | ci | proximo | Coletar a primeira evidência pelo comissionamento (PU-01, PU-19), confirmar escala e precisão (PU-12) e revisar a declaração antes de retomar o controle regular. | PU-01, PU-12, PU-19, PU-27 |
 | [PILOTO-TRAVAS](estado/entregas.md#piloto-travas) | Travas de passo, teto, frequência e desfazer | ci | proximo | No T10 autorizado, confirmar frequência, alvo, escala, escopo e restauração pelo operador observada por outra conexão (PU-12, PU-19). | PU-12, PU-19 |
-| [PILOTO-DIAG-USB](estado/entregas.md#piloto-diag-usb) | Diagnóstico da captura USB multicanal | ci | proximo | Listar entradas ASIO e executar o diagnóstico T2 para os pares de entrada e via dos músicos. Validar origem e latência na captura autorizada (PU-17, PU-21). | PU-17, PU-21 |
-| [TRANSCRICAO-PORTA](estado/entregas.md#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo | Validar em T2 a origem da captura e a latência do trecho na rota exercitada com duas vias simuladas, com consentimento registrado (PU-02, PU-17, PU-21). | PU-02, PU-17, PU-21 |
-| [TRANSCRICAO-MOTOR-REAL](estado/entregas.md#transcricao-motor-real) | Motor real de transcrição | ci | proximo | Usar a base de latência do Parakeet pré-carregado para preparar a rodada T2 autorizada. Confirmar canal USB, trechos e latência da captura à transcrição (PU-02, PU-17, PU-21). | PU-02, PU-17, PU-21 |
+| [PILOTO-DIAG-USB](estado/entregas.md#piloto-diag-usb) | Diagnóstico da captura USB multicanal | ci | proximo | Listar entradas ASIO e executar o diagnóstico T2 para os pares de entrada e via dos músicos. Validar origem e latência na captura autorizada (PU-21). | PU-21 |
+| [TRANSCRICAO-PORTA](estado/entregas.md#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo | Validar em T2 a origem da captura e a latência do trecho na rota exercitada com duas vias simuladas, com consentimento registrado (PU-21). | PU-21 |
+| [TRANSCRICAO-MOTOR-REAL](estado/entregas.md#transcricao-motor-real) | Motor real de transcrição | ci | proximo | Usar a base de latência do Parakeet pré-carregado para preparar a rodada T2 autorizada. Confirmar canal USB, trechos e latência da captura à transcrição (PU-21). | PU-21 |
 | [JEV-TRANSPORTE](estado/entregas.md#jev-transporte) | Transporte Jev com validação estrutural de Choice | ci | proximo | Com autorização e teto por execução, usar o corpus rotulado já validado com transporte simulado. Fixar a versão e medir acertos, tokens, custo e latência, conciliando o uso com o painel (PU-04). | PU-04 |
 | [PILOTO-INTERPRETADOR](estado/entregas.md#piloto-interpretador) | Catálogo de comandos da pessoa e escolha pelo Jev | ci | pausado | Executar a bateria rotulada já validada com transporte simulado quando houver autorização para o Jev real (PU-04). Para a sessão supervisionada, confirmar capacidade e escala da mesa (PU-01, PU-12). Manter o catálogo atual até a virada (E7 de VOZ-LOOP-HARNESS), sem novas opções por intenção e fonte. | PU-04, PU-01, PU-12 |
-| [PILOTO-DIAG-PEDAL](estado/entregas.md#piloto-diag-pedal) | Diagnóstico de identificação dos pedais | contrato | pausado | Se pedal for escolhido (PU-18), autorizar e executar identificação e confiabilidade em T7. | PU-18 |
-| [PILOTO-CAPTURA-PEDAL](estado/entregas.md#piloto-captura-pedal) | Captura por pedal e transcrição local | contrato | pausado | Se pedal for escolhido (PU-18), validar acionamento junto à captura USB antes de integrá-lo à transcrição (PU-17). | PU-17, PU-18 |
 | [PILOTO-REGISTRO](estado/entregas.md#piloto-registro) | Registro local dos acionamentos do piloto | ci | proximo | Conferir na execução autorizada a correlação entre acionamento, voz, desfecho e histórico, consultando o pedido pelo operador do evento. |  |
 | [PILOTO-PARAKEET-SIMULADO](estado/entregas.md#piloto-parakeet-simulado) | Fluxo de voz com Parakeet em mesa WebSocket simulada | ci | concluido | Rodar o comparativo dos quatro perfis com WAVs reais da visita, para confirmar os valores do perfil adaptativo. Usar a medição sintética como referência para aprovação do protocolo e medição voz até efeito em T8, na entrega PILOTO-AVALIACAO-ENSAIO. |  |
 | [PILOTO-VOZ-CLI](estado/entregas.md#piloto-voz-cli) | Teste supervisionado de voz pela CLI com retorno simulado | ci | concluido | Executar uma prova de voz em bancada com o par, firmware e valores autorizados, correlacionando escolha Jev, efeito e restauração (PU-01, PU-04, PU-19, PU-21). Manter comissionar-voz para a visita; o loop entra ao lado por seleção explícita (E5 de VOZ-LOOP-HARNESS, PU-31). | PU-01, PU-04, PU-19, PU-21, PU-31 |
 | [PILOTO-CAPTURA-MULTICANAL-SIMULADA](estado/entregas.md#piloto-captura-multicanal-simulada) | Captura multicanal simulada e origem do pedido de voz | ci | concluido | Confirmar o mapeamento real de microfone, via e pessoa em PILOTO-DIAG-USB e PILOTO-CONFIG antes de T2. |  |
 | [LLM-PROVEDOR-REAL](estado/entregas.md#llm-provedor-real) | Configuração da conta Jev para uso real | proposto | proximo | Fechar o controle de gasto recorrente e autorizar a bateria Jev com corpus fictício, versão identificada e teto da execução (PU-04). | PU-04 |
-| [SOUNDCRAFT-MUTE-ENVIO-ADAPTER](estado/entregas.md#soundcraft-mute-envio-adapter) | Adapter de mute de envio AUX | proposto | pausado | Se a solução de supressão exigir mute de envio, confirmar o escopo observado e fechar o contrato do adapter antes de implementá-lo (PU-20). | PU-20 |
 | [SOUNDCRAFT-MUTE-CANAL](estado/entregas.md#soundcraft-mute-canal) | Mute de canal pelo adapter | ci | pausado | Se a solução exigir mute de canal, validar capacidade e observar alvo, efeito e restauração em sessão autorizada (PU-01, PU-20). | PU-01, PU-20 |
-| [PILOTO-MUTE-FALA](estado/entregas.md#piloto-mute-fala) | Mute enquanto fala, com watchdog | proposto | pausado | Decidir acionamento e supressão após medir o vazamento. Se houver mute e watchdog, fechar recuperação e limites de T4/T11 antes de implementar (PU-17, PU-18, PU-20). | PU-17, PU-20, PU-18 |
 | [PILOTO-AVALIACAO-ENSAIO](estado/entregas.md#piloto-avaliacao-ensaio) | Avaliação de voz no ensaio | proposto | proximo | Usar a medição local como referência para aprovar a amostra, os limites e a medição por segunda conexão de T8/T12 (PU-20). Com a rota real integrada, executar o ensaio e recolher a comparação do músico com o celular. | PU-20 |
 
 ### M2 — Mute e fader por comando estruturado com ACL persistida (proximo)
@@ -147,16 +143,15 @@ Texto livre é interpretado por um provedor LLM real configurado no harness e ex
 | [HARNESS-AVALIACAO](estado/entregas.md#harness-avaliacao) | Avaliação repetível de interpretação | simulado | pausado |
 | [RETORNO-TEXTO-ACL](estado/entregas.md#retorno-texto-acl) | Ajuste de retorno por texto com concessões | ci | proximo |
 | [JEV-CHOICE-ACOES](estado/entregas.md#jev-choice-acoes) | Loop de interpretação com Jev Choice | ci | proximo |
-| [JEV-RETORNO-EXPERIMENTAL](estado/entregas.md#jev-retorno-experimental) | Ensaio de texto com Jev e retorno simulado | ci | proximo |
 
 ### M4 — Voz para toda a equipe (proximo)
 
-Estender o piloto aos músicos do evento com captura pela porta comum, origem de voz modelada e palavra de comando na passagem de som. A solicitação transcrita usa o fluxo autorizado de M3.
+Estender o piloto aos músicos do evento com captura pela porta comum, origem de voz modelada, escuta contínua dos microfones e palavra de aviso. A solicitação transcrita usa o fluxo autorizado de M3, dentro do que a etapa do evento permite.
 
 **Critérios de saída:**
 
 - [ ] **ORIGEM-RESOLVIDA** — Origem de voz resolvida pelo uso do microfone no evento
-- [ ] **PALAVRA-DE-COMANDO** — Palavra de comando ativa apenas na passagem, sem disparos falsos em 15 min com música (T9), conforme o roteiro de VOZ-ORIGEM (Evidência exigida — fisico)
+- [ ] **PALAVRA-DE-COMANDO** — O comando só começa depois da palavra de aviso configurada, sem disparos falsos em 15 min com música e 15 min de conversa (T9), conforme o roteiro de VOZ-PALAVRA-DE-AVISO (Evidência exigida — fisico)
 - [ ] **CAPTURA-MULTICANAL** — Captura pela porta comum para vários canais com detector de voz (Evidência exigida — fisico)
 - [ ] **LATENCIA-MEDIDA** — Medição de latência registrada (Evidência exigida — fisico)
 
@@ -165,6 +160,11 @@ Estender o piloto aos músicos do evento com captura pela porta comum, origem de
 | [CAPTURA-AUDIO](estado/entregas.md#captura-audio) | Captura de áudio | simulado | proximo |
 | [VOZ-VINCULO-ENTRADA-COMPUTADOR](estado/entregas.md#voz-vinculo-entrada-computador) | Vínculo da pessoa com a entrada de áudio do computador | simulado | proximo |
 | [VOZ-ORIGEM](estado/entregas.md#voz-origem) | Origem de voz por microfone da mesa | proposto | proximo |
+| [VOZ-LOOP-HARNESS](estado/entregas.md#voz-loop-harness) | Voz no mesmo loop do texto, com operações genéricas e contexto pela ACL | contrato | proximo |
+| [VOZ-EVENTO-PADRAO](estado/entregas.md#voz-evento-padrao) | Evento padrão sem evento definido: todos os canais como operador de mesa | contrato | proximo |
+| [VOZ-CADASTROS](estado/entregas.md#voz-cadastros) | Cadastros, vínculos e eventos por voz no loop do Jev | simulado | proximo |
+| [EVENTO-ETAPA-ATUAL](estado/entregas.md#evento-etapa-atual) | Etapa atual do evento, com início em passagem de som e acesso por etapa | contrato | proximo |
+| [VOZ-PALAVRA-DE-AVISO](estado/entregas.md#voz-palavra-de-aviso) | Escuta contínua dos microfones com palavra de aviso configurável | contrato | proximo |
 
 ### M5 — Terminal administrativo em Ink (proximo)
 
@@ -220,6 +220,3 @@ Ajudar o operador a equalizar os canais em modo sugestão, com aprovação e des
 | [INSTALACAO-VINCULO-ENTRADA](estado/entregas.md#instalacao-vinculo-entrada) | Vínculo de equipamento com a entrada da mesa na CLI e no terminal | ci | CADASTRO-INSTALACAO-JSON, GESTAO-CADASTROS-CLI, MESA-PATCH-CADASTRO, INTERFACE-TUI |
 | [ORGANIZACAO-APLICACAO](estado/entregas.md#organizacao-aplicacao) | Organização da camada de aplicação em módulos verificados | simulado | INFRA-FRONTEIRAS, INFRA-CI |
 | [SOUNDCRAFT-CONEXAO](estado/entregas.md#soundcraft-conexao) | Cancelamento e encerramento da conexão no fork | contrato | SOUNDCRAFT-FORK-EMPACOTAMENTO |
-| [VOZ-CADASTROS](estado/entregas.md#voz-cadastros) | Cadastros, vínculos e eventos por voz no loop do Jev | simulado | INSTALACAO-VINCULO-ENTRADA, VOZ-EVENTO-PADRAO, VOZ-LOOP-HARNESS, PILOTO-REGISTRO |
-| [VOZ-EVENTO-PADRAO](estado/entregas.md#voz-evento-padrao) | Evento padrão sem evento definido: todos os canais como operador de mesa | contrato | ACL-CONCESSOES, VOZ-LOOP-HARNESS |
-| [VOZ-LOOP-HARNESS](estado/entregas.md#voz-loop-harness) | Voz no mesmo loop do texto, com operações genéricas e contexto pela ACL | contrato | JEV-CHOICE-ACOES, HARNESS-FILA, PILOTO-VOZ-CLI |
