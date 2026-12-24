@@ -2525,7 +2525,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-24 — teste_local: Lote 4 da organização: as quatro operações que dependiam de integração passaram a src/aplicacao/operacoes com sessão de controle, leitura da configuração e adapter do Jev injetados pela composição, e composicao-controle-retorno passou a src/composicao. organizacao:check passou com 0 arquivos soltos, 0 violações conhecidas e 0 casos de uso sem documento; NAO_CLASSIFICADOS ficou vazio. (`test/scripts/verificar-organizacao.test.js`)
 - **Limitações:**
   - A verificação é estática: chamada por porta injetada não entra na profundidade, e função que só repassa a chamada na composição fica para a revisão.
-  - As composições movidas em 24/12/2026 mantêm regra que não é montagem: voz-piloto (roteiro do piloto de voz e conferências do comissionamento), retorno-simulado (ciclo da sessão simulada), terminal (semeadura do perfil de administrador). Extrair para casos de uso ou operações fica para o trabalho das entregas donas.
+  - As composições movidas em 24/12/2026 mantêm regra que não é montagem: voz-piloto (roteiro do piloto de voz e conferências do comissionamento), retorno-simulado (ciclo da sessão simulada). Extrair para casos de uso ou operações fica para o trabalho das entregas donas.
   - A composição controle-retorno mantém regra que não é montagem: forma da sessão, limites de prazo e conferência de capacidade do envio simulado.
 - **Critério de promoção:** Observar o check obrigatório verde em Windows e Ubuntu com organizacao:check na revisão integrada.
 - **Próximo passo:** Observar o check obrigatório verde em Windows e Ubuntu na revisão integrada e, no trabalho das entregas donas, extrair as regras que ainda moram na composição.

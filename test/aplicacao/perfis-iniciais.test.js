@@ -6,7 +6,7 @@ import path from 'node:path';
 import { criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
 import { criarBancoLocalSQLite } from '../../src/integracoes/banco-local-sqlite.js';
 import { criarComposicaoOperacoesMesa } from '../../src/aplicacao/operacoes/acesso-operacoes-mesa.js';
-import { concessoesIniciais, semearPerfisIniciais } from '../../src/aplicacao/operacoes/perfis-iniciais.js';
+import { concessoesIniciais, semearPerfilAdministrador, semearPerfisIniciais } from '../../src/aplicacao/operacoes/perfis-iniciais.js';
 
 const aux1 = { mesa: 'm', canal: 'c1', saida: 'aux-1' };
 const aux2 = { mesa: 'm', canal: 'c1', saida: 'aux-2' };
@@ -121,4 +121,14 @@ test('dados inválidos são recusados', () => {
   assert.throws(() => concessoesIniciais({ ...dados, envios: [{ mesa: 'm' }] }), /alvo de envio/);
   assert.throws(() => concessoesIniciais({ ...dados, canais: 'x' }), /lista/);
   assert.throws(() => concessoesIniciais({ ...dados, retornosDosMusicos: [{ alvos: [aux1] }] }), /papel do músico/);
+});
+
+test('o perfil de administrador do terminal semeia só as concessões desse papel', (t) => {
+  const { banco } = preparar(t);
+  const regras = (papel) => banco.acesso.listarComRevisao({ papeis: [papel], contexto: 'outro' }).regras;
+  assert.ok(semearPerfilAdministrador(banco, 'outro') > 0);
+  assert.ok(regras('administrador').length > 0);
+  assert.deepEqual(regras('dirigente'), []);
+  assert.deepEqual(regras('musico-bia'), []);
+  assert.equal(semearPerfilAdministrador(banco, 'outro'), 0);
 });

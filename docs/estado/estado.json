@@ -2410,6 +2410,10 @@
             {
               "arquivo": "test/integracoes/voz-evento-padrao-e2e.test.js",
               "cenario": "com evento, o perfil Administrador dado pelo terminal abre a principal e sem ele nada é enviado"
+            },
+            {
+              "arquivo": "test/aplicacao/perfis-iniciais.test.js",
+              "cenario": "o perfil de administrador do terminal semeia só as concessões desse papel"
             }
           ]
         },
@@ -14326,7 +14330,7 @@
       ],
       "limitacoes": [
         "A verificação é estática: chamada por porta injetada não entra na profundidade, e função que só repassa a chamada na composição fica para a revisão.",
-        "As composições movidas em 24/12/2026 mantêm regra que não é montagem: voz-piloto (roteiro do piloto de voz e conferências do comissionamento), retorno-simulado (ciclo da sessão simulada), terminal (semeadura do perfil de administrador). Extrair para casos de uso ou operações fica para o trabalho das entregas donas.",
+        "As composições movidas em 24/12/2026 mantêm regra que não é montagem: voz-piloto (roteiro do piloto de voz e conferências do comissionamento), retorno-simulado (ciclo da sessão simulada). Extrair para casos de uso ou operações fica para o trabalho das entregas donas.",
         "A composição controle-retorno mantém regra que não é montagem: forma da sessão, limites de prazo e conferência de capacidade do envio simulado."
       ],
       "criterio_promocao": "Observar o check obrigatório verde em Windows e Ubuntu com organizacao:check na revisão integrada.",

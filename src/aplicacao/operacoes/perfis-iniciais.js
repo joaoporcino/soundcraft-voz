@@ -130,6 +130,13 @@ export function semearPerfisIniciais({ banco, somente, ...dados }) {
   return banco.acesso.concederLote(regras);
 }
 
+/** Só as concessões do administrador: os alvos de mesa não são conhecidos aqui e saem do perfil em memória. */
+export function semearPerfilAdministrador(banco, evento) {
+  return semearPerfisIniciais({
+    banco, contexto: evento, envios: [], canais: [], somente: [ID_PAPEL_ADMINISTRADOR],
+  });
+}
+
 /** Chamado apenas pela composição local do instalador após validar a identidade de recuperação. */
 export function recuperarAdministradorDoEvento({ banco, evento, pessoa }) {
   if (!texto(evento) || !texto(pessoa)) throw new TypeError("evento e pessoa devem ser informados");
