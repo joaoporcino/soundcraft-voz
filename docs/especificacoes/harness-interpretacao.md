@@ -257,7 +257,7 @@ As operações entram no [catálogo comum](#fonte-dos-schemas-de-parâmetros), c
 - A porta de mesa declara capacidade na unidade `pontos` e informa `nivel` e `mute` observados. A conversão para a escala do equipamento é do adapter da porta. A variação soma ao nível observado e a escrita usa a revisão dessa observação. Resultado fora da capacidade retorna `invalido`, sem cortar.
 - O desfazer vale por operador, na memória do processo, com um nível. Só é guardado quando o nível ou mute anterior foi observado e uma nova leitura confirma o efeito. Qualquer outra tentativa de escrita do operador, salvo conflito, o descarta. Revisão alterada retorna `conflito`, e sem ajuste guardado retorna `sem_ajuste_para_desfazer`. Cada invocação da CLI é um processo, portanto ela não desfaz ajustes de invocações anteriores.
 - Passo máximo, teto, cota e o passo dos pedidos sem quantidade (PU-28 e PU-29) não têm valor definido e não são aplicados. Sem `variacao` nem `valor` o pedido é recusado. Os limites atuais são a escala e a capacidade informada pela porta.
-- Não há porta de mesa real composta para essas operações.
+- A CLI e o terminal compõem a [porta de nível e mute](integracoes/adapters/soundcraft-ui.md#porta-das-operações-de-nível-e-mute) só sobre a mesa simulada em loopback. Não há porta composta para a mesa física.
 
 ### Processamentos de canal por voz
 

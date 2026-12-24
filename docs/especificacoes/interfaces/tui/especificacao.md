@@ -382,7 +382,7 @@ O envio é a própria solicitação, um por vez, sem confirmação e sem reenvio
 | `resultado_desconhecido`, exceção ou estado não reconhecido | `AVISO:` resultado desconhecido: conferir na mesa antes de repetir. Nada é reenviado |
 
 - **Mesa simulada:** a [composição](../../aplicacao/executor-operacoes.md#processamentos-de-canal) só abre mesa em loopback. Com outro endereço, o motivo `mesa_fora_da_simulacao` é dito na tela.
-- **Nível e mute:** não há porta de mesa composta para eles em nenhum executável. A tela os mostra e envia, e a resposta é `mesa_indisponivel`, explicada, sem escrita.
+- **Nível e mute:** usam a [porta de nível e mute](../../integracoes/adapters/soundcraft-ui.md#porta-das-operações-de-nível-e-mute), também só em loopback. Par estéreo, AUX em modo matriz e topologia não informada são recusados com o motivo, sem escrita. Fora do loopback ou sem conexão cadastrada, a recusa diz que a mesa não informou o estado.
 - **Desfazer:** `d` na lista de operações, ou no formulário com o foco fora de um campo digitado, envia `desfazer_ajuste`. Vale para o último ajuste desta sessão do terminal.
 - **Avisos antes do envio:** a `ajuda` é mostrada em qualquer tamanho de tela. O phantom (48 V) e o grupo de mute `todos` têm o efeito amplo dito ali, sem confirmação adicional.
 - **Autorização:** terminal local, como na CLI.
