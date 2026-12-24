@@ -11046,7 +11046,7 @@
             },
             {
               "arquivo": "test/interfaces/tui.test.js",
-              "cenario": "troca de etapa aparece indisponível, explica o motivo e não faz pedido"
+              "cenario": "etapas: trocar a etapa atual e restringir enviam um pedido explícito cada"
             },
             {
               "arquivo": "test/interfaces/tui.test.js",
