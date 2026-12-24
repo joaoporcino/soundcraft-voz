@@ -12,7 +12,7 @@ export function criarCatalogoHistorico() {
     id: CONSULTAR_HISTORICO,
     descricao: "Consulta o histórico local autorizado do piloto.",
     parametros: [
-      filtro("evento", "Evento a consultar. Padrão: último evento registrado."),
+      filtro("evento", "Evento a consultar. Padrão: o evento atual ou, sem ele, o evento padrão."),
       filtro("pedido", "Identificador do pedido."),
       filtro("resultado", "Estado final do pedido."),
       filtro("de", "Início inclusivo em ISO 8601 UTC."),

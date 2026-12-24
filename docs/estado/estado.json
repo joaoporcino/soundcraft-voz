@@ -1657,7 +1657,12 @@
           "descricao": "node --test test/interfaces/cli-mesa-processamentos-e2e.test.js: CLI, ACL persistida, fork b644662 e mesa Ui simulada com duas conexões; canal, campo e valor de cada SETD, par vinculado, recusas sem escrita, conflito, perda de confirmação sem reenvio, desfazer e execução pelo executável. Sem mesa física."
         }
       ],
-      "criterio_promocao": "Aprovar a suíte no CI em Windows e Linux para subir a ci; para fisico, conferir em mesa autorizada o valor exibido para cada campo escrito, com restauração observada"
+      "criterio_promocao": "Aprovar a suíte no CI em Windows e Linux para subir a ci; para fisico, conferir em mesa autorizada o valor exibido para cada campo escrito, com restauração observada",
+      "pendencias_usuario": [
+        "PU-51",
+        "PU-54",
+        "PU-55"
+      ]
     },
     {
       "id": "SOUNDCRAFT-FX-PATCH-MATRIZ",
@@ -2198,7 +2203,8 @@
         "PU-06",
         "PU-23",
         "PU-16",
-        "PU-24"
+        "PU-24",
+        "PU-57"
       ],
       "rastreabilidade": [
         {
@@ -11712,7 +11718,10 @@
       ],
       "criterio_promocao": "CI verde em Windows e Linux com os testes do terminal e aceite do marco M5.",
       "proximo_passo": "Conferir a tela Instalação em terminal real com o arquivo do usuário, rodar o CI verde em Windows e Linux e obter o aceite do marco M5. Conferir a tela Mesa em terminal real com o simulador.",
-      "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para iniciar o terminal administrativo."
+      "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para iniciar o terminal administrativo.",
+      "pendencias_usuario": [
+        "PU-57"
+      ]
     },
     {
       "id": "VOZ-LOOP-HARNESS",
@@ -11787,7 +11796,9 @@
         "PU-28",
         "PU-29",
         "PU-30",
-        "PU-31"
+        "PU-31",
+        "PU-51",
+        "PU-53"
       ],
       "testes": [
         "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
@@ -12330,7 +12341,8 @@
         "PU-33",
         "PU-34",
         "PU-37",
-        "PU-38"
+        "PU-38",
+        "PU-52"
       ],
       "proximo_passo": "P1 e P2 implementadas em simulação. Pendem a PU-37 (operador de mesa no evento novo por voz) e a avaliação com fala real antes do uso.",
       "codigo": [
@@ -12445,7 +12457,9 @@
         "PU-37",
         "PU-39",
         "PU-42",
-        "PU-33"
+        "PU-33",
+        "PU-59",
+        "PU-60"
       ],
       "proximo_passo": "C6 e C7 implementadas em simulação. C9 onda 3 (PU-35). C10 avaliação de trechos, nomes e da guarda em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor. Pontos abertos: PU-30, PU-35, PU-37, PU-39 e PU-42.",
       "codigo": [
@@ -14013,7 +14027,10 @@
         "Sem dispositivo real: a correspondência entre o índice da descoberta e o da captura, com ASIO habilitado nos dois processos, só foi exercitada com simulação",
         "retorno testar-voz ainda exige no arquivo do piloto a pessoa e o AUX; outra pessoa do arquivo com o mesmo canal da mesa do vínculo não é tratada como divergência"
       ],
-      "criterio_promocao": "CI verde em Windows e Linux; para uso, com autorização, listar os dispositivos reais e conferir nome, API, vias e o índice usado na captura"
+      "criterio_promocao": "CI verde em Windows e Linux; para uso, com autorização, listar os dispositivos reais e conferir nome, API, vias e o índice usado na captura",
+      "pendencias_usuario": [
+        "PU-56"
+      ]
     },
     {
       "id": "EVENTO-ETAPA-ATUAL",
@@ -14216,7 +14233,8 @@
       "criterio_promocao": "CI verde em Windows e Linux; para uso, com autorização, compor o residente com o dispositivo real e executar o roteiro T9.",
       "proximo_passo": "Medir o detector e a transcrição com vários microfones e, com autorização, compor o residente com o backend contínuo do sounddevice, com os efeitos desligados, para o roteiro T9. Alteração da palavra por voz e posição da palavra (PU-50) dependem de decisão.",
       "pendencias_usuario": [
-        "PU-50"
+        "PU-50",
+        "PU-61"
       ],
       "codigo": [
         "src/dominio/voz/palavra-de-aviso.js",
@@ -14730,6 +14748,10 @@
           "data": "2026-12-24",
           "descricao": "node --test test/interfaces/cli-mesa-controles-e2e.test.js e cli-mesa-grupos-entrada-e2e.test.js: CLI, ACL persistida, fork b644662 e mesa Ui simulada com duas conexões; destino e valor de cada SETD, alcance em par, recusas sem escrita, conflito, perda de confirmação sem reenvio e desfazer. Sem mesa física."
         }
+      ],
+      "pendencias_usuario": [
+        "PU-52",
+        "PU-58"
       ]
     }
   ],
@@ -15099,7 +15121,7 @@
       "id": "PU-49",
       "tipo": "decisao",
       "titulo": "O que uma etapa restrita ainda permite",
-      "descricao": "O usuário decidiu em 23/12/2026 que todo evento começa em passagem de som, com comandos liberados, e que outras etapas podem ter acesso mais restrito. Falta definir o que continua permitido numa etapa restrita. Recomendação: operador de mesa com tudo e as demais pessoas só com o próprio retorno. Até a decisão, só o operador de mesa envia comandos em etapa restrita.",
+      "descricao": "O usuário decidiu em 23/12/2026 que todo evento começa em passagem de som, com comandos liberados, e que outras etapas podem ter acesso mais restrito. Falta definir o que continua permitido numa etapa restrita. Recomendação: operador de mesa com tudo e as demais pessoas só com o próprio retorno. Até a decisão, só o operador de mesa envia comandos em etapa restrita. A mesma restrição vale para a gestão por voz: quem não é operador de mesa também não troca a etapa nem encerra o evento. Confirmar se deve ser assim.",
       "estado": "aberta"
     },
     {
@@ -15107,6 +15129,83 @@
       "tipo": "decisao",
       "titulo": "Posição da palavra de aviso e pausa antes do pedido",
       "descricao": "Definir se a palavra de aviso vale no meio da frase e se o pedido pode vir num trecho seguinte, depois de uma pausa, e por quanto tempo. Até a decisão, a palavra precisa iniciar a fala e o pedido precisa vir na mesma fala.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-51",
+      "tipo": "decisao",
+      "titulo": "Valor absoluto ou variação no pedido de filtro",
+      "descricao": "Em \"corta 3 dB na banda 2\", o valor dito é o ganho final da banda ou uma mudança sobre o valor atual? Até a decisão, vale como valor final, e um pedido claro de variação (\"aumenta 3 dB\") é recusado.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-52",
+      "tipo": "decisao",
+      "titulo": "Comandos de risco por voz sem evento definido",
+      "descricao": "Sem evento definido, todo canal vinculado tem o perfil de operador de mesa. Assim, qualquer microfone vinculado alcança por voz também filtros e, quando existirem por voz, ganho, phantom e snapshots. Confirmar, ou limitar esses comandos a quem é operador de mesa num evento definido. Até a decisão, vale a regra geral do evento padrão para o que já está exposto por voz.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-53",
+      "tipo": "decisao",
+      "titulo": "Pedido de voz atendido em parte",
+      "descricao": "Num pedido com duas ações, a primeira pode ficar aplicada se a segunda for recusada? E quando a pessoa nega só uma parte (\"aumenta o violão, mas não mexe na guitarra\")? Até a decisão, a fila para na recusa, o que já foi aplicado permanece e é informado, e a frase negada não gera pedido.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-54",
+      "tipo": "decisao",
+      "titulo": "Número do canal enviado ao Jev",
+      "descricao": "Para resolver \"canal 3\", o número do canal vai ao Jev junto do nome da fonte. Confirmar que pode, já que IDs internos, endereço da mesa e nomes de pessoas continuam fora do envio.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-55",
+      "tipo": "decisao",
+      "titulo": "Frase sem verbo e unidade do valor",
+      "descricao": "\"Gate do canal 3 em menos 40 dB\", sem verbo, conta como comando? E a unidade precisa ser dita? Até a decisão, a frase com parâmetro e valor claros conta, e o valor sem unidade é recusado, salvo na razão e no Q.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-56",
+      "tipo": "decisao",
+      "titulo": "Vínculo da entrada de áudio e arquivo do piloto",
+      "descricao": "Quando o vínculo salvo não informa o canal da mesa e o arquivo do piloto informa outro, ou quando duas pessoas ficam com o mesmo canal, qual vale? Definir também se inativar uma pessoa libera a entrada dela e se um dispositivo desligado pode ser vinculado. Até a decisão, conflito é recusado, a entrada segue ocupada e só dispositivo presente é aceito.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-57",
+      "tipo": "decisao",
+      "titulo": "Alcance do perfil dado a uma pessoa",
+      "descricao": "O perfil Administrador dado a uma pessoa vale em todos os eventos de que ela participa ou só no evento informado? Hoje vale por evento. Definir também se a CLI, como a TUI, age sempre como administrador; essa extensão à CLI foi proposta do agente e está em uso.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-58",
+      "tipo": "decisao",
+      "titulo": "Repasse das permissões do fork e volta do phantom",
+      "descricao": "O operador de mesa pode conceder a outros papéis os controles novos (ganho, phantom, efeitos, grupos de mute)? E desfazer o desligamento do phantom pode religar os 48 V sem outro pedido? Hoje não pode conceder, e desfazer religa.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-59",
+      "tipo": "decisao",
+      "titulo": "Alteração de eventos existentes por voz",
+      "descricao": "A voz pode alterar um evento já cadastrado ou só criar e selecionar? Hoje ela recusa selecionar qualquer evento sem operador de mesa, inclusive os já cadastrados: confirmar. Quem canta e toca recebe os dois papéis no mesmo pedido? E o músico de um evento criado por voz já recebe o alcance do próprio retorno?",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-60",
+      "tipo": "decisao",
+      "titulo": "Porta e função de áudio no cadastro por voz",
+      "descricao": "Ao cadastrar por voz um fone, um mixer ou um tipo próprio, a porta e a função de áudio devem ser perguntadas, deduzidas do tipo ou ficar para completar na CLI ou na TUI? E um canal da medusa pode ser ligado por voz à entrada da mesa?",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-61",
+      "tipo": "decisao",
+      "titulo": "Mudança da palavra de aviso por voz",
+      "descricao": "A palavra de aviso muda pela CLI e pela TUI. Deve mudar também por voz? Nesse caso o texto novo viria da transcrição, com risco de gravar uma palavra errada. Até a decisão, não muda por voz.",
       "estado": "aberta"
     }
   ]
