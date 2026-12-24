@@ -110,6 +110,7 @@ O caso de uso monta o catálogo determinístico a partir da configuração e man
   "fonte": "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
   "campos": [
     { "nome": "estado", "tipo": "texto", "restricoes": "obrigatório; valores: comando, sem_comando, duvida, frase_vazia, pessoa_desconhecida, configuracao_invalida, provedor_nao_autorizado, falha_provedor, cancelado" },
+    { "nome": "motivo", "tipo": "texto", "restricoes": "presente somente quando estado = duvida vem da guarda local da frase; valores: negacao_na_frase, pedido_composto" },
     { "nome": "comando", "tipo": "objeto", "restricoes": "presente somente quando estado = comando", "campos": [
       { "nome": "intencao", "tipo": "texto", "restricoes": "obrigatório; valores: aumentar, diminuir, mutar, desmutar, desfazer" },
       { "nome": "pessoa", "tipo": "identificador", "restricoes": "obrigatório; id da pessoa na configuração" },
