@@ -25,6 +25,9 @@ A [tabela do domínio](../../../src/dominio/instalacao/relacoes-cadastro.js) dec
 | `pessoa-equipe` | `equipe.integrantes` | Equipes; Integrantes | seletor; seletor |
 | `equipamento-evento` | `evento.usosEquipamento` | Eventos em que é usado; Equipamentos em uso | leitura; formulario |
 | `papel-evento` | `evento.participantes[].papeis` | Quem exerce em cada evento; Papéis no evento | leitura; formulario |
+| `papel-etapa` | `evento.etapas[].perfis` | Perfis por etapa; Perfis das etapas | leitura; formulario |
+| `perfil-etapa` | `evento.etapas[].perfis` | Papéis por etapa; Papéis das etapas | leitura; formulario |
+| `mesa-etapa` | `evento.etapas[].configuracoes` | Configurações por etapa; Configurações das etapas | leitura; formulario |
 | `equipamento-entrada-mesa` | `fontesNoMixer` | Entrada na mesa; Equipamentos ligados à mesa | formulario; leitura |
 | `pessoa-entrada-computador` | `cadastros.vinculosEntradaComputador` | Entrada de áudio do computador; Pessoas nesta entrada | formulario; leitura |
 | `equipamento-equipamento` | `conexoesPortas` | Conexões entre portas, nos dois lados | formulario; formulario |
@@ -33,7 +36,9 @@ Todo campo do cadastro que guarda ID de outro cadastro está em uma relação ou
 
 ## Referência, embutida e identidade
 
-Cada relação é `referencia` (link para um cadastro que existe sozinho) ou `embutida` (só existe dentro do pai, o lado com `dono`). São embutidas `pessoa-evento` (participante, no evento), `pessoa-equipe` (integrante, na equipe) e `equipamento-evento` (uso, no evento). As coleções que só existem no pai e não ligam dois cadastros ficam em `EMBUTIDAS`: etapas e datas do evento, portas do equipamento e conexão de rede da mesa (única). Perfil e configuração da etapa entram na integração com a frente das etapas.
+Cada relação é `referencia` (link para um cadastro que existe sozinho) ou `embutida` (só existe dentro do pai, o lado com `dono`). São embutidas `pessoa-evento` (participante, no evento), `pessoa-equipe` (integrante, na equipe) e `equipamento-evento` (uso, no evento). As coleções que só existem no pai e não ligam dois cadastros ficam em `EMBUTIDAS`: etapas e datas do evento, portas do equipamento e conexão de rede da mesa (única).
+
+As três referências da etapa ligam o cadastro ao evento. A coluna `etapa` traz o nome da etapa. Em `papel-etapa`, a outra coluna é o perfil. Em `perfil-etapa`, é o papel. As duas seções do evento usam `evento_etapa_definir_perfil` sobre a mesma indicação. Em `mesa-etapa`, as colunas seguintes são posição, tipo, show e nome. A seção do evento usa `evento_etapa_vincular_configuracao`.
 
 O nome do link sai dos campos de identidade, declarados em `IDENTIDADE`: `nome` para pessoa, papel, equipe, evento e etapa; `nome` para equipamento, com `cor` e `modelo` quando há homônimo; número e nome da fonte para canal. O ID só entra quando a identidade não distingue. Um link é `{id, rotulo, ativo}`, o mesmo em seletor, campo de referência e tabela.
 
@@ -47,11 +52,13 @@ Resposta comum: `estado: "lido"`, `id`, `rotulo`, `nome`, `ativo`, `tipo` (equip
 | --- | --- |
 | pessoa | `papeis[link]`, `equipamentos[link+tipo]`, `equipes[link+{papeis[link]}]`, `eventos[link+{atual,papeis[link]}]` |
 | equipamento | `pessoas[link]`, `eventos[link+{atual,usos[{uso,pessoa: link,canal}]}]` |
-| evento | `atual`, `revisao`, `participantes[{pessoa: link,papeis[link],retornoDigital,equipamentos[link+{canal}]}]`, `usos[{uso,equipamento: link,pessoa: link,canal}]`, `etapas[link+{nome,acesso,atual,padrao}]` |
+| evento | `atual`, `revisao`, `participantes[{pessoa: link,papeis[link],retornoDigital,equipamentos[link+{canal}]}]`, `usos[{uso,equipamento: link,pessoa: link,canal}]`, `etapas[link+{nome,acesso,atual,padrao,perfis,configuracoes}]` |
 | papel | `pessoas[link]`, `eventos[link+{atual,pessoas[link]}]` |
 | equipe | `pessoas[link+{papeis[link]}]` |
 
 `pessoa`, `canal` e `retornoDigital` ausentes ficam fora do objeto. `padrao` marca a Passagem de som, presente em todo evento.
+
+Cada etapa da ficha do evento traz as duas listas com links de [evento_etapa_consultar](../dominio/eventos/etapa.md#perfil-por-etapa). Na ficha do papel, `perfisPorEtapa` traz `{ evento: link, etapa, perfil: link }` e `papeisPorEtapa` traz `{ evento: link, etapa, papel: link }`. Na ficha de equipamento, `configuracoesPorEtapa` traz `{ evento: link, etapa, posicao, tipo, show, nome }`. Nessas listas, `etapa` é o nome e cada linha corresponde a um vínculo.
 
 `secoes` é a mesma informação em forma genérica, inclusive vazia: primeiro um item por lado de relação do tipo consultado, na ordem da tabela, depois as coleções embutidas do registro.
 
@@ -92,4 +99,4 @@ Uma relação nova na tabela aparece em `secoes` das duas fichas sem código por
 
 ## Identificador derivado do nome
 
-`id` é opcional em `evento_criar`, `pessoa_cadastrar`, `equipamento_cadastrar`, `equipe_criar` e `papel_cadastrar`. Sem ele, vale a derivação da voz: nome sem acentos, em minúsculas, com hífens. Nome sem letra nem número é `nome_invalido`; ID já usado é `id_duplicado`, sem sufixo. Com `--id`, nada muda. Em `equipe_criar` e `papel_cadastrar`, `codigo` também é opcional e segue o `id`. `evento_etapa_criar` entra com a frente das etapas.
+`id` é opcional em `evento_criar`, `pessoa_cadastrar`, `equipamento_cadastrar`, `equipe_criar` e `papel_cadastrar`. Sem ele, vale a derivação da voz: nome sem acentos, em minúsculas, com hífens. Nome sem letra nem número é `nome_invalido`; ID já usado é `id_duplicado`, sem sufixo. Com `--id`, nada muda. Em `equipe_criar` e `papel_cadastrar`, `codigo` também é opcional e segue o `id`. Em `evento_etapa_criar`, o mesmo cálculo verifica a existência só no evento indicado, inclusive a Passagem de som.

@@ -17,11 +17,13 @@ function documento() {
     ...criarCadastrosLocais(),
     pessoas: [{ id: "#pessoa", nome: "Pessoa", papeis: ["#papel"], equipamentos: ["#mic"] },
       { id: "#fora", nome: "Fora", papeis: [], equipamentos: [] }],
-    papeis: [{ id: "#papel", codigo: "p", nome: "Papel" }],
+    papeis: [{ id: "#papel", codigo: "p", nome: "Papel" }, { id: "#perfil", codigo: "f", nome: "Perfil" }],
     equipes: [{ id: "#equipe", codigo: "e", nome: "Equipe", integrantes: [{ pessoa: "#pessoa", papeis: ["#papel"] }] }],
     eventos: [{ id: "#evento", nome: "Evento", revisao: { encarnacao: 1, contador: 0 },
       participantes: [{ id: "#participante", evento: "#evento", pessoa: "#pessoa", papeis: ["#papel"] }],
-      etapas: [{ id: "#etapa", evento: "#evento", nome: "Etapa", acesso: "liberado" }],
+      etapas: [{ id: "#etapa", evento: "#evento", nome: "Etapa", acesso: "liberado",
+        perfis: [{ papel: "#papel", perfil: "#perfil" }],
+        configuracoes: [{ posicao: 1, mesa: "#mesa", tipo: "cue", show: "Culto", nome: "Abertura" }] }],
       usosEquipamento: [{ id: "#uso", evento: "#evento", equipamento: "#mic", participante: "#participante", canal: 2 }] }],
     pessoasInativas: ["#fora"], equipamentosInativos: ["#velho"], ultimoEvento: "#evento", ultimaEncarnacao: 1,
     ocorrencias: [{ id: "data-1", evento: "#evento", inicio: "2026-12-27T18:00", fim: "2026-12-27T20:00",
@@ -57,7 +59,7 @@ function documento() {
   };
 }
 
-const IDS = new Set(["#pessoa", "#fora", "#papel", "#equipe", "#evento", "#mic", "#velho", "#medusa", "#mesa",
+const IDS = new Set(["#pessoa", "#fora", "#papel", "#perfil", "#equipe", "#evento", "#mic", "#velho", "#medusa", "#mesa",
   "#participante", "#etapa"]);
 
 /** Caminhos, com listas como `[]`, em que aparece o ID de outro cadastro; o `id` do próprio registro não conta. */

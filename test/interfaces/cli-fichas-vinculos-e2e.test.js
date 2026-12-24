@@ -24,6 +24,15 @@ function preparar(t) {
   banco.eventos.criarEvento({ id: "culto", nome: "Culto de domingo",
     participantes: [{ id: "culto-ana", evento: "culto", pessoa: "ana", papeis: ["cantor"] }],
     usosEquipamento: [{ id: "culto-mic", equipamento: "mic", participante: "culto-ana", canal: 7 }] });
+  banco.pessoas.cadastrarPapel({ id: "perfil", codigo: "perfil", nome: "Perfil de ensaio" });
+  const gravar = (acao, dados) => {
+    const { encarnacao, contador } = banco.eventos.consultarEventoComRevisao("culto").revisao;
+    const resposta = banco.etapas.executar(acao, { evento: "culto", id: "passagem-de-som",
+      encarnacao, revisao: contador, ...dados }, () => true);
+    assert.equal(resposta.estado, "alterada");
+  };
+  gravar("definir_perfil", { papel: "cantor", perfil: "perfil" });
+  gravar("vincular_configuracao", { posicao: 1, mesa: "mesa-topologia", tipo: "cue", show: "Culto", nome: "Abertura" });
   banco.calendario.selecionar("culto");
 
   function cli(...argumentos) {
@@ -73,10 +82,38 @@ test("CLI mostra cada vínculo pelos dois lados com nomes, a Passagem de som e s
     assert.equal(secao(pessoa, "eventos").dono, false);
     assert.deepEqual(secao(evento, "etapas").itens.map(({ rotulo }) => rotulo), ["Passagem de som"]);
     assert.deepEqual(secao(equipamento, "portas").itens.map(({ id }) => id), ["xlr"]);
+    const papel = { id: "cantor", rotulo: "Cantor", ativo: true };
+    const perfil = { id: "perfil", rotulo: "Perfil de ensaio", ativo: true };
+    const mesa = { id: "mesa-topologia", rotulo: "Mesa base", ativo: true };
+    const culto = { id: "culto", rotulo: "Culto de domingo", ativo: true };
+    const etapa = "Passagem de som";
+    const configuracao = { posicao: 1, tipo: "cue", show: "Culto", nome: "Abertura" };
     assert.deepEqual(evento.etapas, [{ id: "passagem-de-som", rotulo: "Passagem de som", ativo: true,
-      nome: "Passagem de som", acesso: "liberado", atual: true, padrao: true }]);
-    assert.deepEqual(nomes((await ficha("papel", "cantor")).pessoas), ["Ana"]);
-    assert.deepEqual(nomes((await ficha("papel", "cantor")).eventos[0].pessoas), ["Ana"]);
+      nome: "Passagem de som", acesso: "liberado", atual: true, padrao: true, perfis: [{ papel, perfil }],
+      configuracoes: [{ mesa, ...configuracao }] }]);
+    const cantor = await ficha("papel", "cantor");
+    const ensaio = await ficha("papel", "perfil");
+    const digital = await ficha("equipamento", mesa.id);
+    assert.deepEqual(cantor.perfisPorEtapa, [{ evento: culto, etapa, perfil }]);
+    assert.deepEqual(ensaio.papeisPorEtapa, [{ evento: culto, etapa, papel }]);
+    assert.deepEqual(digital.configuracoesPorEtapa, [{ evento: culto, etapa, ...configuracao }]);
+    for (const [ficha_, chave, destino, valores] of [
+      [cantor, "perfisPorEtapa", culto, [etapa, perfil.rotulo]],
+      [ensaio, "papeisPorEtapa", culto, [etapa, papel.rotulo]],
+      [digital, "configuracoesPorEtapa", culto, [etapa, "1", "cue", "Culto", "Abertura"]],
+      [evento, "perfisEtapa", papel, [etapa, perfil.rotulo]],
+      [evento, "papeisEtapa", perfil, [etapa, papel.rotulo]],
+      [evento, "configuracoesEtapa", mesa, [etapa, "1", "cue", "Culto", "Abertura"]],
+    ]) {
+      const { itens, tipo, dono, edicao, operacao } = secao(ficha_, chave);
+      const comando = chave === "configuracoesEtapa" ? "evento_etapa_vincular_configuracao" : "evento_etapa_definir_perfil";
+      assert.deepEqual([tipo, dono, edicao, operacao], ficha_ === evento
+        ? ["referencia", true, "formulario", comando] : ["referencia", false, "leitura", undefined]);
+      assert.deepEqual(itens.map(({ id, rotulo, atributos }) => [id, rotulo, atributos.map(({ valor }) => valor)]),
+        [[destino.id, destino.rotulo, valores]]);
+    }
+    assert.deepEqual(nomes(cantor.pessoas), ["Ana"]);
+    assert.deepEqual(nomes(cantor.eventos[0].pessoas), ["Ana"]);
     assert.deepEqual((await ficha("equipe", "louvor")).pessoas[0].papeis, [{ id: "cantor", rotulo: "Cantor", ativo: true }]);
     assert.ok(pessoa.secoes.every(({ relacao, rotulo, itens }) => relacao && rotulo && Array.isArray(itens)));
     const ausente = await c.cli("evento", "vinculos", "--id", "fantasma");

@@ -15,11 +15,11 @@ Etapa identificável de um evento, como passagem de som, coral ou banda convidad
 
 ## Cadastro local da etapa
 
-O cadastro inicial aprovado na PU-24 registra `id`, `evento` e `nome`. O ID é estável e único dentro do evento. O evento deve existir. ID e nome são textos não vazios. O nome pode ser alterado. As associações e os campos de ativação do modelo futuro abaixo seguem seus próprios contratos.
+O cadastro inicial aprovado na PU-24 registra `id`, `evento` e `nome`. O ID é estável e único dentro do evento. O evento deve existir. ID e nome são textos não vazios. O nome pode ser alterado. A etapa é embutida no evento. Os perfis referenciam papéis e as configurações referenciam mesas.
 
-Na fachada da CLI, `evento etapa listar --evento ID` e `evento etapa consultar --evento ID --id ETAPA` informam a revisão do evento e os dados da etapa. `criar` exige `--id`, `--nome`, `--acesso`, `--encarnacao` e `--revisao`; `renomear` não recebe `--acesso`, e `excluir` também não recebe `--nome`. Essas operações exigem o operador local configurado, que pode administrar etapas desde a criação do evento, inclusive com a escala vazia. Se `--evento` indicar um ID ausente, a CLI retorna `evento_nao_encontrado`. A lista sai por ID, para consulta. A ordenação de aplicação tem contrato próprio.
+Na fachada da CLI, `evento etapa listar --evento ID` e `evento etapa consultar --evento ID --id ETAPA` informam a revisão do evento e os dados da etapa. `criar` exige `--nome`, `--acesso`, `--encarnacao` e `--revisao`. O `--id` é opcional na criação. Sem ele, o [ID sai do nome](../../aplicacao/vinculos-cadastro.md#identificador-derivado-do-nome) e a colisão dentro do evento retorna `id_duplicado`. Com ID explícito, a colisão retorna `etapa_ja_existe`. `renomear` não recebe `--acesso`, e `excluir` também não recebe `--nome`. Essas operações exigem o operador local configurado, que pode administrar etapas desde a criação do evento, inclusive com a escala vazia. Se `--evento` indicar um ID ausente, a CLI retorna `evento_nao_encontrado`. A lista sai por ID, para consulta. A ordenação de aplicação tem contrato próprio.
 
-Criação, renomeação e exclusão comparam a encarnação e o contador do evento em uma transação. Uma alteração efetiva incrementa o contador. Revisão vencida, etapa de outro evento ou erro de persistência impedem a alteração. Excluir exige etapa sem vínculo ou uso. No cadastro inicial, toda etapa persistida contém apenas metadados e não tem referências nem marca de uso. A exclusão de um evento com etapas é recusada até que as etapas sejam removidas de forma explícita.
+Criação, renomeação e exclusão comparam a encarnação e o contador do evento em uma transação. Uma alteração efetiva incrementa o contador. Revisão vencida, etapa de outro evento ou erro de persistência impedem a alteração. Excluir exige etapa sem vínculo ou uso. A exclusão de um evento com etapas é recusada até que as etapas sejam removidas de forma explícita.
 
 O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json) guarda as etapas no evento e avança sua revisão na mesma escrita. Após reabrir, o cadastro da etapa e a revisão refletem a última gravação confirmada. A persistência experimental SQLite guarda o cadastro no schema v4 e o acesso e a etapa atual em tabelas do v6, e migra na primeira escrita válida que precise delas.
 
@@ -27,7 +27,7 @@ O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json)
 
 **Decisão de 23/12/2026 (usuário):** todo evento começa na etapa de passagem de som, que permite o envio de comandos. As outras etapas podem ter acesso mais restrito. Esta regra substitui a anterior, em que a etapa nunca mudava o acesso. Implementada em simulação (entrega EVENTO-ETAPA-ATUAL).
 
-- O evento nasce com a etapa `passagem-de-som`, de nome "Passagem de som". Ela faz parte de todo evento e **não é gravada enquanto não tiver nada próprio** ([perfis por etapa](#perfil-por-etapa) ou [configurações da mesa](#configurações-da-mesa-na-etapa)): aparece na lista e evento gravado antes vale como em passagem de som, sem reescrita do arquivo. Retirado o último item próprio, deixa de ser gravada, e ela nunca impede excluir o evento. É sempre `liberado`, não é criada de novo (`etapa_ja_existe`), renomeada nem excluída (`etapa_inicial_fixa`) e não aceita restrição (`passagem_sempre_liberada`).
+- O evento nasce com a etapa `passagem-de-som`, de nome "Passagem de som". Ela faz parte de todo evento e **não é gravada enquanto não tiver nada próprio** ([perfis por etapa](#perfil-por-etapa) ou [configurações da mesa](#configurações-da-mesa-na-etapa)): aparece na lista e evento gravado antes vale como em passagem de som, sem reescrita do arquivo. Retirado o último item próprio, deixa de ser gravada, e ela nunca impede excluir o evento. É sempre `liberado`, não é criada de novo (`etapa_ja_existe` com ID explícito, `id_duplicado` com ID derivado), renomeada nem excluída (`etapa_inicial_fixa`) e não aceita restrição (`passagem_sempre_liberada`).
 - Cada etapa declara o acesso `liberado` ou `restrito`, informado ao criar, sem padrão presumido. Etapa gravada antes, sem acesso, vale como `restrito` até `definir-acesso`.
 - A etapa atual é a do evento atual. Quando um evento passa a ser o atual, começa em passagem de som; as demais só por pedido explícito. Selecionar de novo o evento atual, ou a ocorrência dele assumir a seleção manual, não muda a etapa. Depois de o evento deixar de ser o atual (seleção de outro, encerramento, fim de ocorrência ou inatividade), a troca anterior não volta, mesmo sem pedido nesse intervalo.
 - A etapa não concede: ela diz qual perfil vale, e o que o perfil pode continua só na ACL do evento. O acesso efetivo exige a concessão da ACL para um [papel efetivo na etapa atual](#perfil-por-etapa). As concessões não são reescritas, e voltar de etapa devolve o alcance anterior.
@@ -45,12 +45,14 @@ O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json)
 - A etapa pode ter `perfis`: lista de `{ papel, perfil }`, ambos IDs de papéis cadastrados. Lê-se "quem está no evento como `papel` vale como `perfil` nesta etapa". Há no máximo um por papel.
 - Papéis efetivos na etapa atual: com troca definida, o perfil; sem troca, em etapa liberada, o próprio papel; sem troca, em etapa restrita, nada, salvo o operador de mesa, que mantém os seus. A participação e as concessões não mudam.
 - A passagem de som aceita `perfis`.
-- Recusas, todas sem gravar: `privilegio_protegido` (`administrador` como papel trocado ou como perfil), `papel_nao_encontrado`, `perfil_igual_ao_papel`, `papel_ja_tem_perfil` (o papel já vale como outro perfil; remova antes), `perfil_nao_encontrado` ao remover o que não existe. Repetir a mesma indicação responde `inalterada`.
-- Excluir um papel usado em `perfis` de qualquer etapa é recusado com `vinculo_em_uso`.
+- Recusas, todas sem gravar: `privilegio_protegido` (`administrador` como papel trocado ou como perfil), `papel_nao_encontrado`, `perfil_igual_ao_papel`, `perfil_nao_encontrado` ao remover o que não existe. `evento_etapa_definir_perfil` substitui o perfil anterior do papel na mesma gravação, com a revisão conferida. Responde `alterada` com o novo perfil e avança a revisão uma vez. Repetir a indicação responde `inalterada` sem gravar.
+- `papel_excluir` recusa o uso como papel ou perfil com `{ estado: "recusado", motivo: "papel_em_uso_na_etapa", etapas: [{ evento, etapa }] }`. A lista traz os IDs do evento e da etapa uma vez por etapa, sem gravar.
 - Os papéis efetivos são lidos a cada efeito, junto com a etapa. Falha de leitura recusa.
 - O SQLite experimental não grava perfis por etapa: as duas operações respondem `armazenamento_sem_suporte`.
 
-`evento etapa consultar` devolve também `pessoas`: `{ pessoa, nome, papeis, perfis, alcance }` para cada pessoa da escala, com os papéis da participação, os que valem nesta etapa e o resumo do que alcança pela voz. `alcance` é lista de dados, sem texto pronto: `{ operadorDeMesa: true }` para o operador de mesa; para os demais, um item por alvo sem o canal (por exemplo `{ mesa, saida: "aux-3", permissoes: ["nivel_envio_mesa"], canais: 24 }` ou `{ cadastro: "evento", permissoes: [...] }`), só com o que a voz alcança. Sem concessão, a lista é vazia.
+`evento_etapa_consultar` mantém os IDs em `etapa.perfis` e `etapa.configuracoes` para gravação. Na raiz, devolve sempre `perfis: [{ papel: link, perfil: link }]` e `configuracoes: [{ posicao, mesa: link, tipo, show, nome }]`, vazias quando ausentes. As configurações seguem a ordem das posições. Cada `link` é `{ id, rotulo, ativo }` como nas [fichas](../../aplicacao/vinculos-cadastro.md#consultas-de-ficha).
+
+`evento etapa consultar` devolve também `pessoas`: `{ pessoa: link, nome, papeis: [link], perfis: [link], alcance }` para cada pessoa da escala, com os papéis da participação, os que valem nesta etapa e o resumo do que alcança pela voz. `alcance` é lista de dados, sem texto pronto: `{ operadorDeMesa: true }` para o operador de mesa; para os demais, um item por alvo sem o canal (por exemplo `{ mesa, saida: "aux-3", permissoes: ["nivel_envio_mesa"], canais: 24 }` ou `{ cadastro: "evento", permissoes: [...] }`), só com o que a voz alcança. Sem concessão, a lista é vazia.
 
 ### Configurações da mesa na etapa
 
@@ -149,13 +151,13 @@ A saída contém `tentativas` na ordem executada, `etapaConfirmada` e `efeitosOb
       "regras": "Predicado sobre a associação registrada na etapa; não adiciona participante, não infere presença, acesso ou aplicação de configuração da mesa. A identidade do participante e a relação de participantes por etapa ainda precisam ser definidas."
     }
   ],
-  "limitacoes": "O cadastro inicial persiste ID, evento e nome. A etapa atual e o acesso seguem a seção de etapa inicial. Associações e aplicação de configurações continuam pendentes. As alterações de ACL passam por suas próprias operações autorizadas; o acesso da etapa apenas as limita."
+  "limitacoes": "O JSON persiste acesso, perfis e configurações no evento. Participantes por etapa e aplicação na mesa real continuam pendentes. As alterações de ACL passam por suas próprias operações autorizadas."
 }
 ```
 
 ## Persistência e ciclo de vida dos campos
 
-A persistência proposta abrange os dados da etapa e suas associações, não os objetos referenciados nem efeitos sobre a mesa. A recuperação de vínculos após reinício é requisito proposto; transação, tratamento de referências ausentes e relação entre etapa ativa e “último evento” ainda precisam de decisão. Nenhuma associação implica ativação ou aplicação de configuração. No cadastro inicial, somente ID, evento e nome são persistidos.
+O JSON grava os dados da etapa e seus vínculos sob a revisão do evento. A persistência de participantes por etapa continua em proposta.
 
 ## Campos
 
@@ -174,7 +176,7 @@ A persistência proposta abrange os dados da etapa e suas associações, não os
 
 A troca de etapa é solicitada explicitamente por pessoa autorizada e aciona a aplicação das configurações vinculadas, como cue ou snapshot quando a mesa e o adapter oferecerem suporte. A etapa pode não ter configuração vinculada; não escolher configuração por suposição. Não há confirmação posterior. A troca não reescreve concessões; o [acesso da etapa](#etapa-inicial-e-acesso) e os [perfis](#perfil-por-etapa) dizem quais delas valem. A política de ordenação, falha e confirmação está definida na seção de simulação. A integração com configurações reais depende de capacidade e efeito observado no adapter. Ordenação de etapas e equipamentos por etapa também seguem pendentes.
 
-A modelagem de participantes, configurações e transições continua em proposta. Ausência de informação não comprova estado, permissão ou ligação.
+A modelagem de participantes e transições continua em proposta. Ausência de informação não comprova estado, permissão ou ligação.
 
 ## Métodos de domínio propostos
 
