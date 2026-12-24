@@ -19,7 +19,7 @@ Escutar ao mesmo tempo as entradas com vínculo de pessoa ativa e tratar como pe
 
 ## Entrada
 
-`autorizarLocal` e `autorizarJev`, `maximoNaFila` (trechos), `esperaMaximaMs` e `origem` do histórico. Portas: `vinculos`, `descoberta`, `criarCapturador` (uma [captura](../../../integracoes/capturador-audio.md) por dispositivo), `criarDetector`, `declarado` (via e canal de outra fonte, ou `null` quando a pessoa está fora dela), `palavra`, `eventoAtual`, `transcrever`, `interpretar` e `executar` (o [laço](executar-pedido-pelo-laco.md)), `abrirHistorico`, `marcarPedido`, `novoId`, `agora` e `aoEvento`.
+`autorizarLocal` e `autorizarJev`, `maximoNaFila` (trechos), `esperaMaximaMs` e `origem` do histórico. Portas: `vinculos`, `descoberta`, `criarCapturador` (uma [captura](../../../integracoes/capturador-audio.md) por dispositivo), `criarDetector`, `declarado` (via e canal de outra fonte, ou `null` quando a pessoa está fora dela), `palavra`, `eventoAtual`, `transcrever`, `interpretar` e `executar` (o [laço](executar-pedido-pelo-laco.md), ou o [roteador por tipo](rotear-pedido-por-tipo.md)), `abrirHistorico`, `marcarPedido`, `novoId`, `agora` e `aoEvento`.
 
 ## Fluxo
 
@@ -29,7 +29,9 @@ Escutar ao mesmo tempo as entradas com vínculo de pessoa ativa e tratar como pe
 4. Antes e depois da transcrição, confere que vínculo, pessoa, evento e palavra são os do início do trecho.
 5. Procura a palavra no início do texto. Sem ela, descarta áudio e texto.
 6. Entrega o restante ao laço, com a pessoa do vínculo como ator, e confere de novo a origem entre a interpretação e a execução.
-7. Grava o desfecho no histórico, sem o texto, e publica o evento do pedido.
+7. Grava um desfecho por pedido no histórico, sem o texto, e publica o evento do pedido. Se `executar` devolver `desfechoGravado`, como no cadastro, nenhuma outra linha é gravada.
+
+Um pedido que muda a pessoa, o vínculo, o evento ou a palavra termina com o próprio desfecho. A mudança vale do trecho seguinte em diante: o que já estava na fila com a origem antiga é invalidado.
 
 Encerrar cancela o que está em andamento, descarta a fila e fecha todas as capturas.
 
@@ -47,7 +49,9 @@ A palavra não concede permissão. A concessão da pessoa é conferida pelo laç
 
 ## Simulação na CLI
 
-`voz residente simular --config PILOTO --audios pessoa=arquivo.wav,... --prazo-ms N --autorizar-local true --autorizar-jev true [--passo N] [--maximo-na-fila 8] [--espera-maxima-ms 10000]` roda o caso de uso sobre arquivos WAV (PCM de 16 bits, mono, 16 kHz), em tempo real, com cada arquivo na via do vínculo da pessoa; via sem arquivo fica em silêncio. Nenhum dispositivo é aberto. A mesa do piloto precisa estar em `127.0.0.1` (simulador); outro endereço é recusado. A transcrição usa o Parakeet local (`SOUNDCRAFT_PYTHON`, `SOUNDCRAFT_PARAKEET_MODELO`) e o intérprete exige `TYPESAFE_API_KEY`, `SOUNDCRAFT_VOZ_MAXIMO_ACOES` e `SOUNDCRAFT_VOZ_CONFIANCA_MINIMA`, sem padrão. O comando publica uma linha por evento e conclui com `concluido` e os contadores; `cancelado` quando interrompido. O laço é o mesmo de `retorno testar-voz --laco true`: [níveis, mutes](executar-pedido-pelo-laco.md), [filtros](../../executor-operacoes.md#processamentos-de-canal) e [controles](../../../harness-interpretacao.md#controles-por-voz). Pedido de cadastro ainda não chega por aqui.
+`voz residente simular --config PILOTO --audios pessoa=arquivo.wav,... --prazo-ms N --autorizar-local true --autorizar-jev true [--cadastro true] [--passo N] [--maximo-na-fila 8] [--espera-maxima-ms 10000]` roda o caso de uso sobre arquivos WAV (PCM de 16 bits, mono, 16 kHz), em tempo real, com cada arquivo na via do vínculo da pessoa; via sem arquivo fica em silêncio. Nenhum dispositivo é aberto. A mesa do piloto precisa estar em `127.0.0.1` (simulador); outro endereço é recusado. A transcrição usa o Parakeet local (`SOUNDCRAFT_PYTHON`, `SOUNDCRAFT_PARAKEET_MODELO`) e o intérprete exige `TYPESAFE_API_KEY`, `SOUNDCRAFT_VOZ_MAXIMO_ACOES` e `SOUNDCRAFT_VOZ_CONFIANCA_MINIMA`, sem padrão. O comando publica uma linha por evento e conclui com `concluido` e os contadores; `cancelado` quando interrompido. O laço é o mesmo de `retorno testar-voz --laco true`: [níveis, mutes](executar-pedido-pelo-laco.md), [filtros](../../executor-operacoes.md#processamentos-de-canal) e [controles](../../../harness-interpretacao.md#controles-por-voz).
+
+Com `--cadastro true`, desligado por padrão, o pedido também pode ser um [cadastro](../../../harness-interpretacao.md#cadastros-por-voz): o [tipo é escolhido antes](rotear-pedido-por-tipo.md) e o ator continua sendo a pessoa do vínculo. **O cadastro é gravado de verdade no banco local; só a mesa é simulada.** Exige também os [limites do cadastro](../../../harness-interpretacao.md#execução-do-cadastro-por-voz) no ambiente e `SOUNDCRAFT_REGISTRO`. O evento do pedido de cadastro traz `concluido` e as ações, e o histórico recebe a linha `cadastro_voz`. Sem a opção, a pergunta do tipo não é feita e nenhum cadastro é atendido.
 
 ## Critérios de aceite
 
@@ -55,4 +59,5 @@ A palavra não concede permissão. A concessão da pessoa é conferida pelo laç
 - `PALAVRA-DESCARTE`: sem a palavra nada chega ao intérprete, ao histórico, à saída nem aos eventos.
 - `PALAVRA-INVALIDACAO`: origem mudada durante o trecho não é entregue nem produz efeito.
 - `PALAVRA-FILA`: fila cheia e espera excedida descartam, com contagem.
+- `PALAVRA-CADASTRO`: com `--cadastro true`, o cadastro dito grava com o ator da via e um só desfecho; sem concessão nada é gravado; o que estava na fila com a origem antiga é invalidado.
 - `PALAVRA-SIMULACAO`: na mesa simulada, o pedido altera só o retorno da pessoa daquela via; mesa fora do loopback é recusada.

@@ -9,3 +9,4 @@ export { consultarEntradasComputador } from "./consultar-entradas-computador.js"
 export { listarEntradasComputador } from "./listar-entradas-computador.js";
 export { resolverEntradaDaPessoa } from "./resolver-entrada-da-pessoa.js";
 export { escutarPalavraDeAviso } from "./escutar-palavra-de-aviso.js";
+export { rotearPedidoPorTipo } from "./rotear-pedido-por-tipo.js";

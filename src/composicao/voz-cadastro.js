@@ -75,6 +75,17 @@ export function limitesDeVozDoAmbiente(ambiente) {
   };
 }
 
+/** Laço do cadastro com os limites do ambiente e o histórico, para os executáveis; ou `{ falha }`. */
+export function montarLacoCadastroVoz({ banco, ambiente, registro }) {
+  const limites = limitesDeVozDoAmbiente(ambiente);
+  const motivo = banco ? motivoDosLimitesDeVoz(limites) : "cadastros_indisponiveis";
+  if (motivo) return { falha: { estado: "recusado", motivo } };
+  return { limites, laco: criarLacoCadastroVoz({
+    banco, limites, limiteBytes: 65536,
+    abrirRegistro: () => registro?.iniciarGravacaoCadastro() ?? Promise.reject(new Error("sem_registro")),
+  }) };
+}
+
 /** Rótulos dos candidatos que o plano referencia: um número do nome de um item já cadastrado está usado. */
 function rotulosCitados({ projecao }, acoes) {
   const usados = new Set(acoes.flatMap(({ parametros }) => Object.values(parametros)));

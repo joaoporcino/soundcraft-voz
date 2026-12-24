@@ -49,17 +49,13 @@ function dependenciasVoz({ vozPiloto, fetchJev, ambiente, stderr }) {
 
 /** Laço do cadastro por voz, com os limites explícitos do ambiente; recusa antes de abrir a captura. */
 async function lacoDeCadastro({ publicar, ambiente, registro, cadastros }) {
-  const voz = await import("../composicao/voz-cadastro.js");
-  const limites = voz.limitesDeVozDoAmbiente(ambiente);
-  const motivo = cadastros ? voz.motivoDosLimitesDeVoz(limites) : "cadastros_indisponiveis";
-  if (motivo) {
-    publicar({ estado: "recusado", motivo });
+  const { montarLacoCadastroVoz } = await import("../composicao/voz-cadastro.js");
+  const { laco, falha } = montarLacoCadastroVoz({ banco: cadastros, ambiente, registro });
+  if (falha) {
+    publicar(falha);
     return null;
   }
-  return voz.criarLacoCadastroVoz({
-    banco: cadastros, limites, limiteBytes: 65536,
-    abrirRegistro: () => registro?.iniciarGravacaoCadastro() ?? Promise.reject(new Error("sem_registro")),
-  });
+  return laco;
 }
 
 /** Laço do pedido de som sobre a mesa simulada; recusa antes de abrir a captura. */

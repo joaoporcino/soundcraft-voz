@@ -9,7 +9,7 @@ import { iniciarCiclosDoPedido, registrarDesfechoPiloto } from "./registrar-desf
 
 const FORMATO = Object.freeze({ taxa: 16_000, representacao: "int16", quadrosPorBloco: 1600 });
 /** Desfechos que renovam a seleção do evento: recusa e falha não contam como pedido. */
-const ACEITOS = new Set(["aplicado_simulado", "sem_alteracao", "resultado_desconhecido", "duvida"]);
+const ACEITOS = new Set(["aplicado_simulado", "concluido", "sem_alteracao", "resultado_desconhecido", "duvida"]);
 const recusado = (motivo, dados) => ({ estado: "recusado", motivo, ...dados });
 const assinaturaDe = (vinculo) => JSON.stringify(camposVinculoComputador(vinculo));
 
@@ -86,8 +86,10 @@ export function escutarPalavraDeAviso(
     if (ACEITOS.has(resultado.estado)) {
       try { marca?.confirmar(); } catch { /* a marca não nega o pedido */ }
     }
-    concluir(await registrarDesfechoPiloto({
-      data: historico.data, ciclos: historico.ciclos, origem, pessoa, pedidoId, resultado,
+    // O cadastro grava o próprio desfecho: o histórico guarda um por pedido.
+    const { desfechoGravado, ...publicado } = resultado;
+    concluir(desfechoGravado ? publicado : await registrarDesfechoPiloto({
+      data: historico.data, ciclos: historico.ciclos, origem, pessoa, pedidoId, resultado: publicado,
     }, gravar));
   }
 

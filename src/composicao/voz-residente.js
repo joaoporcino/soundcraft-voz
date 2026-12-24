@@ -4,13 +4,17 @@
  */
 import { randomUUID } from "node:crypto";
 import { idEventoAtual } from "../aplicacao/casos-de-uso/eventos/index.js";
-import { escutarPalavraDeAviso } from "../aplicacao/casos-de-uso/voz/index.js";
+import { escutarPalavraDeAviso, rotearPedidoPorTipo } from "../aplicacao/casos-de-uso/voz/index.js";
+import { ENDPOINT, MODELO } from "../aplicacao/composicao-escolha-comando-jev.js";
 import { criarDetectorDeFala } from "../dominio/voz/detector-de-fala.js";
 import { mesmoDispositivo } from "../dominio/voz/vinculo-entrada-computador.js";
 import { criarBackendArquivosWav, lerPcmWav } from "../integracoes/captura-arquivos-wav.js";
 import { criarCapturadorAudio } from "../integracoes/captura-porta.js";
 import { criarTranscritorLocal } from "../integracoes/transcricao-porta.js";
 import { criarSessaoParakeet } from "../integracoes/adapters/parakeet-local.js";
+import { consultarTipoDePedidoJev } from "../integracoes/adapters/jev-tipo-pedido.js";
+import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
+import { montarLacoCadastroVoz } from "./voz-cadastro.js";
 import { criarLacoVozMesa } from "./voz-mesa.js";
 
 const TAXA = 16_000;
@@ -81,8 +85,25 @@ function portasDoLaco({ config, laco, prazoMs, autorizarJev, fetchImpl, obterCre
         { fetchImpl, obterCredencial },
       );
     },
-    executar: (comando, sinal) => laco.executar(comando, sinal),
+    executar: (comando, sinal, pedidoId) => laco.executar(comando, sinal, pedidoId),
   };
+}
+
+/** O pedido pode ser de som ou de cadastro: uma pergunta fechada, antes de tudo, escolhe o laço. */
+function comCadastro({ som, cadastro, confiancaMinima }) {
+  return rotearPedidoPorTipo({
+    lacos: { som, cadastro },
+    escolherTipo({ texto, autorizarJev, prazoMs, sinal }, { fetchImpl, obterCredencial }) {
+      if (autorizarJev !== true) throw new Error("provedor_nao_autorizado");
+      const transportar = criarTransporteJev({
+        fetchImpl, obterCredencial, endpoint: ENDPOINT, model: MODELO, maxBytes: 65536,
+      });
+      const prazo = AbortSignal.timeout(prazoMs);
+      return consultarTipoDePedidoJev({ texto }, {
+        transportar, confiancaMinima, signal: sinal ? AbortSignal.any([sinal, prazo]) : prazo,
+      });
+    },
+  });
 }
 
 /** Um dispositivo simulado por nome e API dos vínculos, com o áudio de cada pessoa na via dela. */
@@ -116,7 +137,7 @@ function lerAudios(itens) {
  * `intervaloMs` são substituíveis por testes; sem eles, Parakeet local e tempo real.
  */
 export async function simularResidenteVoz({
-  arquivo, audios, prazoMs, passo, maximoNaFila, esperaMaximaMs, autorizarLocal, autorizarJev, sinal,
+  arquivo, audios, cadastro, prazoMs, passo, maximoNaFila, esperaMaximaMs, autorizarLocal, autorizarJev, sinal,
 }, {
   banco, ambiente, fetchImpl, registro, aoEvento, criarSessao = criarSessaoParakeet, intervaloMs,
 }) {
@@ -141,9 +162,15 @@ export async function simularResidenteVoz({
   } catch (erro) {
     return recusado(erro.message);
   }
+  // O cadastro grava de verdade no banco local: só é atendido com a opção explícita.
+  const doCadastro = cadastro === true ? montarLacoCadastroVoz({ banco, ambiente, registro }) : undefined;
+  if (doCadastro?.falha) return doCadastro.falha;
   // O mesmo laço do teste de voz: nível, mute, filtros e controles, só com a mesa em loopback.
   const mesa = await criarLacoVozMesa({ arquivo, banco, ambiente, passo });
   if (mesa.falha) return mesa.falha;
+  const laco = doCadastro ? comCadastro({
+    som: mesa.laco, cadastro: doCadastro.laco, confiancaMinima: doCadastro.limites.confiancaMinima,
+  }) : mesa.laco;
   const backend = criarBackendArquivosWav({ dispositivos, intervaloMs });
   const transcricao = criarTranscricao({ criarSessao, python, modelo });
   const residente = escutarPalavraDeAviso(
@@ -154,7 +181,7 @@ export async function simularResidenteVoz({
       criarCapturador: () => criarCapturadorAudio({ backend }),
       criarDetector: criarDetectorDeFala,
       ...portasDoLaco({
-        config: mesa.config, laco: mesa.laco, prazoMs, autorizarJev, fetchImpl, obterCredencial: () => credencial,
+        config: mesa.config, laco, prazoMs, autorizarJev, fetchImpl, obterCredencial: () => credencial,
       }),
       palavra: () => banco.palavraDeAviso.consultar().palavra,
       eventoAtual: () => idEventoAtual(banco),

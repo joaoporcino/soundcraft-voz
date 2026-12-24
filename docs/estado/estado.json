@@ -12581,7 +12581,8 @@
         "test/aplicacao/selecionar-candidatos-cadastro.test.js",
         "test/interfaces/cli-voz-cadastro-e2e.test.js",
         "test/interfaces/cli-voz-evento-e2e.test.js",
-        "test/interfaces/cli-voz-manutencao-e2e.test.js"
+        "test/interfaces/cli-voz-manutencao-e2e.test.js",
+        "test/interfaces/cli-voz-residente-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -12937,6 +12938,12 @@
           "data": "2026-12-23",
           "ref": "test/interfaces/cli-voz-manutencao-e2e.test.js",
           "descricao": "C7 em simulação, pela CLI com captura, transcrição e Jev falsos: alterar e inativar pessoa e equipamento, trocar e remover vínculo, com estado exato; por operação, recusa por ACL e por ambiguidade sem gravação"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
+          "descricao": "Residente pela CLI com --cadastro true sobre arquivos WAV, motor e Jev falsos, JSON temporário e mesa simulada: cadastro gravado com o ator da via, recusa sem concessão, dúvida, confiança baixa e resposta inválida sem efeito, pedido de som na mesa e trecho na fila invalidado por troca de evento ou inativação; Windows"
         }
       ],
       "limitacoes": [
@@ -12959,7 +12966,8 @@
         "Participante e uso de equipamento só no evento criado pelo próprio pedido (PU-35); um papel por participante no pedido; operador de mesa não é atribuído (PU-37) e evento sem operador não é selecionado por voz; equipe do evento não existe (PU-42)",
         "O canal da medusa não é representado: o canal dito fica só no uso do equipamento, e nada impede o provedor de propor um vínculo com esse número",
         "A guarda de negação, número e verbo é uma lista local de palavras em pt-BR, não avaliada com fala real; número escrito junto a letras não conta",
-        "Plano longo: a cantata usa 23 chamadas ao provedor, sem prazo total nem custo definidos (PU-30), e a captura continua limitada pela duração máxima da configuração"
+        "Plano longo: a cantata usa 23 chamadas ao provedor, sem prazo total nem custo definidos (PU-30), e a captura continua limitada pela duração máxima da configuração",
+        "No residente, o cadastro depende da escolha fechada do tipo do pedido, não avaliada com o provedor real"
       ],
       "criterio_promocao": "Para ci: execução verde em Windows e Linux com os cenários de C1 a C7. Antes de uso real: avaliação de trechos e nomes em pt-BR (C10), PU-30 e autorização para a chamada ao provedor."
     },
@@ -14301,7 +14309,9 @@
       "spec": [
         "docs/especificacoes/dominio/voz/origem-voz.md",
         "docs/avaliacoes.md",
-        "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md"
+        "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md",
+        "docs/especificacoes/aplicacao/casos/voz/rotear-pedido-por-tipo.md",
+        "docs/especificacoes/integracoes/adapters/jev.md"
       ],
       "evidencias": [
         {
@@ -14315,6 +14325,12 @@
           "data": "2026-12-24",
           "descricao": "Residente com capturador sobre fonte simulada, arquivos WAV, motor e Jev falsos e mesa simulada em loopback: duas vias simultâneas, descarte sem a palavra, invalidação, fila, queda de entrada e ajuste só no retorno da pessoa da via; nenhum dispositivo, mesa física ou provedor real; Windows",
           "ref": "test/interfaces/cli-voz-residente-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
+          "descricao": "Residente pela CLI com --cadastro true sobre arquivos WAV, motor e Jev falsos, JSON temporário e mesa simulada: cadastro gravado com o ator da via, recusa sem concessão, dúvida, confiança baixa e resposta inválida sem efeito, pedido de som na mesa e trecho na fila invalidado por troca de evento ou inativação; Windows"
         }
       ],
       "limitacoes": [
@@ -14328,7 +14344,8 @@
         "O laço recebe 65536 bytes por chamada e não aplica passo máximo, teto nem cota, como no teste de voz",
         "A transposição do vínculo para a configuração do piloto repete, na composição do residente, a do teste de voz",
         "Parakeet e Jev reais não foram executados pelo residente",
-        "O residente usa o laço do pedido de som (nível, mute, filtros e controles); os pedidos de cadastro por voz ainda não chegam por ele"
+        "Com --cadastro true, o texto do pedido (inclusive o negado) vai ao Jev na pergunta do tipo antes de se conferir o que a pessoa alcança",
+        "O cadastro pelo residente grava no banco local mesmo na simulação; uma pessoa criada ou um vínculo novo só é escutado ao reiniciar o residente"
       ],
       "criterio_promocao": "CI verde em Windows e Linux; para uso, com autorização, compor o residente com o dispositivo real e executar o roteiro T9.",
       "proximo_passo": "Medir o detector e a transcrição com vários microfones e, com autorização, compor o residente com o backend contínuo do sounddevice, com os efeitos desligados, para o roteiro T9. Alteração da palavra por voz e posição da palavra (PU-50) dependem de decisão.",
@@ -14344,7 +14361,9 @@
         "src/composicao/voz-residente.js",
         "src/integracoes/captura-arquivos-wav.js",
         "src/aplicacao/operacoes/catalogo-voz-residente.js",
-        "src/interfaces/cli-voz-residente.js"
+        "src/interfaces/cli-voz-residente.js",
+        "src/aplicacao/casos-de-uso/voz/rotear-pedido-por-tipo.js",
+        "src/integracoes/adapters/jev-tipo-pedido.js"
       ],
       "testes": [
         "test/dominio/voz/palavra-de-aviso.test.js",
@@ -14500,6 +14519,54 @@
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
               "cenario": "PALAVRA-SIMULACAO: os filtros e os controles do laço também valem, e a etapa restrita só aceita o operador"
+            }
+          ]
+        },
+        {
+          "id": "PALAVRA-TIPO-DE-PEDIDO",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/rotear-pedido-por-tipo.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/rotear-pedido-por-tipo.js",
+            "src/integracoes/adapters/jev-tipo-pedido.js",
+            "src/composicao/voz-residente.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-TIPO-DE-PEDIDO: com cadastro ligado o pedido de som continua chegando à mesa simulada"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-TIPO-DE-PEDIDO: dúvida, confiança baixa e resposta fora das opções não gravam nem enviam"
+            }
+          ]
+        },
+        {
+          "id": "PALAVRA-CADASTRO",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/rotear-pedido-por-tipo.js",
+            "src/composicao/voz-residente.js",
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js",
+            "src/aplicacao/operacoes/catalogo-voz-residente.js",
+            "src/interfaces/cli-voz-residente.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-CADASTRO: o cadastro dito grava com o ator da via e um só desfecho no histórico"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-CADASTRO: sem concessão nada é gravado e o laço de som não é tentado"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-CADASTRO: evento ou pessoa mudados por voz invalidam o trecho que já estava na fila"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-CADASTRO: sem os limites do cadastro a opção é recusada antes de capturar e do Jev"
             }
           ]
         }
