@@ -5,7 +5,7 @@
  */
 import { ID_ETAPA_PASSAGEM } from "../../../dominio/eventos/etapa.js";
 import {
-  EMBUTIDAS, linkDoCadastro, registroDoCadastro, rotuloDoCanal, vinculosDoRegistro,
+  EMBUTIDAS, linkDoCadastro, registroDoCadastro, rotuloDoCanal, vinculosDaEtapa, vinculosDoRegistro,
 } from "../../../dominio/instalacao/relacoes-cadastro.js";
 
 const preenchido = (valor) => valor !== undefined && valor !== "" && !(Array.isArray(valor) && !valor.length);
@@ -72,12 +72,15 @@ const FICHAS = {
   equipamento({ links, link, secao, evento }) {
     return {
       pessoas: links("pessoa", secao("pessoas").map(({ id }) => id)),
+      configuracoesPorEtapa: secao("configuracoesPorEtapa").map(({ id, ...dados }) => ({
+        evento: link("evento", id), ...dados,
+      })),
       eventos: porEvento(secao("eventos"), evento, (usos) => ({ usos: usos.map(({ uso, pessoa, canal }) => semVazios({
         uso, pessoa: pessoa === undefined ? undefined : link("pessoa", pessoa), canal,
       })) })),
     };
   },
-  evento({ link, links, secao, id, atual, lidas }) {
+  evento({ retrato, link, links, secao, id, atual, lidas }) {
     const usos = secao("usos");
     return {
       atual: id === atual,
@@ -93,12 +96,19 @@ const FICHAS = {
         pessoa: pessoa === undefined ? undefined : link("pessoa", pessoa), canal,
       })),
       etapas: lidas.etapas.map((etapa) => ({ id: etapa.id, rotulo: etapa.nome, ativo: true, nome: etapa.nome,
-        acesso: etapa.acesso, atual: etapa.id === lidas.etapaAtual, padrao: etapa.id === ID_ETAPA_PASSAGEM })),
+        acesso: etapa.acesso, atual: etapa.id === lidas.etapaAtual, padrao: etapa.id === ID_ETAPA_PASSAGEM,
+        ...vinculosDaEtapa(retrato, etapa) })),
     };
   },
   papel({ link, links, secao, evento }) {
     return {
       pessoas: links("pessoa", secao("pessoas").map(({ id }) => id)),
+      perfisPorEtapa: secao("perfisPorEtapa").map(({ id, etapa, perfil }) => ({
+        evento: link("evento", id), etapa, perfil: link("papel", perfil),
+      })),
+      papeisPorEtapa: secao("papeisPorEtapa").map(({ id, etapa, papel }) => ({
+        evento: link("evento", id), etapa, papel: link("papel", papel),
+      })),
       eventos: porEvento(secao("eventos"), evento, (vinculos) => ({
         pessoas: vinculos.map(({ pessoa }) => link("pessoa", pessoa)),
       })),

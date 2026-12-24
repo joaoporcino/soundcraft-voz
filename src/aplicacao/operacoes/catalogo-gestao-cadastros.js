@@ -15,7 +15,7 @@ import { portasDeCarregamento } from './etapa-carregamento.js';
 import { ATRIBUTOS_DESCRITIVOS, CONEXOES_EQUIPAMENTO } from '../../dominio/equipamentos/atributos-descritivos.js';
 import { ID_PAPEL_ADMINISTRADOR } from '../../dominio/acesso/perfis.js';
 import { ACESSOS_ETAPA, TIPOS_CONFIGURACAO } from '../../dominio/eventos/etapa.js';
-import { pessoasDaEtapa } from './etapa-pessoas.js';
+import { detalhesDaEtapa } from './etapa-pessoas.js';
 import {
   CONTEXTO_EVENTO_PADRAO, darPerfilAdministrador, ehTerminalLocal, exigirTerminalParaPerfil,
   prepararPerfilAdministrador, retirarPerfilAdministrador,
@@ -222,7 +222,9 @@ export function criarCatalogoGestaoCadastros({ semearPerfilAdministrador } = {})
       [ID('Identificador do papel.')],
       'papel_excluido', (b, v) => {
         exigirPapelEditavel(v.id);
-        return b.exclusoes.excluirPapel(v.id) ? { id: v.id } : undefined;
+        const resultado = b.exclusoes.excluirPapel(v.id);
+        if (resultado?.estado === 'recusado') return resultado;
+        return resultado ? { id: v.id } : undefined;
       })),
 
     naVoz(naTui(operacao('pessoa_cadastrar', ['pessoa', 'cadastrar'], 'Cadastra uma pessoa.',
@@ -619,10 +621,17 @@ function catalogoEtapasEvento(operacoesDaVoz) {
         if (acao === 'trocar') {
           return trocarEtapaComConfiguracoes(valores, { etapas, ...portasDeCarregamento(contexto) }).catch(falha);
         }
+        if (acao === 'criar' && valores.id === undefined) {
+          const lista = etapas('listar', { evento: valores.evento });
+          if (lista.estado !== 'lido') return lista;
+          const derivado = idDoCadastro(valores, (id) => lista.etapas.some((etapa) => etapa.id === id));
+          return etapas(acao, { ...valores, id: derivado });
+        }
         const resposta = etapas(acao, valores);
         if (acao !== 'consultar' || resposta.estado !== 'lido') return resposta;
-        return { ...resposta, pessoas: pessoasDaEtapa(banco, resposta.etapa, operacoesDaVoz()) };
-      } catch {
+        return { ...resposta, ...detalhesDaEtapa(banco, resposta.etapa, operacoesDaVoz()) };
+      } catch (erro) {
+        if (erro instanceof RangeError && ['nome_invalido', 'id_duplicado'].includes(erro.message)) return recusa(erro);
         return falha();
       }
     }));
@@ -633,7 +642,7 @@ function catalogoEtapasEvento(operacoesDaVoz) {
       ['listar', 'Lista as etapas do evento e indica a atual.', [evento], 'lido'],
       ['consultar', 'Consulta uma etapa do evento.', [evento, id], 'lido'],
       ['atual', 'Consulta a etapa atual do evento atual e o que ela permite.', [atual], 'lido'],
-      ['criar', 'Cadastra uma etapa no evento.', [evento, id, nome, acesso, ...revisao], 'alterada'],
+      ['criar', 'Cadastra uma etapa no evento.', [evento, ID_DERIVAVEL(id.descricao), nome, acesso, ...revisao], 'alterada'],
       ['renomear', 'Altera o nome da etapa.', [evento, id, nome, ...revisao], ['alterada', 'inalterada']],
       ['definir_acesso', 'Libera ou restringe os comandos de uma etapa.', [evento, id, acesso, ...revisao],
         ['alterada', 'inalterada']],

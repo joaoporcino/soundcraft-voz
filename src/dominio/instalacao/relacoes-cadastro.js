@@ -29,6 +29,10 @@ const eventos = ({ cadastros }) => cadastros.eventos;
 const participantes = (retrato) => eventos(retrato).flatMap((evento) =>
   evento.participantes.map((participante) => ({ evento, participante })));
 
+const vinculosDasEtapas = (retrato, campo, montar) => eventos(retrato).flatMap(({ id, etapas }) =>
+  etapasDoEvento(id, etapas ?? []).flatMap((etapa) =>
+    (etapa[campo] ?? []).map((item) => montar(item, id, etapa.nome))));
+
 export const RELACOES = Object.freeze([
   relacao({
     id: "pessoa-evento", dono: "evento.participantes", tipo: "embutida",
@@ -82,6 +86,35 @@ export const RELACOES = Object.freeze([
       papeis.map((papel) => par(papel, evento.id, { pessoa }))),
   }),
   relacao({
+    id: "papel-etapa", dono: "evento.etapas[].perfis",
+    colunas: [coluna("etapa", "Etapa"), coluna("perfil", "Perfil", "papel")],
+    campos: ["cadastros.eventos[].etapas[].perfis[].papel"],
+    lados: [lado("papel", "perfisPorEtapa", "Perfis por etapa", "leitura"),
+      lado("evento", "perfisEtapa", "Perfis das etapas", "formulario", "evento_etapa_definir_perfil", DONO)],
+    pares: (retrato) => vinculosDasEtapas(retrato, "perfis", ({ papel, perfil }, evento, etapa) =>
+      par(papel, evento, { etapa, perfil })),
+  }),
+  relacao({
+    id: "perfil-etapa", dono: "evento.etapas[].perfis",
+    colunas: [coluna("etapa", "Etapa"), coluna("papel", "Papel", "papel")],
+    campos: ["cadastros.eventos[].etapas[].perfis[].perfil"],
+    lados: [lado("papel", "papeisPorEtapa", "Papéis por etapa", "leitura"),
+      lado("evento", "papeisEtapa", "Papéis das etapas", "formulario", "evento_etapa_definir_perfil", DONO)],
+    pares: (retrato) => vinculosDasEtapas(retrato, "perfis", ({ papel, perfil }, evento, etapa) =>
+      par(perfil, evento, { etapa, papel })),
+  }),
+  relacao({
+    id: "mesa-etapa", dono: "evento.etapas[].configuracoes",
+    colunas: [coluna("etapa", "Etapa"), coluna("posicao", "Posição"), coluna("tipo", "Tipo"),
+      coluna("show", "Show"), coluna("nome", "Nome")],
+    campos: ["cadastros.eventos[].etapas[].configuracoes[].mesa"],
+    lados: [lado("equipamento", "configuracoesPorEtapa", "Configurações por etapa", "leitura"),
+      lado("evento", "configuracoesEtapa", "Configurações das etapas", "formulario",
+        "evento_etapa_vincular_configuracao", DONO)],
+    pares: (retrato) => vinculosDasEtapas(retrato, "configuracoes", ({ mesa, ...dados }, evento, etapa) =>
+      par(mesa, evento, { etapa, ...dados })),
+  }),
+  relacao({
     id: "equipamento-entrada-mesa", dono: "fontesNoMixer",
     colunas: [coluna("porta", "Porta"), coluna("entrada", "Entrada física"), coluna("canais", "Canais")],
     campos: ["fontesNoMixer[].equipamento"],
@@ -117,7 +150,7 @@ export const EXCECOES_RELACAO = Object.freeze({
   "cadastros.equipamentosInativos[]": "situação do próprio registro, não vínculo",
   "cadastros.eventos[].participantes[].evento": "repete o evento dono do participante",
   "cadastros.eventos[].usosEquipamento[].evento": "repete o evento dono do uso",
-  "cadastros.eventos[].etapas[].evento": "repete o evento dono da etapa; etapa-perfil e etapa-configuração entram com a frente das etapas",
+  "cadastros.eventos[].etapas[].evento": "repete o evento dono da etapa",
   "cadastros.ultimoEvento": "seleção do evento atual, estado da aplicação",
   "cadastros.selecaoEvento.evento": "seleção do evento atual, estado da aplicação",
   "cadastros.etapaAtual.evento": "etapa atual, estado da aplicação",
@@ -141,7 +174,7 @@ const equipamentoDe = ({ equipamentos }, id) => equipamentos.find((item) => item
 
 /**
  * Coleções que só existem dentro do pai e não ligam dois cadastros. `linhas(retrato, id)` devolve `undefined`
- * quando o registro não tem a coleção. Perfil e configuração da etapa entram aqui na integração das etapas.
+ * quando o registro não tem a coleção.
  */
 export const EMBUTIDAS = Object.freeze([
   embutida({ id: "evento-etapa", pai: "evento", chave: "etapas", rotulo: "Etapas", registro: "etapa",
@@ -200,6 +233,18 @@ export function registroDoCadastro(retrato, tipo, id) {
 export function linkDoCadastro(retrato, tipo, id) {
   const { rotulo = id, ativo = false } = registroDoCadastro(retrato, tipo, id) ?? {};
   return { id, rotulo, ativo };
+}
+
+/** As mesmas referências da etapa na consulta e na ficha do evento. */
+export function vinculosDaEtapa(retrato, etapa) {
+  return {
+    perfis: (etapa.perfis ?? []).map(({ papel, perfil }) => ({
+      papel: linkDoCadastro(retrato, "papel", papel), perfil: linkDoCadastro(retrato, "papel", perfil),
+    })),
+    configuracoes: (etapa.configuracoes ?? []).map((item) => ({
+      ...item, mesa: linkDoCadastro(retrato, "equipamento", item.mesa),
+    })),
+  };
 }
 
 /** Canal pelo número e, quando há uma fonte ligada a ele, o nome dela. */

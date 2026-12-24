@@ -207,7 +207,7 @@ Uma embutida pode ter referências. O participante só existe dentro do evento e
 | --- | --- | --- | --- |
 | Evento | [participante](especificacoes/dominio/eventos/participante-evento.md) | sim | pessoa, papéis |
 | Evento | [uso de equipamento](especificacoes/dominio/eventos/uso-equipamento-evento.md) | sim | equipamento, participante |
-| Evento | [etapa](especificacoes/dominio/eventos/etapa.md) | sim | — |
+| Evento | [etapa](especificacoes/dominio/eventos/etapa.md) | sim | papel, perfil (papel) e mesa |
 | Evento | [ocorrência](especificacoes/dominio/eventos/calendario.md) | sim | — |
 | Equipe | [integrante](especificacoes/dominio/pessoas/equipe.md) | sim | pessoa, papéis habituais |
 | Equipamento | [porta](especificacoes/dominio/equipamentos/equipamento.md) | sim | — |

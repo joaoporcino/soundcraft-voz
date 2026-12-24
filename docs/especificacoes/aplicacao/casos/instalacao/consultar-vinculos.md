@@ -41,4 +41,4 @@ Nenhum.
 
 ## Critérios de aceite
 
-- `VINCULOS-FICHAS`: as fichas mostram os dois sentidos com o link de identidade, a Passagem de som e o evento atual, sem gravar.
+- `VINCULOS-FICHAS`: as fichas mostram os dois sentidos com o link de identidade, a Passagem de som e o evento atual, sem gravar. Cada etapa mostra perfis e configurações em ordem de posição. As fichas dos papéis e da mesa identificam o evento e a etapa de cada vínculo.

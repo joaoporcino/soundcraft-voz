@@ -5,6 +5,7 @@
 import { ID_PAPEL_ADMINISTRADOR } from '../../dominio/acesso/perfis.js';
 import { CONSULTAR_HISTORICO } from '../../dominio/analise/registro-operacional.js';
 import { papeisEfetivos } from '../../dominio/eventos/etapa.js';
+import { linkDoCadastro, vinculosDaEtapa } from '../../dominio/instalacao/relacoes-cadastro.js';
 import { RESTAURAR_ENVIO_PILOTO } from '../../dominio/mesa/restauracao-retorno.js';
 
 const SO_DO_TERMINAL = new Set([CONSULTAR_HISTORICO, RESTAURAR_ENVIO_PILOTO]);
@@ -29,22 +30,33 @@ function resumir(regras, operacoesDaVoz) {
   });
 }
 
+function retratoSQLite(porta) {
+  const pessoas = porta.listarPessoas({ incluirInativas: true });
+  return { cadastros: { pessoas, papeis: porta.listarPapeis(),
+    pessoasInativas: pessoas.filter(({ ativa }) => !ativa).map(({ id }) => id) } };
+}
+
 /** Perfis efetivos e alcance de cada pessoa da escala, calculados como o acesso pela voz calcula. */
-export function pessoasDaEtapa(banco, etapa, operacoesDaVoz) {
+export function detalhesDaEtapa(banco, etapa, operacoesDaVoz) {
+  const retrato = banco.relacoesCadastro?.ler() ?? retratoSQLite(banco.pessoas);
+  const { pessoas } = retrato.cadastros;
+  const links = (ids) => ids.map((id) => linkDoCadastro(retrato, 'papel', id));
   const porPessoa = new Map();
   for (const { pessoa, papeis } of banco.eventos.consultarEvento(etapa.evento).participantes) {
     porPessoa.set(pessoa, [...(porPessoa.get(pessoa) ?? []), ...papeis]);
   }
-  const ativas = new Set(banco.pessoas.listarPessoas().map(({ id }) => id));
-  return ordenar(porPessoa.keys()).map((pessoa) => {
+  const escala = ordenar(porPessoa.keys()).map((pessoa) => {
+    const link = linkDoCadastro(retrato, 'pessoa', pessoa);
     const papeis = ordenar(new Set(porPessoa.get(pessoa)));
-    const operador = ativas.has(pessoa) && papeis.includes(ID_PAPEL_ADMINISTRADOR);
+    const operador = link.ativo && papeis.includes(ID_PAPEL_ADMINISTRADOR);
     const perfis = papeisEfetivos(papeis, etapa, operador);
     let alcance = [];
     if (operador) alcance = [{ operadorDeMesa: true }];
     else if (perfis.length) {
       alcance = resumir(banco.acesso.listarComRevisao({ papeis: perfis, contexto: etapa.evento }).regras, operacoesDaVoz);
     }
-    return { pessoa, nome: banco.pessoas.consultarPessoa(pessoa)?.nome, papeis, perfis, alcance };
+    return { pessoa: link, nome: pessoas.find(({ id }) => id === pessoa)?.nome,
+      papeis: links(papeis), perfis: links(perfis), alcance };
   });
+  return { ...vinculosDaEtapa(retrato, etapa), pessoas: escala };
 }

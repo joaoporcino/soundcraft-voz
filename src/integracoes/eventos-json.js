@@ -203,8 +203,9 @@ export function criarEventosJson(ler, alterar, calendario) {
     const motivo = recusaDoPerfil({ papel, perfil });
     if (motivo) return { motivo };
     if (!buscar(banco.papeis, papel) || !buscar(banco.papeis, perfil)) return { motivo: "papel_nao_encontrado" };
-    if (existente && existente.perfil !== perfil) return { motivo: "papel_ja_tem_perfil" };
-    return { valor: existente ? atuais : perfisOrdenados([...atuais, { papel, perfil }]) };
+    if (existente?.perfil === perfil) return { valor: atuais };
+    if (existente) return { valor: atuais.map((item) => item === existente ? { papel, perfil } : item) };
+    return { valor: perfisOrdenados([...atuais, { papel, perfil }]) };
   }
 
   /** `configuracoes` novas da etapa, ou a recusa. Vincular é cadastro: nada é carregado nem conferido na mesa. */

@@ -10950,6 +10950,19 @@
               "cenario": "equipamento, papel e equipe gravam pelos dois lados e os papéis do evento preservam o administrador"
             }
           ]
+        },
+        {
+          "id": "ETAPA-ID-DERIVADO",
+          "secao": "docs/especificacoes/dominio/eventos/etapa.md#cadastro-local-da-etapa",
+          "codigo": [
+            "src/aplicacao/operacoes/catalogo-gestao-cadastros.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "o ID da etapa sai do nome e só colide no mesmo evento"
+            }
+          ]
         }
       ]
     },
@@ -15028,6 +15041,12 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/cli-etapa-troca-e2e.test.js",
           "descricao": "Troca de etapa pela CLI carrega cue e snapshot na mesa Ui simulada em loopback: ordem, falha parcial, confirmação perdida sem reenvio, permissão negada e fora do loopback"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+          "descricao": "CLI sobre JSON temporário com ID derivado por evento, troca de perfil em uma revisão, links na consulta e recusa da exclusão com as etapas em uso. Os testes detectaram revisão ignorada e gravação na recusa."
         }
       ],
       "limitacoes": [
@@ -15182,6 +15201,10 @@
             {
               "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
               "cenario": "o SQLite experimental recusa o perfil por etapa sem gravar"
+            },
+            {
+              "arquivo": "test/interfaces/cli-etapa-perfis-e2e.test.js",
+              "cenario": "definir perfil substitui só o do papel, com uma revisão e sem gravar se repetido ou vencido"
             }
           ]
         },
@@ -15202,7 +15225,8 @@
           "id": "ETAPA-CONFIGURACOES",
           "secao": "docs/especificacoes/dominio/eventos/etapa.md#configurações-da-mesa-na-etapa",
           "codigo": [
-            "src/dominio/eventos/etapa.js"
+            "src/dominio/eventos/etapa.js",
+            "src/aplicacao/operacoes/etapa-pessoas.js"
           ],
           "testes": [
             {
@@ -16426,7 +16450,8 @@
           "secao": "docs/especificacoes/aplicacao/casos/instalacao/consultar-vinculos.md#critérios-de-aceite",
           "codigo": [
             "src/integracoes/vinculos-cadastro-json.js",
-            "src/aplicacao/casos-de-uso/instalacao/consultar-vinculos.js"
+            "src/aplicacao/casos-de-uso/instalacao/consultar-vinculos.js",
+            "src/dominio/instalacao/relacoes-cadastro.js"
           ],
           "testes": [
             {
@@ -16542,12 +16567,18 @@
           "data": "2026-12-24",
           "descricao": "Tabela de relações conferida contra documento de referência e CLI em processos separados sobre JSON temporário; Windows, Node 24; lotes pelos dois sentidos, com recusa sem gravação",
           "ref": "test/interfaces/cli-fichas-vinculos-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-fichas-vinculos-e2e.test.js",
+          "descricao": "CLI em processos separados sobre JSON temporário com perfis e configurações nas fichas dos dois lados. O teste detectou a inversão do perfil e a troca do nome da etapa pelo ID do evento."
         }
       ],
       "limitacoes": [
         "Somente no documento JSON; o adapter SQLite não atende as consultas nem os lotes",
         "A conferência da tabela depende do documento de referência preencher cada campo de cada registro",
-        "Sem voz; id derivado em evento_etapa_criar e relações de etapa ficam com a frente das etapas"
+        "Fichas e opera??es de v?nculo em lote dispon?veis s? no terminal local"
       ],
       "criterio_promocao": "CI verde em Windows e Linux e uso das fichas no terminal"
     }

@@ -194,10 +194,10 @@ export function criarCadastrosJson(ler, alterar) {
   const exclusoes = {
     excluirPapel: (id) => alterar((banco) => {
       if (!buscar(banco.papeis, id)) return false;
-      if (banco.eventos.some((evento) => evento.etapas.some((etapa) =>
-        etapa.perfis?.some(({ papel, perfil }) => papel === id || perfil === id)))) {
-        throw new RangeError("vinculo_em_uso");
-      }
+      const etapas = banco.eventos.flatMap((evento) => evento.etapas
+        .filter((etapa) => etapa.perfis?.some(({ papel, perfil }) => papel === id || perfil === id))
+        .map((etapa) => ({ evento: evento.id, etapa: etapa.id })));
+      if (etapas.length) return { estado: "recusado", motivo: "papel_em_uso_na_etapa", etapas };
       banco.papeis = banco.papeis.filter((papel) => papel.id !== id);
       for (const pessoa of banco.pessoas) pessoa.papeis = retirar(pessoa.papeis, id);
       for (const equipe of banco.equipes) {

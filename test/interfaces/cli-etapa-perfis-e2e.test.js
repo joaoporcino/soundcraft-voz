@@ -56,8 +56,9 @@ function preparar(t) {
   return { banco, arquivo, texto: () => readFileSync(arquivo, "utf8") };
 }
 
+const link = (id, rotulo = id, ativo = true) => ({ id, rotulo, ativo });
 const pessoas = async (banco, id) => Object.fromEntries(
-  (await etapa(banco, "consultar", "--evento", "culto", "--id", id)).pessoas.map((item) => [item.pessoa, item]));
+  (await etapa(banco, "consultar", "--evento", "culto", "--id", id)).pessoas.map((item) => [item.pessoa.id, item]));
 
 test("a etapa indica o perfil de um papel e a consulta diz o alcance de cada pessoa", async (t) => {
   const c = preparar(t);
@@ -71,15 +72,18 @@ test("a etapa indica o perfil de um papel e a consulta diz o alcance de cada pes
   assert.deepEqual(depois.etapas.map(({ id }) => id), antes.etapas.map(({ id }) => id));
 
   const reaberto = abrirBancoJsonTeste(c.arquivo);
+  reaberto.pessoas.cadastrarPessoa({ id: "outra-ana", nome: "Ana Fictícia" });
+  reaberto.pessoas.inativarPessoa("beto");
   const { ana, beto, caio } = await pessoas(reaberto, PASSAGEM);
   assert.deepEqual(ana, {
-    pessoa: "ana", nome: "Ana Fictícia", papeis: ["cantor"], perfis: ["cantor-passagem-de-som"],
+    pessoa: link("ana", "Ana Fictícia · ana"), nome: "Ana Fictícia",
+    papeis: [link("cantor")], perfis: [link("cantor-passagem-de-som")],
     alcance: [
       { cadastro: "evento", permissoes: ["gestao_evento_etapa_trocar"] },
       { mesa: "mesa-1", saida: "aux-3", permissoes: ["mute_envio_mesa", "nivel_envio_mesa"], canais: 2 },
     ],
   });
-  assert.deepEqual([beto.perfis, beto.alcance], [["tecnico"], []]);
+  assert.deepEqual([beto.pessoa, beto.perfis, beto.alcance], [link("beto", "Beto Fictício", false), [link("tecnico")], []]);
   assert.deepEqual(caio.alcance, [{ operadorDeMesa: true }]);
 
   assert.equal((await definir(reaberto, PASSAGEM, "cantor", "cantor-passagem-de-som")).estado, "inalterada");
@@ -87,21 +91,66 @@ test("a etapa indica o perfil de um papel e a consulta diz o alcance de cada pes
   // Sem nada próprio, a passagem de som deixa de ser gravada.
   assert.deepEqual(JSON.parse(c.texto()).cadastros.eventos[0].etapas,
     JSON.parse(inicial).cadastros.eventos[0].etapas);
-  assert.deepEqual((await pessoas(reaberto, PASSAGEM)).ana.perfis, ["cantor"]);
+  assert.deepEqual((await pessoas(reaberto, PASSAGEM)).ana.perfis, [link("cantor")]);
 });
 
 test("etapa restrita vale pelo perfil indicado e, sem ele, só o operador alcança", async (t) => {
   const c = preparar(t);
   await etapa(c.banco, "criar", "--evento", "culto", "--id", "louvor", "--nome", "Louvor", "--acesso", "restrito",
     ...await revisao(c.banco));
+  const consulta = await etapa(c.banco, "consultar", "--evento", "culto", "--id", "louvor");
+  assert.deepEqual([consulta.perfis, consulta.configuracoes], [[], []]);
   const sem = await pessoas(c.banco, "louvor");
   assert.deepEqual([sem.ana.perfis, sem.ana.alcance, sem.beto.perfis], [[], [], []]);
   assert.deepEqual(sem.caio.alcance, [{ operadorDeMesa: true }]);
   await definir(c.banco, "louvor", "cantor", "cantor-passagem-de-som");
   const com = await pessoas(c.banco, "louvor");
-  assert.deepEqual(com.ana.perfis, ["cantor-passagem-de-som"]);
+  assert.deepEqual(com.ana.perfis, [link("cantor-passagem-de-som")]);
   assert.equal(com.ana.alcance.length, 2);
   assert.deepEqual(com.beto.perfis, []);
+});
+
+test("definir perfil substitui só o do papel, com uma revisão e sem gravar se repetido ou vencido", async (t) => {
+  const c = preparar(t);
+  await definir(c.banco, PASSAGEM, "tecnico", "cantor");
+  const anterior = await definir(c.banco, PASSAGEM, "cantor", "cantor-passagem-de-som");
+  const vencida = await revisao(c.banco);
+  const trocada = await definir(c.banco, PASSAGEM, "cantor", "tecnico");
+  const esperados = [{ papel: "cantor", perfil: "tecnico" }, { papel: "tecnico", perfil: "cantor" }];
+  assert.deepEqual([trocada.estado, trocada.etapa.perfis, trocada.revisao.contador],
+    ["alterada", esperados, anterior.revisao.contador + 1]);
+  const gravado = c.texto();
+  const repetida = await definir(c.banco, PASSAGEM, "cantor", "tecnico");
+  assert.deepEqual([repetida.estado, repetida.revisao], ["inalterada", trocada.revisao]);
+  const recusada = await etapa(c.banco, "definir-perfil", "--evento", "culto", "--id", PASSAGEM,
+    "--papel", "cantor", "--perfil", "cantor-passagem-de-som", ...vencida);
+  assert.equal(recusada.motivo, "conflito_revisao");
+  assert.equal(c.texto(), gravado);
+  const lida = await etapa(abrirBancoJsonTeste(c.arquivo), "consultar", "--evento", "culto", "--id", PASSAGEM);
+  assert.deepEqual(lida.etapa.perfis, esperados);
+  assert.deepEqual(lida.perfis, esperados.map(({ papel, perfil }) => ({ papel: link(papel), perfil: link(perfil) })));
+  assert.deepEqual(lida.pessoas[0].perfis, [link("tecnico")]);
+});
+
+test("o ID da etapa sai do nome e só colide no mesmo evento", async (t) => {
+  const c = preparar(t);
+  c.banco.eventos.criarEvento({ id: "outro", nome: "Outro" });
+  const criar = async (evento, nome) => {
+    const { revisao: atual } = await etapa(c.banco, "listar", "--evento", evento);
+    return etapa(c.banco, "criar", "--evento", evento, "--nome", nome, "--acesso", "restrito",
+      "--encarnacao", String(atual.encarnacao), "--revisao", String(atual.contador));
+  };
+  for (const evento of ["culto", "outro"]) {
+    const criada = await criar(evento, "Oração e Louvor");
+    assert.deepEqual([criada.estado, criada.etapa.evento, criada.etapa.id], ["alterada", evento, "oracao-e-louvor"]);
+  }
+  const gravado = c.texto();
+  for (const [nome, motivo] of [["ORACAO E LOUVOR", "id_duplicado"], ["Passagem de som", "id_duplicado"],
+    ["!!!", "nome_invalido"]]) {
+    const recusada = await criar("culto", nome);
+    assert.deepEqual([recusada.codigo, recusada.motivo], [1, motivo]);
+    assert.equal(c.texto(), gravado);
+  }
 });
 
 test("perfil recusado não altera o arquivo e papel usado em etapa não é excluído", async (t) => {
@@ -114,7 +163,6 @@ test("perfil recusado não altera o arquivo e papel usado em etapa não é exclu
     ["inexistente", "cantor", "papel_nao_encontrado"],
     ["cantor", "inexistente", "papel_nao_encontrado"],
     ["tecnico", "tecnico", "perfil_igual_ao_papel"],
-    ["cantor", "tecnico", "papel_ja_tem_perfil"],
   ]) {
     const recusado = await definir(c.banco, PASSAGEM, papel, perfil);
     assert.deepEqual([recusado.codigo, recusado.motivo], [1, motivo], `${papel} como ${perfil}`);
@@ -125,11 +173,17 @@ test("perfil recusado não altera o arquivo e papel usado em etapa não é exclu
   const vencida = await etapa(c.banco, "definir-perfil", "--evento", "culto", "--id", PASSAGEM, "--papel", "tecnico",
     "--perfil", "cantor", "--encarnacao", "1", "--revisao", "99");
   assert.equal(vencida.motivo, "conflito_revisao");
+  assert.equal(c.texto(), gravado);
+  await etapa(c.banco, "criar", "--evento", "culto", "--id", "louvor", "--nome", "Louvor", "--acesso", "restrito",
+    ...await revisao(c.banco));
+  await definir(c.banco, "louvor", "cantor-passagem-de-som", "cantor");
+  const antesDaExclusao = c.texto();
   for (const id of ["cantor", "cantor-passagem-de-som"]) {
     const excluido = await cli(c.banco, "papel", "excluir", "--id", id);
-    assert.deepEqual([excluido.codigo, excluido.motivo], [1, "vinculo_em_uso"]);
+    assert.deepEqual(excluido, { codigo: 1, estado: "recusado", motivo: "papel_em_uso_na_etapa",
+      etapas: [{ evento: "culto", etapa: PASSAGEM }, { evento: "culto", etapa: "louvor" }] });
+    assert.equal(c.texto(), antesDaExclusao);
   }
-  assert.equal(c.texto(), gravado);
   assert.equal((await cli(c.banco, "papel", "excluir", "--id", "tecnico")).estado, "papel_excluido");
 });
 
@@ -167,11 +221,12 @@ test("a etapa vincula cues e snapshots em ordem, sem carregar nada", async (t) =
   const segunda = await vincular(c.banco, PASSAGEM, 1, { tipo: "snapshot", nome: "Abertura" });
   assert.deepEqual([segunda.codigo, segunda.estado], [0, "alterada"]);
   const reaberto = abrirBancoJsonTeste(c.arquivo);
-  const { etapa: lida } = await etapa(reaberto, "consultar", "--evento", "culto", "--id", PASSAGEM);
+  const { etapa: lida, configuracoes } = await etapa(reaberto, "consultar", "--evento", "culto", "--id", PASSAGEM);
   assert.deepEqual(lida.configuracoes, [
     { posicao: 1, mesa: "mesa-topologia", tipo: "snapshot", show: "Culto", nome: "Abertura" },
     { posicao: 2, mesa: "mesa-topologia", tipo: "cue", show: "Culto", nome: "Palavra" },
   ]);
+  assert.deepEqual(configuracoes, lida.configuracoes.map((item) => ({ ...item, mesa: link("mesa-topologia", "Mesa base") })));
   assert.equal((await vincular(reaberto, PASSAGEM, 2)).estado, "inalterada");
 
   const gravado = c.texto();
