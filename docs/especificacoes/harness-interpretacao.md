@@ -170,7 +170,7 @@ A violação de valor informa o parâmetro, o `caminho` interno quando houver (c
 
 O preflight recebe pedido, catálogo, retrato e resposta comum para validação anterior à autorização e ao despacho.
 
-O preflight aceita somente resposta `proposta`; exige os campos documentados do pedido, correlação dos IDs, versão `harness.v1`, retrato com `retrato_id` correspondente e lista de entidades. Para esta fila, uma origem `transcricao` exige `origem_voz` não nula e resolvida no retrato; texto digitado pode ter origem nula. Para esta fila, exige retrato e catálogo `completa_no_escopo`; versões parciais impedem provar cobertura e unicidade dentro do escopo. Valida o catálogo inteiro conforme seus campos estruturais documentados, IDs globais únicos e nomes de parâmetros únicos; exige operação e parâmetros conhecidos, todos os obrigatórios presentes, nenhum parâmetro adicional e tipo estrutural correspondente por ação. Tipos verificáveis são texto, número finito, inteiro, booleano, enum como escalar JSON, objeto, lista e referência local. No recorte experimental proposto para escalares, `null` só é aceito quando `nulo_permitido` for literalmente `true`: presença com `null` satisfaz obrigatoriedade e o valor nulo não é submetido a enum ou limites numéricos; a declaração das demais restrições ainda deve ser válida. Para referência, objeto e lista, `null` é recusado. Todo parâmetro `objeto` ou `lista` do catálogo exige `restricoes.schema` do [subconjunto fechado](#fonte-dos-schemas-de-parâmetros), ou o lote é recusado com `schema_catalogo_invalido`; o valor é conferido contra esse schema. A validação usa a cópia das ações que segue no plano. Referência não nula exige objeto fechado `{tipo,id,escopo}`, tipo esperado e correspondência única no retrato. O resultado válido inclui o plano estrutural e a tabela de resoluções, sem modificar entradas. A aceitação estrutural e semântica não concede autorização nem prova que uma operação concreta suporte valor nulo.
+O preflight aceita somente resposta `proposta`; exige os campos documentados do pedido, correlação dos IDs, versão `harness.v1`, retrato com `retrato_id` correspondente e lista de entidades. Para esta fila, uma origem `transcricao` exige `origem_voz` não nula e resolvida no retrato; texto digitado pode ter origem nula. Para esta fila, exige retrato e catálogo `completa_no_escopo`; versões parciais impedem provar cobertura e unicidade dentro do escopo. Valida o catálogo inteiro conforme seus campos estruturais documentados, IDs globais únicos e nomes de parâmetros únicos; exige operação e parâmetros conhecidos, todos os obrigatórios presentes, nenhum parâmetro adicional e tipo estrutural correspondente por ação. Tipos verificáveis são texto, número finito, inteiro, booleano, enum como escalar JSON, objeto, lista e referência local. No recorte experimental proposto para escalares, `null` só é aceito quando `nulo_permitido` for literalmente `true`: presença com `null` satisfaz obrigatoriedade e o valor nulo não é submetido a enum ou limites numéricos; a declaração das demais restrições ainda deve ser válida. Para referência, objeto e lista, `null` é recusado. Todo parâmetro `objeto` ou `lista` do catálogo exige `restricoes.schema` do [subconjunto fechado](#fonte-dos-schemas-de-parâmetros), ou o lote é recusado com `schema_catalogo_invalido`; o valor é conferido contra esse schema. A validação usa a cópia das ações que segue no plano. Valor de parâmetro com `origem: "trecho"` precisa ser um dos [trechos](#declaração-no-harness-e-candidatos-de-trecho) do texto do pedido, gerados com os limites padrão, ou o lote é recusado com `trecho_fora_do_pedido` (`limite_trechos` quando o texto excede o limite). Uma referência também pode ser `{tipo,acao}`, sobre o item de uma [ação anterior](#contexto-local-do-cadastro): posição própria resulta em `referencia_a_propria_acao`, posterior em `referencia_a_acao_posterior`, operação que não cria o tipo em `referencia_a_acao_incompativel`. Uma ação recusada derruba o lote inteiro, portanto nenhuma referência a ela sobrevive. A operação do catálogo pode trazer `cria`, texto não vazio. Referência não nula exige objeto fechado `{tipo,id,escopo}`, tipo esperado e correspondência única no retrato. O resultado válido inclui o plano estrutural e a tabela de resoluções, sem modificar entradas. A aceitação estrutural e semântica não concede autorização nem prova que uma operação concreta suporte valor nulo.
 
 Limite deliberado: nos parâmetros escalares, a função não confere membro de enum, unidade ou faixa numérica; a validação semântica faz essas verificações. O valor de catálogo `confirmacao: "exigida"` permanece apenas um dado estrutural histórico e não faz este preflight pedir aprovação; a decisão vigente é encaminhar pedidos completos ao executor sem confirmação adicional, mantendo ACL e revalidação nesse componente. Assim, aprovação estrutural não comprova validade semântica, autorização, consentimento vigente, capacidade, revisão ou segurança do despacho. A fila simulada continua exigindo sua autorização injetada por ação e não deve ser conectada a efeitos reais.
 
@@ -375,7 +375,7 @@ A filtragem da projeção não substitui a revalidação: o executor avalia cada
 
 ## Cadastros por voz
 
-**Pedido do usuário (23/12/2026):** o Jev deve fazer o que a CLI e o terminal fazem, como cadastrar pessoas e equipamentos, criar os vínculos e criar evento por voz. Contrato proposto. Têm código só a [declaração no harness e os candidatos de trecho](#declaração-no-harness-e-candidatos-de-trecho), sem operação exposta nem chamada ao provedor. Usa o mesmo [loop](#loop-de-interpretação-com-jev), [catálogo comum](#fonte-dos-schemas-de-parâmetros) e executor dos ajustes de mesa. Entrega: VOZ-CADASTROS.
+**Pedido do usuário (23/12/2026):** o Jev deve fazer o que a CLI e o terminal fazem, como cadastrar pessoas e equipamentos, criar os vínculos e criar evento por voz. Contrato proposto. Têm código a [declaração no harness e os candidatos de trecho](#declaração-no-harness-e-candidatos-de-trecho) e as [perguntas fechadas](#contexto-local-do-cadastro), com transporte falso, sem operação exposta. Usa o mesmo [loop](#loop-de-interpretação-com-jev), [catálogo comum](#fonte-dos-schemas-de-parâmetros) e executor dos ajustes de mesa. Entrega: VOZ-CADASTROS.
 
 Exemplo: "cadastra a Maria Souza, cadastra o microfone dela, um SM58, e põe na entrada 5" gera três ações em ordem: `pessoa_cadastrar`, `equipamento_cadastrar` e `vinculo_entrada_definir`.
 
@@ -415,7 +415,7 @@ Ficam fora da voz, por proposta sujeita à PU-35:
 O Jev não tem tipo de pergunta de texto livre nem de extração. Os [tipos disponíveis](https://docs.typesafe.ai/primitives.md) são Choice, Score, Noul e Box, todos limitados às opções enviadas, e a documentação afirma que o [Jev não é treinado para gerar texto](https://docs.typesafe.ai/model-jaggedness.md). O caminho documentado pelo fornecedor é o [código gerar candidatos e o Jev escolher um, copiado sem alteração](https://docs.typesafe.ai/cookbooks/pre_parsed_value_extraction_cookbook.md). Consulta em 23/12/2026.
 
 1. A aplicação separa a transcrição em palavras e gera os trechos contíguos de até 6 palavras, sem pontuação nas bordas. O limite é configurável.
-2. Para cada parâmetro `trecho`, um Choice com os trechos e `nao_informado`, e um [Noul que pergunta se o pedido informa o valor](https://docs.typesafe.ai/patterns/companion-noul.md). Noul negativo, `nao_informado` ou discordância entre os dois resulta em `duvida`. Um [Choice aceita até 255 opções](https://docs.typesafe.ai/primitives/choice.md). Acima disso, recusar por limite, sem truncar.
+2. Para cada parâmetro `trecho`, um Choice com os trechos e `nao_informado`, e um [Noul que pergunta se o pedido informa o valor](https://docs.typesafe.ai/patterns/companion-noul.md). Noul e Choice precisam concordar: a discordância resulta em `duvida`. Quando os dois dizem que o valor não foi informado, o parâmetro obrigatório resulta em `duvida` e o opcional é omitido. Os limiares do Noul não têm padrão (PU-30): sem eles, ou com probabilidade entre os dois, o resultado é `duvida`. Um [Choice aceita até 255 opções](https://docs.typesafe.ai/primitives/choice.md). Acima disso, recusar por limite, sem truncar.
 3. O valor é o texto da transcrição. A aplicação não corrige grafia. O nome gravado aparece no histórico e é corrigido pela CLI ou pelo terminal.
 4. `id` e `codigo` novos são derivados localmente do nome, sem acentos e com hífens. O modelo não os vê nem os escolhe.
 
@@ -431,6 +431,7 @@ A declaração de um cadastro em `exposicao.harness` usa `escopo: "cadastro"` e 
 - `trecho` vale para parâmetro `texto` sem `formato`.
 - `fechado` vale para `enum`, `booleano`, `inteiro` com `minimo` e `maximo`, e para `texto` ou `inteiro` com opções em `valores[nome]`, lista não vazia, sem repetição, do tipo do parâmetro e dentro dos limites dele. São no máximo 254 opções, porque `nao_informado` ocupa uma das 255 do Choice.
 - `local` retira o parâmetro da projeção. A aplicação o acrescenta depois do planejamento, e uma resposta que o cite é recusada como parâmetro desconhecido.
+- `cria`, opcional e só no escopo `cadastro`, é o tipo de referência do item que a operação cria, como `modelo.pessoa`. A projeção o copia para a operação do catálogo.
 
 No `harness.v1`, o parâmetro projetado leva a origem em `restricoes.origem` (`referencia`, `trecho` ou `fechado`), e as opções de `valores` em `restricoes.enum`. A validação semântica recusa origem incoerente com o tipo.
 
@@ -438,13 +439,24 @@ No `harness.v1`, o parâmetro projetado leva a origem em `restricoes.origem` (`r
 
 O [laço](#ações-do-plano) recebe os `trechos` junto com `catalogo` e `opcoes`. Valor de parâmetro `trecho` fora dessa lista, ou sem lista, resulta em `interpretacao_invalida`, e o plano não sai do laço.
 
+### Contexto local do cadastro
+
+`montarContextoCadastro({ pedido, catalogo, cadastros, revisoes })`, em `src/harness/contexto-cadastro.js`, recebe os cadastros já filtrados pela autorização, como `{ [tipo]: [{ id, rotulo, escopo? }] }`, e devolve `projecao`, `catalogo`, `opcoes`, `mapa` e `revisoes` para a [porta pela ACL](#porta-de-interpretação-pela-acl).
+
+- Só entra o cadastro com ao menos uma palavra do rótulo no pedido, sem contar `a`, `as`, `o`, `os`, `e`, `de`, `da`, `do`, `das` e `dos`, comparada sem acentos e caixa.
+- O rótulo enviado tem somente as palavras ditas, com a grafia do pedido, na ordem do cadastro. Os IDs são opacos (`r1`, `r2`), numerados só entre os incluídos. A projeção leva `pedido`, `plano`, `trechos` e `candidatos`; IDs locais ficam no `mapa`.
+- A opção é `ambiguo` quando outro candidato do mesmo tipo casa com todas as palavras ditas dela. A marca é local, e o laço devolve `duvida` quando o provedor a escolhe.
+- `trechos` só é gerado se o catálogo tiver parâmetro de trecho. Acima do [limite](#declaração-no-harness-e-candidatos-de-trecho), o contexto é recusado com `limite`.
+
+No plano, a referência a um item citado é o ID opaco. A referência ao item criado por uma ação anterior é `{ "tipo": "modelo.pessoa", "acao": 1 }`, em que `acao` é a posição da ação. Ela vale somente para trás e quando a operação daquela posição declara `cria` com o mesmo tipo. `traduzirReferenciasCadastro` troca os IDs opacos por `{ tipo, id, escopo }` antes do preflight; a referência a ação segue como está. O ID do item criado não existe no planejamento: a composição o resolve na execução, a partir da posição, a implementar.
+
 ### Referências, ambiguidade e duplicidade
 
 - Só viram candidatos os cadastros cujo nome tem ao menos uma palavra presente na transcrição, comparada sem acentos e caixa. O evento atual e a mesa única entram localmente. O provedor não recebe a lista inteira. O usuário autorizou o envio dos nomes de pessoas e equipamentos citados na frase (PU-36, 23/12/2026).
 - "O microfone do João" é resolvido pelo rótulo local do equipamento com o nome de quem o usa no evento ou o tem como opção.
-- Depois da escolha, a aplicação confere: se outro candidato casa com as mesmas palavras ditas, o resultado é `referencia_ambigua`, sem efeito. Referência implícita sem nome no pedido resulta em `duvida`.
+- Depois da escolha, a conferência local verifica se outro candidato casa com as mesmas palavras ditas. Nesse caso o resultado é `duvida`, sem plano nem efeito. Referência implícita sem nome no pedido resulta em `duvida`.
 - Cadastrar um nome que, normalizado, já existe no mesmo tipo, ativo ou inativo, resulta em `nome_duplicado`, sem efeito. A regra é da voz. A CLI e o terminal continuam aceitando homônimos com IDs distintos.
-- Uma ação pode citar o que uma ação anterior do plano cria ("o microfone dela"). O ID é gerado no planejamento, entra nos candidatos das posições seguintes e é aceito pelo preflight. A execução segue a ordem. Se uma ação falhar, as anteriores permanecem e as posteriores não são tentadas.
+- Uma ação pode citar o que uma ação anterior do plano cria ("o microfone dela"). A [referência aponta para a posição da ação](#contexto-local-do-cadastro), entra nos candidatos das posições seguintes e é conferida pelo laço e pelo preflight. A execução segue a ordem. Se uma ação falhar, as anteriores permanecem e as posteriores não são tentadas.
 - O máximo de ações por pedido e o custo seguem a PU-30. O pedido de cadastro com vínculo pede ao menos três ações, mais que as duas do ensaio de texto.
 
 ### Cenário de referência: evento novo por voz
@@ -884,6 +896,11 @@ Os blocos seguintes usam a convenção documental `soundcraft.entidade.v1`; `har
           "nome": "revisao_exigida",
           "tipo": "booleano",
           "restricoes": "obrigatorio; revalidacao local conforme operacao"
+        },
+        {
+          "nome": "cria",
+          "tipo": "texto",
+          "restricoes": "opcional; tipo de referencia do item que a operacao cria"
         }
       ]
     }
