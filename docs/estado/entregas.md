@@ -51,6 +51,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | --- | --- | --- | --- |
 | [ACL-CAMPOS](#acl-campos) | Projeção de campos autorizados | ci | pausado |
 | [ACL-CONCESSOES](#acl-concessoes) | Concessões de acesso e administração | ci | pausado |
+| [EVENTO-ETAPA-ATUAL](#evento-etapa-atual) | Etapa atual do evento, com início em passagem de som e acesso por etapa | contrato | proximo |
 | [VOZ-EVENTO-PADRAO](#voz-evento-padrao) | Evento padrão sem evento definido: todos os canais como operador de mesa | contrato | proximo |
 
 ### Área cadastros
@@ -88,7 +89,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [HARNESS-RETRATO](#harness-retrato) | Retrato parcial autorizado do evento | ci | proximo |
 | [HARNESS-SEMANTICA](#harness-semantica) | Validação semântica de lote e envelope | simulado | proximo |
 | [JEV-CHOICE-ACOES](#jev-choice-acoes) | Loop de interpretação com Jev Choice | ci | proximo |
-| [JEV-RETORNO-EXPERIMENTAL](#jev-retorno-experimental) | Ensaio de texto com Jev e retorno simulado | ci | proximo |
+| [JEV-RETORNO-EXPERIMENTAL](#jev-retorno-experimental) | Ensaio de texto com Jev e retorno simulado | contrato | descartado |
 | [JEV-TRANSPORTE](#jev-transporte) | Transporte Jev com validação estrutural de Choice | ci | proximo |
 | [LLM-PORTA](#llm-porta) | Porta comum de interpretação com provedores | simulado | proximo |
 | [LLM-PROVEDOR-REAL](#llm-provedor-real) | Configuração da conta Jev para uso real | proposto | proximo |
@@ -117,6 +118,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [TRANSCRICAO-PORTA](#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo |
 | [VOZ-CADASTROS](#voz-cadastros) | Cadastros, vínculos e eventos por voz no loop do Jev | simulado | proximo |
 | [VOZ-ORIGEM](#voz-origem) | Origem de voz por microfone da mesa | proposto | proximo |
+| [VOZ-PALAVRA-DE-AVISO](#voz-palavra-de-aviso) | Escuta contínua dos microfones com palavra de aviso configurável | contrato | proximo |
 | [VOZ-VINCULO-ENTRADA-COMPUTADOR](#voz-vinculo-entrada-computador) | Vínculo da pessoa com a entrada de áudio do computador | simulado | proximo |
 
 ### Área interfaces
@@ -726,6 +728,19 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Critério de promoção:** Rodar no CI os cenários da administração local de concessões. Derivar os alvos dos músicos da instalação após PU-21.
 - **Próximo passo:** Definir como o papel administrador é atribuído à pessoa que fala, para a voz. Receber os dados do piloto (PU-21) para derivar as concessões dos músicos.
 
+### EVENTO-ETAPA-ATUAL
+
+- **Título:** Etapa atual do evento, com início em passagem de som e acesso por etapa
+- **Nível/andamento:** contrato / proximo
+- **Depende de:** PERSIST-EVENTOS, ACL-CONCESSOES
+- **Especificação:** [docs/especificacoes/dominio/eventos/etapa.md](../especificacoes/dominio/eventos/etapa.md), [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md)
+- **Evidências:**
+  - 2026-12-23 — documental: Decisão do usuário: "todo evento deve iniciar com etapa de passagem de som, que permite envio de comandos, mas outras etapas podem ter o acesso mais restrito". Substitui a regra anterior, em que a etapa não mudava o acesso. (`docs/especificacoes/dominio/eventos/etapa.md`)
+- **Limitações:**
+  - Não implementada: hoje a etapa tem só cadastro e uma troca simulada, e não influencia a ACL
+- **Critério de promoção:** Evento novo nasce em passagem de som; troca só por pedido autorizado; em etapa restrita, pedido de voz de quem não é operador de mesa é negado sem escrita; voltar à passagem devolve o alcance; falha ao ler a etapa recusa.
+- **Próximo passo:** Implementar a etapa atual junto da resolução do evento atual e aplicá-la na avaliação da ACL, com a CLI, a TUI e a voz pelo mesmo registro do catálogo.
+
 ### VOZ-EVENTO-PADRAO
 
 - **Título:** Evento padrão sem evento definido: todos os canais como operador de mesa
@@ -822,15 +837,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - A voz não expõe ocorrências, encerrar nem o limite; a CLI e a TUI expõem.
   - O marcador de sessão do serviço existe só como regra de domínio; nenhum residente o grava, e a seleção termina por pedido, fim da ocorrência, nova ocorrência ou inatividade (CAL-09 parcial).
   - A marca do pedido só é gravada quando a operação conclui com sucesso; um pedido aceito pela ACL e recusado pelo domínio não renova a seleção.
-  - Encerrar, agendar e equipe por ocorrência seguem sem decisão (PU-37, PU-35, PU-42); as operações novas ficam na CLI e na TUI, com operador local.
   - Eventos com ACL semeada antes não recebem as permissões gestao_<id> novas; a atualização das concessões fica para a etapa de voz.
   - O SQLite experimental não tem calendário; com ele a resolução usa a seleção registrada.
   - A troca é percebida no despacho e nas escritas do calendário; uma sessão longa que só resolve o evento pela ACL grava a linha no despacho seguinte
   - A causa encerramento_servico existe na porta de sessão do adapter, sem executável que a componha
   - A TUI não exibe a falha ao gravar a troca; a pendência fica para o pedido seguinte
   - Guardam-se no máximo 200 trocas pendentes; sem SOUNDCRAFT_REGISTRO as mais antigas se perdem
-  - A troca do ou para o evento padrão só é consultável pelo outro evento citado
   - Fora dos marcos em 23/12/2026: a tela depende de INTERFACE-TUI (M5), e o que falta é a voz, que está no M4 em VOZ-CADASTROS.
+  - Encerrar, agendar e equipe por ocorrência seguem sem decisão (PU-37, PU-35, PU-42); as operações novas ficam na CLI e na TUI, com operador local.
+  - A troca do ou para o evento padrão só é consultável pelo outro evento citado
 - **Critério de promoção:** CI verde da revisão em Windows e Linux; TUI e voz com as mesmas operações e recusas (CAL-09 e CAL-13) e a troca no registro operacional.
 - **Próximo passo:** (1) Voz: exposição das operações e permissões gestao_<id> (src/aplicacao/perfis-iniciais.js e atualização das concessões já semeadas), depois de VOZ-EVENTO-PADRAO e VOZ-LOOP-HARNESS; marcador do serviço na composição residente; aceite: CAL-09, CAL-11 e CAL-13. Decisões em aberto que seguram partes: proteção de encerrar (PU-37); trava de acesso ao agendar (PU-35); equipe por ocorrência (PU-42).
 
@@ -1174,18 +1189,16 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### JEV-RETORNO-EXPERIMENTAL
 
 - **Título:** Ensaio de texto com Jev e retorno simulado
-- **Nível/andamento:** ci / proximo
+- **Nível/andamento:** contrato / descartado
 - **Depende de:** JEV-TRANSPORTE, APP-COMPOSICAO, INTERFACE-CLI
-- **Especificação:** [docs/especificacoes/aplicacao/jev-retorno-experimental.md](../especificacoes/aplicacao/jev-retorno-experimental.md)
-- **Código:** [src/aplicacao/jev-retorno-experimental.js](../../src/aplicacao/jev-retorno-experimental.js)
-- **Testes:** [test/interfaces/cli-jev-retorno-e2e.test.js](../../test/interfaces/cli-jev-retorno-e2e.test.js), [test/interfaces/cli-catalogo.test.js](../../test/interfaces/cli-catalogo.test.js)
+- **Especificação:** [docs/especificacoes/aplicacao/retorno-texto-acl.md](../especificacoes/aplicacao/retorno-texto-acl.md)
 - **Evidências:**
-  - 2026-12-07 — teste_local: A entrada da CLI usou o adapter Jev com fetch simulado. O peer local recebeu uma escrita de 55 para cada pedido autorizado com nível inicial 50. Sem nova leitura, a escrita retornou resultado desconhecido. Comentário, frase incompatível, Choice inválida, falha do Jev e travas de nível deixaram o peer sem escritas. (`test/interfaces/cli-jev-retorno-e2e.test.js`)
+  - 2026-12-07 — teste_local: A entrada da CLI usou o adapter Jev com fetch simulado. O peer local recebeu uma escrita de 55 para cada pedido autorizado com nível inicial 50. Sem nova leitura, a escrita retornou resultado desconhecido. Comentário, frase incompatível, Choice inválida, falha do Jev e travas de nível deixaram o peer sem escritas.
   - 2026-12-22 — ci: Os testes do executável Jev experimental cobrem ajuda pelo catálogo, validação de argumentos, recusa de intenção incompatível, falha antes de conectar e as travas de teto, passo e nova leitura antes de escrita, e passaram na matriz Node e Python em Windows e Ubuntu. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1](https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1)) · revisão `b65ca00b6bd5aee84c0f2d0178fa8534e259735a`
+  - 2026-12-23 — documental: Decisão do usuário: remover o comando testar-jev-retorno, que ajustava a mesa simulada sem preflight, validação semântica nem ACL. O retorno por texto (RETORNO-TEXTO-ACL) faz o mesmo ajuste com as três validações.
 - **Limitações:**
-  - A verificação local reconhece somente a frase de ajuste para 55 documentada no experimento.
-- **Critério de promoção:** Definir o protocolo do ensaio com transcrição local e uma fonte; antes de ampliar as frases, verificar falsos positivos e cobertura de intenções em uma avaliação repetível.
-- **Próximo passo:** Definir o protocolo do ensaio com transcrição local e uma fonte.
+  - Descartada em 2026-12-23: código, testes e especificação foram removidos; as evidências anteriores valem só para o código daquelas revisões
+- **Próximo passo:** Nenhum
 
 ### JEV-TRANSPORTE
 
@@ -1539,16 +1552,17 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Depende de:** PILOTO-DIAG-USB, PILOTO-PARAKEET-SIMULADO
 - **Especificação:** [docs/especificacoes/aplicacao/piloto-voz-retorno.md](../especificacoes/aplicacao/piloto-voz-retorno.md), [docs/especificacoes/interfaces/cli/especificacao.md](../especificacoes/interfaces/cli/especificacao.md), [docs/especificacoes/aplicacao/casos/voz/testar-voz-piloto.md](../especificacoes/aplicacao/casos/voz/testar-voz-piloto.md)
 - **Código:** [src/aplicacao/composicao-teste-voz-piloto.js](../../src/aplicacao/composicao-teste-voz-piloto.js), [src/integracoes/adapters/captura-usb-trecho.js](../../src/integracoes/adapters/captura-usb-trecho.js), [src/aplicacao/casos-de-uso/voz/testar-voz-piloto.js](../../src/aplicacao/casos-de-uso/voz/testar-voz-piloto.js)
-- **Testes:** [test/interfaces/cli-voz-piloto-e2e.test.js](../../test/interfaces/cli-voz-piloto-e2e.test.js), [test/scripts/diagnostico-t2.test.js](../../test/scripts/diagnostico-t2.test.js), [test/integracoes/adapters/captura-usb-trecho.test.js](../../test/integracoes/adapters/captura-usb-trecho.test.js)
-- **Critérios rastreados:** [VOZ-CLI-CAPTURA-AJUSTE](../especificacoes/aplicacao/piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli), [CAPTURA-USB-PROCESSO](../especificacoes/interfaces/cli/especificacao.md#teste-de-voz-do-piloto), [DESFECHO-DE-VOZ-CORRELACIONADO](../especificacoes/aplicacao/piloto-voz-retorno.md#hist%C3%B3rico-da-invoca%C3%A7%C3%A3o-de-voz), [VOZ-CLI-COMISSIONAMENTO](../especificacoes/aplicacao/piloto-voz-retorno.md#comissionamento-de-voz-de-um-envio)
+- **Testes:** [test/interfaces/cli-voz-piloto-e2e.test.js](../../test/interfaces/cli-voz-piloto-e2e.test.js), [test/scripts/diagnostico-t2.test.js](../../test/scripts/diagnostico-t2.test.js), [test/integracoes/adapters/captura-usb-trecho.test.js](../../test/integracoes/adapters/captura-usb-trecho.test.js), [test/interfaces/cli-voz-entrada-vinculada-e2e.test.js](../../test/interfaces/cli-voz-entrada-vinculada-e2e.test.js), [test/interfaces/cli-voz-cadastro-e2e.test.js](../../test/interfaces/cli-voz-cadastro-e2e.test.js)
+- **Critérios rastreados:** [VOZ-CLI-CAPTURA-AJUSTE](../especificacoes/aplicacao/piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli), [CAPTURA-USB-PROCESSO](../especificacoes/interfaces/cli/especificacao.md#teste-de-voz-do-piloto), [DESFECHO-DE-VOZ-CORRELACIONADO](../especificacoes/aplicacao/piloto-voz-retorno.md#hist%C3%B3rico-da-invoca%C3%A7%C3%A3o-de-voz), [VOZ-CLI-COMISSIONAMENTO](../especificacoes/aplicacao/piloto-voz-retorno.md#comissionamento-de-voz-de-um-envio), [VOZ-CLI-ENTRADA-VINCULADA](../especificacoes/aplicacao/piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli)
 - **Evidências:**
   - **VOZ-CLI-20-USB30-AUX10** · 2026-12-13 — teste_local: Pelo catálogo da CLI, a captura injetada na via 30 vinculada à entrada 20 passou pela transcrição e pela escolha Jev injetadas e ajustou o envio de teste ao AUX 10 de 50 a 55 pontos em memória. Os cenários de recusa não aplicaram ajuste. (`test/interfaces/cli-voz-piloto-e2e.test.js`)
   - 2026-12-16 — teste_local: O caso de uso de voz isolou a coordenação a partir da composição. A pré-carga malsucedida encerra antes da captura e do Jev. O fluxo aprovado conserva o ajuste observado da sessão simulada. (`test/interfaces/cli-voz-piloto-e2e.test.js`)
   - 2026-12-16 — teste_local: Executor simulado conferiu Python escolhido, caminho do worker, argumentos separados e término após ENOENT sem tentar outro executável. (`test/integracoes/adapters/captura-usb-trecho.test.js`)
   - 2026-12-18 — ci: A invocação pela CLI com captura, transcrição e interpretação simuladas passou em Windows e Ubuntu. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50295085261/attempts/1](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50295085261/attempts/1)) · revisão `5c769c91b990eabfd142c671fa7153851a7fcfb5`
   - 2026-12-20 — teste_local: Com captura e Jev injetados, a CLI realizou os dois efeitos esperados no simulador WebSocket e verificou a restauração em outra conexão. Revisão ou autorização inválida bloqueou captura. Escolha Jev de diminuir bloqueou conexão e escrita. (`test/interfaces/cli-voz-piloto-e2e.test.js`)
+  - 2026-12-23 — teste_local: Sem --dispositivo e --api, testar-voz usou a entrada salva da pessoa com descoberta, captura, motor e Jev simulados; com os dois, a captura pedida ficou igual à anterior; Windows (`test/interfaces/cli-voz-entrada-vinculada-e2e.test.js`)
 - **Limitações:**
-  - A CLI captura um trecho por invocação e lê os vínculos do arquivo local do piloto.
+  - A CLI captura um trecho por invocação. O AUX, as fontes e as travas vêm do arquivo local do piloto; a via e o canal da mesa vêm dele quando --dispositivo e --api são informados, e do vínculo salvo quando omitidos (VOZ-VINCULO-ENTRADA-COMPUTADOR).
 - **Critério de promoção:** Confirmar a suíte com o novo comando no CI em Windows e Linux.
 - **Próximo passo:** Executar uma prova de voz em bancada com o par, firmware e valores autorizados, correlacionando escolha Jev, efeito e restauração (PU-01, PU-04, PU-19, PU-21). Manter comissionar-voz para a visita; o loop entra ao lado por seleção explícita (E5 de VOZ-LOOP-HARNESS, PU-31).
 
@@ -1647,7 +1661,21 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Especificação:** [docs/especificacoes/dominio/voz/origem-voz.md](../especificacoes/dominio/voz/origem-voz.md), [docs/especificacoes/dominio/voz/origem-microfone-mesa.md](../especificacoes/dominio/voz/origem-microfone-mesa.md), [docs/avaliacoes.md](../avaliacoes.md)
 - **Limitações:**
   - A atribuição do microfone não autentica quem fala
-- **Próximo passo:** Validar o caminho microfone, mesa, driver e canal e definir como a aplicação identifica a etapa de passagem para habilitar e avaliar a palavra de comando (T9)
+- **Próximo passo:** Validar o caminho microfone, mesa, driver e canal. A palavra de aviso e a escuta contínua ficaram em VOZ-PALAVRA-DE-AVISO, e a etapa atual, em EVENTO-ETAPA-ATUAL.
+
+### VOZ-PALAVRA-DE-AVISO
+
+- **Título:** Escuta contínua dos microfones com palavra de aviso configurável
+- **Nível/andamento:** contrato / proximo
+- **Depende de:** CAPTURA-AUDIO, VOZ-VINCULO-ENTRADA-COMPUTADOR, VOZ-LOOP-HARNESS
+- **Especificação:** [docs/especificacoes/dominio/voz/origem-voz.md](../especificacoes/dominio/voz/origem-voz.md), [docs/avaliacoes.md](../avaliacoes.md)
+- **Evidências:**
+  - 2026-12-23 — documental: Decisão do usuário: escutar o tempo todo as entradas de áudio do tipo microfone e só iniciar o comando depois de uma palavra de aviso, configurável por instalação, com "mesa de som" como primeira escolha. Substitui a proposta de habilitar a palavra apenas na passagem de som. (`docs/especificacoes/dominio/voz/origem-voz.md`)
+- **Limitações:**
+  - Não implementada: hoje a voz funciona por comando de teste, um trecho por vez
+  - A capacidade do computador para transcrever vários microfones ao mesmo tempo não foi medida
+- **Critério de promoção:** Em simulação, trecho sem a palavra não chega ao provedor, ao histórico nem ao log; trecho com a palavra envia só o que vem depois; duas vias simultâneas não se misturam; vínculo alterado durante a escuta invalida o trecho em andamento.
+- **Próximo passo:** Implementar a configuração da palavra e a detecção no texto transcrito e, depois, o residente que escuta as entradas vinculadas pela porta comum de captura, com fonte simulada.
 
 ### VOZ-VINCULO-ENTRADA-COMPUTADOR
 
@@ -1655,21 +1683,24 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** simulado / proximo
 - **Depende de:** CAPTURA-AUDIO, GESTAO-CADASTROS-CLI, ACL-CONCESSOES
 - **Trabalho fora do marco:** Pedido explícito do usuário em 23/12/2026: apontar a entrada de áudio do computador de cada pessoa para outro microfone, pela CLI e pela TUI.
-- **Especificação:** [docs/especificacoes/dominio/voz/vinculo-entrada-computador.md](../especificacoes/dominio/voz/vinculo-entrada-computador.md), [docs/especificacoes/aplicacao/casos/voz/listar-entradas-computador.md](../especificacoes/aplicacao/casos/voz/listar-entradas-computador.md), [docs/especificacoes/aplicacao/casos/voz/consultar-entradas-computador.md](../especificacoes/aplicacao/casos/voz/consultar-entradas-computador.md)
-- **Código:** [src/dominio/voz/vinculo-entrada-computador.js](../../src/dominio/voz/vinculo-entrada-computador.js), [src/integracoes/entradas-computador-json.js](../../src/integracoes/entradas-computador-json.js), [src/aplicacao/casos-de-uso/voz/listar-entradas-computador.js](../../src/aplicacao/casos-de-uso/voz/listar-entradas-computador.js), [src/aplicacao/casos-de-uso/voz/consultar-entradas-computador.js](../../src/aplicacao/casos-de-uso/voz/consultar-entradas-computador.js), [src/aplicacao/operacoes/catalogo-entradas-computador.js](../../src/aplicacao/operacoes/catalogo-entradas-computador.js), [requirements-captura.txt](../../requirements-captura.txt)
-- **Testes:** [test/dominio/voz/vinculo-entrada-computador.test.js](../../test/dominio/voz/vinculo-entrada-computador.test.js), [test/interfaces/cli-entrada-computador-e2e.test.js](../../test/interfaces/cli-entrada-computador-e2e.test.js)
-- **Critérios rastreados:** [ENTRADA-COMPUTADOR-REGRAS](../especificacoes/dominio/voz/vinculo-entrada-computador.md#contrato), [ENTRADA-COMPUTADOR-SITUACAO](../especificacoes/aplicacao/casos/voz/consultar-entradas-computador.md#crit%C3%A9rios-de-aceite), [ENTRADA-COMPUTADOR-DESCOBERTA](../especificacoes/aplicacao/casos/voz/listar-entradas-computador.md#crit%C3%A9rios-de-aceite), [ENTRADA-COMPUTADOR-OPERACOES](../especificacoes/dominio/voz/vinculo-entrada-computador.md#opera%C3%A7%C3%B5es), [ENTRADA-COMPUTADOR-ACESSO](../especificacoes/dominio/voz/vinculo-entrada-computador.md#acesso)
+- **Especificação:** [docs/especificacoes/dominio/voz/vinculo-entrada-computador.md](../especificacoes/dominio/voz/vinculo-entrada-computador.md), [docs/especificacoes/aplicacao/casos/voz/listar-entradas-computador.md](../especificacoes/aplicacao/casos/voz/listar-entradas-computador.md), [docs/especificacoes/aplicacao/casos/voz/consultar-entradas-computador.md](../especificacoes/aplicacao/casos/voz/consultar-entradas-computador.md), [docs/especificacoes/aplicacao/casos/voz/resolver-entrada-da-pessoa.md](../especificacoes/aplicacao/casos/voz/resolver-entrada-da-pessoa.md)
+- **Código:** [src/dominio/voz/vinculo-entrada-computador.js](../../src/dominio/voz/vinculo-entrada-computador.js), [src/integracoes/entradas-computador-json.js](../../src/integracoes/entradas-computador-json.js), [src/aplicacao/casos-de-uso/voz/listar-entradas-computador.js](../../src/aplicacao/casos-de-uso/voz/listar-entradas-computador.js), [src/aplicacao/casos-de-uso/voz/consultar-entradas-computador.js](../../src/aplicacao/casos-de-uso/voz/consultar-entradas-computador.js), [src/aplicacao/operacoes/catalogo-entradas-computador.js](../../src/aplicacao/operacoes/catalogo-entradas-computador.js), [requirements-captura.txt](../../requirements-captura.txt), [src/aplicacao/casos-de-uso/voz/resolver-entrada-da-pessoa.js](../../src/aplicacao/casos-de-uso/voz/resolver-entrada-da-pessoa.js)
+- **Testes:** [test/dominio/voz/vinculo-entrada-computador.test.js](../../test/dominio/voz/vinculo-entrada-computador.test.js), [test/interfaces/cli-entrada-computador-e2e.test.js](../../test/interfaces/cli-entrada-computador-e2e.test.js), [test/interfaces/cli-voz-entrada-vinculada-e2e.test.js](../../test/interfaces/cli-voz-entrada-vinculada-e2e.test.js), [test/interfaces/cli-voz-cadastro-e2e.test.js](../../test/interfaces/cli-voz-cadastro-e2e.test.js)
+- **Critérios rastreados:** [ENTRADA-COMPUTADOR-REGRAS](../especificacoes/dominio/voz/vinculo-entrada-computador.md#contrato), [ENTRADA-COMPUTADOR-SITUACAO](../especificacoes/aplicacao/casos/voz/consultar-entradas-computador.md#crit%C3%A9rios-de-aceite), [ENTRADA-COMPUTADOR-DESCOBERTA](../especificacoes/aplicacao/casos/voz/listar-entradas-computador.md#crit%C3%A9rios-de-aceite), [ENTRADA-COMPUTADOR-OPERACOES](../especificacoes/dominio/voz/vinculo-entrada-computador.md#opera%C3%A7%C3%B5es), [ENTRADA-COMPUTADOR-ACESSO](../especificacoes/dominio/voz/vinculo-entrada-computador.md#acesso), [ENTRADA-COMPUTADOR-VOZ](../especificacoes/dominio/voz/vinculo-entrada-computador.md#uso-pela-voz)
 - **Evidências:**
   - 2026-12-23 — teste_local: CLI em processos separados sobre documento temporário (definir, consultar sem Python, remover e recusas com o documento inalterado) e descoberta simulada (disponível, ausente, ambíguo, via indisponível, backend indisponível); nenhum dispositivo real enumerado; Windows (`test/interfaces/cli-entrada-computador-e2e.test.js`)
+  - 2026-12-23 — teste_local: testar-voz sem --dispositivo e --api capturou na entrada do vínculo com descoberta, capturador, motor e Jev simulados; recusas sem captura nem Jev; troca detectada na captura sem transcrição; cadastro por voz atribuído à pessoa do vínculo; nenhum dispositivo real listado ou aberto; Windows (`test/interfaces/cli-voz-entrada-vinculada-e2e.test.js`)
 - **Limitações:**
   - Nenhum dispositivo real foi listado: a descoberta com sounddevice e ASIO só foi exercitada com backend simulado
-  - O vínculo não é consumido pela voz; o piloto segue com --dispositivo, --api, canal_usb e o Python das variáveis (o .venv só vale para a descoberta)
   - definir grava o que foi declarado, sem exigir o dispositivo ligado; um nome digitado errado aparece como ausente na consulta
   - Pessoa inativada conserva o vínculo e o par ocupado até a remoção
   - Persistência só no documento JSON; o SQLite não tem o campo
   - A composição da descoberta ficou em src/aplicacao/composicao-terminal.js, que não pode importar src/composicao/; a entrega também altera banco-local-json.js, cadastros-locais.js, cli-leitura.js e voz/index.js, registrados em outras entregas
-- **Critério de promoção:** CI verde em Windows e Linux; para uso, o consumo por testar-voz e, com autorização, listar os dispositivos reais e conferir nome, API e vias da Ui24R
-- **Próximo passo:** Uso do vínculo por retorno testar-voz quando --dispositivo e --api forem omitidos (hoje a via vem de canal_usb no arquivo do piloto). O consumo precisa recusar pessoa inativa e situação diferente de disponivel. A tela "Áudio e voz" está na INTERFACE-TUI (TUI-07).
+  - O uso pela voz alcança só retorno testar-voz; retorno comissionar-voz continua exigindo --dispositivo e --api e a via do arquivo do piloto
+  - Sem dispositivo real: a correspondência entre o índice da descoberta e o da captura, com ASIO habilitado nos dois processos, só foi exercitada com simulação
+  - retorno testar-voz ainda exige no arquivo do piloto a pessoa e o AUX; outra pessoa do arquivo com o mesmo canal da mesa do vínculo não é tratada como divergência
+- **Critério de promoção:** CI verde em Windows e Linux; para uso, com autorização, listar os dispositivos reais e conferir nome, API, vias e o índice usado na captura
+- **Próximo passo:** Com autorização, listar os dispositivos reais e ensaiar retorno testar-voz pelo vínculo, conferindo índice, nome, API e via. Outros comandos de voz usam resolverEntradaDaPessoa. A tela "Áudio e voz" está na INTERFACE-TUI (TUI-07).
 
 ### APP-COMPOSICAO
 
