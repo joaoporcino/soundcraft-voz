@@ -1966,6 +1966,27 @@
               "cenario": "variação que sai da escala é recusada sem cortar o valor"
             }
           ]
+        },
+        {
+          "id": "OBSERVACAO-REVISADA-FADER-SIMULADO",
+          "secao": "docs/especificacoes/aplicacao/casos-uso-mesa-detalhados.md#mesa-03--ajustar-nível-de-envio",
+          "codigo": [
+            "src/integracoes/fader-simulada.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/fader-simulada.test.js",
+              "cenario": "lê capacidade e aplica nível absoluto com revisão nova"
+            },
+            {
+              "arquivo": "test/integracoes/fader-simulada.test.js",
+              "cenario": "limites inclusivos aplicam e valores incompatíveis não alteram estado"
+            },
+            {
+              "arquivo": "test/integracoes/fader-simulada.test.js",
+              "cenario": "revisão otimista impede sobrescrita concorrente"
+            }
+          ]
         }
       ]
     },
@@ -11780,14 +11801,14 @@
         {
           "tipo": "teste_local",
           "data": "2026-12-24",
-          "ref": "test/interfaces/tui-pedidos-voz.test.js",
-          "descricao": "Pedidos de voz na TUI com a composição e a fachada reais, JSON e JSONL temporários e ink-testing-library; banco e histórico idênticos após a navegação; Windows, Node 24"
+          "ref": "test/interfaces/tui-mesa.test.js",
+          "descricao": "Nível da principal ajustado e desfeito pela tela Mesa sobre a porta real e a mesa simulada."
         },
         {
           "tipo": "teste_local",
           "data": "2026-12-24",
-          "ref": "test/interfaces/tui-mesa.test.js",
-          "descricao": "Nível da principal ajustado e desfeito pela tela Mesa sobre a porta real e a mesa simulada."
+          "ref": "test/interfaces/tui-pedidos-voz.test.js",
+          "descricao": "Pedidos de voz na TUI com a composição e a fachada reais, JSON e JSONL temporários e ink-testing-library; banco e histórico idênticos após a navegação; Windows, Node 24"
         },
         {
           "tipo": "teste_local",
@@ -11809,10 +11830,10 @@
         "A tela Instalação é somente leitura: não edita a topologia nem mostra vias, caminho do sinal ou conexão de rede. A ocultação de endereço de rede cobre só IPv4 em texto livre",
         "TUI-07 só com descoberta simulada: nenhum dispositivo real foi listado e a tela não foi vista em terminal real",
         "Sair de uma tela da TUI-07 descarta a resposta, mas não interrompe o processo Python da descoberta, que termina sozinho ou no prazo de 15 s",
+        "TUI-06 opera só a mesa simulada em loopback: nível, mute e processamentos",
         "TUI-06 reconhece os alvos pelo nome do parâmetro (mesa, canal, destino, saida, saidas); outro parâmetro é digitado. Canais 1 a 24 e AUX 1 a 10 são fixos na tela; o nome do AUX depende de o levantamento citar o AUX na saída do retorno",
         "TUI-06 não atualiza sozinha o valor atual: ele é lido ao escolher mesa e canal e depois de cada envio. Sem verificação em terminal real",
-        "Pedidos de voz: só as ações tentadas existem no histórico, sem as planejadas depois da falha; no máximo 200 pedidos, de um evento por vez, sem filtro de data; evento excluído não pode ser escolhido; ocorrência, uso e etapa aparecem pelo ID; sem verificação em terminal real",
-        "TUI-06 opera só a mesa simulada em loopback: nível, mute e processamentos"
+        "Pedidos de voz: só as ações tentadas existem no histórico, sem as planejadas depois da falha; no máximo 200 pedidos, de um evento por vez, sem filtro de data; evento excluído não pode ser escolhido; ocorrência, uso e etapa aparecem pelo ID; sem verificação em terminal real"
       ],
       "criterio_promocao": "CI verde em Windows e Linux com os testes do terminal e aceite do marco M5.",
       "proximo_passo": "Conferir a tela Instalação em terminal real com o arquivo do usuário, rodar o CI verde em Windows e Linux e obter o aceite do marco M5. Conferir a tela Mesa em terminal real com o simulador.",
