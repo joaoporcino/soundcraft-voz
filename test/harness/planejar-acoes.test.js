@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { criarCatalogoOperacoesMesa } from "../../src/aplicacao/catalogo-operacoes-mesa.js";
+import { criarCatalogoOperacoesMesa } from "../../src/aplicacao/operacoes/catalogo-operacoes-mesa.js";
 import { planejarRetornoTexto } from "../../src/harness/planejar-retorno-texto.js";
 import { projetarOperacoesHarness } from "../../src/harness/projetar-catalogo.js";
 

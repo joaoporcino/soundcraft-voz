@@ -1,15 +1,15 @@
 import {
   CONSULTAR_PROCESSAMENTOS, PROCESSAMENTOS_CANAL,
-} from '../dominio/mesa/processamento-canal.js';
+} from '../../dominio/mesa/processamento-canal.js';
 import {
   ALVOS_CONTROLE, CONSULTAS_CONTROLE, CONTROLES_MESA,
-} from '../dominio/mesa/controle-mesa.js';
+} from '../../dominio/mesa/controle-mesa.js';
 import {
   ajustarControle, ajustarProcessamento, consultarControles, consultarProcessamentos,
-} from './casos-de-uso/mesa/index.js';
+} from '../casos-de-uso/mesa/index.js';
 import { executarMuteEnvio } from './executar-mute-envio.js';
-import { executarFaderEnvioSimulado } from './casos-de-uso/mesa/fader-envio-simulado.js';
-import { definirMuteContribuicoes } from './casos-de-uso/mesa/definir-mute-contribuicao.js';
+import { executarFaderEnvioSimulado } from '../casos-de-uso/mesa/index.js';
+import { definirMuteContribuicoes } from '../casos-de-uso/mesa/index.js';
 
 /** Saída fixa que representa o fader e o mute principais de um canal no modelo de envio. Decisão provisória. */
 export const SAIDA_CANAL = 'principal';

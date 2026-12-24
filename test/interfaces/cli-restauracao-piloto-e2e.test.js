@@ -9,8 +9,8 @@ import { criarAcessoRestauracaoPiloto } from "../../src/composicao/acesso-restau
 import { criarComposicaoRegistroPiloto } from "../../src/composicao/registro-piloto.js";
 import { criarPilotoVozSimulado } from "../../src/composicao/retorno-simulado.js";
 import { criarSessaoRetorno } from "../../src/aplicacao/casos-de-uso/mesa/sessao-retorno.js";
-import { criarFabricaAcessoPersistido } from "../../src/aplicacao/acesso-local-persistido.js";
-import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
+import { criarFabricaAcessoPersistido } from "../../src/aplicacao/operacoes/acesso-local-persistido.js";
+import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
 import { RESTAURAR_ENVIO_PILOTO, alvoRestauracaoPiloto } from "../../src/dominio/mesa/restauracao-retorno.js";
 import { criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 import { TERMINAL } from "../fixtures/terminal.js";

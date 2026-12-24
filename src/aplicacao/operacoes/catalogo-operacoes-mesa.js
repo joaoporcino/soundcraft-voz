@@ -1,12 +1,12 @@
 import {
   ALVOS_CONTROLE, CONSULTAS_CONTROLE, consultaDoControle, CONTROLES_MESA, GRUPOS_MUTE,
-} from '../dominio/mesa/controle-mesa.js';
-import { FONTES_MATRIZ } from '../dominio/mesa/controle-mesa-saidas.js';
-import { CONSULTAR_PROCESSAMENTOS, PROCESSAMENTOS_CANAL } from '../dominio/mesa/processamento-canal.js';
+} from '../../dominio/mesa/controle-mesa.js';
+import { FONTES_MATRIZ } from '../../dominio/mesa/controle-mesa-saidas.js';
+import { CONSULTAR_PROCESSAMENTOS, PROCESSAMENTOS_CANAL } from '../../dominio/mesa/processamento-canal.js';
 import {
   ajusteNivelValido, AJUSTAR_NIVEL, DEFINIR_MUTE, DESFAZER_AJUSTE, executarOperacaoMesa, MUTE_CONTRIBUICOES,
 } from './executor-operacoes-mesa.js';
-import { ehTerminalLocal } from './casos-de-uso/acesso/index.js';
+import { ehTerminalLocal } from '../casos-de-uso/acesso/index.js';
 
 function parametro(nome, tipo, descricao, extras = {}) {
   return { nome, tipo, descricao, obrigatorio: true, ...extras };

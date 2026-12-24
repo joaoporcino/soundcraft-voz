@@ -1,6 +1,6 @@
-import { acessoDoTerminal } from './casos-de-uso/acesso/index.js';
+import { acessoDoTerminal } from '../casos-de-uso/acesso/index.js';
 import { criarFabricaAcessoPersistido } from './acesso-local-persistido.js';
-import { idEventoAtual } from './casos-de-uso/eventos/consultar-evento-atual.js';
+import { idEventoAtual } from '../casos-de-uso/eventos/index.js';
 
 /**
  * Compõe ator, mesa e acesso para as operações de mesa. Com `operador` (a pessoa que fala) vale a ACL

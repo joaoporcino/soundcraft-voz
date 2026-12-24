@@ -1,8 +1,8 @@
-import { AJUSTES_CONTROLE, CONTROLES_MESA } from '../dominio/mesa/controle-mesa.js';
-import { AJUSTES_PROCESSAMENTO } from '../dominio/mesa/processamento-canal.js';
-import { executarFilaSimulada } from '../harness/executar-fila-simulada.js';
-import { projetarOperacoesHarness } from '../harness/projetar-catalogo.js';
-import { validarSemanticaLote } from '../harness/validar-semantica-lote.js';
+import { AJUSTES_CONTROLE, CONTROLES_MESA } from '../../dominio/mesa/controle-mesa.js';
+import { AJUSTES_PROCESSAMENTO } from '../../dominio/mesa/processamento-canal.js';
+import { executarFilaSimulada } from '../../harness/executar-fila-simulada.js';
+import { projetarOperacoesHarness } from '../../harness/projetar-catalogo.js';
+import { validarSemanticaLote } from '../../harness/validar-semantica-lote.js';
 import { criarCatalogoOperacoesMesa } from './catalogo-operacoes-mesa.js';
 
 const ESTADOS_DA_FILA = Object.freeze({

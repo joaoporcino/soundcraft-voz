@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { criarComposicaoRegistroPiloto } from "../../src/composicao/registro-piloto.js";
-import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
+import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
 import { instanteLocal } from "../../src/dominio/eventos/ocorrencia.js";
 import { criarBancoJsonTeste } from "./banco-local-json.js";
 import { TERMINAL } from "./terminal.js";

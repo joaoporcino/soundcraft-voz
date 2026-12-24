@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
+import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
 import { descartarTrocasPreparo } from "../fixtures/banco-local-json.js";
 import { consultar, preparar } from "../fixtures/voz-cadastro-cli.js";
 

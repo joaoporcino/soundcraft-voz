@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { criarPersistenciaAcessoSQLite } from '../../src/integracoes/persistencia-acesso-sqlite.js';
-import { criarAcessoPorContexto } from '../../src/aplicacao/acesso-concessoes.js';
+import { criarAcessoPorContexto } from '../../src/aplicacao/operacoes/acesso-concessoes.js';
 import { criarFaderSimulado } from '../../src/integracoes/fader-simulada.js';
 import { executarFaderEnvioSimulado } from '../../src/aplicacao/casos-de-uso/mesa/fader-envio-simulado.js';
 

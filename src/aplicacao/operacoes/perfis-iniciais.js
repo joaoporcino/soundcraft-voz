@@ -1,9 +1,9 @@
-import { ID_PAPEL_ADMINISTRADOR, PAPEL_ADMINISTRADOR } from '../dominio/acesso/perfis.js';
-import { ALVO_HISTORICO, CONSULTAR_HISTORICO } from "../dominio/analise/registro-operacional.js";
-import { GRUPOS_MUTE, permissoesDeControle } from "../dominio/mesa/controle-mesa.js";
-import { FONTES_MATRIZ } from "../dominio/mesa/controle-mesa-saidas.js";
-import { PERMISSOES_PROCESSAMENTO } from "../dominio/mesa/processamento-canal.js";
-import { RESTAURAR_ENVIO_PILOTO } from "../dominio/mesa/restauracao-retorno.js";
+import { ID_PAPEL_ADMINISTRADOR, PAPEL_ADMINISTRADOR } from '../../dominio/acesso/perfis.js';
+import { ALVO_HISTORICO, CONSULTAR_HISTORICO } from "../../dominio/analise/registro-operacional.js";
+import { GRUPOS_MUTE, permissoesDeControle } from "../../dominio/mesa/controle-mesa.js";
+import { FONTES_MATRIZ } from "../../dominio/mesa/controle-mesa-saidas.js";
+import { PERMISSOES_PROCESSAMENTO } from "../../dominio/mesa/processamento-canal.js";
+import { RESTAURAR_ENVIO_PILOTO } from "../../dominio/mesa/restauracao-retorno.js";
 import { criarCatalogoGestaoCadastros } from './catalogo-gestao-cadastros.js';
 
 /**

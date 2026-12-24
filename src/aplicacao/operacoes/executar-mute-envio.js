@@ -1,6 +1,6 @@
 import {
   aplicarMuteContribuicao, normalizarMuteContribuicao, prepararMuteContribuicao,
-} from './casos-de-uso/mesa/definir-mute-contribuicao.js';
+} from '../casos-de-uso/mesa/index.js';
 
 // O executor autoriza a leitura e revalida a intenção preparada antes da escrita.
 export async function executarMuteEnvio({ ator, alvo, mute, sinal, acesso, mesa }) {

@@ -1,4 +1,4 @@
-import { avaliarConcessao } from '../dominio/acesso/avaliar-concessao.js';
+import { avaliarConcessao } from '../../dominio/acesso/avaliar-concessao.js';
 
 function objetoPlano(valor) {
   if (valor === null || typeof valor !== 'object' || Array.isArray(valor)) return false;

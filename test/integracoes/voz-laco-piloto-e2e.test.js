@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { comissionarVozPiloto, criarLacoVozPiloto } from "../../src/composicao/voz-piloto.js";
-import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
+import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
 import { criarBancoLocalSQLite } from "../../src/integracoes/banco-local-sqlite.js";
 import { criarMesaUiSimulada } from "../fixtures/mesa-ui-simulada.js";
 import { criarPortaMesaPontos } from "../fixtures/porta-mesa-pontos.js";

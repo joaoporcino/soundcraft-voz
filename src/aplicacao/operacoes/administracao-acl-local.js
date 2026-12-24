@@ -1,8 +1,8 @@
-import { idEventoAtual } from './casos-de-uso/eventos/consultar-evento-atual.js';
-import { ID_PAPEL_ADMINISTRADOR } from '../dominio/acesso/perfis.js';
-import { ehEquipamentoMesa } from '../dominio/instalacao/conexao-mesa.js';
-import { ehTerminalLocal } from './casos-de-uso/acesso/index.js';
-import { PERMISSOES_PROCESSAMENTO } from '../dominio/mesa/processamento-canal.js';
+import { idEventoAtual } from '../casos-de-uso/eventos/index.js';
+import { ID_PAPEL_ADMINISTRADOR } from '../../dominio/acesso/perfis.js';
+import { ehEquipamentoMesa } from '../../dominio/instalacao/conexao-mesa.js';
+import { ehTerminalLocal } from '../casos-de-uso/acesso/index.js';
+import { PERMISSOES_PROCESSAMENTO } from '../../dominio/mesa/processamento-canal.js';
 
 const ENVIOS = ['mute_envio_mesa', 'nivel_envio_mesa'];
 export const PERMISSOES_OPERACIONAIS_ACL = Object.freeze([

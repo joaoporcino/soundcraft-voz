@@ -6,7 +6,7 @@ import {
 } from "../aplicacao/casos-de-uso/voz/index.js";
 import { criarAcessoPeloEventoAtual } from "../aplicacao/casos-de-uso/acesso/index.js";
 import { idEventoAtual } from "../aplicacao/casos-de-uso/eventos/index.js";
-import { concessoesIniciais } from "../aplicacao/perfis-iniciais.js";
+import { concessoesIniciais } from "../aplicacao/operacoes/perfis-iniciais.js";
 import { CONTROLES_MESA } from "../dominio/mesa/controle-mesa.js";
 import { alvoRestauracaoPiloto } from "../dominio/mesa/restauracao-retorno.js";
 import { planejarRetornoTexto } from "../harness/planejar-retorno-texto.js";
@@ -25,11 +25,11 @@ import { criarSessaoParakeet } from "../integracoes/adapters/parakeet-local.js";
 import { criarTranscritorLocal } from "../integracoes/transcricao-porta.js";
 import { lerConfigPiloto } from "../integracoes/configuracao-piloto.js";
 import { ENDPOINT, escolherComandoPessoaJev, MODELO } from "./escolha-comando-jev.js";
-import { criarCatalogoOperacoesMesa } from "../aplicacao/catalogo-operacoes-mesa.js";
-import { criarComposicaoContextoAcl } from "../aplicacao/composicao-contexto-acl.js";
-import { criarComposicaoFilaHarness } from "../aplicacao/composicao-fila-harness.js";
-import { criarComposicaoOperacoesMesa } from "../aplicacao/composicao-operacoes-mesa.js";
-import { SAIDA_CANAL } from "../aplicacao/executor-operacoes-mesa.js";
+import { criarCatalogoOperacoesMesa } from "../aplicacao/operacoes/catalogo-operacoes-mesa.js";
+import { criarComposicaoContextoAcl } from "../aplicacao/operacoes/contexto-acl.js";
+import { criarComposicaoFilaHarness } from "../aplicacao/operacoes/fila-harness.js";
+import { criarComposicaoOperacoesMesa } from "../aplicacao/operacoes/acesso-operacoes-mesa.js";
+import { SAIDA_CANAL } from "../aplicacao/operacoes/executor-operacoes-mesa.js";
 import { criarSessaoRetornoSimulado } from "./retorno-simulado.js";
 import { executarComissionamentoEnvio, validarComissionamentoEnvio } from "./comissionamento-envio.js";
 

@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
+import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 import { criarBancoJsonTeste, descartarTrocasPreparo } from "../fixtures/banco-local-json.js";
 import { criarMesaUiSimulada } from "../fixtures/mesa-ui-simulada.js";

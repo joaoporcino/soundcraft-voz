@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
-import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
+import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
 import { descartarTrocasPreparo, criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 import { criarMesaUiSimulada } from "../fixtures/mesa-ui-simulada.js";
 import { TERMINAL } from "../fixtures/terminal.js";

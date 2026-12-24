@@ -1,5 +1,5 @@
-import { tokenRevisaoEvento } from '../dominio/eventos/revisao-evento.js';
-import { montarRetratoEvento, revalidarRetratoEvento } from '../harness/retrato-evento.js';
+import { tokenRevisaoEvento } from '../../dominio/eventos/revisao-evento.js';
+import { montarRetratoEvento, revalidarRetratoEvento } from '../../harness/retrato-evento.js';
 import { criarFabricaAcessoPersistido } from './acesso-local-persistido.js';
 
 /**

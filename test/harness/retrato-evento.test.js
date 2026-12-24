@@ -6,7 +6,7 @@ import { criarPersistenciaEventosSQLite } from '../../src/integracoes/persistenc
 import { criarPersistenciaEquipamentosSQLite } from '../../src/integracoes/persistencia-equipamentos-sqlite.js';
 import { criarPersistenciaPessoasSQLite } from '../../src/integracoes/persistencia-pessoas-sqlite.js';
 import { criarPersistenciaAcessoSQLite } from '../../src/integracoes/persistencia-acesso-sqlite.js';
-import { criarAcessoPorContexto } from '../../src/aplicacao/acesso-concessoes.js';
+import { criarAcessoPorContexto } from '../../src/aplicacao/operacoes/acesso-concessoes.js';
 
 function dependencias(leitor, overrides = {}) {
   let revisao = 0;

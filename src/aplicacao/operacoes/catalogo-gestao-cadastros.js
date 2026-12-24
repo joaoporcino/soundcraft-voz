@@ -1,12 +1,12 @@
 import { administrarConcessoesLocais, PERMISSOES_OPERACIONAIS_ACL } from './administracao-acl-local.js';
-import { consultarEventoAtual } from './casos-de-uso/eventos/consultar-evento-atual.js';
-import { ATRIBUTOS_DESCRITIVOS, CONEXOES_EQUIPAMENTO } from '../dominio/equipamentos/atributos-descritivos.js';
-import { ID_PAPEL_ADMINISTRADOR } from '../dominio/acesso/perfis.js';
-import { ACESSOS_ETAPA } from '../dominio/eventos/etapa.js';
+import { consultarEventoAtual } from '../casos-de-uso/eventos/index.js';
+import { ATRIBUTOS_DESCRITIVOS, CONEXOES_EQUIPAMENTO } from '../../dominio/equipamentos/atributos-descritivos.js';
+import { ID_PAPEL_ADMINISTRADOR } from '../../dominio/acesso/perfis.js';
+import { ACESSOS_ETAPA } from '../../dominio/eventos/etapa.js';
 import {
   CONTEXTO_EVENTO_PADRAO, darPerfilAdministrador, ehTerminalLocal, exigirTerminalParaPerfil,
   prepararPerfilAdministrador, retirarPerfilAdministrador,
-} from './casos-de-uso/acesso/index.js';
+} from '../casos-de-uso/acesso/index.js';
 
 function parametro(nome, tipo, descricao, extras = {}) {
   return { nome, tipo, descricao, obrigatorio: true, ...extras };

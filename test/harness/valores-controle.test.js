@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { analisarPedidoControle, conferirPlanoControle } from "../../src/harness/valores-controle.js";
-import { criarCatalogoOperacoesMesa } from "../../src/aplicacao/catalogo-operacoes-mesa.js";
+import { criarCatalogoOperacoesMesa } from "../../src/aplicacao/operacoes/catalogo-operacoes-mesa.js";
 import { AJUSTES_CONTROLE } from "../../src/dominio/mesa/controle-mesa.js";
 
 const canais = [{ id: "canal-1", rotulo: "violão", numero: 1 }, { id: "canal-3", rotulo: "voz guia", numero: 3 }];

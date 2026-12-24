@@ -1,12 +1,12 @@
-import { CONTROLES_MESA, GRUPOS_MUTE } from '../dominio/mesa/controle-mesa.js';
-import { FONTES_MATRIZ } from '../dominio/mesa/controle-mesa-saidas.js';
-import { AJUSTES_PROCESSAMENTO } from '../dominio/mesa/processamento-canal.js';
-import { tokenRevisaoEvento } from '../dominio/eventos/revisao-evento.js';
-import { projetarContextoPelaAcl } from '../harness/projetar-contexto-acl.js';
-import { projetarOperacoesHarness } from '../harness/projetar-catalogo.js';
+import { CONTROLES_MESA, GRUPOS_MUTE } from '../../dominio/mesa/controle-mesa.js';
+import { FONTES_MATRIZ } from '../../dominio/mesa/controle-mesa-saidas.js';
+import { AJUSTES_PROCESSAMENTO } from '../../dominio/mesa/processamento-canal.js';
+import { tokenRevisaoEvento } from '../../dominio/eventos/revisao-evento.js';
+import { projetarContextoPelaAcl } from '../../harness/projetar-contexto-acl.js';
+import { projetarOperacoesHarness } from '../../harness/projetar-catalogo.js';
 import { criarCatalogoOperacoesMesa } from './catalogo-operacoes-mesa.js';
-import { contextoPermiteSeguir, revisoesDoContexto } from './casos-de-uso/acesso/index.js';
-import { idEventoAtual } from './casos-de-uso/eventos/consultar-evento-atual.js';
+import { contextoPermiteSeguir, revisoesDoContexto } from '../casos-de-uso/acesso/index.js';
+import { idEventoAtual } from '../casos-de-uso/eventos/index.js';
 import {
   concessoesDaOperacaoGenerica, DESFAZER_AJUSTE, OPERACOES_GENERICAS, SAIDA_CANAL,
 } from './executor-operacoes-mesa.js';

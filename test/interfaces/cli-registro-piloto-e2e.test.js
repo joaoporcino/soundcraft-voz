@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 import { criarPilotoVozSimulado } from "../../src/composicao/retorno-simulado.js";
 import { criarComposicaoRegistroPiloto } from "../../src/composicao/registro-piloto.js";
-import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
+import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
 import { ALVO_HISTORICO, CONSULTAR_HISTORICO } from "../../src/dominio/analise/registro-operacional.js";
 import { descartarTrocasPreparo, abrirBancoJsonTeste, criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 import { TERMINAL } from "../fixtures/terminal.js";

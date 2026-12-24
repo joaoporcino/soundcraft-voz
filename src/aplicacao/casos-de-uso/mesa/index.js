@@ -7,3 +7,6 @@ export { comissionarEnvio, NIVEL_COMISSIONAMENTO } from './comissionar-envio.js'
 export { consultarMesaLimitada, prazoValido } from './consulta-limitada-mesa.js';
 export { ajustarRetornoSimulado, alvoEnvio, envioInicial, GERACAO } from './ajustar-retorno-simulado.js';
 export { criarSessaoRetorno, nivelPilotoValido } from './sessao-retorno.js';
+export { aplicarMuteContribuicao, normalizarMuteContribuicao, prepararMuteContribuicao } from './definir-mute-contribuicao.js';
+export { executarFaderEnvioSimulado } from './fader-envio-simulado.js';
+export { definirMuteContribuicoes } from './definir-mute-contribuicao.js';

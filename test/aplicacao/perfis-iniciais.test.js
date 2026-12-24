@@ -5,8 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
 import { criarBancoLocalSQLite } from '../../src/integracoes/banco-local-sqlite.js';
-import { criarComposicaoOperacoesMesa } from '../../src/aplicacao/composicao-operacoes-mesa.js';
-import { concessoesIniciais, semearPerfisIniciais } from '../../src/aplicacao/perfis-iniciais.js';
+import { criarComposicaoOperacoesMesa } from '../../src/aplicacao/operacoes/acesso-operacoes-mesa.js';
+import { concessoesIniciais, semearPerfisIniciais } from '../../src/aplicacao/operacoes/perfis-iniciais.js';
 
 const aux1 = { mesa: 'm', canal: 'c1', saida: 'aux-1' };
 const aux2 = { mesa: 'm', canal: 'c1', saida: 'aux-2' };

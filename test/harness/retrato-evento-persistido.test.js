@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { criarRetratoEventoPersistido } from '../../src/aplicacao/composicao-retrato-evento.js';
+import { criarRetratoEventoPersistido } from '../../src/aplicacao/operacoes/retrato-evento.js';
 import { tokenRevisaoEvento } from '../../src/dominio/eventos/revisao-evento.js';
 import { executarFilaSimulada } from '../../src/harness/executar-fila-simulada.js';
 import { projetarContextoParaEnvio } from '../../src/harness/retrato-evento.js';

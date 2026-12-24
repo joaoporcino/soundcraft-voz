@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { criarLacoVozPiloto } from "../../src/composicao/voz-piloto.js";
-import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
+import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 import { TERMINAL } from "../fixtures/terminal.js";
 import { criarMesaUiSimulada } from "../fixtures/mesa-ui-simulada.js";

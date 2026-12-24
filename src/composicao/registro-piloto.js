@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { instanteUtc } from "../dominio/analise/registro-operacional.js";
 import { criarRepositorioRegistroJsonl } from "../integracoes/registro-piloto-jsonl.js";
-import { papeisDoAtor } from "../aplicacao/acesso-local-persistido.js";
+import { papeisDoAtor } from "../aplicacao/operacoes/acesso-local-persistido.js";
 import { CONTEXTO_EVENTO_PADRAO, ehTerminalLocal } from "../aplicacao/casos-de-uso/acesso/index.js";
 import { registrarTrocasEvento } from "../aplicacao/casos-de-uso/eventos/index.js";
 import { idEventoAtual } from "../aplicacao/casos-de-uso/eventos/index.js";

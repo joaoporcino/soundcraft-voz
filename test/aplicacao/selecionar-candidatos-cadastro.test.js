@@ -4,8 +4,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { selecionarCandidatosCadastro } from "../../src/aplicacao/casos-de-uso/voz/index.js";
-import { criarCatalogoGestaoCadastros } from "../../src/aplicacao/catalogo-gestao-cadastros.js";
-import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
+import { criarCatalogoGestaoCadastros } from "../../src/aplicacao/operacoes/catalogo-gestao-cadastros.js";
+import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
 import {
   atorDaEntradaDoPiloto, criarPermissaoCadastroVoz, listaDeCandidatos,
 } from "../../src/composicao/voz-cadastro.js";

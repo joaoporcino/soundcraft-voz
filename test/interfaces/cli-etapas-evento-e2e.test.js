@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { recuperarAdministradorDoEvento } from "../../src/aplicacao/perfis-iniciais.js";
+import { recuperarAdministradorDoEvento } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
 import { criarBancoLocalSQLite } from "../../src/integracoes/banco-local-sqlite.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 import { TERMINAL } from "../fixtures/terminal.js";

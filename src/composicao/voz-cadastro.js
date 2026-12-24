@@ -8,9 +8,9 @@ import {
   executarAcaoCadastro, executarCadastroVoz, interpretarPedidoNoLaco, listarCandidatosCadastro,
   motivoDaDuvidaNoCadastro, selecionarCandidatosCadastro, temNegacao,
 } from "../aplicacao/casos-de-uso/voz/index.js";
-import { criarCatalogoGestaoCadastros } from "../aplicacao/catalogo-gestao-cadastros.js";
+import { criarCatalogoGestaoCadastros } from "../aplicacao/operacoes/catalogo-gestao-cadastros.js";
 import { ENDPOINT, MODELO } from "./escolha-comando-jev.js";
-import { criarComposicaoContextoAcl } from "../aplicacao/composicao-contexto-acl.js";
+import { criarComposicaoContextoAcl } from "../aplicacao/operacoes/contexto-acl.js";
 import { montarContextoCadastro, traduzirReferenciasCadastro } from "../harness/contexto-cadastro.js";
 import { planejarRetornoTexto } from "../harness/planejar-retorno-texto.js";
 import { criarEtapasInterpretacao, criarPortaInterpretacaoAcl } from "../harness/porta-interpretacao-acl.js";
@@ -18,9 +18,9 @@ import { preflightLoteProposto } from "../harness/preflight-lote-proposto.js";
 import { projetarOperacoesHarness } from "../harness/projetar-catalogo.js";
 import { criarAdapterJevInterpretacao } from "../integracoes/adapters/jev-interpretacao.js";
 import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
-import { errosDeParametros } from "../aplicacao/validacao-parametros.js";
-import { criarComposicaoOperacoesMesa } from "../aplicacao/composicao-operacoes-mesa.js";
-import { concessoesIniciais, semearPerfisIniciais } from "../aplicacao/perfis-iniciais.js";
+import { errosDeParametros } from "../aplicacao/operacoes/validacao-parametros.js";
+import { criarComposicaoOperacoesMesa } from "../aplicacao/operacoes/acesso-operacoes-mesa.js";
+import { concessoesIniciais, semearPerfisIniciais } from "../aplicacao/operacoes/perfis-iniciais.js";
 import { alvosDosPerfisDoPiloto } from "./voz-piloto.js";
 
 /** Origem atual do ator: a pessoa ligada à via de captura na configuração do piloto. */

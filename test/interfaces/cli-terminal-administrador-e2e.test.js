@@ -8,11 +8,11 @@ import { executarCli } from "../../src/interfaces/cli-leitura.js";
 import { criarFachadaOperacoes } from "../../src/interfaces/dispatch-operacoes.js";
 import { ehTerminalLocal } from "../../src/aplicacao/casos-de-uso/acesso/index.js";
 import { contextoOperadorPiloto } from "../../src/aplicacao/catalogo-operacoes-piloto.js";
-import { criarComposicaoContextoAcl } from "../../src/aplicacao/composicao-contexto-acl.js";
-import { criarComposicaoOperacoesMesa } from "../../src/aplicacao/composicao-operacoes-mesa.js";
+import { criarComposicaoContextoAcl } from "../../src/aplicacao/operacoes/contexto-acl.js";
+import { criarComposicaoOperacoesMesa } from "../../src/aplicacao/operacoes/acesso-operacoes-mesa.js";
 import { criarOperacoesComuns } from "../../src/composicao/terminal.js";
 import { criarLacoVozPiloto } from "../../src/composicao/voz-piloto.js";
-import { semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
+import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
 import { criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 import { TERMINAL } from "../fixtures/terminal.js";
 

@@ -7,9 +7,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as esperar } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { criarComposicaoFilaHarness } from '../../src/aplicacao/composicao-fila-harness.js';
-import { criarComposicaoOperacoesMesa } from '../../src/aplicacao/composicao-operacoes-mesa.js';
-import { semearPerfisIniciais } from '../../src/aplicacao/perfis-iniciais.js';
+import { criarComposicaoFilaHarness } from '../../src/aplicacao/operacoes/fila-harness.js';
+import { criarComposicaoOperacoesMesa } from '../../src/aplicacao/operacoes/acesso-operacoes-mesa.js';
+import { semearPerfisIniciais } from '../../src/aplicacao/operacoes/perfis-iniciais.js';
 import { criarComposicaoProcessamentos } from '../../src/composicao/processamentos.js';
 import { executarCli, fachadaPiloto } from '../../src/interfaces/cli-leitura.js';
 import { criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
@@ -256,7 +256,7 @@ test('desfazer recusa mesa alterada por fora e porta ausente sem escrever', asyn
   const c = await preparar(t);
   await c.ajustar('gate', { 'limiar-db': -42 });
   const composicao = c.composicao('operador');
-  const { criarCatalogoOperacoesMesa } = await import('../../src/aplicacao/catalogo-operacoes-mesa.js');
+  const { criarCatalogoOperacoesMesa } = await import('../../src/aplicacao/operacoes/catalogo-operacoes-mesa.js');
   const desfazer = criarCatalogoOperacoesMesa().find(({ id }) => id === 'desfazer_ajuste');
   // Sem a porta de processamentos composta, a fila do harness não registra nem alcança o ajuste.
   assert.ok(criarComposicaoFilaHarness({ operacoesMesa: composicao, revalidarContexto: () => ({ valido: true }) })
