@@ -53,7 +53,7 @@ export async function executarAcaoCadastro({ acao, criados }, portas) {
   const { parametros } = preparado;
   const resposta = classificar(await portas.despachar(operacao, parametros));
   if (resposta.estado !== "concluido") return resposta;
-  // Só quem cria deixa um ID para as ações seguintes.
+  // O plano só aceita referência à ação que cria; guardar o ID das demais não tem efeito.
   if (parametros.id !== undefined) criados.set(posicao, parametros.id);
   // O evento novo nasce com os perfis dos papéis, ou ninguém o comandaria depois de selecionado.
   if (operacao === "evento_criar") await portas.aplicarPerfis(parametros.id);
