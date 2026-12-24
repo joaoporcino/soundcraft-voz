@@ -34,7 +34,7 @@ export function useConsulta(id, parametros) {
 }
 
 /** Alteração só por evento do usuário: um envio por vez, sem cancelamento e sem reenvio. */
-export function useMutacao() {
+export function useMutacao(executar) {
   const { porta } = useOperacoes();
   const [enviando, setEnviando] = useState(false);
   const emVoo = useRef(false);
@@ -42,10 +42,12 @@ export function useMutacao() {
   async function enviar(id, parametros) {
     emVoo.current = true;
     setEnviando(true);
-    const resposta = await porta.despachar(id, parametros);
-    emVoo.current = false;
-    setEnviando(false);
-    return resposta;
+    try {
+      return await (executar ? executar(porta.despachar, parametros) : porta.despachar(id, parametros));
+    } finally {
+      emVoo.current = false;
+      setEnviando(false);
+    }
   }
 
   return { enviando, emVoo, enviar };

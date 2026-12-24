@@ -31,7 +31,7 @@ A organização não confirma que todas as especificações já estejam completa
 
 <!-- inicio:eap-documentacao -->
 
-**Total em docs/** — 79,5% (89/112) · 391 critérios declarados
+**Total em docs/** — 79,5% (89/112) · 392 critérios declarados
 
 O percentual conta entregas vinculadas no nível `simulado` ou superior. A contagem de critérios indica onde há rastreabilidade declarada.
 
@@ -45,7 +45,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
-<summary>especificacoes/ — 81,7% (89/109) · 384 critérios declarados</summary>
+<summary>especificacoes/ — 81,7% (89/109) · 385 critérios declarados</summary>
 
 - [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 84,2% (16/19) · 52 critérios declarados
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
@@ -215,12 +215,12 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [soundcraft-ui-ferramentas.md](especificacoes/integracoes/adapters/soundcraft-ui-ferramentas.md) — 50% (1/2) · 2 critérios declarados
     - [soundcraft-ui.md](especificacoes/integracoes/adapters/soundcraft-ui.md) — 61,9% (13/21) · 21 critérios declarados
     - [whisper.md](especificacoes/integracoes/adapters/whisper.md) — 100% (2/2) · 1 critério declarado
-- **interfaces/** — 94,4% (17/18) · 35 critérios declarados
+- **interfaces/** — 94,7% (18/19) · 36 critérios declarados
   - [indice.md](especificacoes/interfaces/indice.md) — 75% (3/4) · 2 critérios declarados
   - **cli/** — 100% (15/15) · 11 critérios declarados
     - [especificacao.md](especificacoes/interfaces/cli/especificacao.md) — 100% (15/15) · 11 critérios declarados
-  - **tui/** — 100% (3/3) · 22 critérios declarados
-    - [especificacao.md](especificacoes/interfaces/tui/especificacao.md) — 100% (3/3) · 22 critérios declarados
+  - **tui/** — 100% (4/4) · 23 critérios declarados
+    - [especificacao.md](especificacoes/interfaces/tui/especificacao.md) — 100% (4/4) · 23 critérios declarados
 
 </details>
 
