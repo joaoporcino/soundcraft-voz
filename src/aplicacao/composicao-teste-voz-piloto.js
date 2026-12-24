@@ -91,6 +91,8 @@ export function criarLacoVozPiloto({
         fabricaAcesso: criarAcessoPeloEventoAtual({
           eventoAtual: () => idEventoAtual(banco),
           acessoDoEvento: doEvento.fabricaAcesso,
+          papeisNoEvento: (evento, ator) => (banco.pessoas.listarPessoas().some(({ id }) => id === ator)
+            ? banco.eventos.papeisDaPessoaNoEvento(evento, ator) : []),
           concessoesPadrao: (contexto) => concessoesDoEventoPadrao(candidatos, contexto),
         }),
       });

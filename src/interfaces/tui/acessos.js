@@ -115,11 +115,14 @@ function PerfisDaPessoa(props) {
   const { id } = props.params;
   return consultarPessoa(props, "PERFIS DA PESSOA", ({ nome, papeis }) => ({
     dados: [["Pessoa", `${nome} (${id})`], "Perfis habituais não concedem acesso.",
+      "Administrador: informe o evento para o perfil valer nele.",
       ...(papeis.length ? [] : ["Nenhum perfil associado."])],
     itens: [
       { chave: "+", rotulo: "+ Associar perfil", operacao: "pessoa_associar_papel",
         tela: "pessoa-perfil-inclusao", params: { id } },
       ...papeis.map((papel) => ({ chave: `f:${papel}`, colunas: [papel], tela: "pessoa-perfil", params: { id, papel } })),
+      { chave: "retirar-do-evento", rotulo: "Retirar Administrador de um evento", operacao: "pessoa_remover_papel",
+        tela: "pessoa-perfil-retirada", params: { id } },
     ],
   }));
 }
@@ -159,10 +162,14 @@ function Conceder(props) {
 const AssociarPerfil = (props) => formulario(props, "ASSOCIAR PERFIL", "pessoa_associar_papel", "Perfil associado.",
   { fixos: { id: props.params.id }, rotulos: { id: "Pessoa" } });
 
+const RetirarDoEvento = (props) => formulario(props, "RETIRAR ADMINISTRADOR DO EVENTO", "pessoa_remover_papel",
+  "Perfil retirado.", { fixos: { id: props.params.id, papel: "administrador" }, rotulos: { id: "Pessoa" } });
+
 /** TUI-05: perfis, concessões no evento atual e perfis habituais das pessoas. */
 export const TELAS_ACESSOS = Object.freeze({
   acessos: Areas, "papeis-lista": Perfis, papel: Perfil, "papel-cadastro": Cadastro, "papel-alteracao": Alteracao,
   "concessoes-papeis": EscolhaDoPerfil, concessoes: Concessoes, concessao: Concessao, "concessao-inclusao": Conceder,
   "perfis-pessoas": PerfisDasPessoas, "pessoa-perfis": PerfisDaPessoa, "pessoa-perfil": PerfilDaPessoa,
   "pessoa-perfil-inclusao": AssociarPerfil,
+  "pessoa-perfil-retirada": RetirarDoEvento,
 });

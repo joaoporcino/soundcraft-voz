@@ -1,5 +1,5 @@
 import { exigirNomeEventoUnico } from "../dominio/eventos/nome-evento.js";
-import { criarParticipanteEvento } from "../dominio/eventos/participante-evento.js";
+import { adicionarPapelParticipante, criarParticipanteEvento } from "../dominio/eventos/participante-evento.js";
 import { resolverEventoAtual } from "../dominio/eventos/resolver-evento-atual.js";
 import { substituirUsosEquipamentoEvento } from "../dominio/eventos/uso-equipamento-evento.js";
 import { validarId } from "../dominio/eventos/validacao.js";
@@ -88,6 +88,19 @@ export function criarEventosJson(ler, alterar, calendario) {
       for (const uso of evento.usosEquipamento) {
         if (uso.participante === participante) delete uso.participante;
       }
+    }),
+    adicionarPapelParticipante: (id, participante, papel) => editar(id, (evento, banco) => {
+      const alvo = exigir(evento.participantes, participante, "participante");
+      exigir(banco.papeis, papel, "papel");
+      alvo.papeis = adicionarPapelParticipante({ ...alvo, evento: id }, papel).papeis;
+    }),
+    removerPapelParticipante: (id, participante, papel, { proteger } = {}) => editar(id, (evento, banco) => {
+      const alvo = exigir(evento.participantes, participante, "participante");
+      if (!alvo.papeis.includes(papel)) throw new RangeError("papel não atribuído no evento");
+      if (proteger && !comPapelAtivo(banco, evento, papel).some((item) => item.id !== participante)) {
+        throw new RangeError("ultimo_administrador");
+      }
+      alvo.papeis = alvo.papeis.filter((item) => item !== papel);
     }),
     adicionarUsoEquipamento: (id, dados) => editar(id, (evento, banco, documento) => {
       acrescentar(evento.usosEquipamento, usoNovo(banco, documento, evento, dados));

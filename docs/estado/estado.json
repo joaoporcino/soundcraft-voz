@@ -2016,7 +2016,8 @@
         "docs/especificacoes/dominio/acesso/gestao-acesso.md",
         "docs/especificacoes/dominio/acesso/permissao.md",
         "docs/especificacoes/dominio/acesso/regra-acesso.md",
-        "docs/especificacoes/aplicacao/casos/acesso/identificar-terminal-local.md"
+        "docs/especificacoes/aplicacao/casos/acesso/identificar-terminal-local.md",
+        "docs/especificacoes/aplicacao/casos/acesso/atribuir-perfil-administrador.md"
       ],
       "codigo": [
         "src/dominio/acesso/avaliar-concessao.js",
@@ -2026,7 +2027,8 @@
         "src/aplicacao/administracao-acl-local.js",
         "src/dominio/acesso/perfis.js",
         "src/aplicacao/casos-de-uso/acesso/identificar-terminal-local.js",
-        "src/aplicacao/casos-de-uso/acesso/index.js"
+        "src/aplicacao/casos-de-uso/acesso/index.js",
+        "src/aplicacao/casos-de-uso/acesso/atribuir-perfil-administrador.js"
       ],
       "testes": [
         "test/dominio/acesso/avaliar-concessao.test.js",
@@ -2036,7 +2038,11 @@
         "test/interfaces/cli-registro-piloto-e2e.test.js",
         "test/interfaces/cli-restauracao-piloto-e2e.test.js",
         "test/interfaces/cli-administracao-acl-e2e.test.js",
-        "test/interfaces/cli-terminal-administrador-e2e.test.js"
+        "test/interfaces/cli-terminal-administrador-e2e.test.js",
+        "test/interfaces/cli-perfil-administrador-e2e.test.js",
+        "test/integracoes/voz-evento-padrao-e2e.test.js",
+        "test/interfaces/tui.test.js",
+        "test/integracoes/persistencia-eventos-sqlite.test.js"
       ],
       "evidencias": [
         {
@@ -2088,6 +2094,12 @@
           "data": "2026-12-23",
           "descricao": "Terminal local administrador na CLI: gestão, ACL e sem_evento_atual sem pessoa na escala; identidade copiada negada; contexto do Jev, fila do harness e CLI de voz com o laço continuam negando, sem chamada à mesa (simulados)",
           "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "Perfil Administrador dado e retirado pela CLI e pela TUI; voz recusada sem gravação; com evento ativo, a pessoa com o perfil ajusta a principal em mesa simulada e sem ele nada é enviado",
+          "ref": "test/interfaces/cli-perfil-administrador-e2e.test.js"
         }
       ],
       "limitacoes": [
@@ -2095,13 +2107,14 @@
         "A semeadura é por evento e materializa a herança; mudar um perfil exige semear de novo",
         "Removidos em 2026-12-23 o experimento de administração por callback e o teste de revogação no fluxo de proposta: a corrida entre a verificação final e o efeito deixou de ser caracterizada por teste; a administração provada é a administração local pela CLI",
         "O terminal local é administrador (decisão do usuário sobre a TUI em 23/12/2026; a extensão à CLI é proposta informada). A proteção é o acesso ao computador",
-        "Nenhum comando atribui o papel administrador a uma pessoa: a voz continua sem administrador; o script de instalação não existe",
         "As concessões de histórico e de restauração dos perfis iniciais deixaram de ter consumidor no terminal",
         "`retorno testar-voz` sem o laço do harness não consulta a ACL (só a configuração do piloto); a recusa por ACL na CLI de voz está provada com o laço injetado",
-        "`pessoa associar-papel` aceita o papel administrador como opção habitual, sem conceder acesso (comportamento anterior a esta entrega)"
+        "O perfil Administrador concede acesso somente pela participação no evento; o perfil habitual da pessoa não é herdado por evento novo ou existente. Falta a decisão do usuário sobre essa herança",
+        "Ao dar o perfil num evento, o terminal grava só as concessões de gestão e histórico do administrador; envios, canais e principal são avaliados em memória sobre os alvos do pedido de voz e não aparecem na consulta de concessões. Provado em simulação",
+        "Pela voz não há comando que dê ou retire o perfil; o script de instalação não existe"
       ],
       "criterio_promocao": "Rodar no CI os cenários da administração local de concessões. Derivar os alvos dos músicos da instalação após PU-21.",
-      "proximo_passo": "Definir como o papel administrador é atribuído à pessoa que fala, para a voz. Receber os dados do piloto (PU-21) para derivar as concessões dos músicos.",
+      "proximo_passo": "Decidir com o usuário se o perfil habitual da pessoa deve valer em todo evento de que ela participa. Receber os dados do piloto (PU-21) para derivar as concessões dos músicos.",
       "pendencias_usuario": [
         "PU-21",
         "PU-06",
@@ -2194,6 +2207,61 @@
             {
               "arquivo": "test/interfaces/cli-terminal-administrador-e2e.test.js",
               "cenario": "pela CLI de voz, pessoa sem concessão continua negada no terminal, sem chamar o Jev nem a mesa"
+            }
+          ]
+        },
+        {
+          "id": "PERFIL-ADMIN-TERMINAL",
+          "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#perfil-administrador-de-pessoas",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/acesso/atribuir-perfil-administrador.js",
+            "src/aplicacao/casos-de-uso/acesso/index.js",
+            "src/dominio/acesso/perfis.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-perfil-administrador-e2e.test.js",
+              "cenario": "CLI dá e retira o perfil Administrador, com e sem evento, e preserva o último administrador"
+            },
+            {
+              "arquivo": "test/interfaces/cli-perfil-administrador-e2e.test.js",
+              "cenario": "CLI recusa pessoa inexistente, inativa ou fora do evento e o perfil entra com o participante"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "perfil Administrador pela TUI: associa no evento e retira, pela fronteira real"
+            },
+            {
+              "arquivo": "test/integracoes/persistencia-eventos-sqlite.test.js",
+              "cenario": "acrescenta e retira papel da participação preservando ordem, revisão e o último administrador"
+            }
+          ]
+        },
+        {
+          "id": "PERFIL-ADMIN-SO-TERMINAL",
+          "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#perfil-administrador-de-pessoas",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/acesso/atribuir-perfil-administrador.js",
+            "src/aplicacao/casos-de-uso/acesso/index.js",
+            "src/dominio/acesso/perfis.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-perfil-administrador-e2e.test.js",
+              "cenario": "a voz, mesmo com a gestão concedida, não dá nem retira o perfil e nada é gravado"
+            }
+          ]
+        },
+        {
+          "id": "PERFIL-ADMIN-VOZ",
+          "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#perfil-administrador-de-pessoas",
+          "codigo": [
+            "src/aplicacao/perfis-iniciais.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/voz-evento-padrao-e2e.test.js",
+              "cenario": "com evento, o perfil Administrador dado pelo terminal abre a principal e sem ele nada é enviado"
             }
           ]
         }
@@ -11751,7 +11819,8 @@
         "src/aplicacao/casos-de-uso/acesso/avaliar-acesso-pelo-evento-atual.js"
       ],
       "testes": [
-        "test/integracoes/voz-evento-padrao-e2e.test.js"
+        "test/integracoes/voz-evento-padrao-e2e.test.js",
+        "test/interfaces/cli-perfil-administrador-e2e.test.js"
       ],
       "rastreabilidade": [
         {

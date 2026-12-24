@@ -321,18 +321,19 @@ Abaixo de 60 colunas ou de 18 linhas, a tela omite molduras, grupos e descriçõ
 | Concessão | evento, permissão e escopo | consultar: `acl_consultar`; Revogar: `acl_revogar` | os mesmos de `acl_conceder`, com o escopo da regra |
 | Perfis das pessoas | nome e identificador | abrir ou `r`: `pessoa_listar` | nenhum |
 | Perfis da pessoa e perfil da pessoa | identificador, nome e perfis habituais | abrir ou `r`: `pessoa_consultar` | `id` |
-| Associação de perfil | pessoa fixa e perfil | Salvar: `pessoa_associar_papel` | `id`, `papel` |
+| Associação de perfil | pessoa fixa, perfil e evento opcional | Salvar: `pessoa_associar_papel` | `id`, `papel`, `evento` quando informado |
 | Perfil da pessoa | | Remover: `pessoa_remover_papel` | `id`, `papel` |
+| Retirar Administrador de um evento | pessoa e perfil fixos; evento | Salvar: `pessoa_remover_papel` | `id`, `papel`, `evento` |
 
 - **Autorização:** `acl_consultar`, `acl_conceder` e `acl_revogar` usam a identidade do terminal e exigem um evento atual, selecionado na TUI-04. A aplicação decide e devolve `acesso_negado`, `sem_evento_atual`, `evento_divergente`, `privilegio_protegido`, `escopo_invalido` ou `papel_invalido`; a tela não esconde ação por essas regras. Os demais cadastros usam a mesma identidade, como na CLI. Não há ACL por campo na gestão.
 - **Operação e escopo:** a permissão é uma das operacionais do contrato de `acl_conceder` (`mute_envio_mesa`, `nivel_envio_mesa`, `mute_canal_mesa`, `nivel_canal_mesa` e as de [processamento de canal](../../aplicacao/executor-operacoes.md#processamentos-de-canal)). O escopo é mesa, canal e, nos envios, saída, digitados por identificador; a aplicação recusa a combinação inválida.
 - **Indisponível:** Concessões por campo e Catálogo de permissões (AC-01) não têm operação. Uma regra cuja permissão não está no contrato de `acl_revogar` (gestão de cadastros, histórico e restauração) é mostrada, e a revogação aparece como indisponível. A consulta cobre só o evento atual. Enter explica o motivo, sem pedido.
-- **Perfis das pessoas:** são as opções habituais do cadastro e não concedem acesso. O papel efetivo é o da participação no evento (TUI-04).
+- **Perfis das pessoas:** são as opções habituais do cadastro e não concedem acesso. O papel efetivo é o da participação no evento (TUI-04). O [perfil Administrador](../../dominio/acesso/gestao-acesso.md#perfil-administrador-de-pessoas) com o evento informado é dado ou retirado na participação; `evento` só vale para ele.
 - **Estados:** `Carregando…`; lista vazia (`Nenhum perfil cadastrado.`, `Nenhuma concessão deste perfil neste evento.`), com a opção de incluir; falha ou recusa da consulta, sem itens nem ações de escrita; registro ausente; `Salvando…` e `Enviando…`. Repetir uma concessão ou revogação responde `inalterada`, e o aviso diz que nada mudou.
 - **Exclusões, revogações e remoções:** são a própria solicitação, sem confirmação adicional.
 - **Erros:** por campo quando a fachada devolve `invalido`; recusa do domínio na própria tela, sem perder o digitado.
 - **Concorrência:** `acl_conceder` e `acl_revogar` enviam o evento e a revisão consultados. `conflito_revisao` mostra o conflito, preserva o formulário e não reenvia; voltar ou `r` consultam de novo. As operações de papel e de pessoa não têm revisão: a última alteração prevalece.
-- **Fora:** opções de equipamento da pessoa, papéis do participante no evento e do integrante da equipe (TUI-04), hierarquia entre perfis, perfis iniciais e recuperação do administrador (instalador), identidade e autenticação.
+- **Fora:** opções de equipamento da pessoa, demais papéis do participante no evento e do integrante da equipe (TUI-04), hierarquia entre perfis, perfis iniciais e recuperação do administrador (instalador), identidade e autenticação.
 
 ## TUI-07 Áudio e voz
 
