@@ -200,7 +200,7 @@ Exemplo para ensaiar “mais meu microfone no meu retorno” com o canal 20. O A
 
 #### Comissionamento de voz de um envio
 
-O comando de bancada `retorno comissionar-voz` reaproveita a captura, a transcrição Parakeet e a escolha tipada do teste supervisionado. Exige as mesmas autorizações de captura e envio ao Jev, mais a autorização da prova de comissionamento, com o terminal local, mesa cadastrada, revisão, firmware, canal e AUX explícitos.
+O comando de bancada `retorno comissionar-voz` reaproveita a captura, a transcrição Parakeet e a escolha tipada do teste supervisionado. Exige as mesmas autorizações de captura e envio ao Jev, mais a autorização da prova de comissionamento, com o terminal local, mesa cadastrada, revisão, firmware, canal e AUX explícitos. Somente o dispositivo e a via podem vir do [vínculo salvo da pessoa](../dominio/voz/vinculo-entrada-computador.md#uso-pela-voz), quando `--dispositivo` e `--api` são omitidos.
 
 A configuração vincula uma pessoa à entrada de microfone, via USB e AUX. Para esta prova, o canal do microfone é a única fonte configurada. Seu canal e AUX coincidem com o alvo autorizado. O passo, o passo máximo e o teto valem um ponto. Só a escolha tipada `aumentar` dessa pessoa para esse canal encaminha a prova de ajuste 0 → 1 → 0. Silêncio, dúvida, ausência de comando, outra intenção ou outro alvo encerram sem conectar o controlador da mesa. A autorização não permanece após a invocação.
 

@@ -34,7 +34,7 @@ export const EQUIPAMENTO = ["equipamento_cadastrar", { nome: "SM58", tipo: "micr
 export const VINCULO = ["vinculo_entrada_definir", { equipamento: { chave: "a2" }, entrada: "5" }];
 export const ROTEIRO = [...PESSOA, ...EQUIPAMENTO, ...VINCULO, "fim"];
 
-function responder(corpo, rodada) {
+export function responder(corpo, rodada) {
   const answers = Object.fromEntries(Object.entries(corpo.questions).map(([id, pergunta]) => {
     if (pergunta.type === "noul") {
       return [id, { type: "noul", noul: rodada[id.split(":")[0]] === undefined ? 0.05 : 0.95 }];

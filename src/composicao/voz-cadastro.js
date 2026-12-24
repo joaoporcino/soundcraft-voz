@@ -75,6 +75,17 @@ export function limitesDeVozDoAmbiente(ambiente) {
   };
 }
 
+/** Laço do cadastro com os limites do ambiente e o histórico, para os executáveis; ou `{ falha }`. */
+export function montarLacoCadastroVoz({ banco, ambiente, registro }) {
+  const limites = limitesDeVozDoAmbiente(ambiente);
+  const motivo = banco ? motivoDosLimitesDeVoz(limites) : "cadastros_indisponiveis";
+  if (motivo) return { falha: { estado: "recusado", motivo } };
+  return { limites, laco: criarLacoCadastroVoz({
+    banco, limites, limiteBytes: 65536,
+    abrirRegistro: () => registro?.iniciarGravacaoCadastro() ?? Promise.reject(new Error("sem_registro")),
+  }) };
+}
+
 /** Rótulos dos candidatos que o plano referencia: um número do nome de um item já cadastrado está usado. */
 function rotulosCitados({ projecao }, acoes) {
   const usados = new Set(acoes.flatMap(({ parametros }) => Object.values(parametros)));
@@ -178,6 +189,14 @@ export function criarLacoCadastroVoz({
   const recusado = (motivo) => ({ estado: "recusado", motivo });
 
   return Object.freeze({
+    /** Se este pedido pode virar cadastro: sem negação e com alguma operação concedida agora. Não consulta provedor. */
+    async podeAtender({ config, pessoa, texto }) {
+      const ator = resolverAtor(config, pessoa);
+      if (!ator || temNegacao(texto)) return false;
+      const permitir = criarPermissaoCadastroVoz({ banco, pessoa: ator });
+      for (const registro of registros) if (await permitir(registro)) return true;
+      return false;
+    },
     async interpretar(
       { config, pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId },
       { fetchImpl, obterCredencial },

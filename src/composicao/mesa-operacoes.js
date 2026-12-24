@@ -5,6 +5,7 @@ import { criarPortaOperacoesMesaSoundcraft } from "../integracoes/adapters/sound
 
 // Mesa física exige autorização por execução: a montagem só abre a mesa simulada em loopback.
 const LOOPBACK = /^127\.0\.0\.1:([1-9]\d{0,4})$/;
+export const enderecoSimulado = (endereco) => Number(LOOPBACK.exec(endereco)?.[1]) <= 65535;
 const ESCRITAS = Object.freeze({
   nivelCanal: enviarNivelAbsolutoCanalSoundcraft, nivelEnvio: enviarNivelAbsolutoEnvioSoundcraft,
   muteCanal: enviarMuteCanalSoundcraft, muteEnvio: enviarMuteEnvioSoundcraft,
@@ -18,7 +19,7 @@ export function criarComposicaoMesaOperacoes({ consultarConexao, prazoObservacao
     let endereco;
     try { endereco = consultarConexao?.(mesa)?.endereco; } catch { return { motivo: "falha_consulta_conexao" }; }
     if (!endereco) return { motivo: "conexao_mesa_indisponivel" };
-    if (!(Number(LOOPBACK.exec(endereco)?.[1]) <= 65535)) return { motivo: "mesa_fora_da_simulacao" };
+    if (!enderecoSimulado(endereco)) return { motivo: "mesa_fora_da_simulacao" };
     if (!portas.has(endereco)) {
       portas.set(endereco, criarPortaOperacoesMesaSoundcraft({
         endereco, escritas: ESCRITAS, prazoObservacaoMs, prazoConfirmacaoMs,

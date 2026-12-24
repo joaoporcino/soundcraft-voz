@@ -1,3 +1,4 @@
+import { CONTROLES_MESA, GRUPOS_MUTE } from '../dominio/mesa/controle-mesa.js';
 import { AJUSTES_PROCESSAMENTO } from '../dominio/mesa/processamento-canal.js';
 import { tokenRevisaoEvento } from '../dominio/eventos/revisao-evento.js';
 import { projetarContextoPelaAcl } from '../harness/projetar-contexto-acl.js';
@@ -5,19 +6,29 @@ import { projetarOperacoesHarness } from '../harness/projetar-catalogo.js';
 import { criarCatalogoOperacoesMesa } from './catalogo-operacoes-mesa.js';
 import { contextoPermiteSeguir, revisoesDoContexto } from './casos-de-uso/acesso/index.js';
 import { idEventoAtual } from './casos-de-uso/eventos/consultar-evento-atual.js';
-import { concessoesDaOperacaoGenerica, DESFAZER_AJUSTE, OPERACOES_GENERICAS } from './executor-operacoes-mesa.js';
+import {
+  concessoesDaOperacaoGenerica, DESFAZER_AJUSTE, OPERACOES_GENERICAS, SAIDA_CANAL,
+} from './executor-operacoes-mesa.js';
+
+const EFEITOS = Object.freeze(['fx-1', 'fx-2', 'fx-3', 'fx-4']);
+const controlesDe = (...tipos) => Object.values(CONTROLES_MESA)
+  .filter(({ alvo }) => tipos.includes(alvo)).map(({ operacao }) => operacao);
+const tipoDoControle = (id) => Object.values(CONTROLES_MESA).find(({ operacao }) => operacao === id)?.alvo;
 
 /**
  * Liga a projeção do contexto ao autor, à ACL persistida e ao catálogo comum da composição de mesa,
  * os mesmos usados pelo executor. O autor é o operador confiável da composição: o pedido não o informa.
  */
-export function criarComposicaoContextoAcl({ banco, operacoesMesa, eventoPadrao = false, processamentos = false } = {}) {
+export function criarComposicaoContextoAcl({ banco, operacoesMesa, eventoPadrao = false, processamentos = false, controles = false } = {}) {
   if (!banco?.acesso || !banco?.eventos) throw new TypeError('banco local com acesso e eventos deve ser fornecido');
   if (typeof operacoesMesa?.fabricaAcesso !== 'function') throw new TypeError('composição de mesa deve ser fornecida');
   // Os processamentos só entram quando a composição também leva a porta deles à fila.
   const ajustes = processamentos ? AJUSTES_PROCESSAMENTO : [];
-  const registros = criarCatalogoOperacoesMesa()
-    .filter(({ id, exposicao }) => exposicao.harness && (OPERACOES_GENERICAS.includes(id) || ajustes.includes(id)));
+  const deControle = controles ? controlesDe('canal', 'envio', 'envio_fx', 'efeito', 'grupo') : [];
+  const deCanal = controles ? [...ajustes, ...controlesDe('canal', 'envio_fx')] : ajustes;
+  const deMesa = controles ? controlesDe('efeito', 'grupo') : [];
+  const registros = criarCatalogoOperacoesMesa().filter(({ id, exposicao }) => exposicao.harness
+    && (OPERACOES_GENERICAS.includes(id) || ajustes.includes(id) || deControle.includes(id)));
   const catalogo = projetarOperacoesHarness(registros);
 
   function lerRevisoes() {
@@ -31,6 +42,25 @@ export function criarComposicaoContextoAcl({ banco, operacoesMesa, eventoPadrao 
   }
 
   /**
+   * As concessões que bastam para oferecer a operação no alvo perguntado; o executor confere de novo o alvo
+   * exato e tudo o que a escrita alcança.
+   */
+  function concessoesExigidas({ operacao, destino, canal }, mesa) {
+    const com = (alvo) => [{ operacao, alvo }];
+    const tipo = tipoDoControle(operacao);
+    if (tipo === 'envio') {
+      return destino === undefined || destino === SAIDA_CANAL ? [] : com({ mesa, canal, saida: destino });
+    }
+    if (tipo === 'envio_fx') return EFEITOS.flatMap((efeito) => com({ mesa, canal, efeito }));
+    if (tipo === 'efeito') return EFEITOS.flatMap((efeito) => com({ mesa, efeito }));
+    if (tipo === 'grupo') return GRUPOS_MUTE.flatMap((grupo) => com({ mesa, grupo }));
+    if (destino !== undefined) return concessoesDaOperacaoGenerica(operacao, { mesa, canal, saida: destino });
+    // Sem destino é operação de canal: a permissão é a própria, e o desfazer acompanha qualquer uma.
+    return (operacao === DESFAZER_AJUSTE ? deCanal.filter((id) => tipoDoControle(id) !== 'envio_fx') : [operacao])
+      .map((permissao) => ({ operacao: permissao, alvo: { mesa, canal } }));
+  }
+
+  /**
    * `destinos` (AUX e `principal`) e `canais` em uso são os candidatos locais da `mesa`, com rótulos
    * compartilháveis. Devolve também o catálogo reduzido às operações com ao menos um par concedido.
    */
@@ -39,14 +69,11 @@ export function criarComposicaoContextoAcl({ banco, operacoesMesa, eventoPadrao 
     const acesso = operacoesMesa.fabricaAcesso();
     const resultado = await projetarContextoPelaAcl({
       pedido, destinos, canais, proprio, lerRevisoes,
-      operacoes: catalogo.map(({ id }) => id).filter((id) => !ajustes.includes(id)),
-      operacoesDeCanal: ajustes.length ? [...ajustes, DESFAZER_AJUSTE] : [],
+      operacoes: catalogo.map(({ id }) => id).filter((id) => !deCanal.includes(id) && !deMesa.includes(id)),
+      operacoesDeCanal: deCanal.length ? [...deCanal, DESFAZER_AJUSTE] : [],
+      operacoesDeMesa: deMesa,
       async permite({ operacao, destino, canal }) {
-        // Sem destino é operação de canal: a permissão é a própria, e o desfazer acompanha qualquer uma.
-        const concessoes = destino === undefined
-          ? (operacao === DESFAZER_AJUSTE ? ajustes : [operacao])
-            .map((permissao) => ({ operacao: permissao, alvo: { mesa, canal } }))
-          : concessoesDaOperacaoGenerica(operacao, { mesa, canal, saida: destino });
+        const concessoes = concessoesExigidas({ operacao, destino, canal }, mesa);
         for (const concessao of concessoes) {
           if (await acesso.permite({ ator: operacoesMesa.operador, ...concessao }) === true) return true;
         }

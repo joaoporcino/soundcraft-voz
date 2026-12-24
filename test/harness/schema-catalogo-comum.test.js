@@ -64,6 +64,11 @@ test("projeção do harness deriva os parâmetros do catálogo comum sem registr
   assert.deepEqual(demais.map(({ id }) => id), [
     "ajustar_nivel", "definir_mute", "desfazer_ajuste",
     "gate_canal_mesa", "compressor_canal_mesa", "deesser_canal_mesa", "eq_canal_mesa",
+    // Os ajustes de controle vão ao harness; as consultas não.
+    "pan_canal_mesa", "pan_envio_mesa", "prepos_envio_mesa", "ganho_canal_mesa", "phantom_canal_mesa",
+    "solo_canal_mesa", "delay_canal_mesa", "inversao_canal_mesa", "nivel_envio_fx_mesa", "mute_envio_fx_mesa",
+    "prepos_envio_fx_mesa", "nivel_retorno_fx_mesa", "mute_retorno_fx_mesa", "parametros_fx_mesa", "bpm_fx_mesa",
+    "grupo_mute_mesa",
   ]);
   assert.equal(operacao.id, MUTE);
   assert.deepEqual(operacao.parametros, [

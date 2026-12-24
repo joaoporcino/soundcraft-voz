@@ -26,7 +26,7 @@ const NOMES = {
   "concessoes-papeis": "Concessões", concessoes: ({ papel }) => papel, concessao: "Concessão",
   "concessao-inclusao": "Conceder", "perfis-pessoas": "Perfis das pessoas", "pessoa-perfis": ({ id }) => id,
   "pessoa-perfil": ({ papel }) => papel, "pessoa-perfil-inclusao": "Associar",
-  mesa: "Mesa", "mesa-operacao": ({ titulo }) => titulo, voz: "Áudio e voz", "voz-pessoa": ({ pessoa }) => pessoa.nome, "voz-definir": "Definir entrada",
+  mesa: "Mesa", "mesa-operacao": ({ titulo }) => titulo, voz: "Áudio e voz", "palavra-aviso": "Palavra de aviso", "palavra-aviso-alteracao": "Alterar", "voz-pessoa": ({ pessoa }) => pessoa.nome, "voz-definir": "Definir entrada",
   pedidos: "Pedidos de voz", "pedidos-detalhe": "Pedido", "pedidos-evento": "Escolher evento",
   instalacao: "Instalação", "instalacao-conexoes": "Conexões entre portas", "instalacao-fontes": "Fontes no mixer",
   "instalacao-retornos": "Retornos de ouvido", "instalacao-pendencias": "Pendências", "instalacao-item": "Item",

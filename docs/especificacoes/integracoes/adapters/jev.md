@@ -7,7 +7,7 @@ links_referencia: ["README.md", "../../harness-interpretacao.md", "../../../hist
 ---
 ## Situação atual
 
-- Entregas: VOZ-LOOP-HARNESS, VOZ-CADASTROS, JEV-TRANSPORTE, JEV-CHOICE-ACOES, LLM-PROVEDOR-REAL
+- Entregas: VOZ-LOOP-HARNESS, VOZ-CADASTROS, JEV-TRANSPORTE, JEV-CHOICE-ACOES, LLM-PROVEDOR-REAL, VOZ-PALAVRA-DE-AVISO
 
 ### Transporte Jev injetado (28/11/2026)
 
@@ -316,6 +316,22 @@ Para os [processamentos por voz](../../harness-interpretacao.md#processamentos-d
 | Uma por campo com valor dito compatível | Os valores ditos (`v1`), `nao_informado` e `indefinido`. |
 
 Os candidatos vão somente como opções, não no `state`. A tradução copia o valor da tabela local. `indefinido`, canal fora de `permitidosNoCanal` ou nenhum campo escolhido resultam em `duvida`.
+
+### Perguntas dos controles
+
+Para os [controles por voz](../../harness-interpretacao.md#controles-por-voz). Implementadas em `src/integracoes/adapters/jev-controle.js`, com transporte falso nos testes.
+
+| Pergunta `Choice` | Opções |
+| --- | --- |
+| `canal`, `saida` | Canais e destinos concedidos para a operação, e `indefinido`. |
+| `efeito`, `grupo` | `fx-1` a `fx-4`; `1` a `6`, `todos` e `efeitos`; e `indefinido`. |
+| Uma por campo com valor dito | Os valores que a análise local tirou da fala (`k1`), `nao_informado` e `indefinido`. |
+
+Os candidatos vão somente como opções, não no `state`. Sentido e número são copiados da tabela local. Alvo não oferecido, envio fora de um par concedido, campo obrigatório sem valor ou nenhum campo resultam em `duvida`.
+
+### Pergunta do tipo do pedido
+
+Para o [roteamento do residente](../../aplicacao/casos/voz/rotear-pedido-por-tipo.md), implementada em `src/integracoes/adapters/jev-tipo-pedido.js`. Uma chamada com uma pergunta Choice, `tipo`, com as opções `som`, `cadastro` e `duvida`. O `state` leva somente `pedido`, o texto depois da palavra de aviso: nada de nomes cadastrados, candidatos, IDs ou endereço. `confidence` abaixo de `SOUNDCRAFT_VOZ_CONFIANCA_MINIMA` ou ausente vira `duvida`. Resposta fora das opções é recusada pelo transporte. A chamada usa o mesmo prazo e limite de bytes das demais.
 
 ### Perguntas dos cadastros por voz
 

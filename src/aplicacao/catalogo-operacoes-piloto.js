@@ -122,6 +122,7 @@ export function criarCatalogoOperacoesPiloto({
       "Captura uma frase da entrada de áudio e testa o ajuste em mesa simulada.", [
         ...capturaVozDoVinculo, nivelSimulado, prazoVoz, ...consentimentosVoz,
         parametro("cadastro", "booleano", "true para a frase pedir um cadastro em vez de um ajuste. O cadastro é gravado de verdade; só a mesa é simulada.", opcional),
+        parametro("laco", "booleano", "true para o pedido de som passar pelo laço com o catálogo comum da CLI e do terminal, somente em mesa simulada em loopback.", opcional),
       ], testarVoz),
     {
       ...operacaoPiloto("comissionar_envio_piloto", ["retorno", "comissionar-envio"],
@@ -134,7 +135,7 @@ export function criarCatalogoOperacoesPiloto({
     {
       ...operacaoPiloto("comissionar_voz_piloto", ["retorno", "comissionar-voz"],
         "Testa uma frase com o Jev, ajusta um envio de 0 para 1 e restaura a 0.", [
-          ...capturaVoz, ...alvoComissionamento, prazoVoz, ...consentimentosVoz,
+          ...capturaVozDoVinculo, ...alvoComissionamento, prazoVoz, ...consentimentosVoz,
         ], comissionarVoz),
       autorizar: doTerminal,
     },
