@@ -19,7 +19,7 @@ function entradaInformada(config, pessoa, { dispositivo, api }) {
  * Entrada do vínculo salvo. A configuração devolvida leva para a pessoa a via e o canal da mesa do vínculo,
  * para interpretação, execução e autoria partirem da mesma fonte.
  */
-async function entradaVinculada(config, pessoa, resolverEntrada) {
+async function entradaVinculada(config, pessoa, resolverEntrada, indiceDaDescoberta) {
   const declarada = config.pessoas.find(({ id }) => id === pessoa);
   if (!declarada) return { recusa: recusado("pessoa_fora_do_piloto") };
   const resolvida = await resolverEntrada({
@@ -27,12 +27,15 @@ async function entradaVinculada(config, pessoa, resolverEntrada) {
   });
   if (resolvida.estado !== "disponivel") return { recusa: resolvida };
   const { dispositivo, api, via, canalMesa } = resolvida.vinculo;
+  const indice = indiceDaDescoberta(resolvida.entrada.identificador);
+  if (indice === undefined) return { recusa: recusado("entrada_computador_nao_verificado") };
+  const aberta = { dispositivo: indice, api: resolvida.entrada.api, habilitarAsio: true };
   const canalDeclarado = canalMesa === undefined ? {} : { canal_microfone: canalMesa };
   const vinculo = { ...declarada, ...canalDeclarado, canal_usb: via };
   return {
     config: { ...config, pessoas: config.pessoas.map((item) => (item === declarada ? vinculo : item)) },
-    vinculo, salvo: resolvida.vinculo, aberta: resolvida.captura,
-    captura: { ...resolvida.captura, canal: via },
+    vinculo, salvo: resolvida.vinculo, aberta,
+    captura: { ...aberta, canal: via },
     origem: { vinculo: "entrada_computador", dispositivo, api, via, ...canalDeclarado, aux_retorno: declarada.aux_retorno },
   };
 }
@@ -41,12 +44,29 @@ async function entradaVinculada(config, pessoa, resolverEntrada) {
 const abriuAEsperada = (origem, { salvo, aberta }) => String(origem.indice) === aberta.dispositivo
   && mesmoDispositivo(salvo, { dispositivo: origem.nome, api: origem.api });
 
+function prepararComissionamento({ config, vinculo }, { alvo, executar }) {
+  if (vinculo.canal_microfone !== alvo.canal || vinculo.aux_retorno !== alvo.aux
+    || config.fontes.length !== 1 || config.fontes[0].canal !== alvo.canal
+    || config.travas.passo !== 1 || config.travas.passo_maximo !== 1 || config.travas.teto !== 1) return null;
+  return (comando, sinal) => {
+    if (sinal?.aborted) return { estado: "cancelado" };
+    if (comando.intencao !== "aumentar" || comando.pessoa !== vinculo.id || comando.fonte !== alvo.canal) {
+      return { estado: "recusado", motivo: "escolha_fora_do_comissionamento" };
+    }
+    return executar({ ...alvo, sinal });
+  };
+}
+
 export async function executarTesteVozPiloto({
   arquivo, pessoa, dispositivo, api, taxa, duracao, prazoMs, nivelSimulado, autorizarLocal, autorizarJev, sinal, pedidoId,
 }, {
   lerConfig, validarPreparacao, prepararEscolha, prepararExecucao, criarTranscricao, capturar, resolverEntrada,
-  aoVincularPessoa, aoConcluirEtapa,
+  aoVincularPessoa, aoConcluirEtapa, indiceDaDescoberta, comissionamento,
 }) {
+  if (comissionamento) {
+    const validacao = comissionamento.validar();
+    if (validacao.estado === "recusado") return validacao;
+  }
   if (autorizarLocal !== true) return recusado("consentimento_local_obrigatorio");
   if (autorizarJev !== true) return recusado("provedor_nao_autorizado");
   if (sinal?.aborted) return { estado: "cancelado" };
@@ -57,7 +77,7 @@ export async function executarTesteVozPiloto({
   const { config: lida, ...falhaConfig } = await lerConfig(arquivo);
   if (!lida) return falhaConfig;
   let entrada = informado ? entradaInformada(lida, pessoa, { dispositivo, api })
-    : await entradaVinculada(lida, pessoa, resolverEntrada);
+    : await entradaVinculada(lida, pessoa, resolverEntrada, indiceDaDescoberta);
   if (entrada.recusa) return entrada.recusa;
   const { config, vinculo } = entrada;
   aoVincularPessoa?.(vinculo.id);
@@ -67,7 +87,11 @@ export async function executarTesteVozPiloto({
   const escolherComando = await prepararEscolha();
   if (!escolherComando) return recusado("credencial_jev_ausente");
 
-  const executar = prepararExecucao({ config, nivelSimulado, vinculo });
+  const executar = comissionamento ? prepararComissionamento({ config, vinculo }, comissionamento)
+    : prepararExecucao({
+      config, nivelSimulado, vinculo,
+      autorizarAjuste: (alvo) => alvo.pessoa === vinculo.id && alvo.aux === vinculo.aux_retorno,
+    });
   if (!executar) return { estado: "configuracao_invalida" };
   if (sinal?.aborted) return { estado: "cancelado" };
   const transcricao = criarTranscricao();
@@ -81,7 +105,7 @@ export async function executarTesteVozPiloto({
     if (carga.estado !== "pronto") return carga;
     if (!informado) {
       // A carga do modelo demora: índice, situação e vínculo são conferidos de novo antes de abrir o áudio.
-      const agora = await entradaVinculada(lida, pessoa, resolverEntrada);
+      const agora = await entradaVinculada(lida, pessoa, resolverEntrada, indiceDaDescoberta);
       if (agora.recusa) return agora.recusa;
       if (JSON.stringify(agora.salvo) !== JSON.stringify(entrada.salvo)) return recusado("entrada_computador_alterada");
       if (sinal?.aborted) return { estado: "cancelado" };
