@@ -4,7 +4,6 @@ import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { setTimeout as esperar } from "node:timers/promises";
-import { SoundcraftUI } from "soundcraft-ui-fork";
 import { criarLacoVozPiloto } from "../../src/aplicacao/composicao-teste-voz-piloto.js";
 import { concessoesIniciais, semearPerfisIniciais } from "../../src/aplicacao/perfis-iniciais.js";
 import { criarComposicaoProcessamentos } from "../../src/composicao/processamentos.js";
@@ -81,20 +80,19 @@ async function preparar(t, {
   const composicao = criarComposicaoProcessamentos({
     consultarConexao: () => ({ endereco: `127.0.0.1:${porta}` }), prazoObservacaoMs: 2000, prazoConfirmacaoMs,
   });
-  const ui = new SoundcraftUI({ targetIP: `127.0.0.1:${porta}` });
-  await ui.connect();
+  const chamadas = [];
+  const mesa = criarPortaMesaPontos({ porta, chamadas });
   t.after(async () => {
-    await ui.disconnect();
+    await mesa.encerrar();
     await composicao.encerrar();
     await simulador.close();
   });
-  const chamadas = [];
   const processamentos = envolver({
     observar(alvo) { chamadas.push(["observar", alvo.canal]); return composicao.observar(alvo); },
     aplicar(pedido) { chamadas.push(["aplicar", pedido.alvo.canal]); return composicao.aplicar(pedido); },
   }, { banco, simulador });
   const laco = criarLacoVozPiloto({
-    banco, mesa: criarPortaMesaPontos({ simulador, ui, chamadas }), ...(comProcessamentos && { processamentos }),
+    banco, mesa, ...(comProcessamentos && { processamentos }),
     registrarUso: () => {}, limiteBytes: 65536, maximoAcoes: 3,
   });
   const falar = criarFala({ arquivo: path.join(pasta, "piloto.json"), laco, config: CONFIG });

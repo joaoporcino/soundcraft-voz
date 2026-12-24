@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SoundcraftUI } from 'soundcraft-ui-fork';
 import { criarComposicaoFilaHarness } from '../../src/aplicacao/composicao-fila-harness.js';
 import { criarComposicaoOperacoesMesa } from '../../src/aplicacao/composicao-operacoes-mesa.js';
 import { semearPerfisIniciais } from '../../src/aplicacao/perfis-iniciais.js';
@@ -48,12 +47,10 @@ async function preparar(t) {
   const simulador = criarMesaUiSimulada({ sobrescritas: { [NIVEL_AUX]: 0.5, [NIVEL_MASTER]: 0.6, 'i.0.mute': 0, 'i.0.aux.0.mute': 0 } });
   const porta = await simulador.listen();
   t.after(() => simulador.close());
-  const ui = new SoundcraftUI({ targetIP: `127.0.0.1:${porta}` });
-  await ui.connect();
-  t.after(() => ui.disconnect());
 
   const chamadas = [];
-  const mesa = criarPorta({ simulador, ui, chamadas });
+  const mesa = criarPorta({ porta, chamadas });
+  t.after(() => mesa.encerrar());
   const composicoes = new Map();
   const composicao = (operador) => {
     if (!composicoes.has(operador)) composicoes.set(operador, criarComposicaoOperacoesMesa({ banco, mesa, operador }));
@@ -154,6 +151,8 @@ test('desfazer recusa mesa alterada por fora e concessão revogada sem escrever'
   const c = await preparar(t);
   await c.cli('operador', 'ajustar-nivel', { ...MASTER, variacao: -10 });
   c.simulador.alterar(NIVEL_MASTER, 0.2);
+  // A porta conhece a mudança externa pelo que a mesa envia.
+  await esperar(100);
   assert.deepEqual(await c.cli('operador', 'desfazer'), { codigo: 1, resultado: { estado: 'conflito' } });
   await c.cli('operador', 'ajustar-nivel', { ...MASTER, variacao: 10 });
   c.banco.acesso.revogar({

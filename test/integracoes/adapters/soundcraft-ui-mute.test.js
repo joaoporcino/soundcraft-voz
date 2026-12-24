@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { enviarMuteCanalSoundcraft } from "../../../src/integracoes/adapters/soundcraft-ui-mute.js";
+import { enviarMuteCanalSoundcraft, enviarMuteEnvioSoundcraft } from "../../../src/integracoes/adapters/soundcraft-ui-mute.js";
 
 function criarSolicitacao(overrides = {}) {
   return {
@@ -123,4 +123,26 @@ test("exceção do setter fica como resultado desconhecido", () => {
   const resposta = enviarMuteCanalSoundcraft(criarSolicitacao(), dependencias);
   assert.equal(resposta.estado, "resultado_desconhecido");
   assert.equal(resposta.erro, "falha_apos_invocacao");
+});
+
+test("mute de envio só chama o setter com conexão, escopo e capacidade confirmados", () => {
+  const chamadas = [];
+  const mixer = { aux: (aux) => ({ input: (canal) => ({ setMute: (mute) => chamadas.push([aux, canal, mute]) }) }) };
+  const solicitacao = {
+    solicitacaoId: "s", tentativaId: "t", mute: true,
+    alvo: { tipo: "modelo.envio", mesa: "mesa-1", canal: "canal-3", saida: "aux-2" },
+  };
+  const dependencias = {
+    mixer, resolverCanal: () => 3, resolverAux: () => 2, muteEnvioSuportado: () => true,
+    escopoCompleto: () => true, conexaoPronta: () => true,
+  };
+  for (const [nome, erro] of [["conexaoPronta", "conexao_nao_pronta"], ["escopoCompleto", "escopo_nao_confirmado"],
+    ["muteEnvioSuportado", "capacidade_nao_confirmada"]]) {
+    const recusado = enviarMuteEnvioSoundcraft(solicitacao, { ...dependencias, [nome]: () => false });
+    assert.deepEqual([recusado.estado, recusado.erro], ["recusado_antes_emissao", erro]);
+  }
+  assert.equal(enviarMuteEnvioSoundcraft({ ...solicitacao, mute: 1 }, dependencias).erro, "solicitacao_invalida");
+  assert.deepEqual(chamadas, []);
+  assert.equal(enviarMuteEnvioSoundcraft(solicitacao, dependencias).estado, "resultado_desconhecido");
+  assert.deepEqual(chamadas, [[2, 3, true]]);
 });

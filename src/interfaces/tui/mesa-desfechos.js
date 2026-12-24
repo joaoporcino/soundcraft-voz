@@ -14,7 +14,8 @@ const MOTIVOS = {
   canal_nao_resolvido: "o canal não existe na mesa.",
   vinculo_desconhecido: "o vínculo estéreo do canal não é conhecido.",
   vinculo_estereo: "o canal está em par estéreo, e esta operação não aceita par.",
-  topologia_indisponivel: "a topologia da mesa não é conhecida.",
+  topologia_indisponivel: "a mesa não informou o vínculo estéreo, o modo do AUX ou o valor atual. Confira o "
+    + "simulador e a conexão cadastrada: só a mesa em loopback é aberta.",
   aux_em_modo_matriz: "o AUX está em modo matriz.",
   master_fora_do_envio: "a principal não é uma saída de envio.",
   valor_atual_desconhecido: "a mesa ainda não informou o valor atual.",
@@ -36,7 +37,7 @@ const SEM_MOTIVO = {
   negado: "acesso negado.",
   conflito: "a mesa mudou desde a leitura.",
   cancelado: "o pedido foi cancelado.",
-  mesa_indisponivel: "esta operação ainda não tem ligação com a mesa neste executável, como na CLI.",
+  mesa_indisponivel: "não há ligação com a mesa para esta operação.",
 };
 const ERROS_DE_CAMPO = { obrigatorio: "Obrigatório.", invalido: "Valor inválido.", desconhecido: "Campo não aceito." };
 
