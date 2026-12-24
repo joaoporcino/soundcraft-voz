@@ -360,15 +360,15 @@ No gate, limiar e atenuação no mínimo aparecem como `-infinito`; no compresso
 
 ### Mute de envio
 
-`enviarMuteEnvioSoundcraft(solicitacao, dependencias)`, em `src/integracoes/adapters/soundcraft-ui-operacoes-mesa.js`, silencia ou libera a contribuição de um canal num AUX por `aux(numeroAux).input(numeroCanal).setMute(mute)`. O fork envia `SETD^i.<canal>.aux.<aux>.mute^0|1` e, com vínculo estéreo no próprio estado, repete o quadro nos pares.
+`enviarMuteEnvioSoundcraft(solicitacao, dependencias)`, em `src/integracoes/adapters/soundcraft-ui-mute.js`, silencia ou libera a contribuição de um canal num AUX por `aux(numeroAux).input(numeroCanal).setMute(mute)`. O fork envia `SETD^i.<canal>.aux.<aux>.mute^0|1` e, com vínculo estéreo no próprio estado, repete o quadro nos pares.
 
 A solicitação tem `solicitacaoId`, `tentativaId`, `alvo` (`{ tipo: "modelo.envio", mesa, canal, saida }`) e `mute` booleano. As dependências são síncronas: `mixer`, `resolverCanal`, `resolverAux`, `muteEnvioSuportado`, `escopoCompleto` e `conexaoPronta`. Conexão, escopo e capacidade precisam devolver literalmente `true` antes de acessar a fachada e outra vez antes do setter. A recusa não chama o setter. O resultado é `recusado_antes_emissao` ou `falha_antes_emissao` com `erro`; depois do setter é sempre `resultado_desconhecido`.
 
 ### Porta das operações de nível e mute
 
-`criarPortaOperacoesMesaSoundcraft({ endereco, prazoObservacaoMs, prazoConfirmacaoMs })`, no mesmo arquivo, atende as [operações de mesa de nível e mute](../../aplicacao/executor-operacoes.md#operações-de-mesa-de-m2-pela-cli-simulado) nas entradas `canal-1` a `canal-24`, na `principal` e nos envios `aux-1` a `aux-10`. A composição (`src/composicao/mesa-operacoes.js`) só a abre em loopback, com o endereço cadastrado para a mesa; fora dele responde `mesa_fora_da_simulacao` sem abrir conexão.
+`criarPortaOperacoesMesaSoundcraft({ endereco, escritas, prazoObservacaoMs, prazoConfirmacaoMs })`, em `src/integracoes/adapters/soundcraft-ui-operacoes-mesa.js`, atende as [operações de mesa de nível e mute](../../aplicacao/executor-operacoes.md#operações-de-mesa-de-m2-pela-cli-simulado) nas entradas `canal-1` a `canal-24`, na `principal` e nos envios `aux-1` a `aux-10`. A composição (`src/composicao/mesa-operacoes.js`) só a abre em loopback, com o endereço cadastrado para a mesa; fora dele responde `mesa_fora_da_simulacao` sem abrir conexão.
 
-Usa duas conexões, como a [porta de processamento](#porta-de-processamento-do-canal): a de leitura nunca escreve; a de escrita é do fork e só deixa passar o `SETD` esperado durante a própria emissão. As conexões abrem na primeira observação.
+Usa duas conexões, como a [porta de processamento](#porta-de-processamento-do-canal): a de leitura nunca escreve; a de escrita é do fork e só deixa passar o `SETD` esperado durante a própria emissão. As conexões abrem na primeira observação. A porta não importa adapters de escrita: a composição injeta em `escritas` os mapeamentos de fader de canal, fader de envio, mute de canal e mute de envio.
 
 - **Topologia observada.** Vínculo estéreo do canal e do AUX e modo matriz vêm da [fonte de topologia](../../../../src/integracoes/adapters/soundcraft-ui-topologia.js) sobre a conexão de leitura, e a conexão de escrita precisa concordar com eles. Na principal só o canal é exigido. Observação incompleta, inválida ou de outra geração, inclusive de nível ou mute, dá `topologia.estado = indisponivel`.
 - `observar(alvo)` devolve nível em `pontos` (0 a 100, fader linear vezes 100), mute, topologia e uma revisão opaca, que inclui geração, destino, vínculos, modo matriz, nível e mute.

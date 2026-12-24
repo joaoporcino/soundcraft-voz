@@ -556,14 +556,16 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Depende de:** SOUNDCRAFT-OBSERVACOES, MESA-CAPACIDADE
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/integracoes/porta-mesa.md](../especificacoes/integracoes/porta-mesa.md)
 - **Código:** [src/integracoes/adapters/soundcraft-ui-mute.js](../../src/integracoes/adapters/soundcraft-ui-mute.js)
-- **Testes:** [test/integracoes/adapters/soundcraft-ui-mute.test.js](../../test/integracoes/adapters/soundcraft-ui-mute.test.js), [test/integracoes/adapters/soundcraft-fila-e2e.test.js](../../test/integracoes/adapters/soundcraft-fila-e2e.test.js)
-- **Critérios rastreados:** [MUTE-CANAL-SETTER-EXPLICITO](../especificacoes/integracoes/adapters/soundcraft-ui.md#mapeamento-experimental-isolado-de-mute-de-canal), [MUTE-CANAL-REVALIDACAO](../especificacoes/integracoes/adapters/soundcraft-ui.md#mapeamento-experimental-isolado-de-mute-de-canal), [MUTE-CANAL-FILA-INTERROMPIDA](../especificacoes/integracoes/porta-mesa.md#ciclo-de-vida-resultados-e-falhas)
+- **Testes:** [test/integracoes/adapters/soundcraft-ui-mute.test.js](../../test/integracoes/adapters/soundcraft-ui-mute.test.js), [test/integracoes/adapters/soundcraft-fila-e2e.test.js](../../test/integracoes/adapters/soundcraft-fila-e2e.test.js), [test/interfaces/cli-mesa-niveis-e2e.test.js](../../test/interfaces/cli-mesa-niveis-e2e.test.js)
+- **Critérios rastreados:** [MUTE-CANAL-SETTER-EXPLICITO](../especificacoes/integracoes/adapters/soundcraft-ui.md#mapeamento-experimental-isolado-de-mute-de-canal), [MUTE-CANAL-REVALIDACAO](../especificacoes/integracoes/adapters/soundcraft-ui.md#mapeamento-experimental-isolado-de-mute-de-canal), [MUTE-CANAL-FILA-INTERROMPIDA](../especificacoes/integracoes/porta-mesa.md#ciclo-de-vida-resultados-e-falhas), [MUTE-DE-ENVIO](../especificacoes/integracoes/adapters/soundcraft-ui.md#mute-de-envio)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
   - 2026-11-28 — teste_local: Adapter com fachada injetada; resultado desconhecido interrompe a fila; conexão indisponível e ACL negada não invocam o setter
   - 2026-11-29 — fisico: Mute do canal 17 alterado e restaurado, observado por outra conexão (fachada da biblioteca, não o adapter; sessão anterior registrada na matriz)
+  - 2026-12-24 — teste_local: O mesmo arquivo passou a mapear o mute de envio AUX, com recusa sem setter e prova na mesa simulada pela porta de nível e mute. (`test/integracoes/adapters/soundcraft-ui-mute.test.js`)
 - **Limitações:**
   - Resultado do setter desconhecido; vínculos estéreo do canal não resolvidos
+  - O mapeamento de mute de envio é posterior às evidências de CI e física desta entrega; só tem prova local
 - **Critério de promoção:** mute de canal pelo adapter com o fork fixado, com leitura inicial e restauração observadas; exige PU-01 e uma mudança por vez com restauração observada por outra conexão
 - **Próximo passo:** Se a solução exigir mute de canal, validar capacidade e observar alvo, efeito e restauração em sessão autorizada (PU-01, PU-20).
 
@@ -579,7 +581,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Limitações:**
   - Mute de envio é separado do mute principal e vincula-se com o canal na visão AUX (manual v1.0)
   - Fora do M1 desde 23/12/2026, por decisão do usuário: só volta ao plano se o pedal ou o mute durante a fala for adotado.
-  - O mapeamento usado pelas operações de mesa fica em SOUNDCRAFT-PORTA-OPERACOES; o uso para supressão durante a fala continua fora
+  - O mapeamento usado pelas operações de mesa fica em soundcraft-ui-mute.js (SOUNDCRAFT-MUTE-CANAL), só na mesa simulada; o uso para supressão durante a fala continua fora
 - **Próximo passo:** Se a solução de supressão exigir mute de envio, confirmar o escopo observado e fechar o contrato do adapter antes de implementá-lo (PU-20).
 
 ### SOUNDCRAFT-OBSERVACOES
@@ -641,11 +643,11 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 - **Título:** Porta de nível e mute sobre a mesa simulada, na CLI e no terminal
 - **Nível/andamento:** simulado / proximo
-- **Depende de:** SOUNDCRAFT-TOPOLOGIA, SOUNDCRAFT-FADER-CANAL, EXECUTOR-MUTE-ENVIO
+- **Depende de:** SOUNDCRAFT-TOPOLOGIA, SOUNDCRAFT-FADER-CANAL, EXECUTOR-MUTE-ENVIO, SOUNDCRAFT-MUTE-ENVIO-ADAPTER
 - **Especificação:** [docs/especificacoes/integracoes/adapters/soundcraft-ui.md](../especificacoes/integracoes/adapters/soundcraft-ui.md), [docs/especificacoes/aplicacao/executor-operacoes.md](../especificacoes/aplicacao/executor-operacoes.md)
 - **Código:** [src/integracoes/adapters/soundcraft-ui-operacoes-mesa.js](../../src/integracoes/adapters/soundcraft-ui-operacoes-mesa.js), [src/composicao/mesa-operacoes.js](../../src/composicao/mesa-operacoes.js)
 - **Testes:** [test/interfaces/cli-mesa-niveis-e2e.test.js](../../test/interfaces/cli-mesa-niveis-e2e.test.js), [test/interfaces/tui-mesa.test.js](../../test/interfaces/tui-mesa.test.js), [test/integracoes/operacoes-genericas-mesa-e2e.test.js](../../test/integracoes/operacoes-genericas-mesa-e2e.test.js)
-- **Critérios rastreados:** [QUADRO-UNICO-POR-OPERACAO](../especificacoes/integracoes/adapters/soundcraft-ui.md#porta-das-opera%C3%A7%C3%B5es-de-n%C3%ADvel-e-mute), [CONFLITO-E-DESCONHECIDO-SEM-REENVIO](../especificacoes/integracoes/adapters/soundcraft-ui.md#porta-das-opera%C3%A7%C3%B5es-de-n%C3%ADvel-e-mute), [SO-LOOPBACK](../especificacoes/integracoes/adapters/soundcraft-ui.md#porta-das-opera%C3%A7%C3%B5es-de-n%C3%ADvel-e-mute), [MUTE-DE-ENVIO](../especificacoes/integracoes/adapters/soundcraft-ui.md#mute-de-envio)
+- **Critérios rastreados:** [QUADRO-UNICO-POR-OPERACAO](../especificacoes/integracoes/adapters/soundcraft-ui.md#porta-das-opera%C3%A7%C3%B5es-de-n%C3%ADvel-e-mute), [CONFLITO-E-DESCONHECIDO-SEM-REENVIO](../especificacoes/integracoes/adapters/soundcraft-ui.md#porta-das-opera%C3%A7%C3%B5es-de-n%C3%ADvel-e-mute), [SO-LOOPBACK](../especificacoes/integracoes/adapters/soundcraft-ui.md#porta-das-opera%C3%A7%C3%B5es-de-n%C3%ADvel-e-mute)
 - **Evidências:**
   - **PORTA-OPERACOES-TOPOLOGIA-LOCAL** · 2026-12-24 — teste_local: CLI sobre a mesa Ui simulada: par estéreo de canal e de AUX, AUX em matriz e topologia não informada são recusados sem quadro; topologia ou conexão que muda entre leitura e escrita dá conflito sem quadro. (`test/interfaces/cli-mesa-niveis-e2e.test.js`)
 - **Limitações:**

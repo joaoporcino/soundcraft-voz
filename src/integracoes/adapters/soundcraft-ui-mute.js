@@ -95,3 +95,53 @@ export function enviarMuteCanalSoundcraft(solicitacao, dependencias) {
   }
   return resultado("resultado_desconhecido", solicitacao, "sem_confirmacao_da_biblioteca");
 }
+
+function solicitacaoDeMuteValida(solicitacao) {
+  return chavesExatas(solicitacao, ["solicitacaoId", "tentativaId", "alvo", "mute"])
+    && textoNaoVazio(solicitacao.solicitacaoId) && textoNaoVazio(solicitacao.tentativaId)
+    && chavesExatas(solicitacao.alvo, ["tipo", "mesa", "canal", "saida"]) && solicitacao.alvo.tipo === "modelo.envio"
+    && [solicitacao.alvo.mesa, solicitacao.alvo.canal, solicitacao.alvo.saida].every(textoNaoVazio)
+    && typeof solicitacao.mute === "boolean";
+}
+
+/** Mapeia somente o mute de uma contribuição canal→AUX para `aux(n).input(n).setMute` na fachada injetada. */
+export function enviarMuteEnvioSoundcraft(solicitacao, dependencias) {
+  const recusar = erro => resultado("recusado_antes_emissao", solicitacao, erro);
+  if (!solicitacaoDeMuteValida(solicitacao)) return recusar("solicitacao_invalida");
+  const nomes = ["resolverCanal", "resolverAux", "muteEnvioSuportado", "escopoCompleto", "conexaoPronta"];
+  if (!ehObjeto(dependencias) || !ehObjeto(dependencias.mixer)
+    || nomes.some(nome => typeof dependencias[nome] !== "function")) return recusar("dependencias_invalidas");
+  const alvo = { ...solicitacao.alvo };
+
+  /** Devolve o motivo da recusa, ou null. Vale antes da fachada e outra vez antes do setter. */
+  const impedimento = () => {
+    for (const [nome, erro] of [
+      ["conexaoPronta", "conexao_nao_pronta"],
+      ["escopoCompleto", "escopo_nao_confirmado"],
+      ["muteEnvioSuportado", "capacidade_nao_confirmada"],
+    ]) {
+      try { if (dependencias[nome]({ ...alvo }) !== true) return erro; } catch { return erro; }
+    }
+    return null;
+  };
+  const antes = impedimento();
+  if (antes) return recusar(antes);
+
+  let envio;
+  try {
+    const canal = dependencias.resolverCanal({ ...alvo });
+    const aux = dependencias.resolverAux({ ...alvo });
+    if (!Number.isInteger(canal) || canal < 1) return recusar("canal_nao_resolvido");
+    if (!Number.isInteger(aux) || aux < 1) return recusar("aux_nao_resolvido");
+    envio = dependencias.mixer.aux(aux).input(canal);
+  } catch {
+    return resultado("falha_antes_emissao", solicitacao, "mapeamento_falhou");
+  }
+  if (typeof envio?.setMute !== "function") return recusar("mapeamento_indisponivel");
+  const depois = impedimento();
+  if (depois) return recusar(depois);
+
+  try { envio.setMute(solicitacao.mute); }
+  catch { return resultado("resultado_desconhecido", solicitacao, "falha_apos_invocacao"); }
+  return resultado("resultado_desconhecido", solicitacao, "sem_confirmacao_da_biblioteca");
+}

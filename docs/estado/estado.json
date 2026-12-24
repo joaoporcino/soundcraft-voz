@@ -710,7 +710,8 @@
       ],
       "testes": [
         "test/integracoes/adapters/soundcraft-ui-mute.test.js",
-        "test/integracoes/adapters/soundcraft-fila-e2e.test.js"
+        "test/integracoes/adapters/soundcraft-fila-e2e.test.js",
+        "test/interfaces/cli-mesa-niveis-e2e.test.js"
       ],
       "evidencias": [
         {
@@ -728,10 +729,17 @@
           "tipo": "fisico",
           "data": "2026-11-29",
           "descricao": "Mute do canal 17 alterado e restaurado, observado por outra conexão (fachada da biblioteca, não o adapter; sessão anterior registrada na matriz)"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/integracoes/adapters/soundcraft-ui-mute.test.js",
+          "descricao": "O mesmo arquivo passou a mapear o mute de envio AUX, com recusa sem setter e prova na mesa simulada pela porta de nível e mute."
         }
       ],
       "limitacoes": [
-        "Resultado do setter desconhecido; vínculos estéreo do canal não resolvidos"
+        "Resultado do setter desconhecido; vínculos estéreo do canal não resolvidos",
+        "O mapeamento de mute de envio é posterior às evidências de CI e física desta entrega; só tem prova local"
       ],
       "criterio_promocao": "mute de canal pelo adapter com o fork fixado, com leitura inicial e restauração observadas; exige PU-01 e uma mudança por vez com restauração observada por outra conexão",
       "proximo_passo": "Se a solução exigir mute de canal, validar capacidade e observar alvo, efeito e restauração em sessão autorizada (PU-01, PU-20).",
@@ -812,6 +820,23 @@
             {
               "arquivo": "test/integracoes/adapters/soundcraft-fila-e2e.test.js",
               "cenario": "ACL fake negada impede até a chamada do adapter"
+            }
+          ]
+        },
+        {
+          "id": "MUTE-DE-ENVIO",
+          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#mute-de-envio",
+          "codigo": [
+            "src/integracoes/adapters/soundcraft-ui-mute.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/soundcraft-ui-mute.test.js",
+              "cenario": "mute de envio só chama o setter com conexão, escopo e capacidade confirmados"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-niveis-e2e.test.js",
+              "cenario": "cada operação de nível e mute escreve na mesa somente o destino e o valor pedidos"
             }
           ]
         }
@@ -1318,7 +1343,7 @@
       "limitacoes": [
         "Mute de envio é separado do mute principal e vincula-se com o canal na visão AUX (manual v1.0)",
         "Fora do M1 desde 23/12/2026, por decisão do usuário: só volta ao plano se o pedal ou o mute durante a fala for adotado.",
-        "O mapeamento usado pelas operações de mesa fica em SOUNDCRAFT-PORTA-OPERACOES; o uso para supressão durante a fala continua fora"
+        "O mapeamento usado pelas operações de mesa fica em soundcraft-ui-mute.js (SOUNDCRAFT-MUTE-CANAL), só na mesa simulada; o uso para supressão durante a fala continua fora"
       ],
       "proximo_passo": "Se a solução de supressão exigir mute de envio, confirmar o escopo observado e fechar o contrato do adapter antes de implementá-lo (PU-20).",
       "pendencias_usuario": [
@@ -13293,7 +13318,8 @@
       "depende_de": [
         "SOUNDCRAFT-TOPOLOGIA",
         "SOUNDCRAFT-FADER-CANAL",
-        "EXECUTOR-MUTE-ENVIO"
+        "EXECUTOR-MUTE-ENVIO",
+        "SOUNDCRAFT-MUTE-ENVIO-ADAPTER"
       ],
       "spec": [
         "docs/especificacoes/integracoes/adapters/soundcraft-ui.md",
@@ -13374,23 +13400,6 @@
             {
               "arquivo": "test/interfaces/cli-mesa-niveis-e2e.test.js",
               "cenario": "o executável ajusta o envio na mesa simulada e encerra o processo"
-            }
-          ]
-        },
-        {
-          "id": "MUTE-DE-ENVIO",
-          "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#mute-de-envio",
-          "codigo": [
-            "src/integracoes/adapters/soundcraft-ui-operacoes-mesa.js"
-          ],
-          "testes": [
-            {
-              "arquivo": "test/interfaces/cli-mesa-niveis-e2e.test.js",
-              "cenario": "cada operação de nível e mute escreve na mesa somente o destino e o valor pedidos"
-            },
-            {
-              "arquivo": "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
-              "cenario": "operador silencia e libera o canal no AUX e na master"
             }
           ]
         }

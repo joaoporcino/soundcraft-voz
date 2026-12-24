@@ -49,7 +49,6 @@ export const ESCRITA_MESA = [
   "integracoes/adapters/soundcraft-ui-fader-canal.js",
   "integracoes/adapters/soundcraft-ui-fader-envio.js",
   "integracoes/adapters/soundcraft-ui-mute.js",
-  "integracoes/adapters/soundcraft-ui-operacoes-mesa.js",
   "integracoes/adapters/soundcraft-ui-pontos-envio.js",
   "integracoes/adapters/soundcraft-ui-processamento-escrita.js",
 ];
