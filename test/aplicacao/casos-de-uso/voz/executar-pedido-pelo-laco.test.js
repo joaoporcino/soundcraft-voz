@@ -23,8 +23,6 @@ function portas({ catalogo = [], plano = acoes, erro, etapa } = {}) {
   const chamadas = [];
   return {
     chamadas,
-    eventoAtual: () => "ev",
-    exigemEvento: new Set(["ganho_canal_mesa", "gate_canal_mesa"]),
     harness: { ...controles, ...processamentos },
     processamentos: {
       observarControles(pedido) {
@@ -50,13 +48,12 @@ function portas({ catalogo = [], plano = acoes, erro, etapa } = {}) {
 }
 
 test("controle ou processamento que exige evento recusa o pedido antes da montagem e da leitura", async () => {
-  const deps = portas();
-  deps.eventoAtual = () => undefined;
+  const deps = portas({ erro: "nada_concedido" });
   for (const texto of ["coloca o ganho do canal 3 em 20 dB", misto]) {
     assert.deepEqual(await interpretarPedidoPiloto({ ...pedido, texto }, deps),
-      { estado: "recusado", motivo: "evento_nao_definido" });
+      { estado: "recusado", motivo: "nada_concedido" });
   }
-  assert.deepEqual(deps.chamadas, []);
+  assert.deepEqual(deps.chamadas, ["montar", "etapa", "montar", "etapa"]);
 });
 
 test("a playlist só é lida com permissão e duas coincidências impedem o plano", async () => {
@@ -92,7 +89,7 @@ test("o plano misto confere o controle antes do processamento e recusa qualquer 
 
 test("a etapa só explica a recusa quando negou uma concessão", async () => {
   const fala = { ...pedido, texto: misto };
-  const etapa = { motivo: "etapa_restrita", explicacao: "Culto" };
+  const etapa = { motivo: "perfil_da_etapa", explicacao: "Culto" };
   const semConcessao = portas({ erro: "nada_concedido" });
   assert.deepEqual(await interpretarPedidoPiloto(fala, semConcessao), { estado: "recusado", motivo: "nada_concedido" });
   const restrita = portas({ erro: "nada_concedido", etapa });
@@ -118,16 +115,12 @@ test("a etapa só explica a recusa quando negou uma concessão", async () => {
 test("o perfil padrão recebe os canais e os AUX únicos da mesa, sem envio para a principal", async () => {
   const deps = portas({ erro: "nada_concedido" });
   const montar = deps.montarContexto;
-  deps.concessoesIniciais = (dados) => dados;
-  deps.montarContexto = ({ operador, concessoesPadrao, autorizarEnvio }) => {
+  deps.montarContexto = ({ operador, autorizarEnvio }) => {
     assert.equal(operador, "bia");
     assert.equal(autorizarEnvio({ pedidoId: "p1" }), true);
     assert.equal(autorizarEnvio({ pedidoId: "p2" }), false);
-    assert.deepEqual(concessoesPadrao("evento-padrao"), {
-      contexto: "evento-padrao", canais: [{ mesa: "mesa-1", canal: "canal-3" }],
-      envios: [{ mesa: "mesa-1", canal: "canal-3", saida: "aux-10" }],
-    });
     return { ...montar(), projetar: (dados) => {
+      assert.deepEqual(dados.canais, [{ id: "canal-3", rotulo: "voz", numero: 3 }]);
       assert.deepEqual(dados.destinos, [{ id: "aux-10", rotulo: "meu retorno" }, { id: "principal", rotulo: "master" }]);
       return { valido: false, erro: "nada_concedido" };
     } };

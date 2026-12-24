@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
 import { descartarTrocasPreparo } from "../fixtures/banco-local-json.js";
 import { criarLacoCadastroVoz, limitesDeVozDoAmbiente } from "../../src/composicao/voz-cadastro.js";
 import { CONFIG, consultar, LIMITES, preparar, responder } from "../fixtures/voz-cadastro-cli.js";
@@ -13,7 +12,6 @@ const ENCERRAR = (dados = {}) => ["evento_encerrar", dados, "fim"];
 async function preparado(t) {
   const c = await preparar(t);
   const criar = (id, nome, papeis) => {
-    semearPerfisIniciais({ banco: c.banco, contexto: id, envios: [], canais: [] });
     c.banco.eventos.criarEvento({ id, nome, participantes: [
       { id: `${id}-operador`, evento: id, pessoa: "operador", papeis },
     ] });

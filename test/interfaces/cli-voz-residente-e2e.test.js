@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { setTimeout as esperar } from "node:timers/promises";
-import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
+import { cadastrarPerfis, concederEnvios } from "../fixtures/perfis.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 import { amplitudeDe, fala, wav } from "../fixtures/audio-sintetico.js";
 import { criarBancoJsonTeste, descartarTrocasPreparo } from "../fixtures/banco-local-json.js";
@@ -59,10 +59,8 @@ async function preparar(t, {
     banco.conexaoMesa.salvar({ mesa, endereco: conexao, adapter: "fork-fixado", revisao: 0 });
   }
   const envio = (saida) => [{ mesa, canal: "canal-4", saida }];
-  semearPerfisIniciais({
-    banco, contexto: "ev", envios: [...envio("aux-10"), ...envio("aux-9")], canais: [{ mesa, canal: "canal-4" }],
-    retornosDosMusicos: [{ papel: "musico", alvos: [...envio("aux-10"), ...envio("aux-9")] }],
-  });
+  cadastrarPerfis(banco);
+  concederEnvios(banco, "ev", "musico", [...envio("aux-10"), ...envio("aux-9")]);
   banco.eventos.criarEvento({ id: "ev", nome: "Culto", participantes: ["bia", "caio"].map((pessoa) => (
     { id: `p-${pessoa}`, evento: "ev", pessoa, papeis: [pessoa === "bia" ? papelBia : "musico"] })) });
   banco.eventos.registrarUltimoEvento("ev");
@@ -306,7 +304,6 @@ test("PALAVRA-CADASTRO: evento ou pessoa mudados por voz invalidam o trecho que 
       (dados) => assert.deepEqual(dados.cadastros.pessoasInativas, ["caio"])],
   ]) {
     const c = await preparar(t, { papelBia: "administrador" });
-    semearPerfisIniciais({ banco: c.banco, contexto: "ensaio", envios: [], canais: [] });
     c.banco.eventos.criarEvento({ id: "ensaio", nome: "Ensaio geral", participantes: [
       { id: "ensaio-bia", evento: "ensaio", pessoa: "bia", papeis: ["administrador"] },
     ] });

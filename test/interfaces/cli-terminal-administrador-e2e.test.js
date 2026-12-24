@@ -12,7 +12,6 @@ import { criarComposicaoContextoAcl } from "../../src/aplicacao/operacoes/contex
 import { criarComposicaoOperacoesMesa } from "../../src/aplicacao/operacoes/acesso-operacoes-mesa.js";
 import { criarOperacoesComuns } from "../../src/composicao/terminal.js";
 import { criarLacoVozPiloto } from "../../src/composicao/voz-piloto.js";
-import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
 import { criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 import { TERMINAL } from "../fixtures/terminal.js";
 
@@ -117,10 +116,6 @@ test("a identidade do terminal não alcança o contexto do Jev nem o executor do
 
 test("pela CLI de voz, pessoa sem concessão continua negada no terminal, sem chamar o Jev nem a mesa", async (t) => {
   const { pasta, banco } = preparar(t);
-  semearPerfisIniciais({
-    banco, contexto: "ev", canais: [{ mesa: "mesa.invalid", canal: "canal-4" }],
-    envios: [{ mesa: "mesa.invalid", canal: "canal-4", saida: "aux-10" }],
-  });
   banco.eventos.registrarUltimoEvento("ev");
   const config = path.join(pasta, "piloto.json");
   writeFileSync(config, JSON.stringify({

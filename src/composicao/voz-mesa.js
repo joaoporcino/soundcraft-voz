@@ -21,9 +21,11 @@ function motivoDosLimites({ confiancaMinima, maximoAcoes }) {
 
 /** A mesa cadastrada com a conexão no endereço do piloto dá o ID; sem nenhuma, vale o próprio endereço. */
 function mesaDoEndereco(banco, endereco) {
-  const mesas = banco.equipamentos.listarEquipamentos()
+  const equipamentos = banco.equipamentos.listarEquipamentos({ incluirInativos: true });
+  const mesas = equipamentos
     .filter(({ id }) => banco.conexaoMesa?.consultar(id)?.endereco === endereco);
   if (mesas.length > 1) return recusa("mesa_ambigua");
+  if (!mesas.length && equipamentos.some(({ id }) => id === endereco)) return recusa("mesa_ambigua");
   return { mesa: mesas[0]?.id ?? endereco };
 }
 

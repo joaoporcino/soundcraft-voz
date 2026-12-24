@@ -2,15 +2,14 @@
  * Composição do cadastro por voz. O ator é a pessoa da entrada de áudio; a identidade do terminal não entra.
  * `criarLacoCadastroVoz` tem a forma do laço que o teste de voz recebe.
  */
-import { criarAcessoPeloEventoAtual } from "../aplicacao/casos-de-uso/acesso/index.js";
-import { idEventoAtual } from "../aplicacao/casos-de-uso/eventos/index.js";
+import { comporAcessoPessoa } from "./acesso-pessoa.js";
+import { eventoEmUso } from "../aplicacao/casos-de-uso/eventos/index.js";
 import {
   executarAcaoCadastro, executarCadastroVoz, interpretarPedidoNoLaco, listarCandidatosCadastro,
   motivoDaDuvidaNoCadastro, selecionarCandidatosCadastro, temNegacao,
 } from "../aplicacao/casos-de-uso/voz/index.js";
 import { criarCatalogoGestaoCadastros } from "../aplicacao/operacoes/catalogo-gestao-cadastros.js";
 import { ENDPOINT, MODELO } from "./escolha-comando-jev.js";
-import { criarComposicaoContextoAcl } from "../aplicacao/operacoes/contexto-acl.js";
 import { montarContextoCadastro, traduzirReferenciasCadastro } from "../harness/contexto-cadastro.js";
 import { planejarRetornoTexto } from "../harness/planejar-retorno-texto.js";
 import { criarEtapasInterpretacao, criarPortaInterpretacaoAcl } from "../harness/porta-interpretacao-acl.js";
@@ -19,10 +18,6 @@ import { projetarOperacoesHarness } from "../harness/projetar-catalogo.js";
 import { criarAdapterJevInterpretacao } from "../integracoes/adapters/jev-interpretacao.js";
 import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
 import { errosDeParametros } from "../aplicacao/operacoes/validacao-parametros.js";
-import { criarComposicaoOperacoesMesa } from "../aplicacao/operacoes/acesso-operacoes-mesa.js";
-import { concessoesIniciais, semearPerfisIniciais } from "../aplicacao/operacoes/perfis-iniciais.js";
-import { ehEquipamentoMesa } from "../dominio/instalacao/conexao-mesa.js";
-import { alvosDosPerfisDoPiloto } from "../aplicacao/casos-de-uso/voz/index.js";
 import { criarComposicaoPortasMesa } from "./portas-mesa.js";
 
 /** Origem atual do ator: a pessoa ligada à via de captura na configuração do piloto. */
@@ -30,36 +25,21 @@ export function atorDaEntradaDoPiloto(config, pessoa) {
   return config.pessoas.find(({ id, canal_usb }) => id === pessoa && canal_usb !== undefined)?.id;
 }
 
-/** ACL da pessoa no evento atual; `mesas` são as que o perfil de operador de mesa em memória alcança. */
-function acessoDaPessoa({ banco, pessoa, mesas = () => [], exigeEventoDefinido }) {
-  const { fabricaAcesso } = criarComposicaoOperacoesMesa({ banco, mesa: undefined, operador: pessoa });
-  return criarAcessoPeloEventoAtual({
-    eventoAtual: () => idEventoAtual(banco),
-    exigeEventoDefinido,
-    acessoDoEvento: fabricaAcesso,
-    papeisNoEvento: (evento, ator) => (banco.pessoas.listarPessoas().some(({ id }) => id === ator)
-      ? banco.eventos.papeisDaPessoaNoEvento(evento, ator) : []),
-    concessoesPadrao: (contexto) => concessoesIniciais({ contexto, envios: [], canais: [], mesas: mesas() }),
-    etapaAtual: (evento) => banco.etapas.atual(evento),
-    nomeDoPerfil: (id) => banco.pessoas.consultarPapel(id)?.nome ?? id,
-  });
-}
-
-/** Acesso dos carregamentos da troca de etapa, que nunca valem sem evento definido. */
-function acessoDeCarregamento({ banco, pessoa }) {
-  return acessoDaPessoa({
-    banco, pessoa, exigeEventoDefinido: () => true,
-    mesas: () => banco.equipamentos.listarEquipamentos().filter(ehEquipamentoMesa).map(({ id }) => id),
-  });
-}
-
-/** Confere `gestao_<id>` da pessoa no evento atual ou, sem evento, no perfil de operador de mesa. */
 export function criarPermissaoCadastroVoz({ banco, pessoa }) {
-  const acessoDaOperacao = acessoDaPessoa({ banco, pessoa });
-  const permitir = async (registro) => await acessoDaOperacao().permite({
-    ator: pessoa, operacao: `gestao_${registro.id}`, alvo: { cadastro: registro.exposicao.cli.caminho[0] },
-  }) === true;
-  permitir.recusaPelaEtapa = acessoDaOperacao.recusaPelaEtapa;
+  const { operacoesMesa, acl, podeAtribuirAdministrador } = comporAcessoPessoa({ banco, operador: pessoa });
+  const { fabricaAcesso } = operacoesMesa;
+  const consultar = (acesso, registro) => acesso.permite({
+    ator: pessoa, operacao: "gestao_" + registro.id, alvo: { cadastro: registro.exposicao.cli.caminho[0] },
+  });
+  const permitir = (registro) => consultar(fabricaAcesso(), registro);
+  permitir.projetar = () => {
+    const retrato = fabricaAcesso.retratar(pessoa);
+    return { revisoes: retrato.revisoes, permitido: (registro) => consultar(retrato, registro) };
+  };
+  permitir.motivoDaRecusa = fabricaAcesso.motivoDaRecusa;
+  permitir.podeAtribuirAdministrador = podeAtribuirAdministrador;
+  permitir.fabricaAcesso = fabricaAcesso;
+  permitir.acl = acl;
   return permitir;
 }
 
@@ -139,50 +119,36 @@ function loteDoCadastro({ pedidoId, texto, via, contexto, acoes, geradoEm }) {
 export function listaDeCandidatos(banco) {
   return listarCandidatosCadastro({
     pessoas: banco.pessoas, equipes: banco.equipes, equipamentos: banco.equipamentos, eventos: banco.eventos,
-    mesa: () => banco.vinculosEntrada.mesa(), eventoAtual: () => idEventoAtual(banco),
+    mesa: () => banco.vinculosEntrada.mesa(), eventoAtual: () => eventoEmUso(banco),
     etapas: (evento) => banco.etapas.listar(evento),
   });
 }
 
-/**
- * Vigência do pedido e perfis do evento que ele cria. A concessão gravada pelo próprio pedido muda a revisão
- * da ACL; quando o contexto ainda era o interpretado, a revisão de referência passa a ser a nova.
- */
-function vigencia(banco, revisoesAcl, interpretadas, config) {
+function vigencia(acl, interpretadas) {
   let revisoes = interpretadas;
-  const vigente = (escala) => escala ? revisoesAcl.revalidar(revisoes) : revisoesAcl.revalidarEfeito(revisoes);
   return {
-    vigente,
-    atualizarRevisaoDaEscala(id) {
-      if (id === idEventoAtual(banco)) revisoes = revisoesAcl.lerRevisoes();
-    },
-    aplicarPerfis(evento) {
-      const valia = vigente();
-      semearPerfisIniciais({ banco, contexto: evento, ...alvosDosPerfisDoPiloto(config) });
-      if (valia) revisoes = revisoesAcl.lerRevisoes();
-    },
+    vigente: (escala) => escala ? acl.revalidar(revisoes) : acl.revalidarEfeito(revisoes),
+    atualizarRevisao() { revisoes = acl.lerRevisoes(); },
   };
 }
 
 /** Portas de uma execução: vigência, concessão, consultas locais e a operação do catálogo comum. */
 function portasDeExecucao({
-  banco, registros, permitir, vigente, aplicarPerfis, atualizarRevisaoDaEscala, carregamento,
+  banco, registros, permitir, vigente, atualizarRevisao, carregamento,
 }) {
   const registroDe = (id) => registros.find((registro) => registro.id === id);
   const permitido = (id) => permitir(registroDe(id));
   return {
-    vigente, permitido, aplicarPerfis, atualizarRevisaoDaEscala,
-    motivoDaNegacao: () => permitir.recusaPelaEtapa()?.motivo ?? "negado",
+    vigente, permitido, atualizarRevisao,
+    motivoDaNegacao: permitir.motivoDaRecusa,
     etapas: (evento) => banco.etapas.listar(evento),
     existentes: (tipo) => ({
       "modelo.pessoa": () => banco.pessoas.listarPessoas({ incluirInativas: true }),
       "modelo.equipamento": () => banco.equipamentos.listarEquipamentos({ incluirInativos: true }),
       "modelo.evento": () => banco.eventos.listarEventos(),
     })[tipo](),
-    eventoAtual: () => idEventoAtual(banco),
+    eventoAtual: () => eventoEmUso(banco),
     evento: (id) => banco.eventos.consultarEvento(id),
-    pessoasAtivas: () => banco.pessoas.listarPessoas().map(({ id }) => id),
-    concessoes: (papel, contexto) => banco.acesso.listarComRevisao({ papeis: [papel], contexto }).regras,
     mesa: () => banco.vinculosEntrada.mesa(),
     portasDeSaida: (id) => (banco.equipamentos.consultarEquipamento(id)?.portas ?? [])
       .filter(({ funcaoAudio }) => funcaoAudio === undefined || ["saida", "ambas"].includes(funcaoAudio))
@@ -199,12 +165,13 @@ function portasDeExecucao({
       let publicado;
       const contexto = {
         ...carregamento,
-        cadastros: banco, permitirCadastro: () => concedido, publicar: (resultado) => { publicado = resultado; },
+        cadastros: banco, podeAtribuirAdministrador: permitir.podeAtribuirAdministrador,
+        permitirCadastro: () => concedido, publicar: (resultado) => { publicado = resultado; },
       };
       if (registro.autorizar({ operacao: id, parametros }, contexto) !== true) return { motivo: "negado" };
       const codigo = await registro.executar(parametros, contexto);
-      const { estado, motivo, tentativas } = publicado ?? {};
-      return { sucesso: codigo === 0, estado, motivo, tentativas };
+      const { estado, motivo, tentativas, permissao } = publicado ?? {};
+      return { sucesso: codigo === 0, estado, motivo, tentativas, permissao };
     },
   };
 }
@@ -232,8 +199,11 @@ export function criarLacoCadastroVoz({
       const ator = resolverAtor(config, pessoa);
       if (!ator || temNegacao(texto)) return false;
       const permitir = criarPermissaoCadastroVoz({ banco, pessoa: ator });
-      for (const registro of registros) if (await permitir(registro)) return true;
-      return false;
+      try {
+        return registros.some(permitir.projetar().permitido);
+      } catch {
+        return false;
+      }
     },
     async interpretar(
       { config, pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId },
@@ -248,17 +218,19 @@ export function criarLacoCadastroVoz({
       try { await abrirRegistro(); } catch { return recusado("registro_indisponivel"); }
 
       const permitir = criarPermissaoCadastroVoz({ banco, pessoa: ator });
-      const revisoesAcl = criarComposicaoContextoAcl({
-        banco, eventoPadrao: true,
-        operacoesMesa: criarComposicaoOperacoesMesa({ banco, mesa: undefined, operador: ator }),
-      });
-      const revisoes = revisoesAcl.lerRevisoes();
+      let projecao;
+      try {
+        projecao = permitir.projetar();
+      } catch {
+        return recusado("indisponivel");
+      }
+      const { revisoes } = projecao;
       const vinculo = config.pessoas.find(({ id }) => id === pessoa);
       const selecao = await selecionarCandidatosCadastro({ operacoes }, {
-        permitido: (id) => permitir(registros.find((registro) => registro.id === id)), listar,
+        permitido: (id) => projecao.permitido(registros.find((registro) => registro.id === id)), listar,
       });
       if (selecao.estado !== "selecionado") {
-        const pelaEtapa = permitir.recusaPelaEtapa();
+        const pelaEtapa = permitir.motivoDaRecusa();
         return pelaEtapa ? { ...selecao, ...pelaEtapa } : selecao;
       }
 
@@ -278,7 +250,7 @@ export function criarLacoCadastroVoz({
           }),
         }) },
         autorizarEnvio: (envio) => autorizarJev === true && envio.pedidoId === pedidoId,
-        revalidarContexto: revisoesAcl.revalidar,
+        revalidarContexto: permitir.acl.revalidar,
         async registrarUso(uso) {
           ciclos.push({
             etapa: "interpretacao", instante: uso.iniciado_em, resultado: uso.desfecho, duracao_ms: uso.duracao_ms,
@@ -323,14 +295,14 @@ export function criarLacoCadastroVoz({
 
       return { estado: "comando", comando: {
         plano, pedidoId, iniciadoEm, ator, canal: vinculo?.canal_microfone, ciclos, permitir,
-        ...vigencia(banco, revisoesAcl, revisoes, config),
+        ...vigencia(permitir.acl, revisoes),
       } };
     },
 
     async executar({ plano, pedidoId, iniciadoEm, ator, canal, ciclos, permitir, ...vigenciaDoPedido }, sinal) {
       const carregamento = processamentos && {
         processamentos, operador: ator, sinalAbortar: sinal, historicoAjustes,
-        fabricaAcesso: acessoDeCarregamento({ banco, pessoa: ator }),
+        fabricaAcesso: permitir.fabricaAcesso,
       };
       const portas = portasDeExecucao({ banco, registros, permitir, carregamento, ...vigenciaDoPedido });
       const criados = new Map();

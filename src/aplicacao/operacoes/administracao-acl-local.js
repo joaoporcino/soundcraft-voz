@@ -26,7 +26,7 @@ export function permissoesDaAcl(cadastros) {
 }
 
 function apresentar({ permissao, contexto, escopo }) {
-  return { permissao, alcance: 'fixo', ...escopo, ...(contexto === TODOS_OS_EVENTOS ? {} : { evento: contexto }) };
+  return { permissao, alcance: escopo.alcance ?? 'fixo', ...(escopo.alcance ? {} : escopo), ...(contexto === TODOS_OS_EVENTOS ? {} : { evento: contexto }) };
 }
 
 function resolverAlteracao(banco, acao, parametros, permissoes) {

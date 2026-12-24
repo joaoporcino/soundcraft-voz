@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
+import { cadastrarPerfis } from "./perfis.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 import { criarBancoJsonTeste, descartarTrocasPreparo } from "./banco-local-json.js";
 import { TERMINAL } from "./terminal.js";
@@ -81,7 +81,8 @@ export async function preparar(t) {
   banco.pessoas.cadastrarPapel({ id: "tocador", codigo: "toc", nome: "Tocador" });
   banco.pessoas.cadastrarPessoa({ id: "operador", nome: "Operador Fictício" });
   banco.pessoas.cadastrarPessoa({ id: "musico", nome: "Músico Fictício" });
-  semearPerfisIniciais({ banco, contexto: "ev-voz", envios: [], canais: [] });
+  cadastrarPerfis(banco);
+  banco.pessoas.associarOpcaoPapel("operador", "administrador");
   banco.eventos.criarEvento({ id: "ev-voz", nome: "Evento ev-voz", participantes: [
     { id: "p-operador", evento: "ev-voz", pessoa: "operador", papeis: ["administrador"] },
     { id: "p-musico", evento: "ev-voz", pessoa: "musico", papeis: ["tocador"] },

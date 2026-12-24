@@ -1,3 +1,6 @@
+import { criarCatalogoGestaoCadastros } from '../../src/aplicacao/operacoes/catalogo-gestao-cadastros.js';
+import { regrasGeraisIniciais } from '../../src/dominio/acesso/acl-inicial.js';
+import { validarRegra } from '../../src/dominio/acesso/regras-acl.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -6,18 +9,11 @@ import path from 'node:path';
 import { abrirBancoJsonTeste, criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
 import { criarBancoLocalSQLite } from '../../src/integracoes/banco-local-sqlite.js';
 import { criarComposicaoOperacoesMesa } from '../../src/aplicacao/operacoes/acesso-operacoes-mesa.js';
-import { concessoesIniciais, semearPerfilAdministrador, semearPerfisIniciais } from '../../src/aplicacao/operacoes/perfis-iniciais.js';
+import { cadastrarPerfis, concederEnvios } from '../fixtures/perfis.js';
 
 const aux1 = { mesa: 'm', canal: 'c1', saida: 'aux-1' };
 const aux2 = { mesa: 'm', canal: 'c1', saida: 'aux-2' };
 const canal = { mesa: 'm', canal: 'c1' };
-const dados = {
-  contexto: 'ev',
-  envios: [aux1, aux2],
-  canais: [canal],
-  retornosDosMusicos: [{ papel: 'musico-bia', alvos: [aux1] }],
-};
-
 function preparar(t) {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'soundcraft-perfis-'));
   const banco = criarBancoLocalSQLite(path.join(dir, 'banco.sqlite'), { criar: true });
@@ -27,7 +23,8 @@ function preparar(t) {
   });
   banco.pessoas.cadastrarPapel({ id: 'musico-bia', codigo: 'mb', nome: 'Músico da Bia' });
   for (const id of ['ana', 'carla', 'bia', 'davi']) banco.pessoas.cadastrarPessoa({ id, nome: id });
-  semearPerfisIniciais({ banco, ...dados });
+  cadastrarPerfis(banco);
+  concederEnvios(banco, 'ev', 'musico-bia', [aux1]);
   banco.eventos.criarEvento({
     id: 'ev',
     participantes: [
@@ -47,8 +44,9 @@ test('a semeadura cria os papéis administrador e dirigente e é idempotente', (
   const { banco } = preparar(t);
   assert.equal(banco.pessoas.consultarPapel('administrador').nome, 'Administrador');
   assert.equal(banco.pessoas.consultarPapel('dirigente').nome, 'Dirigente');
-  assert.equal(semearPerfisIniciais({ banco, ...dados }), 0);
-  assert.throws(() => semearPerfisIniciais({ banco, ...dados, retornosDosMusicos: [{ papel: 'inexistente', alvos: [aux1] }] }), /papel não cadastrado/);
+  assert.equal(banco.acesso.revisaoAtual(), 1);
+  cadastrarPerfis(banco);
+  assert.equal(banco.acesso.revisaoAtual(), 1);
 });
 
 for (const [formato, abrir] of [
@@ -69,10 +67,9 @@ for (const [formato, abrir] of [
     assert.equal(banco.acesso.revisaoAtual(), antes);
     assert.deepEqual(banco.acesso.listar({ papeis: ['musico-bia'], contexto: 'ev' }), []);
 
-    const unicas = new Set(concessoesIniciais(dados).filter(item => item.contexto === 'ev').map((item) => JSON.stringify(item))).size;
-    assert.equal(semearPerfisIniciais({ banco, ...dados }), unicas);
+    assert.equal(concederEnvios(banco, "ev", "musico-bia", [aux1]), 2);
     assert.equal(banco.acesso.revisaoAtual(), antes + 1);
-    assert.equal(semearPerfisIniciais({ banco, ...dados }), 0);
+    assert.equal(concederEnvios(banco, "ev", "musico-bia", [aux1]), 0);
     assert.equal(banco.acesso.revisaoAtual(), antes + 1);
   });
 }
@@ -118,22 +115,28 @@ test('pessoa sem perfil no evento ou fora do alvo concedido é negada', async (t
 });
 
 test('dados inválidos são recusados', () => {
-  assert.throws(() => concessoesIniciais({ ...dados, contexto: '' }), /contexto/);
-  assert.throws(() => concessoesIniciais({ ...dados, envios: [{ mesa: 'm' }] }), /alvo de envio/);
-  assert.throws(() => concessoesIniciais({ ...dados, canais: 'x' }), /lista/);
-  assert.throws(() => concessoesIniciais({ ...dados, retornosDosMusicos: [{ alvos: [aux1] }] }), /papel do músico/);
+  const regra = regrasGeraisIniciais()[0];
+  for (const invalida of [{ contexto: '' }, { escopo: {} }, { escopo: { alcance: 'x' } }, { papel: '' }]) {
+    assert.throws(() => validarRegra({ ...regra, ...invalida }), TypeError);
+  }
 });
 
 test('o perfil de administrador do terminal semeia só as concessões desse papel', (t) => {
   const { banco } = preparar(t);
   const regras = (papel) => banco.acesso.listarComRevisao({ papeis: [papel], contexto: 'outro' }).regras;
-  assert.equal(semearPerfilAdministrador(banco, 'outro'), 0);
+  assert.equal(banco.acesso.revisaoAtual(), 1);
   assert.deepEqual(regras('administrador'), [{ papel: 'administrador', contexto: 'todos-os-eventos',
     permissao: 'todas', escopo: { alcance: 'qualquer' } }]);
   assert.ok(regras('dirigente').every(item => item.contexto === 'todos-os-eventos'));
   assert.ok(regras('dirigente').some(item => item.permissao === 'gestao_evento_listar'));
   assert.deepEqual(regras('musico-bia'), []);
-  assert.equal(semearPerfilAdministrador(banco, 'outro'), 0);
+  assert.equal(banco.acesso.revisaoAtual(), 1);
+});
+
+test('toda permissão inicial existe no catálogo de concessões', () => {
+  const registro = criarCatalogoGestaoCadastros().find(({ id }) => id === 'acl_conceder');
+  const { valores } = registro.parametros.find(({ nome }) => nome === 'permissao');
+  for (const { permissao } of regrasGeraisIniciais()) assert.ok(valores.includes(permissao), permissao);
 });
 
 test('JSON antigo reúne regras gerais e do evento e a última retirada sobrevive à reabertura', (t) => {

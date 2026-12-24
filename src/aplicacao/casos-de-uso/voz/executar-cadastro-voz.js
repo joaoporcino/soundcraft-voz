@@ -15,12 +15,8 @@ function desfecho(resposta) {
 
 /** Recusas que pedem do operador mais do que o código; a explicação não vai ao histórico. */
 const EXPLICACOES = Object.freeze({
-  perfil_da_etapa: "O perfil que vale para você na etapa atual não permite isso. "
-    + "Peça ao operador ou aguarde a troca de etapa.",
   troca_nao_confirmada: "A troca de etapa não foi confirmada: a mesa pode ter recebido parte das configurações. "
     + "A etapa anterior continua valendo e nada foi reenviado. Confira a mesa antes de pedir de novo.",
-  evento_sem_operador: "O evento não tem operador de mesa: selecioná-lo deixaria a mesa sem quem a comande. "
-    + "O que veio antes no pedido ficou gravado.",
 });
 
 /** Executa em ordem e para na primeira ação não concluída; as anteriores permanecem. */
@@ -38,7 +34,7 @@ async function executarAcoes(acoes, executar) {
       posicao: indice + 1, operacao: acao.operacao_id, ...atual,
       referencias: referenciasDoCadastro({ ...acao.parametros, ...resposta?.referencias }),
     });
-    if (atual.resultado !== "concluido") return { ...atual, acoes: feitas };
+    if (atual.resultado !== "concluido") return { ...atual, acoes: feitas, explicacao: resposta?.explicacao, permissao: resposta?.permissao };
   }
   return { resultado: "concluido", acoes: feitas };
 }
@@ -61,9 +57,10 @@ export async function executarCadastroVoz(
   else resumo = { resultado: "falha", motivo: codigo(plano?.estado, "plano_invalido"), acoes: [] };
 
   const { resultado, motivo, acoes } = resumo;
-  const explicacao = Object.hasOwn(EXPLICACOES, motivo ?? "") ? { explicacao: EXPLICACOES[motivo] } : {};
+  const explicacao = resumo.explicacao ?? EXPLICACOES[motivo];
   const resposta = {
-    estado: resultado, ...(motivo === undefined ? {} : { motivo }), ...explicacao, pedido_id: pedidoId, acoes,
+    estado: resultado, ...(motivo === undefined ? {} : { motivo }), ...(explicacao && { explicacao }),
+    ...(resumo.permissao && { permissao: resumo.permissao }), pedido_id: pedidoId, acoes,
   };
   try {
     await gravar({

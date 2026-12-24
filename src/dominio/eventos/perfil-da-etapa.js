@@ -2,7 +2,7 @@
  * Perfil por etapa, de um papel ou de uma pessoa (etapa.md#perfil-por-etapa): a indicação, a ordem em que os
  * perfis valem e a explicação da recusa. O que cada perfil pode fica só na ACL.
  */
-import { ID_PAPEL_ADMINISTRADOR } from "../acesso/perfis.js";
+import { ATRIBUIR_PERFIL_ADMINISTRADOR, ID_PAPEL_ADMINISTRADOR } from "../acesso/perfis.js";
 
 /** Um perfil indicado é de um papel ou de uma pessoa, nunca dos dois. */
 export const copiaDoPerfil = ({ papel, pessoa, perfil }) => (pessoa === undefined ? { papel, perfil } : { pessoa, perfil });
@@ -37,7 +37,7 @@ export function perfisAlterados(acao, atuais, pedido, contexto) {
   const motivo = remover ? (existente ? undefined : "perfil_nao_encontrado") : recusaDaIndicacao(pedido, contexto);
   if (motivo) return { motivo };
   const protegido = exigeAtribuirAdministrador(remover ? { papel } : pedido, existente, contexto.pessoaAdministradora);
-  if (protegido && contexto.podeAtribuirAdministrador?.() !== true) return { motivo: "acesso_negado" };
+  if (protegido && contexto.podeAtribuirAdministrador?.() !== true) return { motivo: "acesso_negado", permissao: ATRIBUIR_PERFIL_ADMINISTRADOR };
   if (remover) return { valor: atuais.filter((item) => item !== existente) };
   if (existente?.perfil === perfil) return { valor: atuais };
   const novo = copiaDoPerfil({ papel, pessoa, perfil });

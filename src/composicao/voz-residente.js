@@ -3,7 +3,7 @@
  * fonte de áudio montada aqui são arquivos WAV e a única mesa é a simulada em loopback.
  */
 import { randomUUID } from "node:crypto";
-import { idEventoAtual } from "../aplicacao/casos-de-uso/eventos/index.js";
+import { eventoEmUso } from "../aplicacao/casos-de-uso/eventos/index.js";
 import { escutarPalavraDeAviso, rotearPedidoPorTipo } from "../aplicacao/casos-de-uso/voz/index.js";
 import { ENDPOINT, MODELO } from "./escolha-comando-jev.js";
 import { criarDetectorDeFala } from "../dominio/voz/detector-de-fala.js";
@@ -190,7 +190,7 @@ export async function simularResidenteVoz({
         config: mesa.config, laco, prazoMs, autorizarJev, fetchImpl, obterCredencial: () => credencial,
       }),
       palavra: () => banco.palavraDeAviso.consultar().palavra,
-      eventoAtual: () => idEventoAtual(banco),
+      eventoAtual: () => eventoEmUso(banco),
       transcrever: transcricao.transcrever,
       abrirHistorico: registro && (() => registro.iniciarGravacaoCadastro()),
       marcarPedido: () => banco.calendario?.iniciarPedido(),
@@ -207,6 +207,7 @@ export async function simularResidenteVoz({
     const carga = await transcricao.carregar();
     if (carga.estado !== "pronto") return carga;
     if (sinal?.aborted) return { estado: "cancelado" };
+    banco.calendario.iniciarSessaoServico();
     const inicio = await residente.iniciar();
     if (inicio.estado !== "escutando") return inicio;
     aoEvento?.({ tipo: "escutando", vias: inicio.vias });

@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { criarComposicaoFilaHarness } from '../../src/aplicacao/operacoes/fila-harness.js';
 import { criarComposicaoOperacoesMesa } from '../../src/aplicacao/operacoes/acesso-operacoes-mesa.js';
-import { semearPerfisIniciais } from '../../src/aplicacao/operacoes/perfis-iniciais.js';
+import { cadastrarPerfis, concederEnvios } from '../fixtures/perfis.js';
 import { preflightLoteProposto } from '../../src/harness/preflight-lote-proposto.js';
 import { criarBancoLocalSQLite } from '../../src/integracoes/banco-local-sqlite.js';
 import { executarCli } from '../../src/interfaces/cli-leitura.js';
@@ -34,12 +34,8 @@ async function preparar(t) {
   });
   banco.eventos.registrarUltimoEvento('ev-1');
   const canais = [{ mesa: MESA, canal: 'canal-1' }];
-  // A principal entre os envios cobre um cadastro que a liste como saída: a concessão de envio não vale para a master.
-  semearPerfisIniciais({
-    banco, contexto: 'ev-1', canais,
-    envios: ['aux-1', 'aux-2', 'principal'].map((saida) => ({ ...canais[0], saida })),
-    retornosDosMusicos: [{ papel: 'musico', alvos: [{ ...canais[0], saida: 'aux-1' }] }],
-  });
+  cadastrarPerfis(banco);
+  concederEnvios(banco, 'ev-1', 'musico', [{ ...canais[0], saida: 'aux-1' }]);
   for (const [pessoa, papel] of [['operador', 'administrador'], ['dirigente', 'dirigente'], ['musico', 'musico']]) {
     banco.eventos.restaurarPapelOperador('ev-1', pessoa, papel);
   }

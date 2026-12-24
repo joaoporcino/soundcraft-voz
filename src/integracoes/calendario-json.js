@@ -167,7 +167,7 @@ export function criarCalendarioJson(ler, alterar, relogio) {
         },
       });
     },
-    /** PU-44: porta do residente de voz; nenhum executável a compõe ainda. */
+    /** PU-44: porta do residente de voz. */
     iniciarSessaoServico: () => gravar("encerramento_servico", (banco, estado) => {
       esvaziarPadrao(banco);
       Object.assign(banco, iniciarSessaoServico(banco, estado.agora));

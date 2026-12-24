@@ -69,7 +69,7 @@ const RECUSAS_ETAPA = {
   perfil_nao_encontrado: "não há perfil indicado nesta etapa para este papel ou pessoa.",
   pessoa_nao_encontrada: "pessoa não encontrada. Volte e consulte de novo.",
   pessoa_fora_da_escala: "a pessoa não está na escala deste evento. Adicione-a antes de dar um perfil.",
-  privilegio_protegido: "o papel de administrador é protegido.",
+  negado: "falta permissão para esta alteração.",
   mesa_nao_encontrada_ou_inativa: "mesa não encontrada ou inativa. Escolha uma mesa ativa.",
   posicao_ocupada: "já há uma configuração nesta posição. Desvincule-a antes ou escolha outra posição.",
   configuracao_nao_encontrada: "não há configuração nesta posição. Recarregue a etapa.",

@@ -6,7 +6,7 @@ import path from "node:path";
 import { setTimeout as esperar } from "node:timers/promises";
 import { criarLacoVozPiloto } from "../../src/composicao/voz-piloto.js";
 import { PERMISSOES_PROCESSAMENTO } from "../../src/dominio/mesa/processamento-canal.js";
-import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
+import { cadastrarPerfis, concederEnvios } from "../fixtures/perfis.js";
 import { criarComposicaoProcessamentos } from "../../src/composicao/processamentos.js";
 import { converterParametroProcessamento } from "../../src/integracoes/adapters/soundcraft-ui-processamentos.js";
 import { criarBancoLocalSQLite } from "../../src/integracoes/banco-local-sqlite.js";
@@ -61,10 +61,8 @@ async function preparar(t, {
   for (const { id, nome } of PESSOAS) banco.pessoas.cadastrarPessoa({ id, nome });
   const canais = ["canal-3", "canal-5"].map((canal) => ({ mesa: ENDERECO, canal }));
   const envios = ["aux-8", "aux-9"].flatMap((saida) => canais.map((alvo) => ({ ...alvo, saida })));
-  semearPerfisIniciais({
-    banco, contexto: "ev", envios, canais,
-    retornosDosMusicos: [{ papel: "musico-davi", alvos: envios.filter(({ saida }) => saida === "aux-8") }],
-  });
+  cadastrarPerfis(banco);
+  concederEnvios(banco, "ev", "musico-davi", envios.filter(({ saida }) => saida === "aux-8"));
   banco.pessoas.cadastrarPapel({ id: "tecnico", codigo: "tecnico", nome: "tecnico" });
   banco.acesso.concederLote(canais.flatMap(escopo => PERMISSOES_PROCESSAMENTO.map(permissao => ({
     papel: "tecnico", permissao, contexto: "ev", escopo,
@@ -111,7 +109,7 @@ test("sem evento definido o pedido de processamento é recusado sem ler nem escr
   const c = await preparar(t, { semEvento: true });
   for (const frase of [FRASE_GATE, FRASE_COMPRESSOR, FRASE_EQ, "liga o de-esser da voz guia em 6 quilohertz"]) {
     const { resultado, corpos } = await c.dizer(frase, []);
-    assert.deepEqual(semValores(resultado), { estado: "recusado", motivo: "evento_nao_definido" }, frase);
+    assert.deepEqual(semValores(resultado), { estado: "recusado", motivo: "nada_concedido" }, frase);
     assert.deepEqual([corpos, c.chamadas, await c.escritas()], [[], [], []], frase);
   }
 });

@@ -19,7 +19,8 @@ export function emLote(transacao, executar) {
     return transacao(executar);
   } catch (erro) {
     if (erro.idRecusado === undefined) throw erro;
-    return { estado: "recusado", motivo: erro.message, id: erro.idRecusado };
+    return { estado: "recusado", motivo: erro.message, id: erro.idRecusado,
+      ...(erro.message === "negado" && { permissao: erro.cause }) };
   }
 }
 

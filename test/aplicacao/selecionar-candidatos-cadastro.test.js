@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { selecionarCandidatosCadastro } from "../../src/aplicacao/casos-de-uso/voz/index.js";
 import { criarCatalogoGestaoCadastros } from "../../src/aplicacao/operacoes/catalogo-gestao-cadastros.js";
-import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
+import { cadastrarPerfis } from "../fixtures/perfis.js";
 import {
   atorDaEntradaDoPiloto, criarPermissaoCadastroVoz, listaDeCandidatos,
 } from "../../src/composicao/voz-cadastro.js";
@@ -31,7 +31,7 @@ function preparar(t) {
   }
   banco.equipamentos.inativarEquipamento("velho");
   banco.pessoas.associarOpcaoEquipamento("bia", "mic");
-  semearPerfisIniciais({ banco, contexto: "ev", envios: [], canais: [] });
+  cadastrarPerfis(banco);
   banco.eventos.criarEvento({ id: "ev", nome: "Evento fictício", participantes: [
     { id: "p-ana", evento: "ev", pessoa: "ana", papeis: ["administrador"] },
     { id: "p-davi", evento: "ev", pessoa: "davi", papeis: ["musico"] },
@@ -77,6 +77,8 @@ test("VOZ-CADASTROS C2: a ACL do evento decide operações e candidatos pelos pe
 test("VOZ-CADASTROS C2: sem evento atual vale o perfil de operador de mesa", async (t) => {
   const banco = preparar(t);
   banco.calendario.encerrar({});
+  assert.equal((await selecionar(banco, "davi")).resultado.motivo, "nada_concedido");
+  banco.pessoas.associarOpcaoPapel("davi", "administrador");
   const { resultado } = await selecionar(banco, "davi");
   assert.deepEqual(resultado.operacoes.map(({ id }) => id), OPERACOES);
 });

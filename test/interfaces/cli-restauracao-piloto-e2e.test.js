@@ -10,7 +10,7 @@ import { criarComposicaoRegistroPiloto } from "../../src/composicao/registro-pil
 import { criarPilotoVozSimulado } from "../../src/composicao/retorno-simulado.js";
 import { criarSessaoRetorno } from "../../src/aplicacao/casos-de-uso/mesa/sessao-retorno.js";
 import { criarFabricaAcessoPersistido } from "../../src/aplicacao/operacoes/acesso-local-persistido.js";
-import { semearPerfisIniciais } from "../../src/aplicacao/operacoes/perfis-iniciais.js";
+import { cadastrarPerfis, concederEnvios } from "../fixtures/perfis.js";
 import { RESTAURAR_ENVIO_PILOTO, alvoRestauracaoPiloto } from "../../src/dominio/mesa/restauracao-retorno.js";
 import { criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 import { TERMINAL } from "../fixtures/terminal.js";
@@ -42,9 +42,8 @@ function preparar(t) {
   });
   banco.pessoas.cadastrarPapel({ id: "musico", codigo: "mus", nome: "Músico" });
   for (const id of ["ana", "op", "dir"]) banco.pessoas.cadastrarPessoa({ id, nome: id });
-  semearPerfisIniciais({ banco, contexto: evento, canais: [], envios: [alvo],
-    retornosDosMusicos: [{ papel: "musico", alvos: [alvo] }],
-  });
+  cadastrarPerfis(banco);
+  concederEnvios(banco, evento, "musico", [alvo]);
   banco.eventos.criarEvento({ id: evento, nome: `Evento ${evento}`, participantes: [
     { id: "p-ana", evento, pessoa: "ana", papeis: ["musico"] },
     { id: "p-op", evento, pessoa: "op", papeis: ["administrador"] },

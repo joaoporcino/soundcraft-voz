@@ -3,20 +3,20 @@
  * docs/especificacoes/aplicacao/casos/eventos/vincular-participantes.md.
  * Porta: `emLote(executar)`, que entrega `{pessoas, eventos}` numa única transação.
  */
-import { ID_PAPEL_ADMINISTRADOR } from "../../../dominio/acesso/perfis.js";
+import { exigirPermissaoDoPerfil } from "../../../dominio/acesso/perfis.js";
 import { aplicarLote, emLote, exigirAtivo, existente, paraId, respostaDoLote } from "../../../dominio/instalacao/lote-vinculos.js";
 
 const participacoes = (eventos, evento, pessoa) =>
   existente(eventos.consultarEvento(evento), "evento", evento).participantes.filter((item) => item.pessoa === pessoa);
 
-/** Só o único papel habitual entra, e nunca o de administrador. */
+/** Só o único papel habitual entra. */
 function papeisDeEntrada(pessoas, pessoa, papelHabitual) {
   if (!papelHabitual) return [];
   const { papeis } = pessoas.consultarPessoa(pessoa);
-  return papeis.length === 1 && papeis[0] !== ID_PAPEL_ADMINISTRADOR ? [...papeis] : [];
+  return papeis.length === 1 ? [...papeis] : [];
 }
 
-function regra({ pessoas, eventos }, papelHabitual) {
+function regra({ pessoas, eventos }, papelHabitual, podeAtribuirAdministrador) {
   const atribuidos = new Map();
   return {
     atribuidos,
@@ -32,12 +32,13 @@ function regra({ pessoas, eventos }, papelHabitual) {
     vincular: (evento, pessoa) => {
       // A porta recusa pessoa inativa; o papel habitual só é lido de quem existe.
       const papeis = papeisDeEntrada(pessoas, pessoa, papelHabitual);
+      exigirPermissaoDoPerfil(papeis[0], podeAtribuirAdministrador);
       eventos.adicionarParticipante(evento, { id: `${evento}-${pessoa}`, pessoa, papeis });
       atribuidos.set(`${evento}\0${pessoa}`, papeis);
     },
     desvincular: (evento, pessoa) => {
       for (const { id } of participacoes(eventos, evento, pessoa)) {
-        eventos.removerParticipante(evento, id, { protegerPapel: ID_PAPEL_ADMINISTRADOR });
+        eventos.removerParticipante(evento, id, { podeAtribuirAdministrador });
       }
     },
   };
@@ -46,7 +47,7 @@ function regra({ pessoas, eventos }, papelHabitual) {
 export function vincularPessoasAoEvento(portas, { id, adicionar, remover, papelHabitual = false }) {
   return emLote(portas.emLote, (transacao) => {
     paraId(id, () => existente(transacao.eventos.consultarEvento(id), "evento", id));
-    const { ativos, ligado, vincular, desvincular, atribuidos } = regra(transacao, papelHabitual);
+    const { ativos, ligado, vincular, desvincular, atribuidos } = regra(transacao, papelHabitual, portas.podeAtribuirAdministrador);
     const alteracao = aplicarLote({ adicionar, remover }, {
       conferirAdicao: (pessoa) => ativos(id, pessoa),
       ligado: (pessoa) => ligado(id, pessoa),
@@ -63,7 +64,7 @@ export function vincularPessoasAoEvento(portas, { id, adicionar, remover, papelH
 export function vincularEventosAPessoa(portas, { id, adicionar, remover, papelHabitual = false }) {
   return emLote(portas.emLote, (transacao) => {
     paraId(id, () => existente(transacao.pessoas.consultarPessoa(id), "pessoa", id));
-    const { ativos, ligado, vincular, desvincular, atribuidos } = regra(transacao, papelHabitual);
+    const { ativos, ligado, vincular, desvincular, atribuidos } = regra(transacao, papelHabitual, portas.podeAtribuirAdministrador);
     const alteracao = aplicarLote({ adicionar, remover }, {
       conferirAdicao: (evento) => ativos(evento, id),
       ligado: (evento) => ligado(evento, id),

@@ -13,7 +13,7 @@ export function criarVinculosCadastroJson(ler, alterar, calendario) {
     ler: (consultar = (retrato) => retrato) => ler((cadastros, documento) => consultar({
       mesa: documento.mesa.id, equipamentos: [documento.mesa, ...documento.equipamentos],
       conexoesPortas: documento.conexoesPortas, fontesNoMixer: documento.fontesNoMixer,
-      retornosNoMixer: documento.retornosNoMixer ?? [], cadastros,
+      retornosNoMixer: documento.retornosNoMixer ?? [], revisaoVinculos: documento.revisaoVinculos ?? 0, cadastros,
     })),
   });
 }

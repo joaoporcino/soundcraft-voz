@@ -2,7 +2,7 @@ import {
   efeitoDaEtapa, etapaPublica, etapasDoEvento, etapasSemPessoa, ID_ETAPA_PASSAGEM,
   mesmasConfiguracoes, pedidoDeEtapaValido, recusaDaExclusao, recusaNaPassagem, transicaoDosProprios,
 } from "../dominio/eventos/etapa.js";
-import { ID_PAPEL_ADMINISTRADOR } from "../dominio/acesso/perfis.js";
+import { exigirPermissaoDoPerfil, ID_PAPEL_ADMINISTRADOR } from "../dominio/acesso/perfis.js";
 import { exigirNomeEventoUnico } from "../dominio/eventos/nome-evento.js";
 import { adicionarPapelParticipante, criarParticipanteEvento } from "../dominio/eventos/participante-evento.js";
 import { exigirEventoEditavel, ID_EVENTO_PADRAO } from "../dominio/eventos/evento-padrao.js";
@@ -45,6 +45,11 @@ function usoNovo(banco, documento, evento, dados) {
 
 function comPapelAtivo(banco, evento, papel) {
   return evento.participantes.filter((item) => item.papeis.includes(papel) && !banco.pessoasInativas.includes(item.pessoa));
+}
+
+function ultimoAdministrador(banco, evento, alvo) {
+  return evento.id !== ID_EVENTO_PADRAO && alvo.papeis.includes(ID_PAPEL_ADMINISTRADOR)
+    && !comPapelAtivo(banco, evento, ID_PAPEL_ADMINISTRADOR).some((item) => item.pessoa !== alvo.pessoa);
 }
 
 /** O que a indicação de um perfil próprio precisa saber da pessoa neste evento. */
@@ -102,12 +107,10 @@ export function criarEventosJson(ler, alterar, calendario) {
     adicionarParticipante: (id, dados) => editar(id, (evento, banco) => {
       acrescentar(evento.participantes, participanteNovo(banco, id, dados));
     }),
-    removerParticipante: (id, participante, { protegerPapel } = {}) => editar(id, (evento, banco) => {
+    removerParticipante: (id, participante, { podeAtribuirAdministrador } = {}) => editar(id, (evento, banco) => {
       const alvo = exigir(evento.participantes, participante, "participante");
-      if (id !== ID_EVENTO_PADRAO && protegerPapel && alvo.papeis.includes(protegerPapel)
-        && !comPapelAtivo(banco, evento, protegerPapel).some((item) => item.id !== participante)) {
-        throw new RangeError("ultimo_administrador");
-      }
+      for (const papel of alvo.papeis) exigirPermissaoDoPerfil(papel, podeAtribuirAdministrador);
+      if (ultimoAdministrador(banco, evento, alvo)) throw new RangeError("ultimo_administrador");
       evento.participantes = evento.participantes.filter((item) => item.id !== participante);
       for (const uso of evento.usosEquipamento) {
         if (uso.participante === participante) delete uso.participante;
@@ -122,10 +125,10 @@ export function criarEventosJson(ler, alterar, calendario) {
       exigir(banco.papeis, papel, "papel");
       alvo.papeis = adicionarPapelParticipante({ ...alvo, evento: id }, papel).papeis;
     }),
-    removerPapelParticipante: (id, participante, papel, { proteger } = {}) => editar(id, (evento, banco) => {
+    removerPapelParticipante: (id, participante, papel) => editar(id, (evento, banco) => {
       const alvo = exigir(evento.participantes, participante, "participante");
       if (!alvo.papeis.includes(papel)) throw new RangeError("papel não atribuído no evento");
-      if (id !== ID_EVENTO_PADRAO && proteger && !comPapelAtivo(banco, evento, papel).some((item) => item.id !== participante)) {
+      if (papel === ID_PAPEL_ADMINISTRADOR && ultimoAdministrador(banco, evento, alvo)) {
         throw new RangeError("ultimo_administrador");
       }
       alvo.papeis = alvo.papeis.filter((item) => item !== papel);
@@ -168,8 +171,8 @@ export function criarEventosJson(ler, alterar, calendario) {
       return [...new Set(participantes.filter((item) => item.pessoa === pessoa).flatMap((item) => item.papeis))].sort();
     }),
     pessoaEhUltimaComPapel: (pessoa, papel) => ler((banco) => definidos(banco).some((evento) =>
-      evento.participantes.some((item) => item.pessoa === pessoa && item.papeis.includes(papel))
-      && !comPapelAtivo(banco, evento, papel).some((item) => item.pessoa !== pessoa))),
+      evento.participantes.some((item) => item.pessoa === pessoa && item.papeis.includes(papel)
+        && ultimoAdministrador(banco, evento, item)))),
     restaurarPapelOperador: (id, pessoa, papel) => alterar((banco) => {
       const evento = exigir(banco.eventos, id, "evento");
       exigirAtivo(banco.pessoas, banco.pessoasInativas, pessoa, "pessoa");
@@ -226,7 +229,7 @@ export function criarEventosJson(ler, alterar, calendario) {
       ...pessoaNaEtapa(banco, alvo, pessoa), ...permissoes,
       mesaAtiva: acao === "vincular_configuracao" && mesaAtiva(banco, documento, mesa),
     });
-    if (transicao.motivo) return recusar(transicao.motivo);
+    if (transicao.motivo) return { estado: "recusado", ...transicao };
     const { alterada, etapa, gravar } = transicao;
     if (!alterada) return { estado: "inalterada", etapa: etapaPublica(evento, etapa), revisao };
     alvo.etapas = [...alvo.etapas.filter((item) => item.id !== id), ...(gravar ? [gravar] : [])];

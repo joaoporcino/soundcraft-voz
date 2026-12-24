@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as esperar } from 'node:timers/promises';
 import { criarComposicaoOperacoesMesa } from '../../src/aplicacao/operacoes/acesso-operacoes-mesa.js';
-import { semearPerfisIniciais } from '../../src/aplicacao/operacoes/perfis-iniciais.js';
+import { cadastrarPerfis, concederEnvios } from './perfis.js';
 import { criarComposicaoProcessamentos } from '../../src/composicao/processamentos.js';
 import { executarCli } from '../../src/interfaces/cli-leitura.js';
 import { criarBancoJsonTeste } from './banco-local-json.js';
@@ -18,7 +18,7 @@ export const PAR_AUX = { 'a.0.stereoIndex': 0, 'a.1.stereoIndex': 1 };
 export const CANAIS = ['canal-1', 'canal-2'];
 
 export async function preparar(t, {
-  sobrescritas = {}, atrasoMs, listas, prazoConfirmacaoMs = 2000, canais = CANAIS, saidas = ['aux-1', 'aux-2'], endereco,
+  sobrescritas = {}, atrasoMs, listas, prazoConfirmacaoMs = 2000, endereco,
 } = {}) {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'soundcraft-controles-'));
   const arquivo = path.join(dir, 'instalacao.json');
@@ -40,11 +40,8 @@ export async function preparar(t, {
       .map((pessoa) => ({ id: `p-${pessoa}`, evento: 'ev-1', pessoa, papeis: [] })),
   });
   banco.eventos.registrarUltimoEvento('ev-1');
-  semearPerfisIniciais({
-    banco, contexto: 'ev-1', canais: canais.map((canal) => ({ mesa: 'mesa-1', canal })),
-    envios: canais.flatMap((canal) => saidas.map((saida) => ({ mesa: 'mesa-1', canal, saida }))),
-    retornosDosMusicos: [{ papel: 'musico', alvos: [ENVIO] }],
-  });
+  cadastrarPerfis(banco);
+  concederEnvios(banco, 'ev-1', 'musico', [ENVIO]);
   for (const [pessoa, papel] of [['operador', 'administrador'], ['dirigente', 'dirigente'], ['musico', 'musico']]) {
     banco.eventos.restaurarPapelOperador('ev-1', pessoa, papel);
   }
