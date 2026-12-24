@@ -120,7 +120,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [TRANSCRICAO-PORTA](#transcricao-porta) | Porta de transcrição com motor fictício | ci | proximo |
 | [VOZ-CADASTROS](#voz-cadastros) | Cadastros, vínculos e eventos por voz no loop do Jev | simulado | proximo |
 | [VOZ-ORIGEM](#voz-origem) | Origem de voz por microfone da mesa | proposto | proximo |
-| [VOZ-PALAVRA-DE-AVISO](#voz-palavra-de-aviso) | Escuta contínua dos microfones com palavra de aviso configurável | contrato | proximo |
+| [VOZ-PALAVRA-DE-AVISO](#voz-palavra-de-aviso) | Escuta contínua dos microfones com palavra de aviso configurável | simulado | proximo |
 | [VOZ-VINCULO-ENTRADA-COMPUTADOR](#voz-vinculo-entrada-computador) | Vínculo da pessoa com a entrada de áudio do computador | simulado | proximo |
 
 ### Área interfaces
@@ -1731,14 +1731,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### VOZ-PALAVRA-DE-AVISO
 
 - **Título:** Escuta contínua dos microfones com palavra de aviso configurável
-- **Nível/andamento:** contrato / proximo
+- **Nível/andamento:** simulado / proximo
 - **Depende de:** CAPTURA-AUDIO, VOZ-VINCULO-ENTRADA-COMPUTADOR, VOZ-LOOP-HARNESS
 - **Especificação:** [docs/especificacoes/dominio/voz/origem-voz.md](../especificacoes/dominio/voz/origem-voz.md), [docs/avaliacoes.md](../avaliacoes.md), [docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md](../especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md)
-- **Código:** [src/dominio/voz/palavra-de-aviso.js](../../src/dominio/voz/palavra-de-aviso.js), [src/integracoes/palavra-aviso-json.js](../../src/integracoes/palavra-aviso-json.js), [src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js](../../src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js), [src/dominio/voz/detector-de-fala.js](../../src/dominio/voz/detector-de-fala.js)
-- **Testes:** [test/dominio/voz/palavra-de-aviso.test.js](../../test/dominio/voz/palavra-de-aviso.test.js), [test/interfaces/cli-palavra-aviso-e2e.test.js](../../test/interfaces/cli-palavra-aviso-e2e.test.js), [test/interfaces/tui-audio-voz.test.js](../../test/interfaces/tui-audio-voz.test.js), [test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js](../../test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js), [test/dominio/voz/detector-de-fala.test.js](../../test/dominio/voz/detector-de-fala.test.js)
-- **Critérios rastreados:** [PALAVRA-CONFIGURACAO](../especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso), [PALAVRA-DETECCAO](../especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso), [PALAVRA-RESIDENTE](../especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#crit%C3%A9rios-de-aceite), [PALAVRA-DESCARTE](../especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#crit%C3%A9rios-de-aceite), [PALAVRA-INVALIDACAO](../especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#crit%C3%A9rios-de-aceite), [PALAVRA-FILA](../especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#crit%C3%A9rios-de-aceite), [PALAVRA-DETECTOR-FALA](../especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso)
+- **Código:** [src/dominio/voz/palavra-de-aviso.js](../../src/dominio/voz/palavra-de-aviso.js), [src/integracoes/palavra-aviso-json.js](../../src/integracoes/palavra-aviso-json.js), [src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js](../../src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js), [src/dominio/voz/detector-de-fala.js](../../src/dominio/voz/detector-de-fala.js), [src/composicao/voz-residente.js](../../src/composicao/voz-residente.js), [src/integracoes/captura-arquivos-wav.js](../../src/integracoes/captura-arquivos-wav.js), [src/aplicacao/operacoes/catalogo-voz-residente.js](../../src/aplicacao/operacoes/catalogo-voz-residente.js), [src/interfaces/cli-voz-residente.js](../../src/interfaces/cli-voz-residente.js)
+- **Testes:** [test/dominio/voz/palavra-de-aviso.test.js](../../test/dominio/voz/palavra-de-aviso.test.js), [test/interfaces/cli-palavra-aviso-e2e.test.js](../../test/interfaces/cli-palavra-aviso-e2e.test.js), [test/interfaces/tui-audio-voz.test.js](../../test/interfaces/tui-audio-voz.test.js), [test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js](../../test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js), [test/dominio/voz/detector-de-fala.test.js](../../test/dominio/voz/detector-de-fala.test.js), [test/interfaces/cli-voz-residente-e2e.test.js](../../test/interfaces/cli-voz-residente-e2e.test.js)
+- **Critérios rastreados:** [PALAVRA-CONFIGURACAO](../especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso), [PALAVRA-DETECCAO](../especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso), [PALAVRA-RESIDENTE](../especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#crit%C3%A9rios-de-aceite), [PALAVRA-DESCARTE](../especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#crit%C3%A9rios-de-aceite), [PALAVRA-INVALIDACAO](../especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#crit%C3%A9rios-de-aceite), [PALAVRA-FILA](../especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#crit%C3%A9rios-de-aceite), [PALAVRA-DETECTOR-FALA](../especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso), [PALAVRA-SIMULACAO](../especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#crit%C3%A9rios-de-aceite)
 - **Evidências:**
   - 2026-12-23 — documental: Decisão do usuário: escutar o tempo todo as entradas de áudio do tipo microfone e só iniciar o comando depois de uma palavra de aviso, configurável por instalação, com "mesa de som" como primeira escolha. Substitui a proposta de habilitar a palavra apenas na passagem de som. (`docs/especificacoes/dominio/voz/origem-voz.md`)
+  - 2026-12-24 — teste_local: Residente com capturador sobre fonte simulada, arquivos WAV, motor e Jev falsos e mesa simulada em loopback: duas vias simultâneas, descarte sem a palavra, invalidação, fila, queda de entrada e ajuste só no retorno da pessoa da via; nenhum dispositivo, mesa física ou provedor real; Windows (`test/interfaces/cli-voz-residente-e2e.test.js`)
 - **Limitações:**
   - A palavra não é alterada por voz
   - Persistência só no documento JSON; o SQLite não tem o campo, como o limite de horas do calendário
@@ -1746,8 +1747,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - O detector separa trechos só pelo nível do sinal, com valores não medidos; música conta como fala e trecho acima de 15 s é descartado
   - Entrada que cai não é reaberta, e vínculo criado ou alterado só passa a ser escutado ao reiniciar o residente
   - A capacidade do computador para transcrever vários microfones ao mesmo tempo não foi medida; fila de 8 trechos e espera de 10 s são valores provisórios
-- **Critério de promoção:** Em simulação, trecho sem a palavra não chega ao provedor, ao histórico nem ao log; trecho com a palavra envia só o que vem depois; duas vias simultâneas não se misturam; vínculo alterado durante a escuta invalida o trecho em andamento.
-- **Próximo passo:** Implementar a configuração da palavra e a detecção no texto transcrito e, depois, o residente que escuta as entradas vinculadas pela porta comum de captura, com fonte simulada.
+  - O residente só é composto pela simulação: não inicia nem encerra a sessão de serviço do calendário (PU-44) e exige a pessoa e o AUX no arquivo do piloto
+  - O laço recebe 65536 bytes por chamada e não aplica passo máximo, teto nem cota, como no teste de voz
+  - A transposição do vínculo para a configuração do piloto repete, na composição do residente, a do teste de voz
+  - Parakeet e Jev reais não foram executados pelo residente
+- **Critério de promoção:** CI verde em Windows e Linux; para uso, com autorização, compor o residente com o dispositivo real e executar o roteiro T9.
+- **Próximo passo:** Medir o detector e a transcrição com vários microfones e, com autorização, compor o residente com o backend contínuo do sounddevice, com os efeitos desligados, para o roteiro T9. Alteração da palavra por voz e posição da palavra (PU-50) dependem de decisão.
 
 ### VOZ-VINCULO-ENTRADA-COMPUTADOR
 
