@@ -1,0 +1,42 @@
+/**
+ * Candidatos locais de um pedido de cadastro por voz, por tipo de referência, com o rótulo pelo qual cada um
+ * pode ser citado. Contrato: docs/especificacoes/aplicacao/casos/voz/listar-candidatos-cadastro.md.
+ */
+const CONEXOES = Object.freeze({ sem_fio: "sem fio", com_fio: "com fio" });
+
+/** Nomes de quem tem o equipamento como opção ou o usa no evento atual. */
+function quemUsa(equipamento, { pessoas, eventos, eventoAtual }) {
+  const evento = eventoAtual();
+  const { participantes = [], usosEquipamento = [] } = (evento && eventos.consultarEvento(evento)) || {};
+  const noEvento = new Set(usosEquipamento.filter((uso) => uso.equipamento === equipamento)
+    .map((uso) => participantes.find(({ id }) => id === uso.participante)?.pessoa));
+  return pessoas.listarPessoas()
+    .filter(({ id }) => noEvento.has(id) || pessoas.consultarPessoa(id).equipamentos?.includes(equipamento))
+    .map(({ nome }) => nome);
+}
+
+/** Nome, atributos descritivos e quem usa; a mesa não é candidata. */
+function equipamentos(portas) {
+  const mesa = portas.mesa();
+  return portas.equipamentos.listarEquipamentos().filter(({ id }) => id !== mesa)
+    .map(({ id, nome, cor, conexao, modelo, fabricante }) => ({
+      id, rotulo: [nome, cor, CONEXOES[conexao], modelo, fabricante, ...quemUsa(id, portas)].filter(Boolean).join(" "),
+    }));
+}
+
+const porNome = (itens) => itens.filter(({ nome }) => nome !== undefined).map(({ id, nome }) => ({ id, rotulo: nome }));
+
+const LISTAS = Object.freeze({
+  "modelo.pessoa": ({ pessoas }) => porNome(pessoas.listarPessoas()),
+  "modelo.equipamento": equipamentos,
+  "modelo.evento": ({ eventos }) => porNome(eventos.listarEventos()),
+  "modelo.papel": ({ pessoas }) => porNome(pessoas.listarPapeis()),
+});
+
+/**
+ * Devolve `listar(tipo)`, só com cadastros ativos. Portas: `pessoas`, `equipamentos`, `eventos`, `mesa()` com o
+ * ID da mesa da instalação e `eventoAtual()`.
+ */
+export function listarCandidatosCadastro(portas) {
+  return (tipo) => (Object.hasOwn(LISTAS, tipo) ? LISTAS[tipo](portas) : []);
+}

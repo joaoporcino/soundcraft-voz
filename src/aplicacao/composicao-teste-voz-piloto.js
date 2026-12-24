@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { executarTesteVozPiloto } from "./casos-de-uso/voz/testar-voz-piloto.js";
 import { iniciarCiclosDoPedido, registrarDesfechoPiloto } from "./casos-de-uso/voz/registrar-desfecho-piloto.js";
-import { executarPlanoDoLaco, interpretarPedidoNoLaco } from "./casos-de-uso/voz/index.js";
+import {
+  executarPlanoDoLaco, interpretarPedidoNoLaco, resolverEntradaDaPessoa,
+} from "./casos-de-uso/voz/index.js";
 import { criarAcessoPeloEventoAtual } from "./casos-de-uso/acesso/index.js";
 import { idEventoAtual } from "./casos-de-uso/eventos/index.js";
 import { concessoesIniciais } from "./perfis-iniciais.js";
@@ -12,7 +14,9 @@ import { analisarPedidoProcessamento, conferirPlanoProcessamento } from "../harn
 import { preflightLoteProposto } from "../harness/preflight-lote-proposto.js";
 import { criarAdapterJevInterpretacao } from "../integracoes/adapters/jev-interpretacao.js";
 import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
-import { capturarTrechoUsb, parametrosCapturaUsbValidos } from "../integracoes/adapters/captura-usb-trecho.js";
+import {
+  capturarTrechoUsb, indiceDaDescoberta, parametrosCapturaUsbValidos,
+} from "../integracoes/adapters/captura-usb-trecho.js";
 import { criarSessaoParakeet } from "../integracoes/adapters/parakeet-local.js";
 import { criarTranscritorLocal } from "../integracoes/transcricao-porta.js";
 import { lerConfigPiloto } from "../integracoes/configuracao-piloto.js";
@@ -51,14 +55,21 @@ function candidatosDoPiloto({ mesa, pessoas, fontes }, vinculo) {
   };
 }
 
-/** Perfil de operador de mesa sobre os candidatos do piloto, somente em memória, para o evento padrão. */
-function concessoesDoEventoPadrao({ mesa, destinos, canais }, contexto) {
-  return concessoesIniciais({
-    contexto,
+/** Envios e canais dos candidatos, na forma que os perfis iniciais recebem. */
+function alvosDosPerfis({ mesa, destinos, canais }) {
+  return {
     envios: destinos.filter(({ id }) => id !== SAIDA_CANAL)
       .flatMap(({ id: saida }) => canais.map(({ id: canal }) => ({ mesa, canal, saida }))),
     canais: canais.map(({ id: canal }) => ({ mesa, canal })),
-  });
+  };
+}
+
+/** Alvos de mesa da configuração do piloto, para os perfis de um evento criado por voz. */
+export const alvosDosPerfisDoPiloto = (config) => alvosDosPerfis(candidatosDoPiloto(config, config.pessoas[0]));
+
+/** Perfil de operador de mesa sobre os candidatos do piloto, somente em memória, para o evento padrão. */
+function concessoesDoEventoPadrao(candidatos, contexto) {
+  return concessoesIniciais({ contexto, ...alvosDosPerfis(candidatos) });
 }
 
 /**
@@ -93,6 +104,8 @@ export function criarLacoVozPiloto({
         fabricaAcesso: criarAcessoPeloEventoAtual({
           eventoAtual: () => idEventoAtual(banco),
           acessoDoEvento: doEvento.fabricaAcesso,
+          papeisNoEvento: (evento, ator) => (banco.pessoas.listarPessoas().some(({ id }) => id === ator)
+            ? banco.eventos.papeisDaPessoaNoEvento(evento, ator) : []),
           concessoesPadrao: (contexto) => concessoesDoEventoPadrao(candidatos, contexto),
         }),
       });
@@ -166,10 +179,19 @@ export async function comissionarVozPiloto({ alvo, ...voz }, deps) {
   });
 }
 
+/** Traduz a entrada resolvida para o capturador de trecho, que abre pelo índice da descoberta com ASIO. */
+async function resolverEntradaParaCaptura(pedido, portas) {
+  const resolvida = await resolverEntradaDaPessoa(pedido, portas);
+  if (resolvida.estado !== "disponivel") return resolvida;
+  const dispositivo = indiceDaDescoberta(resolvida.entrada.identificador);
+  if (dispositivo === undefined) return { estado: "recusado", motivo: "entrada_computador_nao_verificado" };
+  return { ...resolvida, captura: { dispositivo, api: resolvida.entrada.api, habilitarAsio: true } };
+}
+
 export async function testarVozPiloto({
   arquivo, pessoa, dispositivo, api, taxa, duracao, python, pythonCaptura = python, modelo,
   prazoMs, nivelSimulado, autorizarLocal, autorizarJev, sinal,
-}, { fetchImpl, obterCredencial, avisarInicio, criarSessao = criarSessaoParakeet, capturarAudio, gravarHistorico, prepararExecucao = prepararExecucaoSimulada, laco } = {}) {
+}, { fetchImpl, obterCredencial, avisarInicio, criarSessao = criarSessaoParakeet, capturarAudio, gravarHistorico, prepararExecucao = prepararExecucaoSimulada, laco, entradaVinculada = {} } = {}) {
   const historico = gravarHistorico && iniciarCiclosDoPedido(randomUUID());
   const pedidoId = historico?.pedidoId;
   const pedidoNoLaco = laco && (pedidoId ?? randomUUID());
@@ -179,6 +201,7 @@ export async function testarVozPiloto({
     arquivo, pessoa, dispositivo, api, taxa, duracao, prazoMs, nivelSimulado, autorizarLocal, autorizarJev, sinal, pedidoId,
   }, {
     lerConfig: lerConfigPiloto,
+    resolverEntrada: (pedido) => resolverEntradaParaCaptura(pedido, entradaVinculada),
     aoVincularPessoa(id) { pessoaVinculada = id; },
     aoConcluirEtapa(etapa, dados) {
       if (etapa === "interpretacao") comandoEscolhido = dados.comando;

@@ -416,7 +416,7 @@ A filtragem da projeção não substitui a revalidação: o executor avalia cada
 
 ## Cadastros por voz
 
-**Pedido do usuário (23/12/2026):** o Jev deve fazer o que a CLI e o terminal fazem, como cadastrar pessoas e equipamentos, criar os vínculos e criar evento por voz. Contrato proposto. Têm código, em simulação, a [declaração no harness e os candidatos de trecho](#declaração-no-harness-e-candidatos-de-trecho), as [perguntas fechadas](#contexto-local-do-cadastro) e a [execução](#execução-do-cadastro-por-voz) de `pessoa_cadastrar`, `equipamento_cadastrar` e `vinculo_entrada_definir`. Usa o mesmo [loop](#loop-de-interpretação-com-jev), [catálogo comum](#fonte-dos-schemas-de-parâmetros) e executor dos ajustes de mesa. Entrega: VOZ-CADASTROS.
+**Pedido do usuário (23/12/2026):** o Jev deve fazer o que a CLI e o terminal fazem, como cadastrar pessoas e equipamentos, criar os vínculos e criar evento por voz. Contrato proposto. Têm código, em simulação, a [declaração no harness e os candidatos de trecho](#declaração-no-harness-e-candidatos-de-trecho), as [perguntas fechadas](#contexto-local-do-cadastro) e a [execução](#execução-do-cadastro-por-voz) de `pessoa_cadastrar`, `equipamento_cadastrar` e `vinculo_entrada_definir`, além de [criar](#criar-evento-por-voz), [selecionar e encerrar evento](#selecionar-e-encerrar-evento-por-voz) e da [manutenção](#manutenção-por-voz). Usa o mesmo [loop](#loop-de-interpretação-com-jev), [catálogo comum](#fonte-dos-schemas-de-parâmetros) e executor dos ajustes de mesa. Entrega: VOZ-CADASTROS.
 
 Exemplo: "cadastra a Maria Souza, cadastra o microfone dela, um SM58, e põe na entrada 5" gera três ações em ordem: `pessoa_cadastrar`, `equipamento_cadastrar` e `vinculo_entrada_definir`.
 
@@ -476,7 +476,7 @@ A declaração de um cadastro em `exposicao.harness` usa `escopo: "cadastro"` e 
 
 No `harness.v1`, o parâmetro projetado leva a origem em `restricoes.origem` (`referencia`, `trecho` ou `fechado`), e as opções de `valores` em `restricoes.enum`. A validação semântica recusa origem incoerente com o tipo.
 
-`gerarCandidatosTrecho(transcricao, { maximoPalavras?, maximoTrechos? })`, em `src/harness/candidatos-trecho.js`, devolve `{ valido: true, trechos }` com os trechos contíguos de até 6 palavras, sem repetição. Palavra é o que há entre espaços, da primeira à última letra ou número; o que não tem letra nem número é ignorado. Cada trecho é o segmento original da transcrição entre a primeira e a última palavra, inclusive a pontuação interna. `maximoTrechos` vai até 254. Excedê-lo recusa com `limite`, sem truncar, e texto vazio ou opção inválida recusa com `entrada_invalida`. Com 6 palavras por trecho, pedidos de mais de 44 palavras distintas excedem o limite, o que inclui o [cenário de referência](#cenário-de-referência-evento-novo-por-voz).
+`gerarCandidatosTrecho(transcricao, { maximoPalavras?, maximoTrechos? })`, em `src/harness/candidatos-trecho.js`, devolve `{ valido: true, trechos }` com os trechos contíguos de até 6 palavras, sem repetição. Sem `maximoPalavras`, uma frase que excede o limite usa trechos de até 5 e depois de até 4 palavras; além disso, recusa. Palavra é o que há entre espaços, da primeira à última letra ou número; o que não tem letra nem número é ignorado. Cada trecho é o segmento original da transcrição entre a primeira e a última palavra, inclusive a pontuação interna. `maximoTrechos` vai até 254. Excedê-lo recusa com `limite`, sem truncar, e texto vazio ou opção inválida recusa com `entrada_invalida`. Pedidos de mais de 44 palavras distintas encurtam os trechos, e acima de 65 são recusados.
 
 O [laço](#ações-do-plano) recebe os `trechos` junto com `catalogo` e `opcoes`. Valor de parâmetro `trecho` fora dessa lista, ou sem lista, resulta em `interpretacao_invalida`, e o plano não sai do laço.
 
@@ -502,7 +502,7 @@ No plano, a referência a um item citado é o ID opaco. A referência ao item cr
 
 ### Cenário de referência: evento novo por voz
 
-**Fluxo decidido pelo usuário (23/12/2026, PU-34):** do geral para o restrito. Sem evento vale o [evento padrão](dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido), e qualquer pessoa, em qualquer microfone, pode selecionar um evento cadastrado, como em "agora é o culto da equipe do Felipe". O Jev escolhe entre os cadastrados, e a seleção passa a aplicar os perfis e as concessões desse evento. Um evento novo é pedido numa única frase, mas criá-lo não o torna ativo: a ativação exige um pedido explícito de seleção por voz, CLI ou TUI (PU-38, resolvida em 23/12/2026). Contrato proposto, sem código.
+**Fluxo decidido pelo usuário (23/12/2026, PU-34):** do geral para o restrito. Sem evento vale o [evento padrão](dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido), e qualquer pessoa, em qualquer microfone, pode selecionar um evento cadastrado, como em "agora é o culto da equipe do Felipe". O Jev escolhe entre os cadastrados, e a seleção passa a aplicar os perfis e as concessões desse evento. Um evento novo é pedido numa única frase, mas criá-lo não o torna ativo: a ativação exige um pedido explícito de seleção por voz, CLI ou TUI (PU-38, resolvida em 23/12/2026). Contrato proposto; o recorte com código está em [criar evento por voz](#criar-evento-por-voz).
 
 Frase de referência, nas palavras do usuário (o trecho "..." é dele):
 
@@ -546,7 +546,49 @@ O ator é a pessoa vinculada à entrada de áudio capturada. A composição o re
 - O rótulo local do equipamento junta o nome dele e o nome de quem o tem como opção ou o usa no evento atual. Saem somente as palavras ditas.
 - A concessão é conferida de novo antes de cada efeito, e a revisão do evento e da ACL precisa ser a interpretada.
 
-Caso de uso: [selecionar candidatos do cadastro](aplicacao/casos/voz/selecionar-candidatos-cadastro.md).
+Casos de uso: [selecionar candidatos do cadastro](aplicacao/casos/voz/selecionar-candidatos-cadastro.md) e [listar candidatos](aplicacao/casos/voz/listar-candidatos-cadastro.md).
+
+### Guarda da frase do cadastro
+
+Conferência determinística, além do julgamento do provedor. Qualquer falha resulta em `duvida`, sem gravação.
+
+- `não`, `nem`, `nunca` ou `jamais` na frase: `negacao_na_frase`, antes de chamar o provedor.
+- Número dito, em algarismos ou por extenso a partir de dois, que nenhum parâmetro do plano usa: `numero_nao_usado`. Vale o número dentro de um nome escolhido ou citado.
+- `evento_selecionar`, `evento_encerrar`, `pessoa_inativar`, `equipamento_inativar` e `vinculo_entrada_remover` exigem um verbo explícito na frase (para a seleção, também "agora"): `pedido_sem_verbo_explicito`.
+
+### Criar evento por voz
+
+`evento_criar`, `evento_adicionar_participante` e `evento_adicionar_equipamento` seguem a ordem do [cenário de referência](#cenário-de-referência-evento-novo-por-voz).
+
+- `evento_criar` recebe só o nome dito; o ID é derivado dele e participantes entram por ação própria. Nome repetido resulta em `nome_duplicado`.
+- Ao criar, a aplicação grava no evento novo os [perfis iniciais](dominio/acesso/gestao-acesso.md#perfis-iniciais-pu-05) de operador de mesa e dirigente sobre os envios e canais da configuração do piloto. Perfil sem participante no papel não dá acesso a ninguém.
+- Participante e uso de equipamento só são gravados por voz no evento que o próprio pedido cria (`evento_fora_do_pedido`), enquanto a PU-35 está aberta.
+- O papel `administrador` continua recusado (`privilegio_protegido`, PU-37). O retorno digital não é informado por voz. O canal do uso vai de 1 a 24 e é só a informação dita: não descreve o caminho pela medusa.
+- Uma pessoa tem um papel por pedido, o dito em `evento_adicionar_participante`.
+- Criar não torna o evento atual (PU-38). Se o mesmo pedido mandar selecioná-lo e ele não tiver operador de mesa, a seleção é recusada com `evento_sem_operador` e a resposta explica o motivo.
+- A falha de uma ação interrompe o plano: o que já foi gravado fica, é informado por posição, e o evento não é selecionado (PU-39).
+
+### Manutenção por voz
+
+Alterar e inativar pessoa e equipamento, e trocar ou remover o vínculo de entrada. O alvo é sempre um candidato citado; homônimo resulta em `duvida`.
+
+| Operação | Parâmetros por voz | Recusas locais |
+| --- | --- | --- |
+| `pessoa_atualizar` | pessoa e o nome novo dito | `nome_duplicado`, `nome_invalido` |
+| `pessoa_inativar` | pessoa | `ultimo_administrador`, do domínio |
+| `equipamento_atualizar` | equipamento e ao menos um de nome, cor, conexão, modelo e fabricante. O tipo não muda. | `alteracao_invalida`, `nome_duplicado` |
+| `equipamento_inativar` | equipamento | do domínio |
+| `vinculo_entrada_definir` | troca o vínculo da única porta de saída | `entrada_ocupada`, `porta_ambigua` |
+| `vinculo_entrada_remover` | equipamento; mesa, porta e revisão são locais | `vinculo_nao_encontrado`, `porta_ambigua`, `vinculo_em_uso` |
+
+O ID não muda ao renomear. Inativar e remover exigem o verbo na frase. Reativar, papéis, opções da pessoa, portas e equipes ficam fora deste recorte.
+
+### Selecionar e encerrar evento por voz
+
+- `evento_selecionar` escolhe entre os eventos citados pelo nome. A seleção passa a aplicar as concessões do evento (PU-34). Nomes que casam as mesmas palavras resultam em `duvida`.
+- A voz recusa selecionar um evento sem operador de mesa ativo na escala ou sem as concessões dele (`evento_sem_operador`), para ninguém ficar sem controle. É a opção restritiva enquanto a PU-37 está aberta. A CLI e o terminal não mudam.
+- `evento_encerrar` encerra somente o evento atual e volta ao padrão. Sem evento resulta em `sem_evento_atual`; nome de outro evento, em `evento_nao_e_o_atual`. Exige `gestao_evento_encerrar` no evento atual.
+- A associação entre evento e equipe (PU-42) não existe: a frase precisa citar o nome do evento.
 
 ### Execução do cadastro por voz
 

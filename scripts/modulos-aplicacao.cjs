@@ -48,7 +48,6 @@ const SOLTOS = [
   'src/aplicacao/escolha-retorno-local.js',
   'src/aplicacao/executar-mute-envio.js',
   'src/aplicacao/executor-operacoes-mesa.js',
-  'src/aplicacao/jev-retorno-experimental.js',
   'src/aplicacao/nivel-envio-retorno.js',
   'src/aplicacao/perfis-iniciais.js',
   'src/aplicacao/retorno-texto-acl.js',

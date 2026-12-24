@@ -297,3 +297,19 @@ test('consulta falha fechado ao reidratar ordens inválidas em schema sem CHECK'
   inserirUso.run('uso-negativo', 'evento-ordem', 'eq-1', -3);
   assert.throws(() => eventos.consultarEvento('evento-ordem'), /ordem persistida inválida/);
 }));
+
+test('acrescenta e retira papel da participação preservando ordem, revisão e o último administrador', () => comBanco(({ eventos }) => {
+  eventos.criarEvento({ id: 'evento-1', participantes: [participante('part-1', 'pessoa-1', ['papel-1'])] });
+  const revisao = () => JSON.stringify(eventos.consultarEventoComRevisao('evento-1').revisao);
+  const antes = revisao();
+  const com = eventos.adicionarPapelParticipante('evento-1', 'part-1', 'papel-2');
+  assert.deepEqual(com.participantes[0].papeis, ['papel-1', 'papel-2']);
+  assert.notEqual(revisao(), antes);
+  assert.throws(() => eventos.adicionarPapelParticipante('evento-1', 'part-1', 'papel-2'), /já atribuído/);
+  assert.throws(() => eventos.adicionarPapelParticipante('evento-1', 'part-1', 'ausente'), ReferenceError);
+  assert.throws(() => eventos.removerPapelParticipante('evento-1', 'part-1', 'papel-1', { proteger: true }),
+    /ultimo_administrador/);
+  const sem = eventos.removerPapelParticipante('evento-1', 'part-1', 'papel-1');
+  assert.deepEqual(sem.participantes[0].papeis, ['papel-2']);
+  assert.throws(() => eventos.removerPapelParticipante('evento-1', 'part-1', 'papel-1'), /não atribuído/);
+}));

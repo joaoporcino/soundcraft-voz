@@ -2,7 +2,7 @@
 nome: "Mapa gerado dos contratos"
 resumo: "Diagrama gerado dos contratos de domínio, componentes e persistência com referências declaradas."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-24"
 links_referencia: ["formato.md"]
 ---
 # Mapa gerado dos contratos
@@ -19,7 +19,6 @@ flowchart LR
     n771bc753a9670bd0["cadastro.equipment"]
   end
   subgraph na5bd9745501a22f5["proposto"]
-    neffda3875cd5c19b["experimento.jev_retorno_entrada"]
     nd432ae96465363d2["integracao.adapter_parakeet_local"]
     nc50ebcbcaf3925e8["integracao.analisador_espectral"]
     ne06175cedb090893["integracao.transcritor_audio"]
@@ -108,7 +107,6 @@ flowchart LR
   subgraph nf4413d5b8b37e17b["substituido"]
     nb76facc9392b6267["modelo.confirmacao_operacao"]
   end
-  neffda3875cd5c19b -. "entidade" .-> n9bbf72e0c07478b8
   nd432ae96465363d2 -. "entidade" .-> ne06175cedb090893
   nb2f51f74b9757b0f -. "entidade" .-> ne06175cedb090893
   nd13a23e2432418cc -. "entidade" .-> n642a82bd6f622fd7
@@ -277,7 +275,6 @@ flowchart LR
 | Contrato | Estado | Campos e tipos declarados |
 | --- | --- | --- |
 | [cadastro.equipment](equipamentos/equipamento.md) | persistido | id: INTEGER<br>name: TEXT<br>kind: TEXT<br>color: TEXT<br>wireless: INTEGER<br>capsule: TEXT<br>model: TEXT |
-| [experimento.jev_retorno_entrada](../aplicacao/jev-retorno-experimental.md) | proposto | config: texto<br>texto-pedido: texto<br>prazo-ms: inteiro<br>autorizar-jev: booleano |
 | [integracao.adapter_parakeet_local](../integracoes/adapters/parakeet.md) | proposto | python: caminho local<br>modelo: caminho local<br>prazoCargaMs: inteiro positivo em ms<br>prazoMs: inteiro positivo em ms |
 | [integracao.adapter_whisper_local](../integracoes/adapters/whisper.md) | implementado | modelo: caminho local<br>dispositivoProcessamento: texto<br>precisao: texto<br>idioma: texto<br>parametrosReconhecimento: configuração interna |
 | [integracao.analisador_espectral](../integracoes/analisador-espectral.md) | proposto | arquivo: texto<br>taxaHz: numero<br>canal: numero<br>duracaoS: numero<br>signal: AbortSignal ou ausente |
@@ -309,7 +306,7 @@ flowchart LR
 | [modelo.equipamento_saida](equipamentos/equipamento-saida.md) | proposto | tipo: texto ou tipo a definir<br>nome: texto<br>portas: lista de porta embutida |
 | [modelo.equipe](pessoas/equipe.md) | proposto | id: texto<br>codigo: texto<br>nome: texto<br>integrantes: colecao de objetos embutidos<br>integrantes.pessoa: ID opaco de modelo.pessoa<br>integrantes.papeis: colecao de IDs opacos de modelo.papel |
 | [modelo.escolha_retorno_local](../aplicacao/escolha-retorno-local.md) | proposto | musico: referência<br>equipamento: referência<br>medusa: referência<br>via: inteiro |
-| [modelo.etapa_evento](eventos/etapa.md) | proposto | id: texto<br>evento: referencia a modelo.evento<br>nome: texto<br>participantes: colecao de referencias a modelo.participante_evento<br>configuracoesMesa: colecao de referencias a modelo.configuracao_salva_mesa |
+| [modelo.etapa_evento](eventos/etapa.md) | proposto | id: texto<br>evento: referencia a modelo.evento<br>nome: texto<br>acesso: enum<br>participantes: colecao de referencias a modelo.participante_evento<br>configuracoesMesa: colecao de referencias a modelo.configuracao_salva_mesa |
 | [modelo.evento](eventos/evento.md) | proposto | codigo: texto<br>nome: texto<br>equipe: referencia a modelo.equipe<br>participantes: colecao de referencias a modelo.participante_evento<br>status: referencia a estado configuravel<br>usosEquipamento: colecao de referencias a modelo.uso_equipamento_evento<br>equipamentosPorParticipante: visao de referencias a modelo.uso_equipamento_evento<br>etapas: colecao de referencias a modelo.etapa_evento |
 | [modelo.evidencia_comissionamento_envio](../aplicacao/piloto-voz-retorno.md) | proposto | estado: enum<br>motivo: texto<br>alvo: objeto<br>adapter: texto<br>firmware_declarado: texto<br>identidade_observada: objeto<br>inicial: objeto<br>ajuste: objeto<br>restauracao: objeto<br>recuperacao: enum<br>encerramento: objeto |
 | [modelo.executor_operacoes_autorizadas](../aplicacao/executor-operacoes.md) | proposto | catalogo: dependencia de catalogo de operacoes tipadas<br>avaliadorAcesso: dependencia de avaliacao de acesso<br>despachante: dependencia de despacho explicito<br>confirmacao: dependencia de verificacao de confirmacao |

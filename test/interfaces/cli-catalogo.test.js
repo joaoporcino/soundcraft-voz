@@ -133,7 +133,7 @@ test("o executável do piloto lista os comandos e mostra ajuda sem configuraçã
   const raiz = await executar("--help");
   assert.equal(raiz.status, 0, raiz.stderr);
   for (const comando of [
-    "observar", "validar-config", "simular-ajuste", "simular-sessao", "controlar-retorno", "testar-jev-retorno",
+    "observar", "validar-config", "simular-ajuste", "simular-sessao", "controlar-retorno",
   ]) {
     assert.ok(raiz.stdout.includes(comando));
   }

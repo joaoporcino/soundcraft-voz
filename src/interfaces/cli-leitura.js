@@ -2,7 +2,7 @@ import { fork } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  executarCliComissionamento, executarCliComissionamentoVoz, executarCliConsultarRegistro, executarCliControle, executarCliExperimentoJev, executarCliRetornoTexto,
+  executarCliComissionamento, executarCliComissionamentoVoz, executarCliControle, executarCliRetornoTexto,
   executarCliSessao, executarCliSimulacao, executarCliTesteVoz, executarCliValidacao,
 } from "./cli-piloto.js";
 import { criarCliCatalogo } from "./cli-catalogo.js";
@@ -35,7 +35,6 @@ const TAMANHO_MAXIMO_RESPOSTA = 65_536;
 const catalogoPiloto = criarCatalogoOperacoesPiloto({
   observar: observarMesa, acompanharMesa: executarCliObservacaoContinua, validarConfig: executarCliValidacao, simularAjuste: executarCliSimulacao,
   simularSessao: executarCliSessao, controlarRetorno: executarCliControle, comissionarEnvio: executarCliComissionamento,
-  testarJevRetorno: executarCliExperimentoJev,
   testarVoz: executarCliTesteVoz, comissionarVoz: executarCliComissionamentoVoz,
   interpretarRetorno: executarCliRetornoTexto,
   registrarInstalacao: executarCliRegistroInstalacao, lerInstalacao: executarCliConsultaInstalacao,
@@ -43,7 +42,6 @@ const catalogoPiloto = criarCatalogoOperacoesPiloto({
   registrarMusico: executarCliRegistrarMusico, escolherRetorno: executarCliEscolherRetorno,
   consultarEscolha: executarCliConsultarEscolha,
   transcreverAudio: executarCliTranscricao,
-  consultarRegistro: executarCliConsultarRegistro,
   erroUsoObservacao: { codigo: 1, resultado: envelopeFalha("argumentos_invalidos") },
 });
 export function criarFachadaPiloto(registrosAdicionais = []) {

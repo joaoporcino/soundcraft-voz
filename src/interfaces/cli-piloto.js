@@ -28,22 +28,6 @@ export async function executarCliValidacao({ config: caminho }, { publicar }) {
   return 0;
 }
 
-export async function executarCliExperimentoJev({
-  config: caminho, "texto-pedido": texto, "prazo-ms": prazoMs, "autorizar-jev": autorizarJev,
-}, { publicar, ambiente, fetchJev, sinalAbortar, solicitarSaidaAposPublicar }) {
-  const config = await configuracao.carregar(caminho);
-  const { executarExperimentoJevRetorno } = await import("../aplicacao/jev-retorno-experimental.js");
-  const resultado = await executarExperimentoJevRetorno({ config, texto, prazoMs, autorizarJev, sinal: sinalAbortar }, {
-    fetchImpl: fetchJev,
-    obterCredencial: () => ambiente.TYPESAFE_API_KEY,
-    aoPossuirTransporte: solicitarSaidaAposPublicar,
-  });
-  publicar(resultado);
-  const sucesso = resultado.estado === "sem_comando"
-    || (resultado.estado === "observado" && resultado.encerramento === "confirmado");
-  return sucesso ? 0 : 1;
-}
-
 function parametrosVoz({
   config: arquivo, pessoa, dispositivo, api, taxa, "duracao-ms": duracao,
   "nivel-simulado": nivelSimulado, "prazo-ms": prazoMs,
@@ -88,6 +72,8 @@ export async function executarCliTesteVoz(args, contexto) {
   const { testarVozPiloto } = await import("../aplicacao/composicao-teste-voz-piloto.js");
   const resultado = await testarVozPiloto(parametrosVoz(args, ambiente, sinalAbortar), {
     ...dependenciasVoz(contexto), gravarHistorico: abertura.gravar, ...(laco ? { laco } : {}),
+    // Só é lido quando --dispositivo e --api são omitidos.
+    entradaVinculada: { vinculos: contexto.cadastros?.entradasComputador, descoberta: contexto.entradasComputador },
   });
   publicar(resultado);
   return !resultado.registro && ["aplicado_simulado", "concluido", "sem_fala", "sem_comando"].includes(resultado.estado)
@@ -123,12 +109,6 @@ export async function executarCliSimulacao({
   }
   publicar(resultado);
   return resultado.estado === "aplicado_simulado" ? 0 : 1;
-}
-
-export async function executarCliConsultarRegistro(filtros, { publicar, registro }) {
-  const resultado = registro ? await registro.consultar(filtros) : { estado: "falha_registro" };
-  publicar(resultado);
-  return resultado.estado === "consultado" ? 0 : 1;
 }
 
 async function abrirRegistroCadastro(registro, publicar) {

@@ -183,14 +183,13 @@
         "HARNESS-FILA",
         "HARNESS-AVALIACAO",
         "RETORNO-TEXTO-ACL",
-        "JEV-CHOICE-ACOES",
-        "JEV-RETORNO-EXPERIMENTAL"
+        "JEV-CHOICE-ACOES"
       ]
     },
     {
       "id": "M4",
       "titulo": "Voz para toda a equipe",
-      "objetivo": "Estender o piloto aos músicos do evento com captura pela porta comum, origem de voz modelada e palavra de comando na passagem de som. A solicitação transcrita usa o fluxo autorizado de M3.",
+      "objetivo": "Estender o piloto aos músicos do evento com captura pela porta comum, origem de voz modelada, escuta contínua dos microfones e palavra de aviso. A solicitação transcrita usa o fluxo autorizado de M3, dentro do que a etapa do evento permite.",
       "criterio_saida": [
         {
           "id": "ORIGEM-RESOLVIDA",
@@ -198,7 +197,7 @@
         },
         {
           "id": "PALAVRA-DE-COMANDO",
-          "descricao": "Palavra de comando ativa apenas na passagem, sem disparos falsos em 15 min com música (T9), conforme o roteiro de VOZ-ORIGEM",
+          "descricao": "O comando só começa depois da palavra de aviso configurada, sem disparos falsos em 15 min com música e 15 min de conversa (T9), conforme o roteiro de VOZ-PALAVRA-DE-AVISO",
           "exige": [
             "fisico"
           ]
@@ -225,7 +224,9 @@
         "VOZ-ORIGEM",
         "VOZ-LOOP-HARNESS",
         "VOZ-EVENTO-PADRAO",
-        "VOZ-CADASTROS"
+        "VOZ-CADASTROS",
+        "EVENTO-ETAPA-ATUAL",
+        "VOZ-PALAVRA-DE-AVISO"
       ]
     },
     {
@@ -2088,7 +2089,8 @@
         "docs/especificacoes/dominio/acesso/gestao-acesso.md",
         "docs/especificacoes/dominio/acesso/permissao.md",
         "docs/especificacoes/dominio/acesso/regra-acesso.md",
-        "docs/especificacoes/aplicacao/casos/acesso/identificar-terminal-local.md"
+        "docs/especificacoes/aplicacao/casos/acesso/identificar-terminal-local.md",
+        "docs/especificacoes/aplicacao/casos/acesso/atribuir-perfil-administrador.md"
       ],
       "codigo": [
         "src/dominio/acesso/avaliar-concessao.js",
@@ -2098,7 +2100,8 @@
         "src/aplicacao/administracao-acl-local.js",
         "src/dominio/acesso/perfis.js",
         "src/aplicacao/casos-de-uso/acesso/identificar-terminal-local.js",
-        "src/aplicacao/casos-de-uso/acesso/index.js"
+        "src/aplicacao/casos-de-uso/acesso/index.js",
+        "src/aplicacao/casos-de-uso/acesso/atribuir-perfil-administrador.js"
       ],
       "testes": [
         "test/dominio/acesso/avaliar-concessao.test.js",
@@ -2108,7 +2111,11 @@
         "test/interfaces/cli-registro-piloto-e2e.test.js",
         "test/interfaces/cli-restauracao-piloto-e2e.test.js",
         "test/interfaces/cli-administracao-acl-e2e.test.js",
-        "test/interfaces/cli-terminal-administrador-e2e.test.js"
+        "test/interfaces/cli-terminal-administrador-e2e.test.js",
+        "test/interfaces/cli-perfil-administrador-e2e.test.js",
+        "test/integracoes/voz-evento-padrao-e2e.test.js",
+        "test/interfaces/tui.test.js",
+        "test/integracoes/persistencia-eventos-sqlite.test.js"
       ],
       "evidencias": [
         {
@@ -2164,6 +2171,12 @@
         {
           "tipo": "teste_local",
           "data": "2026-12-24",
+          "descricao": "Perfil Administrador dado e retirado pela CLI e pela TUI; voz recusada sem gravação; com evento ativo, a pessoa com o perfil ajusta a principal em mesa simulada e sem ele nada é enviado",
+          "ref": "test/interfaces/cli-perfil-administrador-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
           "descricao": "Semeadura em lote nos bancos JSON e SQLite em arquivo; com 24 canais e 10 auxiliares (2766 concessões novas) levou 0,2 s no JSON e 0,06 s no SQLite"
         }
       ],
@@ -2172,13 +2185,14 @@
         "A semeadura é por evento e materializa a herança; mudar um perfil exige semear de novo",
         "Removidos em 2026-12-23 o experimento de administração por callback e o teste de revogação no fluxo de proposta: a corrida entre a verificação final e o efeito deixou de ser caracterizada por teste; a administração provada é a administração local pela CLI",
         "O terminal local é administrador (decisão do usuário sobre a TUI em 23/12/2026; a extensão à CLI é proposta informada). A proteção é o acesso ao computador",
-        "Nenhum comando atribui o papel administrador a uma pessoa: a voz continua sem administrador; o script de instalação não existe",
         "As concessões de histórico e de restauração dos perfis iniciais deixaram de ter consumidor no terminal",
         "`retorno testar-voz` sem o laço do harness não consulta a ACL (só a configuração do piloto); a recusa por ACL na CLI de voz está provada com o laço injetado",
-        "`pessoa associar-papel` aceita o papel administrador como opção habitual, sem conceder acesso (comportamento anterior a esta entrega)"
+        "O perfil Administrador concede acesso somente pela participação no evento; o perfil habitual da pessoa não é herdado por evento novo ou existente. Falta a decisão do usuário sobre essa herança",
+        "Ao dar o perfil num evento, o terminal grava só as concessões de gestão e histórico do administrador; envios, canais e principal são avaliados em memória sobre os alvos do pedido de voz e não aparecem na consulta de concessões. Provado em simulação",
+        "Pela voz não há comando que dê ou retire o perfil; o script de instalação não existe"
       ],
       "criterio_promocao": "Rodar no CI os cenários da administração local de concessões. Derivar os alvos dos músicos da instalação após PU-21.",
-      "proximo_passo": "Definir como o papel administrador é atribuído à pessoa que fala, para a voz. Receber os dados do piloto (PU-21) para derivar as concessões dos músicos.",
+      "proximo_passo": "Decidir com o usuário se o perfil habitual da pessoa deve valer em todo evento de que ela participa. Receber os dados do piloto (PU-21) para derivar as concessões dos músicos.",
       "pendencias_usuario": [
         "PU-21",
         "PU-06",
@@ -2271,6 +2285,61 @@
             {
               "arquivo": "test/interfaces/cli-terminal-administrador-e2e.test.js",
               "cenario": "pela CLI de voz, pessoa sem concessão continua negada no terminal, sem chamar o Jev nem a mesa"
+            }
+          ]
+        },
+        {
+          "id": "PERFIL-ADMIN-TERMINAL",
+          "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#perfil-administrador-de-pessoas",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/acesso/atribuir-perfil-administrador.js",
+            "src/aplicacao/casos-de-uso/acesso/index.js",
+            "src/dominio/acesso/perfis.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-perfil-administrador-e2e.test.js",
+              "cenario": "CLI dá e retira o perfil Administrador, com e sem evento, e preserva o último administrador"
+            },
+            {
+              "arquivo": "test/interfaces/cli-perfil-administrador-e2e.test.js",
+              "cenario": "CLI recusa pessoa inexistente, inativa ou fora do evento e o perfil entra com o participante"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "perfil Administrador pela TUI: associa no evento e retira, pela fronteira real"
+            },
+            {
+              "arquivo": "test/integracoes/persistencia-eventos-sqlite.test.js",
+              "cenario": "acrescenta e retira papel da participação preservando ordem, revisão e o último administrador"
+            }
+          ]
+        },
+        {
+          "id": "PERFIL-ADMIN-SO-TERMINAL",
+          "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#perfil-administrador-de-pessoas",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/acesso/atribuir-perfil-administrador.js",
+            "src/aplicacao/casos-de-uso/acesso/index.js",
+            "src/dominio/acesso/perfis.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-perfil-administrador-e2e.test.js",
+              "cenario": "a voz, mesmo com a gestão concedida, não dá nem retira o perfil e nada é gravado"
+            }
+          ]
+        },
+        {
+          "id": "PERFIL-ADMIN-VOZ",
+          "secao": "docs/especificacoes/dominio/acesso/gestao-acesso.md#perfil-administrador-de-pessoas",
+          "codigo": [
+            "src/aplicacao/perfis-iniciais.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/voz-evento-padrao-e2e.test.js",
+              "cenario": "com evento, o perfil Administrador dado pelo terminal abre a principal e sem ele nada é enviado"
             }
           ]
         },
@@ -5767,29 +5836,23 @@
       "id": "JEV-RETORNO-EXPERIMENTAL",
       "titulo": "Ensaio de texto com Jev e retorno simulado",
       "area": "harness",
-      "nivel": "ci",
-      "andamento": "proximo",
+      "nivel": "contrato",
+      "andamento": "descartado",
       "depende_de": [
         "JEV-TRANSPORTE",
         "APP-COMPOSICAO",
         "INTERFACE-CLI"
       ],
       "spec": [
-        "docs/especificacoes/aplicacao/jev-retorno-experimental.md"
+        "docs/especificacoes/aplicacao/retorno-texto-acl.md"
       ],
-      "codigo": [
-        "src/aplicacao/jev-retorno-experimental.js"
-      ],
-      "testes": [
-        "test/interfaces/cli-jev-retorno-e2e.test.js",
-        "test/interfaces/cli-catalogo.test.js"
-      ],
+      "codigo": [],
+      "testes": [],
       "evidencias": [
         {
           "tipo": "teste_local",
           "data": "2026-12-07",
-          "descricao": "A entrada da CLI usou o adapter Jev com fetch simulado. O peer local recebeu uma escrita de 55 para cada pedido autorizado com nível inicial 50. Sem nova leitura, a escrita retornou resultado desconhecido. Comentário, frase incompatível, Choice inválida, falha do Jev e travas de nível deixaram o peer sem escritas.",
-          "ref": "test/interfaces/cli-jev-retorno-e2e.test.js"
+          "descricao": "A entrada da CLI usou o adapter Jev com fetch simulado. O peer local recebeu uma escrita de 55 para cada pedido autorizado com nível inicial 50. Sem nova leitura, a escrita retornou resultado desconhecido. Comentário, frase incompatível, Choice inválida, falha do Jev e travas de nível deixaram o peer sem escritas."
         },
         {
           "tipo": "ci",
@@ -5797,13 +5860,17 @@
           "descricao": "Os testes do executável Jev experimental cobrem ajuda pelo catálogo, validação de argumentos, recusa de intenção incompatível, falha antes de conectar e as travas de teto, passo e nova leitura antes de escrita, e passaram na matriz Node e Python em Windows e Ubuntu.",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51225913306/attempts/1",
           "revisao": "b65ca00b6bd5aee84c0f2d0178fa8534e259735a"
+        },
+        {
+          "tipo": "documental",
+          "data": "2026-12-23",
+          "descricao": "Decisão do usuário: remover o comando testar-jev-retorno, que ajustava a mesa simulada sem preflight, validação semântica nem ACL. O retorno por texto (RETORNO-TEXTO-ACL) faz o mesmo ajuste com as três validações."
         }
       ],
       "limitacoes": [
-        "A verificação local reconhece somente a frase de ajuste para 55 documentada no experimento."
+        "Descartada em 2026-12-23: código, testes e especificação foram removidos; as evidências anteriores valem só para o código daquelas revisões"
       ],
-      "criterio_promocao": "Definir o protocolo do ensaio com transcrição local e uma fonte; antes de ampliar as frases, verificar falsos positivos e cobertura de intenções em uma avaliação repetível.",
-      "proximo_passo": "Definir o protocolo do ensaio com transcrição local e uma fonte."
+      "proximo_passo": "Nenhum"
     },
     {
       "id": "RETORNO-TEXTO-ACL",
@@ -6602,7 +6669,7 @@
       "limitacoes": [
         "A atribuição do microfone não autentica quem fala"
       ],
-      "proximo_passo": "Validar o caminho microfone, mesa, driver e canal e definir como a aplicação identifica a etapa de passagem para habilitar e avaliar a palavra de comando (T9)",
+      "proximo_passo": "Validar o caminho microfone, mesa, driver e canal. A palavra de aviso e a escuta contínua ficaram em VOZ-PALAVRA-DE-AVISO, e a etapa atual, em EVENTO-ETAPA-ATUAL.",
       "pendencias_usuario": [
         "PU-21"
       ]
@@ -9109,7 +9176,8 @@
         "src/aplicacao/casos-de-uso/voz/registrar-desfecho-piloto.js",
         "src/aplicacao/composicao-registro-piloto.js",
         "src/dominio/analise/registro-operacional.js",
-        "src/integracoes/registro-piloto-jsonl.js"
+        "src/integracoes/registro-piloto-jsonl.js",
+        "src/aplicacao/operacoes/catalogo-historico.js"
       ],
       "testes": [
         "test/aplicacao/composicao-escolha-comando-jev.test.js",
@@ -9119,7 +9187,8 @@
         "test/interfaces/piloto-parakeet-simulado-e2e.test.js",
         "test/interfaces/cli-voz-piloto-e2e.test.js",
         "test/aplicacao/executar-cadastro-voz.test.js",
-        "test/integracoes/registro-troca-evento.test.js"
+        "test/integracoes/registro-troca-evento.test.js",
+        "test/interfaces/tui-pedidos-voz.test.js"
       ],
       "rastreabilidade": [
         {
@@ -9311,6 +9380,29 @@
               "cenario": "CAL-10: dois processos percebendo a mesma transição gravam uma única linha"
             }
           ]
+        },
+        {
+          "id": "HISTORICO-SOMENTE-LEITURA",
+          "secao": "docs/especificacoes/dominio/analise/registro-operacional.md#consulta-e-análise",
+          "codigo": [
+            "src/aplicacao/operacoes/catalogo-historico.js",
+            "src/aplicacao/composicao-registro-piloto.js",
+            "src/integracoes/registro-piloto-jsonl.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "lista os três tipos do mais recente ao mais antigo e detalha cada um sem gravar nada"
+            },
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "linha inválida, de versão desconhecida ou incompleta é contada, sem derrubar a tela nem mudar o arquivo"
+            },
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "a consulta sem a opção de somente leitura continua recusando arquivo com linha ilegível"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -9386,6 +9478,12 @@
           "data": "2026-12-23",
           "descricao": "Terminal local administrador, sem SOUNDCRAFT_OPERADOR: suítes afetadas com dependências e mesa simuladas",
           "ref": "test/interfaces/cli-terminal-administrador-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/tui-pedidos-voz.test.js",
+          "descricao": "A mesma operação historico_consultar_piloto atende CLI e TUI; a opção somente-leitura não altera o arquivo, conta linhas ilegíveis e omite as vencidas; Windows, Node 24"
         }
       ]
     },
@@ -9666,7 +9764,9 @@
       "testes": [
         "test/interfaces/cli-voz-piloto-e2e.test.js",
         "test/scripts/diagnostico-t2.test.js",
-        "test/integracoes/adapters/captura-usb-trecho.test.js"
+        "test/integracoes/adapters/captura-usb-trecho.test.js",
+        "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+        "test/interfaces/cli-voz-cadastro-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -9756,6 +9856,49 @@
               "cenario": "comissionar-voz mantém zero conexões quando o Jev escolhe outra intenção"
             }
           ]
+        },
+        {
+          "id": "VOZ-CLI-ENTRADA-VINCULADA",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/testar-voz-piloto.js",
+            "src/aplicacao/composicao-teste-voz-piloto.js",
+            "src/integracoes/adapters/captura-usb-trecho.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-VOZ: sem dispositivo e API captura na entrada do vínculo e atribui à pessoa dele"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-VOZ: microfone fora da mesa não informa canal da mesa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-VOZ: cada recusa termina sem captura e sem Jev"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-VOZ: vínculo mudado na carga ou outro dispositivo aberto não chega ao Jev"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-VOZ: com dispositivo e API o vínculo não é lido e a via é a do piloto"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-VOZ: a ajuda mostra dispositivo e API opcionais só no teste de voz"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-cadastro-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-VOZ: no cadastro por voz o ator é a pessoa do vínculo, não o operador do terminal"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/captura-usb-trecho.test.js",
+              "cenario": "captura pelo índice da descoberta habilita ASIO como na descoberta"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -9790,10 +9933,16 @@
           "data": "2026-12-20",
           "descricao": "Com captura e Jev injetados, a CLI realizou os dois efeitos esperados no simulador WebSocket e verificou a restauração em outra conexão. Revisão ou autorização inválida bloqueou captura. Escolha Jev de diminuir bloqueou conexão e escrita.",
           "ref": "test/interfaces/cli-voz-piloto-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Sem --dispositivo e --api, testar-voz usou a entrada salva da pessoa com descoberta, captura, motor e Jev simulados; com os dois, a captura pedida ficou igual à anterior; Windows",
+          "ref": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js"
         }
       ],
       "limitacoes": [
-        "A CLI captura um trecho por invocação e lê os vínculos do arquivo local do piloto."
+        "A CLI captura um trecho por invocação. O AUX, as fontes e as travas vêm do arquivo local do piloto; a via e o canal da mesa vêm dele quando --dispositivo e --api são informados, e do vínculo salvo quando omitidos (VOZ-VINCULO-ENTRADA-COMPUTADOR)."
       ],
       "criterio_promocao": "Confirmar a suíte com o novo comando no CI em Windows e Linux.",
       "proximo_passo": "Executar uma prova de voz em bancada com o par, firmware e valores autorizados, correlacionando escolha Jev, efeito e restauração (PU-01, PU-04, PU-19, PU-21). Manter comissionar-voz para a visita; o loop entra ao lado por seleção explícita (E5 de VOZ-LOOP-HARNESS, PU-31).",
@@ -10625,7 +10774,8 @@
         "src/interfaces/tui/audio-voz.js",
         "src/interfaces/tui/mesa.js",
         "src/interfaces/tui/mesa-alvos.js",
-        "src/interfaces/tui/mesa-desfechos.js"
+        "src/interfaces/tui/mesa-desfechos.js",
+        "src/interfaces/tui/pedidos-voz.js"
       ],
       "testes": [
         "test/interfaces/tui.test.js",
@@ -10636,7 +10786,8 @@
         "test/interfaces/tui-instalacao.test.js",
         "test/interfaces/tui-audio-voz.test.js",
         "test/interfaces/cli-entrada-computador-e2e.test.js",
-        "test/interfaces/tui-mesa.test.js"
+        "test/interfaces/tui-mesa.test.js",
+        "test/interfaces/tui-pedidos-voz.test.js"
       ],
       "rastreabilidade": [
         {
@@ -11386,6 +11537,45 @@
               "cenario": "controle sem valor na mesa diz o motivo em linguagem simples, no formulário e na consulta"
             }
           ]
+        },
+        {
+          "id": "TUI-PEDIDOS-VOZ",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#pedidos-de-voz",
+          "codigo": [
+            "src/interfaces/tui/pedidos-voz.js",
+            "src/interfaces/tui/audio-voz.js",
+            "src/interfaces/tui/navegacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "lista os três tipos do mais recente ao mais antigo e detalha cada um sem gravar nada"
+            },
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "a busca filtra por pessoa e tipo"
+            },
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "sem histórico configurado a tela explica como ligar, sem marcar erro"
+            },
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "histórico vazio não cria o arquivo"
+            },
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "sem evento atual, a lista mostra o evento padrão sem repetir a linha do teste de voz"
+            },
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "linha inválida, de versão desconhecida ou incompleta é contada, sem derrubar a tela nem mudar o arquivo"
+            },
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "histórico grande mostra os mais recentes e diz quantos ficaram de fora; linha vencida não aparece"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -11486,6 +11676,12 @@
         {
           "tipo": "teste_local",
           "data": "2026-12-24",
+          "ref": "test/interfaces/tui-pedidos-voz.test.js",
+          "descricao": "Pedidos de voz na TUI com a composição e a fachada reais, JSON e JSONL temporários e ink-testing-library; banco e histórico idênticos após a navegação; Windows, Node 24"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
           "ref": "test/interfaces/tui-mesa.test.js",
           "descricao": "Nível da principal ajustado e desfeito pela tela Mesa sobre a porta real e a mesa simulada."
         },
@@ -11509,9 +11705,10 @@
         "A tela Instalação é somente leitura: não edita a topologia nem mostra vias, caminho do sinal ou conexão de rede. A ocultação de endereço de rede cobre só IPv4 em texto livre",
         "TUI-07 só com descoberta simulada: nenhum dispositivo real foi listado e a tela não foi vista em terminal real",
         "Sair de uma tela da TUI-07 descarta a resposta, mas não interrompe o processo Python da descoberta, que termina sozinho ou no prazo de 15 s",
-        "TUI-06 opera só a mesa simulada em loopback: nível, mute e processamentos",
         "TUI-06 reconhece os alvos pelo nome do parâmetro (mesa, canal, destino, saida, saidas); outro parâmetro é digitado. Canais 1 a 24 e AUX 1 a 10 são fixos na tela; o nome do AUX depende de o levantamento citar o AUX na saída do retorno",
-        "TUI-06 não atualiza sozinha o valor atual: ele é lido ao escolher mesa e canal e depois de cada envio. Sem verificação em terminal real"
+        "TUI-06 não atualiza sozinha o valor atual: ele é lido ao escolher mesa e canal e depois de cada envio. Sem verificação em terminal real",
+        "Pedidos de voz: só as ações tentadas existem no histórico, sem as planejadas depois da falha; no máximo 200 pedidos, de um evento por vez, sem filtro de data; evento excluído não pode ser escolhido; ocorrência, uso e etapa aparecem pelo ID; sem verificação em terminal real",
+        "TUI-06 opera só a mesa simulada em loopback: nível, mute e processamentos"
       ],
       "criterio_promocao": "CI verde em Windows e Linux com os testes do terminal e aceite do marco M5.",
       "proximo_passo": "Conferir a tela Instalação em terminal real com o arquivo do usuário, rodar o CI verde em Windows e Linux e obter o aceite do marco M5. Conferir a tela Mesa em terminal real com o simulador.",
@@ -12119,6 +12316,12 @@
           "data": "2026-12-23",
           "descricao": "P1 em simulação: teste de voz pelo laço sobre banco JSON temporário, transporte Jev falso e mesa Ui simulada: envio e master no evento padrão com destino e valor conferidos e arquivo da instalação inalterado, ACL exclusiva do evento selecionado, falhas de leitura sem escrita e troca de evento antes do efeito negada; nenhuma chamada ao provedor",
           "ref": "test/integracoes/voz-evento-padrao-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/cli-voz-evento-e2e.test.js",
+          "descricao": "P2 em simulação: o evento criado por voz recebe os perfis dos papéis; a seleção por pedido explícito aplica as concessões do evento e é recusada quando não há operador de mesa"
         }
       ],
       "justificativa_fora_marco": "Decisão do usuário de 23/12/2026 para a voz operar antes de um evento existir.",
@@ -12129,12 +12332,13 @@
         "PU-37",
         "PU-38"
       ],
-      "proximo_passo": "P1 implementada em simulação (src/aplicacao/casos-de-uso/acesso/). P2 (fluxo decidido na PU-34; depende da PU-37): aplicar ao evento criado por voz os perfis dos papéis informados no pedido, em src/integracoes/eventos-json.js ou na composição; a ativação é só por pedido explícito (PU-38, resolvida); aceite: criar e selecionar um evento não deixa o ator sem acesso de forma silenciosa, e selecionar um evento existente aplica as concessões dele.",
+      "proximo_passo": "P1 e P2 implementadas em simulação. Pendem a PU-37 (operador de mesa no evento novo por voz) e a avaliação com fala real antes do uso.",
       "codigo": [
         "src/aplicacao/casos-de-uso/acesso/avaliar-acesso-pelo-evento-atual.js"
       ],
       "testes": [
-        "test/integracoes/voz-evento-padrao-e2e.test.js"
+        "test/integracoes/voz-evento-padrao-e2e.test.js",
+        "test/interfaces/cli-perfil-administrador-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -12195,14 +12399,15 @@
         }
       ],
       "limitacoes": [
-        "Somente a P1, no pedido de voz pelo laço, com mesa e Jev simulados; o nível permanece contrato até existir o caminho real. CLI, TUI, catálogo da pessoa e comissionar-voz não mudam",
+        "A P1 no pedido de voz pelo laço, com mesa e Jev simulados; o nível permanece contrato até existir o caminho real. CLI, TUI, catálogo da pessoa e comissionar-voz não mudam",
         "No teste de voz a via continua vindo da configuração do piloto, com uma pessoa por entrada e o argumento de pessoa obrigatório; via sem pessoa vinculada é a de pessoa sem cadastro na instalação. Captura de canal sem nenhuma entrada na configuração não existe",
         "No evento padrão, as concessões cobrem somente os candidatos do piloto: as fontes da configuração, os AUX das pessoas configuradas e a principal (PU-31). Cadastros e ACL por voz não estão no catálogo do laço",
         "Na troca de evento, a ação é avaliada pela ACL do contexto novo; se o evento termina e volta o padrão antes do efeito, a ação já interpretada segue no padrão",
         "Não há atomicidade entre a resolução do evento e a emissão na mesa",
         "Nada específico do evento padrão é registrado no histórico (PU-33)",
         "A composição fica em composicao-teste-voz-piloto.js e composicao-contexto-acl.js, rastreadas nas entregas PILOTO-VOZ-CLI e VOZ-LOOP-HARNESS",
-        "No evento padrão só o cadastro por voz é registrado no histórico (VOZ-CADASTROS); os ajustes de mesa não são"
+        "No evento padrão só o cadastro por voz é registrado no histórico (VOZ-CADASTROS); os ajustes de mesa não são",
+        "P2: por voz o operador de mesa não é atribuído (PU-37), e um evento sem operador ativo não pode ser selecionado por voz; os perfis do evento novo cobrem os alvos da configuração do piloto"
       ]
     },
     {
@@ -12226,7 +12431,8 @@
         "docs/especificacoes/aplicacao/casos/voz/executar-cadastro-voz.md",
         "docs/especificacoes/aplicacao/casos/voz/selecionar-candidatos-cadastro.md",
         "docs/especificacoes/aplicacao/casos/voz/executar-acao-cadastro.md",
-        "docs/especificacoes/interfaces/cli/especificacao.md"
+        "docs/especificacoes/interfaces/cli/especificacao.md",
+        "docs/especificacoes/aplicacao/casos/voz/listar-candidatos-cadastro.md"
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: o Jev deve fazer o que a CLI e o terminal fazem.",
       "pendencias_usuario": [
@@ -12241,7 +12447,7 @@
         "PU-42",
         "PU-33"
       ],
-      "proximo_passo": "Ordem decidida pelo usuário em 23/12/2026: primeiro a voz alcança a CLI e a TUI, depois os métodos do fork nas três interfaces. C6 onda 1 eventos (depende de P2): evento_criar, evento_adicionar_participante, evento_adicionar_equipamento e evento_selecionar, pela declaração em catalogo-gestao-cadastros.js e uma entrada por operação em executar-acao-cadastro.js; aceite: o cenário de referência da cantata (harness-interpretacao.md) produz, nesta ordem, evento, equipamentos, vínculos, participantes e papéis, usos e seleção como atual. Antes de C6: aplicar os perfis ao evento criado, permitir a atribuição do operador de mesa (PU-37), usar como candidatos o nome do evento e os atributos do equipamento, e representar o canal da medusa. Pontos abertos: PU-30, PU-37, PU-39 e PU-42. C7 onda 2 de manutenção; aceite por operação: parâmetros exatos e uma recusa. C8 vista de pedidos de voz no terminal pela consulta ao histórico; test/interfaces/tui.test.js. C9 onda 3 (PU-35). C10 avaliação de trechos e nomes em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor.",
+      "proximo_passo": "C6 e C7 implementadas em simulação. C9 onda 3 (PU-35). C10 avaliação de trechos, nomes e da guarda em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor. Pontos abertos: PU-30, PU-35, PU-37, PU-39 e PU-42.",
       "codigo": [
         "src/harness/candidatos-trecho.js",
         "src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js",
@@ -12250,14 +12456,19 @@
         "src/aplicacao/casos-de-uso/voz/selecionar-candidatos-cadastro.js",
         "src/aplicacao/casos-de-uso/voz/executar-acao-cadastro.js",
         "src/aplicacao/casos-de-uso/voz/apoio/identificador-cadastro.js",
-        "src/composicao/voz-cadastro.js"
+        "src/composicao/voz-cadastro.js",
+        "src/aplicacao/casos-de-uso/voz/listar-candidatos-cadastro.js",
+        "src/aplicacao/casos-de-uso/voz/apoio/guarda-cadastro.js",
+        "src/aplicacao/casos-de-uso/voz/apoio/parametros-locais-cadastro.js"
       ],
       "testes": [
         "test/harness/declaracao-cadastro.test.js",
         "test/aplicacao/executar-cadastro-voz.test.js",
         "test/harness/cadastro-perguntas.test.js",
         "test/aplicacao/selecionar-candidatos-cadastro.test.js",
-        "test/interfaces/cli-voz-cadastro-e2e.test.js"
+        "test/interfaces/cli-voz-cadastro-e2e.test.js",
+        "test/interfaces/cli-voz-evento-e2e.test.js",
+        "test/interfaces/cli-voz-manutencao-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -12390,7 +12601,8 @@
           "secao": "docs/especificacoes/harness-interpretacao.md#ator-e-candidatos-por-voz",
           "codigo": [
             "src/aplicacao/casos-de-uso/voz/selecionar-candidatos-cadastro.js",
-            "src/composicao/voz-cadastro.js"
+            "src/composicao/voz-cadastro.js",
+            "src/aplicacao/casos-de-uso/voz/listar-candidatos-cadastro.js"
           ],
           "testes": [
             {
@@ -12465,6 +12677,97 @@
               "cenario": "VOZ-CADASTROS PU-33: falha ao ler o evento, evento não encontrado e histórico sem escrita negam"
             }
           ]
+        },
+        {
+          "id": "VOZ-EVENTO-SELECIONAR-ENCERRAR",
+          "secao": "docs/especificacoes/harness-interpretacao.md#selecionar-e-encerrar-evento-por-voz",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/apoio/parametros-locais-cadastro.js",
+            "src/aplicacao/casos-de-uso/voz/executar-acao-cadastro.js",
+            "src/composicao/voz-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C6: selecionar pelo nome vira o evento atual e passa a valer o perfil dele"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C6: encerrar o evento atual volta ao padrão, com o ID exato"
+            }
+          ]
+        },
+        {
+          "id": "VOZ-CADASTRO-GUARDA",
+          "secao": "docs/especificacoes/harness-interpretacao.md#guarda-da-frase-do-cadastro",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/apoio/guarda-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C6: seleção ambígua, sem pedido explícito, negada, sem ACL ou sem operador não grava"
+            }
+          ]
+        },
+        {
+          "id": "VOZ-EVENTO-CRIAR",
+          "secao": "docs/especificacoes/harness-interpretacao.md#criar-evento-por-voz",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/apoio/parametros-locais-cadastro.js",
+            "src/aplicacao/casos-de-uso/voz/executar-acao-cadastro.js",
+            "src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js",
+            "src/composicao/voz-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C6: a cantata grava evento, equipamentos, vínculo, escala e usos, sem selecionar"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C6: pedir para ativar o evento sem operador grava o resto e explica a recusa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C6: falha numa ação do meio mantém o gravado e não tenta o resto"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C6: operador de mesa, número sem uso, homônimo, evento existente e falta de ACL são recusados"
+            }
+          ]
+        },
+        {
+          "id": "VOZ-MANUTENCAO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#manutenção-por-voz",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/apoio/parametros-locais-cadastro.js",
+            "src/aplicacao/casos-de-uso/voz/executar-acao-cadastro.js",
+            "src/composicao/voz-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C7: alterar o nome de uma pessoa muda só o nome, com o mesmo ID"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C7: inativar pessoa pede o verbo, um alvo só e a concessão"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C7: alterar equipamento grava só o que foi dito"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C7: inativar equipamento retira só o citado"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C7: trocar e remover o vínculo usam a porta e a revisão locais"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -12503,28 +12806,49 @@
           "data": "2026-12-23",
           "ref": "test/interfaces/cli-voz-cadastro-e2e.test.js",
           "descricao": "PU-33 em simulação: sem evento o cadastro grava, registra o contexto evento-padrao com pessoa e canal, sem evento na lista; falha de leitura, evento não encontrado e histórico sem escrita negam antes da captura"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/cli-voz-evento-e2e.test.js",
+          "descricao": "C6 em simulação, pela CLI com captura, transcrição e Jev falsos e JSON temporário: selecionar e encerrar evento com IDs exatos; ambiguidade, falta de verbo, negação, número não usado, ACL e evento sem operador não gravam"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/cli-voz-evento-e2e.test.js",
+          "descricao": "C6 em simulação: a cantata grava em ordem evento, equipamentos, vínculo, pessoa, participantes e usos, com perfis no evento novo e sem selecionar; seleção sem operador recusada com explicação; falha no meio mantém o gravado; operador de mesa, evento existente, homônimo e ACL recusados"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+          "descricao": "C7 em simulação, pela CLI com captura, transcrição e Jev falsos: alterar e inativar pessoa e equipamento, trocar e remover vínculo, com estado exato; por operação, recusa por ACL e por ambiguidade sem gravação"
         }
       ],
       "limitacoes": [
         "A declaração e a conferência de trechos em projetar-catalogo, schema-parametro, validar-semantica-lote e planejar-retorno-texto são rastreadas nas entregas donas dos arquivos: HARNESS-PREFLIGHT, HARNESS-SEMANTICA e JEV-CHOICE-ACOES",
-        "Candidatos limitados a 254 trechos de até 6 palavras: pedidos com mais de 44 palavras distintas são recusados por limite, o que inclui a frase do cenário da cantata (C6)",
         "A disponibilidade é conferida antes de executar; uma falha posterior de gravação mantém o efeito e informa falha_registro",
         "As mudanças de C3 em porta, adapter, transporte, preflight, laço e projeção são rastreadas nas entregas donas dos arquivos: VOZ-LOOP-HARNESS, JEV-TRANSPORTE, HARNESS-PREFLIGHT e JEV-CHOICE-ACOES",
-        "Somente as etapas C1 e C3; o nível permanece contrato até a voz gravar um cadastro",
         "Nenhum executável compõe o contexto de cadastro; a consulta e o filtro dos cadastros por ACL, o rótulo do equipamento com o nome de quem o usa e o nome duplicado são das etapas C2 e C5",
         "A referência ao item de uma ação anterior chega ao preflight como posição; a troca pelo ID criado na execução é da C5",
         "Os limiares do Noul e a confiança mínima não têm valor definido (PU-30); sem limiares, todo parâmetro de trecho resulta em duvida",
         "Parâmetro opcional de trecho é omitido quando Noul e Choice concordam que não foi informado",
         "O preflight gera os trechos com os limites padrão; um laço configurado com mais de 6 palavras por trecho teria o excedente recusado",
-        "Por voz só pessoa_cadastrar, equipamento_cadastrar e vinculo_entrada_definir, pela CLI (retorno testar-voz --cadastro true); um pedido é de ajuste ou de cadastro, não dos dois; eventos (C6), manutenção (C7), vista no terminal (C8) e onda 3 não existem",
         "A CLI usa o JSON; vínculo de entrada não existe no banco SQLite",
         "Os limites da PU-30 vêm de SOUNDCRAFT_VOZ_NOUL_SIM, SOUNDCRAFT_VOZ_NOUL_NAO, SOUNDCRAFT_VOZ_CONFIANCA_MINIMA e SOUNDCRAFT_VOZ_MAXIMO_ACOES, sem padrão; prazo por chamada 5000 ms (--prazo-ms) e 64 KiB por requisição",
         "tipo de equipamento por voz só microfone e instrumento; porta e função de áudio de fone, mesa e tipos cadastrados sem regra definida",
         "O ator vem da via da configuração do piloto; o vínculo de entrada gravado não muda quem fala; a trava de escalada da PU-35 não existe e precisa existir antes de o ator vir dos vínculos",
         "A exposição em catalogo-gestao-cadastros, o parâmetro cadastro em catalogo-operacoes-piloto e cli-piloto, lerRevisoes em composicao-contexto-acl e o ID da mesa em acesso-mesa-json são rastreados nas entregas donas dos arquivos",
-        "No evento padrão o cadastro por voz é registrado no contexto evento-padrao (PU-33); os ajustes de mesa e os comandos do piloto continuam sem registro sem evento"
+        "No evento padrão o cadastro por voz é registrado no contexto evento-padrao (PU-33); os ajustes de mesa e os comandos do piloto continuam sem registro sem evento",
+        "Por voz, pela CLI (retorno testar-voz --cadastro true): cadastrar, alterar e inativar pessoa e equipamento; definir e remover vínculo de entrada; criar evento com escala e usos; selecionar e encerrar evento. Um pedido é de ajuste ou de cadastro, não dos dois. Reativar, papéis, equipes, opções da pessoa, portas, etapas, ocorrências e a onda 3 não existem. A vista de pedidos no terminal (C8) é só leitura e foi provada em teste local (test/interfaces/tui-pedidos-voz.test.js)",
+        "Candidatos limitados a 254 trechos: frase longa encurta os trechos até 4 palavras, e acima de cerca de 65 palavras distintas é recusada",
+        "Participante e uso de equipamento só no evento criado pelo próprio pedido (PU-35); um papel por participante no pedido; operador de mesa não é atribuído (PU-37) e evento sem operador não é selecionado por voz; equipe do evento não existe (PU-42)",
+        "O canal da medusa não é representado: o canal dito fica só no uso do equipamento, e nada impede o provedor de propor um vínculo com esse número",
+        "A guarda de negação, número e verbo é uma lista local de palavras em pt-BR, não avaliada com fala real; número escrito junto a letras não conta",
+        "Plano longo: a cantata usa 23 chamadas ao provedor, sem prazo total nem custo definidos (PU-30), e a captura continua limitada pela duração máxima da configuração"
       ],
-      "criterio_promocao": "Para ci: execução verde em Windows e Linux com os cenários de C1 a C5. Antes de uso real: avaliação de trechos e nomes em pt-BR (C10), PU-30 e autorização para a chamada ao provedor."
+      "criterio_promocao": "Para ci: execução verde em Windows e Linux com os cenários de C1 a C7. Antes de uso real: avaliação de trechos e nomes em pt-BR (C10), PU-30 e autorização para a chamada ao provedor."
     },
     {
       "id": "DOMINIO-CALENDARIO",
@@ -13530,21 +13854,25 @@
       "spec": [
         "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md",
         "docs/especificacoes/aplicacao/casos/voz/listar-entradas-computador.md",
-        "docs/especificacoes/aplicacao/casos/voz/consultar-entradas-computador.md"
+        "docs/especificacoes/aplicacao/casos/voz/consultar-entradas-computador.md",
+        "docs/especificacoes/aplicacao/casos/voz/resolver-entrada-da-pessoa.md"
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: apontar a entrada de áudio do computador de cada pessoa para outro microfone, pela CLI e pela TUI.",
-      "proximo_passo": "Uso do vínculo por retorno testar-voz quando --dispositivo e --api forem omitidos (hoje a via vem de canal_usb no arquivo do piloto). O consumo precisa recusar pessoa inativa e situação diferente de disponivel. A tela \"Áudio e voz\" está na INTERFACE-TUI (TUI-07).",
+      "proximo_passo": "Com autorização, listar os dispositivos reais e ensaiar retorno testar-voz pelo vínculo, conferindo índice, nome, API e via. Outros comandos de voz usam resolverEntradaDaPessoa. A tela \"Áudio e voz\" está na INTERFACE-TUI (TUI-07).",
       "codigo": [
         "src/dominio/voz/vinculo-entrada-computador.js",
         "src/integracoes/entradas-computador-json.js",
         "src/aplicacao/casos-de-uso/voz/listar-entradas-computador.js",
         "src/aplicacao/casos-de-uso/voz/consultar-entradas-computador.js",
         "src/aplicacao/operacoes/catalogo-entradas-computador.js",
-        "requirements-captura.txt"
+        "requirements-captura.txt",
+        "src/aplicacao/casos-de-uso/voz/resolver-entrada-da-pessoa.js"
       ],
       "testes": [
         "test/dominio/voz/vinculo-entrada-computador.test.js",
-        "test/interfaces/cli-entrada-computador-e2e.test.js"
+        "test/interfaces/cli-entrada-computador-e2e.test.js",
+        "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+        "test/interfaces/cli-voz-cadastro-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -13634,6 +13962,31 @@
               "cenario": "somente o terminal local executa as operações, fora da voz e do harness"
             }
           ]
+        },
+        {
+          "id": "ENTRADA-COMPUTADOR-VOZ",
+          "secao": "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md#uso-pela-voz",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/resolver-entrada-da-pessoa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-VOZ: sem dispositivo e API captura na entrada do vínculo e atribui à pessoa dele"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-VOZ: microfone fora da mesa não informa canal da mesa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-VOZ: cada recusa termina sem captura e sem Jev"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-cadastro-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-VOZ: no cadastro por voz o ator é a pessoa do vínculo, não o operador do terminal"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -13642,17 +13995,89 @@
           "data": "2026-12-23",
           "descricao": "CLI em processos separados sobre documento temporário (definir, consultar sem Python, remover e recusas com o documento inalterado) e descoberta simulada (disponível, ausente, ambíguo, via indisponível, backend indisponível); nenhum dispositivo real enumerado; Windows",
           "ref": "test/interfaces/cli-entrada-computador-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "testar-voz sem --dispositivo e --api capturou na entrada do vínculo com descoberta, capturador, motor e Jev simulados; recusas sem captura nem Jev; troca detectada na captura sem transcrição; cadastro por voz atribuído à pessoa do vínculo; nenhum dispositivo real listado ou aberto; Windows",
+          "ref": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js"
         }
       ],
       "limitacoes": [
         "Nenhum dispositivo real foi listado: a descoberta com sounddevice e ASIO só foi exercitada com backend simulado",
-        "O vínculo não é consumido pela voz; o piloto segue com --dispositivo, --api, canal_usb e o Python das variáveis (o .venv só vale para a descoberta)",
         "definir grava o que foi declarado, sem exigir o dispositivo ligado; um nome digitado errado aparece como ausente na consulta",
         "Pessoa inativada conserva o vínculo e o par ocupado até a remoção",
         "Persistência só no documento JSON; o SQLite não tem o campo",
-        "A composição da descoberta ficou em src/aplicacao/composicao-terminal.js, que não pode importar src/composicao/; a entrega também altera banco-local-json.js, cadastros-locais.js, cli-leitura.js e voz/index.js, registrados em outras entregas"
+        "A composição da descoberta ficou em src/aplicacao/composicao-terminal.js, que não pode importar src/composicao/; a entrega também altera banco-local-json.js, cadastros-locais.js, cli-leitura.js e voz/index.js, registrados em outras entregas",
+        "O uso pela voz alcança só retorno testar-voz; retorno comissionar-voz continua exigindo --dispositivo e --api e a via do arquivo do piloto",
+        "Sem dispositivo real: a correspondência entre o índice da descoberta e o da captura, com ASIO habilitado nos dois processos, só foi exercitada com simulação",
+        "retorno testar-voz ainda exige no arquivo do piloto a pessoa e o AUX; outra pessoa do arquivo com o mesmo canal da mesa do vínculo não é tratada como divergência"
       ],
-      "criterio_promocao": "CI verde em Windows e Linux; para uso, o consumo por testar-voz e, com autorização, listar os dispositivos reais e conferir nome, API e vias da Ui24R"
+      "criterio_promocao": "CI verde em Windows e Linux; para uso, com autorização, listar os dispositivos reais e conferir nome, API, vias e o índice usado na captura"
+    },
+    {
+      "id": "EVENTO-ETAPA-ATUAL",
+      "titulo": "Etapa atual do evento, com início em passagem de som e acesso por etapa",
+      "area": "acesso",
+      "nivel": "contrato",
+      "andamento": "proximo",
+      "depende_de": [
+        "PERSIST-EVENTOS",
+        "ACL-CONCESSOES"
+      ],
+      "spec": [
+        "docs/especificacoes/dominio/eventos/etapa.md",
+        "docs/especificacoes/dominio/acesso/gestao-acesso.md"
+      ],
+      "evidencias": [
+        {
+          "tipo": "documental",
+          "data": "2026-12-23",
+          "descricao": "Decisão do usuário: \"todo evento deve iniciar com etapa de passagem de som, que permite envio de comandos, mas outras etapas podem ter o acesso mais restrito\". Substitui a regra anterior, em que a etapa não mudava o acesso.",
+          "ref": "docs/especificacoes/dominio/eventos/etapa.md"
+        }
+      ],
+      "limitacoes": [
+        "Não implementada: hoje a etapa tem só cadastro e uma troca simulada, e não influencia a ACL"
+      ],
+      "criterio_promocao": "Evento novo nasce em passagem de som; troca só por pedido autorizado; em etapa restrita, pedido de voz de quem não é operador de mesa é negado sem escrita; voltar à passagem devolve o alcance; falha ao ler a etapa recusa.",
+      "proximo_passo": "Implementar a etapa atual junto da resolução do evento atual e aplicá-la na avaliação da ACL, com a CLI, a TUI e a voz pelo mesmo registro do catálogo.",
+      "pendencias_usuario": [
+        "PU-49"
+      ]
+    },
+    {
+      "id": "VOZ-PALAVRA-DE-AVISO",
+      "titulo": "Escuta contínua dos microfones com palavra de aviso configurável",
+      "area": "voz",
+      "nivel": "contrato",
+      "andamento": "proximo",
+      "depende_de": [
+        "CAPTURA-AUDIO",
+        "VOZ-VINCULO-ENTRADA-COMPUTADOR",
+        "VOZ-LOOP-HARNESS"
+      ],
+      "spec": [
+        "docs/especificacoes/dominio/voz/origem-voz.md",
+        "docs/avaliacoes.md"
+      ],
+      "evidencias": [
+        {
+          "tipo": "documental",
+          "data": "2026-12-23",
+          "descricao": "Decisão do usuário: escutar o tempo todo as entradas de áudio do tipo microfone e só iniciar o comando depois de uma palavra de aviso, configurável por instalação, com \"mesa de som\" como primeira escolha. Substitui a proposta de habilitar a palavra apenas na passagem de som.",
+          "ref": "docs/especificacoes/dominio/voz/origem-voz.md"
+        }
+      ],
+      "limitacoes": [
+        "Não implementada: hoje a voz funciona por comando de teste, um trecho por vez",
+        "A capacidade do computador para transcrever vários microfones ao mesmo tempo não foi medida"
+      ],
+      "criterio_promocao": "Em simulação, trecho sem a palavra não chega ao provedor, ao histórico nem ao log; trecho com a palavra envia só o que vem depois; duas vias simultâneas não se misturam; vínculo alterado durante a escuta invalida o trecho em andamento.",
+      "proximo_passo": "Implementar a configuração da palavra e a detecção no texto transcrito e, depois, o residente que escuta as entradas vinculadas pela porta comum de captura, com fonte simulada.",
+      "pendencias_usuario": [
+        "PU-50"
+      ]
     },
     {
       "id": "SOUNDCRAFT-PORTA-OPERACOES",
@@ -14364,6 +14789,20 @@
       "tipo": "decisao",
       "titulo": "Limites da aplicação assistida de EQ",
       "descricao": "Definir o corte máximo (a pesquisa sugere até 6 dB no início) e se a aplicação é de um canal por vez.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-49",
+      "tipo": "decisao",
+      "titulo": "O que uma etapa restrita ainda permite",
+      "descricao": "O usuário decidiu em 23/12/2026 que todo evento começa em passagem de som, com comandos liberados, e que outras etapas podem ter acesso mais restrito. Falta definir o que continua permitido numa etapa restrita. Recomendação: operador de mesa com tudo e as demais pessoas só com o próprio retorno. Até a decisão, só o operador de mesa envia comandos em etapa restrita.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-50",
+      "tipo": "decisao",
+      "titulo": "Posição da palavra de aviso e pausa antes do pedido",
+      "descricao": "Definir se a palavra de aviso vale no meio da frase e se o pedido pode vir num trecho seguinte, depois de uma pausa, e por quanto tempo. Até a decisão, a palavra precisa iniciar a fala e o pedido precisa vir na mesma fala.",
       "estado": "aberta"
     }
   ]
