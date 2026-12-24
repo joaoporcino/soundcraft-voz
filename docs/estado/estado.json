@@ -12488,7 +12488,8 @@
         "src/integracoes/entradas-computador-json.js",
         "src/aplicacao/casos-de-uso/voz/listar-entradas-computador.js",
         "src/aplicacao/casos-de-uso/voz/consultar-entradas-computador.js",
-        "src/aplicacao/operacoes/catalogo-entradas-computador.js"
+        "src/aplicacao/operacoes/catalogo-entradas-computador.js",
+        "requirements-captura.txt"
       ],
       "testes": [
         "test/dominio/voz/vinculo-entrada-computador.test.js",
@@ -12534,7 +12535,8 @@
           "id": "ENTRADA-COMPUTADOR-DESCOBERTA",
           "secao": "docs/especificacoes/aplicacao/casos/voz/listar-entradas-computador.md#critérios-de-aceite",
           "codigo": [
-            "src/aplicacao/casos-de-uso/voz/listar-entradas-computador.js"
+            "src/aplicacao/casos-de-uso/voz/listar-entradas-computador.js",
+            "requirements-captura.txt"
           ],
           "testes": [
             {
