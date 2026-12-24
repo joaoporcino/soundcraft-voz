@@ -10,7 +10,8 @@ export const ROTULOS = {
   evento: "Evento", encarnacao: "Encarnação", pessoa: "Pessoa (identificador)", papel: "Papel (identificador)",
   equipamento: "Equipamento (identificador)", canal: "Canal", "retorno-digital": "Retorno digital",
   permissao: "Permissão", saida: "Saída", cor: "Cor", conexao: "Conexão", modelo: "Modelo",
-  fabricante: "Fabricante", entrada: "Entrada na mesa",
+  fabricante: "Fabricante", entrada: "Entrada na mesa", via: "Via do dispositivo", "canal-mesa": "Canal da mesa",
+  dispositivo: "Dispositivo", api: "API de áudio",
 };
 
 const INDISPONIVEIS = "AINDA NÃO DISPONÍVEL";
@@ -196,7 +197,8 @@ const comparavel = (texto) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLo
  */
 export function ListaCadastro({
   titulo, consulta, parametros = {}, colecao, filtro, rotuloFiltro, vazio, criacao, item, teclaFiltro = "i",
-  ativo, visao, aviso, lembrar, abrir, voltar, rodape = [],
+  ativo, visao, aviso, lembrar, abrir, voltar, rodape = [], carregando = "Carregando…", explicarFalha, aoRecarregar,
+  complemento,
 }) {
   const { operacao } = useOperacoes();
   const { linhas, moldura } = useLayout();
@@ -208,7 +210,8 @@ export function ListaCadastro({
 
   const buscando = visao.busca !== undefined;
   const procurado = comparavel(visao.busca ?? "");
-  const todos = lida ? resposta[colecao].map(item) : [];
+  // `item` devolve null para o registro que não entra na lista.
+  const todos = lida ? resposta[colecao].map(item).filter(Boolean) : [];
   const registros = procurado
     ? todos.filter(({ colunas }) => comparavel(colunas.map(limpar).join(" ")).includes(procurado)) : todos;
   const criar = lida && criacao && operacao(criacao.operacao)
@@ -239,7 +242,10 @@ export function ListaCadastro({
         busca: apagar ? [...atual.busca].slice(0, -1).join("") : atual.busca + texto, selecionado: undefined,
       }));
     }
-    if (entrada === "r") return recarregar();
+    if (entrada === "r") {
+      aoRecarregar?.();
+      return recarregar();
+    }
     if (filtro && entrada === teclaFiltro) return lembrar({ inativos: !comInativos, selecionado: undefined });
     if (entrada === "/" && lida) return lembrar({ busca: "" });
   }, { isActive: ativo });
@@ -259,13 +265,15 @@ export function ListaCadastro({
         `${comInativos ? rotuloFiltro.todos : rotuloFiltro.ativos}${lida ? ` (${todos.length})` : ""}`) : null,
       buscando ? h(Text, { bold: true }, `Buscar: ${visao.busca}_`) : null) : null,
     h(Quadro, { titulo },
-      !desfecho ? h(Text, null, "Carregando…") : null,
+      !desfecho ? h(Text, null, carregando) : null,
       desfecho && !lida ? h(Mensagem, { tipo: "erro", texto: `Não foi possível listar. ${desfecho.mensagem}` }) : null,
+      desfecho && !lida ? explicarFalha?.(resposta) : null,
       lida && !todos.length && !procurado
         ? h(Text, null, `${vazio}${criar.length ? ` Enter em “${criacao.rotulo}” começa o cadastro.` : ""}`) : null,
       procurado && lida && !registros.length
         ? h(Text, null, `Nada encontrado para "${visao.busca}". Esc limpa a busca.`) : null,
       itens.length ? h(Menu, { itens, cursor, linhas: janela }) : null),
+    complemento,
     primeiro ? h(Text, null, `itens ${primeiro}-${primeiro + naJanela.length - 1} de ${registros.length}`) : null);
 }
 
@@ -274,7 +282,9 @@ export function ListaCadastro({
  * Ação com `operacao` envia um pedido e, se persistido, volta com o aviso (ou, com `permanece`, o mostra aqui);
  * `tela` navega; `motivo` só explica.
  */
-export function DetalheAcoes({ titulo, consulta, parametros = {}, montar, ativo, aviso, abrir, voltar }) {
+export function DetalheAcoes({
+  titulo, consulta, parametros = {}, montar, ativo, aviso, abrir, voltar, carregando = "Carregando…",
+}) {
   const { operacao } = useOperacoes();
   const { linhas, moldura, compacto } = useLayout();
   const { resposta, recarregar } = useConsulta(consulta, parametros);
@@ -326,7 +336,7 @@ export function DetalheAcoes({ titulo, consulta, parametros = {}, montar, ativo,
     mensagens: [aviso, enviando && { tipo: "info", texto: "Enviando…" }, mensagem],
   },
   h(Quadro, { titulo },
-    !desfecho ? h(Text, null, "Carregando…") : null,
+    !desfecho ? h(Text, null, carregando) : null,
     falhou ? h(Mensagem, { tipo: "erro", texto: `Não foi possível consultar. ${desfecho.mensagem}` }) : null,
     desfecho?.tipo === "ausente" ? h(Mensagem, { tipo: "aviso", texto: desfecho.mensagem }) : null,
     h(Dados, { linhas: dados })),
@@ -340,7 +350,7 @@ export function DetalheAcoes({ titulo, consulta, parametros = {}, montar, ativo,
  * A validação é da fachada; os erros por campo exibidos são os que ela devolve.
  */
 export function FormularioOperacao({
-  titulo, id, fixos = {}, iniciais = {}, rotulos = {}, orientacao, ativo, concluir, cancelar,
+  titulo, id, fixos = {}, iniciais = {}, rotulos = {}, orientacao, ativo, concluir, cancelar, opcoes = {}, explicar,
 }) {
   const nomes = { ...ROTULOS, ...rotulos };
   const { operacao } = useOperacoes();
@@ -361,7 +371,9 @@ export function FormularioOperacao({
     const resposta = await enviar(id, { ...fixos, ...Object.fromEntries(digitados) });
     const recebido = classificar(resposta, { mutacao: true });
     if (recebido.tipo === "persistido") return concluir(resposta);
-    setDesfecho(recebido);
+    // A tela pode explicar uma recusa própria; o tipo do desfecho não muda.
+    const explicada = explicar?.(resposta);
+    setDesfecho(explicada ? { ...recebido, mensagem: explicada } : recebido);
     const comErro = campos.findIndex(({ nome }) => recebido.campos?.[nome]);
     if (comErro >= 0) setFoco(comErro);
   }
@@ -373,14 +385,15 @@ export function FormularioOperacao({
     if (passo) return setFoco((atual) => mover(atual, passo, campos.length + 1));
     if (tecla.return) return foco === campos.length ? salvar() : setFoco(foco + 1);
     if (foco === campos.length || tecla.ctrl || tecla.meta) return;
-    const { nome, tipo, valores: opcoes } = campos[foco];
-    if (tipo === "enum") {
+    const { nome, tipo, valores: doCatalogo } = campos[foco];
+    const lista = opcoes[nome] ?? (tipo === "enum" ? doCatalogo : undefined);
+    if (lista) {
       const passoDeOpcao = tecla.leftArrow ? -1 : tecla.rightArrow || entrada === " " ? 1 : 0;
       if (!passoDeOpcao) return;
       return setValores((atual) => {
-        const indice = opcoes.indexOf(atual[nome]);
-        const proximo = indice < 0 ? (passoDeOpcao > 0 ? 0 : opcoes.length - 1) : mover(indice, passoDeOpcao, opcoes.length);
-        return { ...atual, [nome]: opcoes[proximo] };
+        const indice = lista.indexOf(atual[nome]);
+        const proximo = indice < 0 ? (passoDeOpcao > 0 ? 0 : lista.length - 1) : mover(indice, passoDeOpcao, lista.length);
+        return { ...atual, [nome]: lista[proximo] };
       });
     }
     if (tecla.backspace || tecla.delete) {
@@ -400,7 +413,8 @@ export function FormularioOperacao({
         "aria-label": focado ? `selecionado: ${rotulo}` : undefined }, `${focado ? ">" : " "} ${rotulo}`)),
     h(Text, { bold: focado }, valor));
 
-  const escolhe = campos.some(({ tipo }) => tipo === "enum") ? " · ←/→: escolher" : "";
+  const deEscolha = ({ nome, tipo }) => tipo === "enum" || Object.hasOwn(opcoes, nome);
+  const escolhe = campos.some(deEscolha) ? " · ←/→: escolher" : "";
   const salvando = foco === campos.length;
   return h(Tela, {
     teclas: `Setas/Tab: campo${escolhe} · Enter: avançar ou salvar · Esc: descartar`,
@@ -410,7 +424,7 @@ export function FormularioOperacao({
     Object.entries(fixos).map(([nome, valor]) => linha(nome, nomes[nome] ?? nome, limpar(valor), false)),
     campos.map(({ nome, tipo, obrigatorio, descricao }, i) => h(Box, { key: nome, flexDirection: "column" },
       linha(nome, rotuloDe(nome, obrigatorio),
-        tipo === "enum" ? `< ${valores[nome] || "escolha"} >` : `${valores[nome]}${foco === i ? "_" : ""}`, foco === i),
+        deEscolha({ nome, tipo }) ? `< ${valores[nome] || "escolha"} >` : `${valores[nome]}${foco === i ? "_" : ""}`, foco === i),
       errosDeCampo[nome] ? h(Box, { paddingLeft: 2 }, h(Mensagem, { tipo: "erro", texto: errosDeCampo[nome] })) : null,
       foco === i && !compacto && !tema.linear && descricao ? h(Box, { paddingLeft: 2 }, h(Text, null, descricao)) : null)),
     desfecho ? h(Box, moldura ? {
