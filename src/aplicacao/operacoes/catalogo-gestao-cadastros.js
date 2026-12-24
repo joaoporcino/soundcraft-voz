@@ -2,7 +2,7 @@ import { administrarConcessoesLocais, PERMISSOES_OPERACIONAIS_ACL } from './admi
 import { consultarEventoAtual } from '../casos-de-uso/eventos/index.js';
 import { ATRIBUTOS_DESCRITIVOS, CONEXOES_EQUIPAMENTO } from '../../dominio/equipamentos/atributos-descritivos.js';
 import { ID_PAPEL_ADMINISTRADOR } from '../../dominio/acesso/perfis.js';
-import { ACESSOS_ETAPA } from '../../dominio/eventos/etapa.js';
+import { ACESSOS_ETAPA, TIPOS_CONFIGURACAO } from '../../dominio/eventos/etapa.js';
 import { pessoasDaEtapa } from './etapa-pessoas.js';
 import {
   CONTEXTO_EVENTO_PADRAO, darPerfilAdministrador, ehTerminalLocal, exigirTerminalParaPerfil,
@@ -507,6 +507,11 @@ function catalogoEtapasEvento(operacoesDaVoz) {
   const atual = opcional(parametro('evento', 'texto', 'Evento que se espera ser o atual.'));
   const id = ID('Identificador estável da etapa no evento.');
   const nome = NOME('Nome da etapa.');
+  const posicao = parametro('posicao', 'inteiro', 'Ordem de carregamento na etapa; a menor primeiro.', { minimo: 1 });
+  const mesa = parametro('mesa', 'texto', 'Identificador da mesa cadastrada.');
+  const tipo = parametro('tipo', 'enum', 'cue ou snapshot.', { valores: [...TIPOS_CONFIGURACAO] });
+  const show = parametro('show', 'texto', 'Nome do show na mesa.');
+  const item = parametro('nome', 'texto', 'Nome da cue ou do snapshot na mesa.');
   const papel = parametro('papel', 'texto', 'Identificador do papel da participação no evento.');
   const perfil = parametro('perfil', 'texto', 'Identificador do papel pelo qual ele vale nesta etapa.');
   const acesso = parametro('acesso', 'enum', 'liberado ou restrito; restrito deixa a voz só com o operador de mesa.',
@@ -543,6 +548,10 @@ function catalogoEtapasEvento(operacoesDaVoz) {
       ['definir_perfil', 'Na etapa, quem está no evento com o papel passa a valer pelo perfil.',
         [evento, id, papel, perfil, ...revisao], ['alterada', 'inalterada']],
       ['remover_perfil', 'Retira da etapa o perfil indicado para um papel.', [evento, id, papel, ...revisao],
+        'alterada'],
+      ['vincular_configuracao', 'Vincula uma cue ou snapshot da mesa à etapa; não carrega nada.',
+        [evento, id, posicao, mesa, tipo, show, item, ...revisao], ['alterada', 'inalterada']],
+      ['desvincular_configuracao', 'Retira da etapa a configuração de uma posição.', [evento, id, posicao, ...revisao],
         'alterada'],
     ].map(registrar),
     naVoz(trocar, { origens: { evento: 'local', id: 'referencia' }, referencias: { id: 'modelo.etapa_evento' } }),

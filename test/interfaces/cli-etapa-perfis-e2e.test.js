@@ -153,3 +153,61 @@ test("o SQLite experimental recusa o perfil por etapa sem gravar", async (t) => 
   assert.equal(recusado.motivo, "armazenamento_sem_suporte");
   assert.deepEqual(readFileSync(join(pasta, "banco.sqlite")), antes);
 });
+
+const vincular = async (banco, id, posicao, { mesa = "mesa-topologia", tipo = "cue", show = "Culto", nome = "Palavra" } = {}) =>
+  etapa(banco, "vincular-configuracao", "--evento", "culto", "--id", id, "--posicao", String(posicao), "--mesa", mesa,
+    "--tipo", tipo, "--show", show, "--nome", nome, ...await revisao(banco));
+const desvincular = async (banco, id, posicao) => etapa(banco, "desvincular-configuracao", "--evento", "culto",
+  "--id", id, "--posicao", String(posicao), ...await revisao(banco));
+
+test("a etapa vincula cues e snapshots em ordem, sem carregar nada", async (t) => {
+  const c = preparar(t);
+  const inicial = JSON.parse(c.texto()).cadastros.eventos[0].etapas;
+  await vincular(c.banco, PASSAGEM, 2);
+  const segunda = await vincular(c.banco, PASSAGEM, 1, { tipo: "snapshot", nome: "Abertura" });
+  assert.deepEqual([segunda.codigo, segunda.estado], [0, "alterada"]);
+  const reaberto = abrirBancoJsonTeste(c.arquivo);
+  const { etapa: lida } = await etapa(reaberto, "consultar", "--evento", "culto", "--id", PASSAGEM);
+  assert.deepEqual(lida.configuracoes, [
+    { posicao: 1, mesa: "mesa-topologia", tipo: "snapshot", show: "Culto", nome: "Abertura" },
+    { posicao: 2, mesa: "mesa-topologia", tipo: "cue", show: "Culto", nome: "Palavra" },
+  ]);
+  assert.equal((await vincular(reaberto, PASSAGEM, 2)).estado, "inalterada");
+
+  const gravado = c.texto();
+  for (const [posicao, dados, motivo] of [
+    [2, { nome: "Outra" }, "posicao_ocupada"],
+    [3, { mesa: "mesa-que-nao-existe" }, "mesa_nao_encontrada_ou_inativa"],
+  ]) {
+    const recusado = await vincular(reaberto, PASSAGEM, posicao, dados);
+    assert.deepEqual([recusado.codigo, recusado.motivo], [1, motivo]);
+  }
+  assert.equal((await desvincular(reaberto, PASSAGEM, 9)).motivo, "configuracao_nao_encontrada");
+  assert.equal((await vincular(reaberto, "inexistente", 1)).motivo, "etapa_nao_encontrada");
+  assert.equal(c.texto(), gravado);
+
+  assert.equal((await desvincular(reaberto, PASSAGEM, 1)).estado, "alterada");
+  assert.equal((await desvincular(reaberto, PASSAGEM, 2)).estado, "alterada");
+  assert.deepEqual(JSON.parse(c.texto()).cadastros.eventos[0].etapas, inicial);
+});
+
+test("o evento com configuração só na passagem de som continua podendo ser excluído", async (t) => {
+  const c = preparar(t);
+  await vincular(c.banco, PASSAGEM, 1);
+  assert.equal((await cli(c.banco, "evento", "excluir", "--id", "culto")).estado, "evento_excluido");
+});
+
+test("o SQLite experimental recusa a configuração por etapa sem gravar", async (t) => {
+  const pasta = mkdtempSync(join(tmpdir(), "soundcraft-etapa-configuracao-sqlite-"));
+  const banco = criarBancoLocalSQLite(join(pasta, "banco.sqlite"), { criar: true });
+  t.after(() => {
+    banco.fechar();
+    rmSync(pasta, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  });
+  banco.eventos.criarEvento({ id: "culto" });
+  const antes = readFileSync(join(pasta, "banco.sqlite"));
+  const recusado = await etapa(banco, "vincular-configuracao", "--evento", "culto", "--id", PASSAGEM, "--posicao", "1",
+    "--mesa", "mesa-1", "--tipo", "cue", "--show", "Culto", "--nome", "Palavra", "--encarnacao", "1", "--revisao", "0");
+  assert.equal(recusado.motivo, "armazenamento_sem_suporte");
+  assert.deepEqual(readFileSync(join(pasta, "banco.sqlite")), antes);
+});

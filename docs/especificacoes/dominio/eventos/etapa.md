@@ -27,7 +27,7 @@ O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json)
 
 **Decisão de 23/12/2026 (usuário):** todo evento começa na etapa de passagem de som, que permite o envio de comandos. As outras etapas podem ter acesso mais restrito. Esta regra substitui a anterior, em que a etapa nunca mudava o acesso. Implementada em simulação (entrega EVENTO-ETAPA-ATUAL).
 
-- O evento nasce com a etapa `passagem-de-som`, de nome "Passagem de som". Ela faz parte de todo evento e **não é gravada enquanto não tiver nada próprio** (os [perfis por etapa](#perfil-por-etapa)): aparece na lista e evento gravado antes vale como em passagem de som, sem reescrita do arquivo. Retirado o último item próprio, deixa de ser gravada, e ela nunca impede excluir o evento. É sempre `liberado`, não é criada de novo (`etapa_ja_existe`), renomeada nem excluída (`etapa_inicial_fixa`) e não aceita restrição (`passagem_sempre_liberada`).
+- O evento nasce com a etapa `passagem-de-som`, de nome "Passagem de som". Ela faz parte de todo evento e **não é gravada enquanto não tiver nada próprio** ([perfis por etapa](#perfil-por-etapa) ou [configurações da mesa](#configurações-da-mesa-na-etapa)): aparece na lista e evento gravado antes vale como em passagem de som, sem reescrita do arquivo. Retirado o último item próprio, deixa de ser gravada, e ela nunca impede excluir o evento. É sempre `liberado`, não é criada de novo (`etapa_ja_existe`), renomeada nem excluída (`etapa_inicial_fixa`) e não aceita restrição (`passagem_sempre_liberada`).
 - Cada etapa declara o acesso `liberado` ou `restrito`, informado ao criar, sem padrão presumido. Etapa gravada antes, sem acesso, vale como `restrito` até `definir-acesso`.
 - A etapa atual é a do evento atual. Quando um evento passa a ser o atual, começa em passagem de som; as demais só por pedido explícito. Selecionar de novo o evento atual, ou a ocorrência dele assumir a seleção manual, não muda a etapa. Depois de o evento deixar de ser o atual (seleção de outro, encerramento, fim de ocorrência ou inatividade), a troca anterior não volta, mesmo sem pedido nesse intervalo.
 - A etapa não concede: ela diz qual perfil vale, e o que o perfil pode continua só na ACL do evento. O acesso efetivo exige a concessão da ACL para um [papel efetivo na etapa atual](#perfil-por-etapa). As concessões não são reescritas, e voltar de etapa devolve o alcance anterior.
@@ -52,6 +52,17 @@ O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json)
 
 `evento etapa consultar` devolve também `pessoas`: `{ pessoa, nome, papeis, perfis, alcance }` para cada pessoa da escala, com os papéis da participação, os que valem nesta etapa e o resumo do que alcança pela voz. `alcance` é lista de dados, sem texto pronto: `{ operadorDeMesa: true }` para o operador de mesa; para os demais, um item por alvo sem o canal (por exemplo `{ mesa, saida: "aux-3", permissoes: ["nivel_envio_mesa"], canais: 24 }` ou `{ cadastro: "evento", permissoes: [...] }`), só com o que a voz alcança. Sem concessão, a lista é vazia.
 
+### Configurações da mesa na etapa
+
+- A etapa pode ter `configuracoes`: `{ posicao, mesa, tipo, show, nome }`, na ordem das posições (PU-08), que são inteiras, positivas e únicas na etapa. `tipo` é `cue` ou `snapshot`; `mesa` é o ID de uma mesa cadastrada e ativa; `show` e `nome` são os nomes na mesa. A lista pode ser vazia.
+- Vincular é cadastro: não carrega nada e não comprova que o show ou o item existem na mesa.
+- Recusas sem gravar: `mesa_nao_encontrada_ou_inativa`, `posicao_ocupada` (outra configuração na posição; desvincule antes), `configuracao_nao_encontrada` ao desvincular. Repetir o mesmo vínculo responde `inalterada`.
+- A passagem de som aceita `configuracoes`.
+- **Limite:** preset fica fora. O fork não tem método de carregar um preset identificado ([soundcraft-ui.md](../../integracoes/adapters/soundcraft-ui.md), UI-V049).
+- O que cada tipo recupera está em [configuração salva](../mesa/configuracao-salva.md#o-que-a-ui24r-recupera-em-cue-e-snapshot).
+- **Consequência:** durante a etapa, cada pessoa ajusta o que o perfil dela permite, sem precisar de cue. O ajuste vale até o próximo carregamento que cubra aquele parâmetro: a cue da etapa seguinte sobrescreve inclusive os volumes de retorno. O sistema não reaplica ajustes sozinho (PU-63).
+- O SQLite experimental não grava configurações por etapa: as duas operações respondem `armazenamento_sem_suporte`.
+
 ### Operações
 
 As três interfaces usam as operações do catálogo comum. A voz tem somente `evento_etapa_trocar`; o acesso de uma etapa não muda por voz.
@@ -63,6 +74,8 @@ As três interfaces usam as operações do catálogo comum. A voz tem somente `e
 | `evento_etapa_definir_acesso` | `evento etapa definir-acesso --evento ID --id ETAPA --acesso liberado\|restrito --encarnacao N --revisao N` | `alterada` ou `inalterada` |
 | `evento_etapa_definir_perfil` | `evento etapa definir-perfil --evento ID --id ETAPA --papel ID --perfil ID --encarnacao N --revisao N` | `alterada` ou `inalterada` |
 | `evento_etapa_remover_perfil` | `evento etapa remover-perfil --evento ID --id ETAPA --papel ID --encarnacao N --revisao N` | `alterada` |
+| `evento_etapa_vincular_configuracao` | `evento etapa vincular-configuracao --evento ID --id ETAPA --posicao N --mesa ID --tipo cue\|snapshot --show NOME --nome NOME --encarnacao N --revisao N` | `alterada` ou `inalterada` |
+| `evento_etapa_desvincular_configuracao` | `evento etapa desvincular-configuracao --evento ID --id ETAPA --posicao N --encarnacao N --revisao N` | `alterada` |
 
 `--evento` em `atual` e `trocar` é o evento que se espera ser o atual: outro resulta em `evento_nao_e_o_atual`, e sem evento atual, em `sem_evento_atual`. A etapa atual não pode ser excluída (`etapa_atual_em_uso`). Trocar a etapa atual não muda a revisão do evento; definir o acesso muda. `listar` devolve `etapaAtual` no evento atual.
 
@@ -150,6 +163,7 @@ A persistência proposta abrange os dados da etapa e suas associações, não os
 | `nome` | texto | Nome obrigatório, alterável com revisão |
 | `acesso` | enum | `liberado` ou `restrito`, pela [decisão de 23/12/2026](#etapa-inicial-e-acesso) |
 | `perfis` | lista de `{ papel, perfil }` | [perfil por etapa](#perfil-por-etapa); pode estar vazia |
+| `configuracoes` | lista de `{ posicao, mesa, tipo, show, nome }` | [configurações da mesa](#configurações-da-mesa-na-etapa); pode estar vazia |
 | `participantes` | colecao de referencias a modelo.participante_evento | proposta de participantes por etapa; cardinalidade, efeito e presenca pendentes |
 | `configuracoesMesa` | colecao de referencias a modelo.configuracao_salva_mesa | configurações vinculadas para aplicação na troca explícita, com a posição e o comportamento de falha aprovados na PU-08 |
 

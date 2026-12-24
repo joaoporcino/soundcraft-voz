@@ -40,6 +40,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 - [ ] **PU-60 — Porta e função de áudio no cadastro por voz.** Ao cadastrar por voz um fone, um mixer ou um tipo próprio, a porta e a função de áudio devem ser perguntadas, deduzidas do tipo ou ficar para completar na CLI ou na TUI? E um canal da medusa pode ser ligado por voz à entrada da mesa? _Bloqueia:_ VOZ-CADASTROS
 - [ ] **PU-61 — Mudança da palavra de aviso por voz.** A palavra de aviso muda pela CLI e pela TUI. Deve mudar também por voz? Nesse caso o texto novo viria da transcrição, com risco de gravar uma palavra errada. Até a decisão, não muda por voz. _Bloqueia:_ VOZ-PALAVRA-DE-AVISO
 - [ ] **PU-62 — Ganho, filtros e grupos de mute por voz sem evento definido.** A PU-52 limitou phantom, snapshot, cue, soundcheck e modo matriz a evento definido. Sem evento definido, qualquer microfone vinculado ainda alcança por voz ganho de entrada, filtros e grupos de mute, porque todos têm o perfil de operador de mesa. Confirmar, ou exigir evento definido também para eles. Até a decisão, vale a regra geral do evento padrão. _Bloqueia:_ SOUNDCRAFT-CONTROLES, VOZ-EVENTO-PADRAO
+- [ ] **PU-63 — Ajuste de retorno ao trocar de etapa.** Cada pessoa ajusta o próprio retorno durante a etapa, conforme o perfil. A cue da etapa seguinte sobrescreve os volumes de retorno que ela ajustou. Confirmar, ou definir como preservá-los. Até a decisão, a cue vale e nada é reaplicado. _Bloqueia:_ EVENTO-ETAPA-ATUAL
 
 ### Testes físicos
 

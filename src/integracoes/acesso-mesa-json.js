@@ -40,7 +40,7 @@ function concederRegras(acl, regras) {
   return novas;
 }
 
-function mesaAtiva(banco, documento, mesa) {
+export function mesaAtiva(banco, documento, mesa) {
   return !banco.equipamentosInativos.includes(mesa) && ehEquipamentoMesa(buscar(catalogoEquipamentos(documento), mesa));
 }
 

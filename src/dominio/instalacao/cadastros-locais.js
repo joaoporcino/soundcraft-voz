@@ -5,7 +5,7 @@ import { criarEquipe } from "../pessoas/equipe.js";
 import { exigirNomeEventoUnico } from "../eventos/nome-evento.js";
 import { criarParticipanteEvento } from "../eventos/participante-evento.js";
 import { substituirUsosEquipamentoEvento } from "../eventos/uso-equipamento-evento.js";
-import { ACESSOS_ETAPA, recusaDoPerfil } from "../eventos/etapa.js";
+import { ACESSOS_ETAPA, configuracaoDeEtapaValida, recusaDoPerfil } from "../eventos/etapa.js";
 import { dataHoraLocalValida } from "../eventos/ocorrencia.js";
 import { vinculosComputadorValidos } from "../voz/vinculo-entrada-computador.js";
 import { palavraValida } from "../voz/palavra-de-aviso.js";
@@ -52,6 +52,12 @@ function perfisValidos(perfis = [], papeis) {
     && !perfis.some((item) => recusaDoPerfil(item));
 }
 
+function configuracoesValidas(configuracoes = [], equipamentos) {
+  referencias([...new Set(configuracoes.map(({ mesa }) => mesa))], equipamentos);
+  return configuracoes.every(configuracaoDeEtapaValida)
+    && new Set(configuracoes.map(({ posicao }) => posicao)).size === configuracoes.length;
+}
+
 function eventoValido(evento, banco, pessoas, papeis, equipamentos) {
   const { id, revisao, participantes, etapas, usosEquipamento } = evento;
   if (!positivo(revisao?.encarnacao) || revisao.encarnacao > banco.ultimaEncarnacao || !natural(revisao.contador)) return false;
@@ -65,7 +71,7 @@ function eventoValido(evento, banco, pessoas, papeis, equipamentos) {
   ids(etapas);
   if (!etapas.every((etapa) => etapa.evento === id && texto(etapa.nome)
     && (etapa.acesso === undefined || ACESSOS_ETAPA.includes(etapa.acesso))
-    && perfisValidos(etapa.perfis, papeis))) return false;
+    && perfisValidos(etapa.perfis, papeis) && configuracoesValidas(etapa.configuracoes, equipamentos))) return false;
   for (const uso of substituirUsosEquipamentoEvento(id, usosEquipamento)) {
     referencias([uso.equipamento], equipamentos);
     if (uso.participante !== undefined) referencias([uso.participante], idsParticipantes);

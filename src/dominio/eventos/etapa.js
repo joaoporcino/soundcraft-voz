@@ -10,6 +10,8 @@ import { resolverEventoAtual } from "./resolver-evento-atual.js";
 export const ID_ETAPA_PASSAGEM = "passagem-de-som";
 export const NOME_ETAPA_PASSAGEM = "Passagem de som";
 export const ACESSOS_ETAPA = Object.freeze(["liberado", "restrito"]);
+/** Preset fica fora: o fork não carrega um preset identificado (soundcraft-ui.md, UI-V049). */
+export const TIPOS_CONFIGURACAO = Object.freeze(["cue", "snapshot"]);
 
 const EFEITOS = Object.freeze({
   liberado: "Etapa liberada: cada pessoa comanda o que a concessão dela permite.",
@@ -17,12 +19,24 @@ const EFEITOS = Object.freeze({
 });
 
 /** Etapa gravada sem acesso vale como restrita: não há padrão presumido para liberar. */
-export function etapaComAcesso(evento, { id, nome, acesso, perfis }) {
+export function etapaComAcesso(evento, { id, nome, acesso, perfis, configuracoes }) {
   const liberada = id === ID_ETAPA_PASSAGEM || acesso === "liberado";
   return {
     id, evento, nome, acesso: liberada ? "liberado" : "restrito",
     ...(perfis?.length ? { perfis: perfis.map((item) => ({ papel: item.papel, perfil: item.perfil })) } : {}),
+    ...(configuracoes?.length ? { configuracoes: configuracoesOrdenadas(configuracoes) } : {}),
   };
+}
+
+/** Configurações da mesa da etapa, na ordem das posições (PU-08). */
+export function configuracoesOrdenadas(configuracoes) {
+  return configuracoes.map(({ posicao, mesa, tipo, show, nome }) => ({ posicao, mesa, tipo, show, nome }))
+    .sort((a, b) => a.posicao - b.posicao);
+}
+
+export function configuracaoDeEtapaValida({ posicao, mesa, tipo, show, nome } = {}) {
+  return Number.isSafeInteger(posicao) && posicao > 0 && TIPOS_CONFIGURACAO.includes(tipo)
+    && [mesa, show, nome].every(textoExato);
 }
 
 /** Motivo para a etapa não poder dizer que `papel` vale como `perfil`, ou `undefined`. */
@@ -69,14 +83,17 @@ export const explicarRecusaDaEtapa = ({ nome, perfis }) => (perfis?.length
 const textoExato = (valor) => typeof valor === "string" && valor.trim() !== "" && valor.trim() === valor;
 
 /** Forma do pedido de cada ação de etapa, igual nos dois armazenamentos. */
-export function pedidoDeEtapaValido(acao, { evento, id, nome, acesso, papel, perfil }) {
+export function pedidoDeEtapaValido(acao, pedido) {
+  const { evento, id, nome, acesso, papel, perfil, posicao } = pedido;
   const eventoOpcional = acao === "atual" || acao === "trocar";
   return (textoExato(evento) || (eventoOpcional && evento === undefined))
     && (acao === "listar" || acao === "atual" || textoExato(id))
     && (!["criar", "renomear"].includes(acao) || textoExato(nome))
     && (!["criar", "definir_acesso"].includes(acao) || ACESSOS_ETAPA.includes(acesso))
     && (!["definir_perfil", "remover_perfil"].includes(acao) || textoExato(papel))
-    && (acao !== "definir_perfil" || textoExato(perfil));
+    && (acao !== "definir_perfil" || textoExato(perfil))
+    && (acao !== "vincular_configuracao" || configuracaoDeEtapaValida(pedido))
+    && (acao !== "desvincular_configuracao" || (Number.isSafeInteger(posicao) && posicao > 0));
 }
 
 /** Motivo para não criar, renomear, excluir ou restringir a passagem de som, ou `undefined`. */
