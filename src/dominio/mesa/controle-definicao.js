@@ -3,6 +3,8 @@ export const numero = (descricao) => Object.freeze({ tipo: 'numero', descricao }
 export const booleano = (descricao) => Object.freeze({ tipo: 'booleano', descricao });
 /** `canonico` diz a forma em que a mesa guarda o texto. */
 export const texto = (descricao, canonico) => Object.freeze({ tipo: 'texto', descricao, canonico });
+/** Nome que precisa estar na lista informada pela mesa. */
+export const nomeDaLista = (descricao) => Object.freeze({ tipo: 'nome', descricao });
 export const enumeracao = (valores, descricao) => Object.freeze({ tipo: 'enum', valores: Object.freeze(valores), descricao });
 export const opcional = (definicao) => Object.freeze({ ...definicao, opcional: true });
 /** Não é escrito: precisa coincidir com o que a mesa mostra para o pedido valer. */

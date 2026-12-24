@@ -8,11 +8,11 @@ import { faixaDe, linhasDaLeitura, motivoLegivel, resultadoDaMesa, valorLido } f
 import { useTema } from "./tema.js";
 
 const GRUPOS = [["nivel", "NÍVEL E MUTE"], ["processamentos", "PROCESSAMENTOS"], ["canal", "CANAL"],
-  ["envios", "ENVIOS AUX"], ["saidas", "SAÍDAS"], ["matriz", "MATRIZ"], ["efeitos", "EFEITOS"], ["grupos-mute", "GRUPOS DE MUTE"],
+  ["envios", "ENVIOS AUX"], ["saidas", "SAÍDAS"], ["matriz", "MATRIZ"], ["shows", "SHOWS E SNAPSHOTS"], ["efeitos", "EFEITOS"], ["grupos-mute", "GRUPOS DE MUTE"],
   ["mesa", "MESA INTEIRA"], ["demais", "DEMAIS"]];
 const NOMES = {
   ...ROTULOS, destino: "Destino", saidas: "Mixagens", mute: "Mute", nivel: "Nível", unidade: "Unidade",
-  variacao: "Variação (pontos)", valor: "Valor (pontos)", efeito: "Efeito", grupo: "Grupo", fonte: "Fonte",
+  variacao: "Variação (pontos)", valor: "Valor (pontos)", efeito: "Efeito", grupo: "Grupo", fonte: "Fonte", show: "Show", snapshot: "Snapshot", cue: "Cue",
 };
 const LEMBRADOS = ["mesa", "canal", "destino", "saida", "efeito"];
 const CARREGANDO = "lendo o valor atual…";
@@ -163,7 +163,7 @@ function Operacao({ ativo, params, voltar }) {
   const tema = useTema();
   const { linhas, compacto, moldura, largura } = useLayout();
   const registro = operacao(params.id);
-  const { ajuda, consulta } = declaracao(registro);
+  const { ajuda, consulta, listados } = declaracao(registro);
   const campos = registro.parametros;
   const [valores, setValores] = useState(() => Object.fromEntries(campos
     .filter(({ nome }) => LEMBRADOS.includes(nome) && params.alvo?.[nome])
@@ -202,8 +202,14 @@ function Operacao({ ativo, params, voltar }) {
     if (nome === "mesa") return nomes.mesas?.length ? nomes.mesas : undefined;
     return LISTAS[nome]?.opcoes;
   };
-  const escolhas = ({ tipo, valores: doCatalogo, obrigatorio }) => {
-    const lista = tipo === "enum" ? doCatalogo : tipo === "booleano" ? ["sim", "não"] : undefined;
+  // Campo listado nunca é digitado: as opções são as que a consulta trouxe da mesa.
+  const daMesa = (nome) => {
+    const limite = limites?.[nome];
+    return (limite?.opcoesPor ? limite.opcoes?.[valores[limite.opcoesPor]] : limite?.opcoes) ?? [];
+  };
+  const escolhas = ({ nome, tipo, valores: doCatalogo, obrigatorio }) => {
+    const lista = listados?.includes(nome) ? daMesa(nome)
+      : tipo === "enum" ? doCatalogo : tipo === "booleano" ? ["sim", "não"] : undefined;
     return lista && (obrigatorio ? lista : ["", ...lista]);
   };
   const enviarPosicao = campos.length;
@@ -253,7 +259,9 @@ function Operacao({ ativo, params, voltar }) {
       return setValores((antes) => {
         const indice = lista.indexOf(antes[nome] ?? "");
         const proximo = indice < 0 ? (giro > 0 ? 0 : lista.length - 1) : mover(indice, giro, lista.length);
-        return { ...antes, [nome]: lista[proximo] };
+        const dependentes = campos.filter((campo) => limites?.[campo.nome]?.opcoesPor === nome)
+          .map((campo) => [campo.nome, undefined]);
+        return { ...antes, ...Object.fromEntries(dependentes), [nome]: lista[proximo] };
       });
     }
     if (tecla.backspace || tecla.delete) {

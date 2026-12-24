@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { setTimeout as esperar } from "node:timers/promises";
 import { SoundcraftUI } from "soundcraft-ui-fork";
+import { CONTROLES_MESA } from "../../dominio/mesa/controle-mesa.js";
 import { PROCESSAMENTOS_CANAL } from "../../dominio/mesa/processamento-canal.js";
 import { resolverControle } from "./soundcraft-ui-controles.js";
 import { converterParametroProcessamento, descreverParametroProcessamento } from "./soundcraft-ui-processamentos.js";
@@ -273,6 +274,8 @@ const EMISSORES = Object.freeze({
     const canal = fonte === "master" ? bus.master() : bus[fonte](numero);
     canal[metodo](metodo === "setMute" || metodo === "setPostProc" ? Boolean(destino) : destino);
   },
+  LOADSNAPSHOT: (ui, { show, nome }) => ui.shows.loadSnapshot(show, nome),
+  LOADCUE: (ui, { show, nome }) => ui.shows.loadCue(show, nome),
   grupo_mute: (ui, { grupo }, destino, valor) => {
     const alvo = ui.muteGroup(grupo);
     if (valor) alvo.mute();
@@ -308,6 +311,40 @@ const LIMITES = Object.freeze(Object.fromEntries(Object.entries(DESCRICOES).map(
   Object.fromEntries(Object.entries(campos).map(([campo, { limite }]) => [campo, limite])),
 ])));
 
+/** Listas da mesa, pela mesma chave que o fork usa: o tipo e, nas listas por item, o nome do dono. */
+function guardarLista(listas, mensagem) {
+  const [tipo, ...partes] = mensagem.split("^");
+  if (tipo === "SHOWLIST" || tipo === "PLISTS") listas.set(tipo, partes.filter(Boolean));
+  if (["SNAPSHOTLIST", "CUELIST", "PLIST_TRACKS"].includes(tipo) && partes[0]) {
+    listas.set(`${tipo}^${partes[0]}`, partes.slice(1).filter(Boolean));
+  }
+}
+
+const PEDIDOS_DE_LISTA = Object.freeze({
+  shows: { raiz: "SHOWLIST", pedido: "SHOWLIST", porItem: ["SNAPSHOTLIST", "CUELIST"],
+    itens: ["SNAPSHOTLIST", "CUELIST"] },
+});
+
+/**
+ * Descarta as listas guardadas e as pede de novo pela conexão de leitura. Devolve o passo que, a cada
+ * conferência, pede as listas de cada item já conhecido.
+ */
+function pedirListas(familia, conexao, listas) {
+  const { raiz, pedido, porItem, itens } = PEDIDOS_DE_LISTA[familia];
+  for (const chave of listas.keys()) {
+    if (chave === raiz || itens.some(tipo => chave.startsWith(`${tipo}^`))) listas.delete(chave);
+  }
+  conexao.sendMessage(pedido);
+  const pedidos = new Set();
+  return () => {
+    for (const nome of listas.get(raiz) ?? []) {
+      if (pedidos.has(nome)) continue;
+      pedidos.add(nome);
+      for (const tipo of porItem) conexao.sendMessage(`${tipo}^${nome}`);
+    }
+  };
+}
+
 const chaveMesa = (numero, caminho) => `i.${numero - 1}.${caminho}`;
 const chaveVinculo = numero => `i.${numero - 1}.stereoIndex`;
 const numeroDoCanal = canal => {
@@ -315,9 +352,12 @@ const numeroDoCanal = canal => {
   return numero <= ENTRADAS ? numero : null;
 };
 
+// Mensagens que só pedem dados à mesa; o resto é comando.
+const SO_LEITURA = /^3:::(ALIVE$|SHOWLIST$|SNAPSHOTLIST\^|CUELIST\^|MEDIA_GET_PLISTS$|MEDIA_GET_PLIST_TRACKS\^)/;
+
 /**
  * O fork enfileira o que não pode enviar e reenviaria ao reconectar. Este socket só deixa passar um
- * SETD esperado, durante a própria emissão; todo o resto é descartado, então não há reenvio.
+ * comando esperado, durante a própria emissão; todo o resto é descartado, então não há reenvio.
  */
 function criarSocketDeProcessamento() {
   let ativo;
@@ -329,7 +369,7 @@ function criarSocketDeProcessamento() {
     }
 
     send(quadro) {
-      if (!/^3:::SET[DS]\^/.test(quadro)) return super.send(quadro);
+      if (!quadro.startsWith("3:::") || SO_LEITURA.test(quadro)) return super.send(quadro);
       if (this === ativo && this.readyState === WebSocket.OPEN && esperados?.delete(quadro)) super.send(quadro);
     }
   }
@@ -356,15 +396,17 @@ export function criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservac
   const leitor = new SoundcraftUI({ targetIP: endereco });
   const valores = new Map();
   const textos = new Map();
+  const listas = new Map();
   let geracao = 0;
   let sequencia = 0;
   let estadoEscritor = {};
   let iniciada = false;
   const assinaturas = [
     leitor.conn.status$.subscribe(({ type }) => {
-      if (type !== "OPEN") { valores.clear(); textos.clear(); geracao += 1; }
+      if (type !== "OPEN") { valores.clear(); textos.clear(); listas.clear(); geracao += 1; }
     }),
     leitor.conn.inbound$.subscribe(mensagem => {
+      guardarLista(listas, mensagem);
       const texto = /^SETS\^([^^]+)\^(.*)$/.exec(mensagem);
       if (texto) { sequencia += 1; textos.set(texto[1], { valor: texto[2], sequencia }); return; }
       const partes = /^SETD\^([^^]+)\^(.*)$/.exec(mensagem);
@@ -489,7 +531,7 @@ export function criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservac
       }
     }
     return { estado: "emitido", antes, esperados: alteracoes.flatMap(({ caminho, destino }) =>
-      lados.map(lado => [chaveMesa(lado, caminho), destino])) };
+      lados.map(lado => ({ chave: chaveMesa(lado, caminho), valor: destino, novo: true }))) };
   }
 
   async function aplicar(pedido) {
@@ -504,9 +546,9 @@ export function criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservac
   /** A mesa precisa repassar à conexão de leitura cada valor emitido, na mesma geração. */
   function confirmar(emissao) {
     const geracaoDaEmissao = geracao;
-    return aguardar(() => geracao === geracaoDaEmissao && emissao.esperados.every(([chave, valor]) => {
+    return aguardar(() => geracao === geracaoDaEmissao && emissao.esperados.every(({ chave, valor, novo }) => {
       const recebido = valores.get(chave) ?? textos.get(chave);
-      return recebido?.sequencia > emissao.antes && recebido.valor === valor;
+      return recebido?.valor === valor && (!novo || recebido.sequencia > emissao.antes);
     }), prazoConfirmacaoMs);
   }
 
@@ -527,7 +569,8 @@ export function criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservac
     };
     const leitura = {
       numero: chave => obter(ler, chave),
-      texto: chave => obter(lerTexto, chave),
+      texto: (chave, padrao) => obter(destino => lerTexto(destino) ?? padrao, chave),
+      lista: chave => obter(destino => listas.get(destino), chave),
       vinculoCanal: numero => vinculo(numero, ENTRADAS, chaveVinculo),
       vinculoAux: numero => vinculo(numero, AUXILIARES, lado => `a.${lado - 1}.stereoIndex`),
       coincide: chave => {
@@ -541,12 +584,12 @@ export function criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservac
     for (const item of itens) {
       const resolvido = resolverControle(item, leitura);
       if (resolvido.motivo) { publicos[item.nome] = { motivo: resolvido.motivo }; continue; }
-      internos[item.nome] = resolvido.campos;
+      internos[item.nome] = { campos: resolvido.campos, acao: resolvido.acao };
       publicos[item.nome] = { contexto: resolvido.contexto, campos: Object.fromEntries(Object.entries(resolvido.campos).map(([nome, campo]) => [nome, {
         limite: campo.limite,
         alvos: campo.locais.map(({ alvo }) => ({ ...alvo })),
         lidos: campo.locais.map(({ chave }) => {
-          const bruto = leitura[campo.origem === "texto" ? "texto" : "numero"](chave);
+          const bruto = campo.origem === "texto" ? leitura.texto(chave, campo.padrao) : leitura.numero(chave);
           return bruto === undefined ? undefined : campo.ler(bruto);
         }),
       }])) };
@@ -559,7 +602,12 @@ export function criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservac
 
   async function observarControles({ itens } = {}) {
     iniciar();
-    await aguardar(() => conectada() && !lerControles(itens).faltando, prazoObservacaoMs);
+    const familias = new Set(itens.map(({ controle }) => CONTROLES_MESA[controle].listados && "shows").filter(Boolean));
+    const passos = [...familias].map(familia => pedirListas(familia, leitor.conn, listas));
+    await aguardar(() => {
+      for (const passo of passos) passo();
+      return conectada() && !lerControles(itens).faltando;
+    }, prazoObservacaoMs);
     return conectada() ? lerControles(itens).retrato : { estado: "indisponivel", motivo: "conexao_indisponivel" };
   }
 
@@ -568,9 +616,10 @@ export function criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservac
     const recusar = motivo => ({ estado: "recusado", motivo });
     if (!conectada()) return recusar("conexao_indisponivel");
     const { retrato, internos } = lerControles([item]);
-    const campos = internos[item.nome];
-    if (!campos) return recusar(retrato.itens[item.nome].motivo);
+    if (!internos[item.nome]) return recusar(retrato.itens[item.nome].motivo);
+    const { campos, acao } = internos[item.nome];
     if (retrato.revisao !== revisao) return { estado: "conflito" };
+    if (acao) return emitirAcao(acao, campos, pedido);
 
     const alteracoes = [];
     for (const [nome, valor] of Object.entries(pedido)) {
@@ -597,7 +646,31 @@ export function criarPortaProcessamentoCanalSoundcraft({ endereco, prazoObservac
         return esperados.length || restantes.size < quadros.length
           ? { estado: "resultado_desconhecido" } : recusar(falhou ? "mapeamento_falhou" : "emissao_nao_confirmada");
       }
-      esperados.push(...chaves.map(chave => [chave, destino]));
+      esperados.push(...chaves.map(chave => ({ chave, valor: destino, novo: true })));
+    }
+    return { estado: "emitido", antes, esperados };
+  }
+
+  /** Uma única mensagem para o pedido inteiro. */
+  function emitirAcao(acao, campos, pedido) {
+    const recusar = motivo => ({ estado: "recusado", motivo });
+    const jaEsta = Object.entries(pedido).every(([nome, valor]) => {
+      const campo = campos[nome];
+      return campo.ler(lerDoCampo(campo)(campo.locais[0].chave)) === valor;
+    });
+    if (!acao.sempre && jaEsta) return { estado: "sem_alteracao" };
+    const preparada = acao.preparar(pedido);
+    if (preparada.motivo) return recusar(preparada.motivo);
+    const { emissor, quadros, esperados } = preparada;
+    const antes = sequencia;
+    let falhou = false;
+    const restantes = socket.emitir(quadros, () => {
+      try { EMISSORES[emissor.tipo](escritor, emissor); }
+      catch { falhou = true; }
+    });
+    if (restantes.size || falhou) {
+      return restantes.size < quadros.length
+        ? { estado: "resultado_desconhecido" } : recusar(falhou ? "mapeamento_falhou" : "emissao_nao_confirmada");
     }
     return { estado: "emitido", antes, esperados };
   }

@@ -161,12 +161,17 @@ Entrega SOUNDCRAFT-CONTROLES-MESA, para CLI e tela Mesa; o harness e a voz não 
 | `controles_envio_matriz_mesa` | `mesa matriz-envio controles` | mesa, saida, fonte | nenhum: consulta |
 | `envio_matriz_mesa` | `mesa matriz-envio definir` | mesa, saida, fonte | `nivel-db` de -90 a 10, `mute`, `pos-processamento` |
 | `pan_matriz_mesa` | `mesa matriz-envio pan` | mesa, saida, fonte | `posicao` |
+| `controles_shows_mesa` | `mesa shows controles` | mesa | nenhum: consulta as listas e o atual |
+| `carregar_snapshot_mesa` | `mesa shows snapshot` | mesa | `show`, `snapshot` |
+| `carregar_cue_mesa` | `mesa shows cue` | mesa | `show`, `cue` |
 
 O automix do canal alcança o par estéreo. O EQ gráfico de um AUX alcança o par do AUX; o da principal escreve os lados esquerdo e direito. A consulta do canal passa a devolver também o automix e o nome.
 
 **Nome.** Até 20 caracteres, sem `^`, quebra de linha ou outro caractere de controle, porque o nome viaja entre delimitadores; o pedido fora disso é `nome_invalido`. A mesa grava em maiúsculas, e o adapter envia assim. Só o canal pedido muda, mesmo em par. O desfazer só existe quando o nome anterior pode ser regravado igual.
 
 **Matriz.** `saida` é o AUX que vira bus de matriz e `fonte` é `principal`, `aux-1` a `aux-10` ou `sub-1` a `sub-6`. Os envios exigem a saída em modo matriz (`aux_fora_do_modo_matriz`), a fonte AUX fora dele (`fonte_em_modo_matriz`) e diferente do próprio bus (`fonte_invalida`). Nível, mute e pós-processamento alcançam o par da fonte e o par do bus; o pan, só o par do bus, e exige bus em par. A troca de modo alcança o par, muda o que sai na saída e não tem desfazer: o resultado traz `sem_desfazer`.
+
+**Shows, snapshots e cues.** Carregar troca o estado da mesa inteira: o aviso está na descrição do comando e na tela antes do envio, não há desfazer, a resposta traz `sem_desfazer` e o desfazer anterior da sessão é encerrado. `show`, `snapshot` e `cue` são escolhidos na lista que a mesa informa na própria leitura; fora dela o pedido é `nome_fora_da_lista`, e nome com `^`, quebra de linha ou caractere de controle é `nome_invalido`, porque a mensagem usa `^` como delimitador. Na tela não há texto livre nesses campos. Carregar o que já é o atual envia de novo, porque repõe o que mudou depois. Salvar, sobrescrever e carregar show ficam fora.
 
 ## Contrato estruturado
 

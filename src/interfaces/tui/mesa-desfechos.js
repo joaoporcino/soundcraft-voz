@@ -40,6 +40,8 @@ const MOTIVOS = {
   algoritmo_divergente: "o efeito está usando outro algoritmo.",
   algoritmo_sem_bpm: "o BPM só existe quando o efeito é um delay.",
   nome_invalido: "o nome aceita até 20 caracteres, sem ^ nem caractere de controle.",
+  lista_desconhecida: "a mesa não informou a lista.",
+  nome_fora_da_lista: "o nome não está na lista que a mesa informou.",
   aux_fora_do_modo_matriz: "a saída não está em modo matriz.",
   fonte_invalida: "a fonte não pode alimentar esta matriz.",
   fonte_em_modo_matriz: "o AUX de origem está em modo matriz.",
@@ -122,7 +124,7 @@ export function valorLido(valor, limite) {
 
 /** Faixa aceita de um campo, como a mesa a informou. */
 export function faixaDe(limite) {
-  if (!limite || limite.tipo === "booleano") return undefined;
+  if (!limite || ["booleano", "texto", "nome"].includes(limite.tipo)) return undefined;
   const lista = limite.valores ?? limite.opcoes;
   const aceitos = lista ? `aceita ${lista.join(", ")}`
     : `faixa ${limite.minimo} a ${limite.maximo}, passo ${limite.passo}`;

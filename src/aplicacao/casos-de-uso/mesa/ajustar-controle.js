@@ -67,7 +67,7 @@ export async function ajustarControle(
     for (const nome of nomes) {
       const campo = lido.campos[nome];
       if (!campo?.limite) return recusar({ estado: 'invalido', motivo: 'campo_sem_mapeamento', campo: nome });
-      const motivo = motivoForaDoControle(pedido[nome], campo.limite);
+      const motivo = motivoForaDoControle(pedido[nome], campo.limite, pedido);
       if (motivo) return recusar({ estado: 'invalido', motivo, campo: nome });
       if (!campo.lidos.length || campo.lidos.includes(undefined)) {
         return recusar({ estado: 'indisponivel', motivo: 'valor_atual_desconhecido' });
@@ -79,12 +79,15 @@ export async function ajustarControle(
       revisao: retrato.revisao,
       pedido: { item, valores: { ...pedido }, revisao: retrato.revisao },
       anteriores: semDesfazer ? undefined : valoresAnteriores(lido.campos, nomes, definicoes),
-      extras: { ...(alvos.length > 1 ? { afetados: alvos } : {}), ...(semDesfazer ? { sem_desfazer: true } : {}) },
+      extras: alvos.length > 1 ? { afetados: alvos } : {},
     };
   }
 
-  return executarAjusteConfirmado({
+  const resultado = await executarAjusteConfirmado({
     alvoInicial: destino, observar: () => mesa.observarControles({ itens: [item] }), planejar,
     aplicar: (efeito) => mesa.aplicarControle(efeito), permite, sinal, revisaoEsperada,
   });
+  // Só quando algo foi ou pode ter sido emitido a resposta avisa que não há volta.
+  return semDesfazer && ['aplicado_simulado', 'resultado_desconhecido'].includes(resultado.estado)
+    ? { ...resultado, sem_desfazer: true } : resultado;
 }

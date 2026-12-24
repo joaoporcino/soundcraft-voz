@@ -25,12 +25,12 @@ const ESC = '\x1b';
 
 /** Banco temporário, mesa simulada e a mesma composição de porta que o `soundcraft tui` usa. */
 async function preparar(t, {
-  atrasoMs, sobrescritas, prazoConfirmacaoMs = 2000, endereco, registrosAdicionais,
+  atrasoMs, sobrescritas, listas, prazoConfirmacaoMs = 2000, endereco, registrosAdicionais,
 } = {}) {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'soundcraft-tui-mesa-'));
   const arquivo = path.join(dir, 'instalacao.json');
   const banco = criarBancoJsonTeste(arquivo);
-  const simulador = criarMesaUiSimulada({ atrasoMs, sobrescritas });
+  const simulador = criarMesaUiSimulada({ atrasoMs, sobrescritas, listas });
   const porta = await simulador.listen();
   banco.pessoas.cadastrarPessoa({ id: 'ana', nome: 'Ana' });
   banco.equipamentos.cadastrarEquipamento({
@@ -390,4 +390,20 @@ test('o nome, o dim e o modo matriz chegam à mesa simulada pela tela, com o avi
   await app.ir(/> \[Enviar\]/, SETA_BAIXO);
   await app.ir(/OK: Aplicado na mesa simulada\. Não há desfazer\./, ENTER);
   assert.deepEqual(await c.escritas(), ['3:::SETD^a.0.matrix^1']);
+});
+
+test('o snapshot é escolhido da lista da mesa, com o aviso antes do envio e sem desfazer depois', async (t) => {
+  const c = await preparar(t, { listas: { shows: { Culto: { snapshots: ['Abertura', 'Louvor'], cues: [] } } } });
+  const app = await abrir(c.porta);
+  await operacao(app, 'shows snapshot', /SHOWS SNAPSHOT[\s\S]*Atenção: carregar troca o estado da mesa inteira/);
+  await escolherMesa(app);
+  // A lista só existe depois da leitura da mesa, que também traz o valor atual.
+  await app.ver(/Show \*\s+< escolha >\s+atual:/);
+  await app.ir(/> Show \*\s+< Culto >/, DIREITA);
+  await app.ir(/> Snapshot \*\s+< Louvor >/, SETA_BAIXO, DIREITA, DIREITA);
+  await app.ir(/> \[Enviar\]/, SETA_BAIXO);
+  await app.ir(/OK: Aplicado na mesa simulada\. Não há desfazer\./, ENTER);
+  assert.deepEqual(await c.escritas(), ['3:::LOADSNAPSHOT^Culto^Louvor']);
+  await app.ir(/Não há ajuste desta sessão para desfazer\./, 'd');
+  assert.deepEqual(await c.escritas(), ['3:::LOADSNAPSHOT^Culto^Louvor']);
 });

@@ -5,6 +5,7 @@ import { ALGORITMOS_FX, CONTROLES_MESA } from "../../dominio/mesa/controle-mesa.
 import {
   arredondar, campo, CHAVE, ENTRADAS, NIVEL, numeroDoAux, numeroDoCanal, numeroDoEfeito, PAN, recusa,
 } from "./soundcraft-ui-controles-escalas.js";
+import { ACOES, CAMPOS_ACOES } from "./soundcraft-ui-controles-acoes.js";
 import { CAMPOS_SAIDAS } from "./soundcraft-ui-controles-saidas.js";
 
 // Entradas físicas com pré-amplificador da Ui24R (`hw.0` a `hw.19`).
@@ -124,6 +125,7 @@ const naEntradaFisica = (escala, parametro, tipo) => (alvo, leitura) => {
 
 const CAMPOS = Object.freeze({
   ...CAMPOS_SAIDAS,
+  ...CAMPOS_ACOES,
   ganho_canal: { "ganho-db": naEntradaFisica(GANHO, "gain", "ganho") },
   phantom_canal: { ligado: naEntradaFisica(CHAVE, "phantom", "phantom") },
   delay_canal: { "atraso-ms": soNoCanal(ATRASO, "delay", "delay") },
@@ -212,5 +214,6 @@ export function resolverControle({ controle, alvo }, leitura) {
     Object.assign(contexto, resolvido.contexto);
     campos[nome] = resolvido;
   }
-  return { campos, contexto };
+  const acao = ACOES[controle];
+  return { campos, contexto, ...(acao ? { acao } : {}) };
 }

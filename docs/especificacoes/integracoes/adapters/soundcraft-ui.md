@@ -395,6 +395,10 @@ O fork calcula a máscara nova pelo estado da conexão de escrita; quando ele di
 | dim | `m.dim` | `master.setDim` | 0 ou 1 |
 | modo matriz | `a.M.matrix` | `aux(m).switchToMatrix`, `mtx(m).switchToAux` | 0 ou 1, no AUX e no par |
 | envio para matriz | `a.S.mtx.B.*`, `s.S.mtx.B.*`, `m.mtx.B.*`: `value`, `mute`, `postproc`, `pan` | `mtx(b).aux/sub/master` | como nível, mute e pan |
+| listas (só leitura) | `SHOWLIST`, `SNAPSHOTLIST^show`, `CUELIST^show` | pedido pela conexão de leitura | resposta com `^` entre os nomes |
+| snapshot e cue | `var.currentShow`, `var.currentSnapshot`, `var.currentCue` | `shows.loadSnapshot`, `loadCue` | mensagem `LOADSNAPSHOT^show^nome` ou `LOADCUE^show^nome` |
+
+As listas são descartadas e pedidas de novo a cada leitura. Os comandos de ação seguem a mesma regra dos `SETD`: o socket de escrita só deixa passar a mensagem esperada durante a emissão, e libera apenas os pedidos de lista e o `ALIVE`. A confirmação exige que a mesa repasse o atual novo à conexão de leitura. Esse repasse não foi conferido em mesa física.
 
 O vínculo do AUX vem de `a.M.stereoIndex`, com par recíproco, e o modo matriz de `a.M.matrix`. Nenhuma chave foi conferida em mesa física.
 

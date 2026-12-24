@@ -18,12 +18,12 @@ export const PAR_AUX = { 'a.0.stereoIndex': 0, 'a.1.stereoIndex': 1 };
 export const CANAIS = ['canal-1', 'canal-2'];
 
 export async function preparar(t, {
-  sobrescritas = {}, atrasoMs, prazoConfirmacaoMs = 2000, canais = CANAIS, saidas = ['aux-1', 'aux-2'], endereco,
+  sobrescritas = {}, atrasoMs, listas, prazoConfirmacaoMs = 2000, canais = CANAIS, saidas = ['aux-1', 'aux-2'], endereco,
 } = {}) {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'soundcraft-controles-'));
   const arquivo = path.join(dir, 'instalacao.json');
   const banco = criarBancoJsonTeste(arquivo);
-  const simulador = criarMesaUiSimulada({ sobrescritas, atrasoMs });
+  const simulador = criarMesaUiSimulada({ sobrescritas, atrasoMs, listas });
   const porta = await simulador.listen();
 
   banco.pessoas.cadastrarPapel({ id: 'musico', codigo: 'musico', nome: 'Músico' });

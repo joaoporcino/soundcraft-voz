@@ -14572,20 +14572,25 @@
         "O desfazer volta o valor com o passo da leitura; o tempo de resposta do automix usa uma curva do fork reproduzida no adapter, que o fork não exporta",
         "Filtros passa-altas e passa-baixas do EQ gráfico e o vínculo das curvas da principal não são ajustados",
         "O modo matriz muda o roteamento e não tem desfazer; o que a mesa física faz com os envios na troca de modo não foi observado",
-        "Nome somente das entradas 1 a 24; a mensagem SETS do nome, o dim e as chaves mtx não foram conferidos em mesa física"
+        "Nome somente das entradas 1 a 24; a mensagem SETS do nome, o dim e as chaves mtx não foram conferidos em mesa física",
+        "Salvar e sobrescrever snapshot ou cue e carregar um show ficam fora; carregar não tem desfazer nem cópia do estado anterior",
+        "Listas, LOADSNAPSHOT, LOADCUE e o repasse do snapshot atual seguem o formato do fork e a mesa simulada foi estendida por ele; não conferido em mesa física"
       ],
       "proximo_passo": "Conferir chaves, escalas, mensagens e repasse de confirmação em mesa física autorizada; expor na voz em outra frente",
       "codigo": [
         "src/dominio/mesa/controle-definicao.js",
         "src/dominio/mesa/controle-mesa-saidas.js",
         "src/integracoes/adapters/soundcraft-ui-controles-escalas.js",
-        "src/integracoes/adapters/soundcraft-ui-controles-saidas.js"
+        "src/integracoes/adapters/soundcraft-ui-controles-saidas.js",
+        "src/dominio/mesa/controle-mesa-transporte.js",
+        "src/integracoes/adapters/soundcraft-ui-controles-acoes.js"
       ],
       "testes": [
         "test/fixtures/cli-mesa-controles.js",
         "test/interfaces/cli-mesa-automix-eq-e2e.test.js",
         "test/interfaces/tui-mesa.test.js",
-        "test/interfaces/cli-mesa-nome-dim-matriz-e2e.test.js"
+        "test/interfaces/cli-mesa-nome-dim-matriz-e2e.test.js",
+        "test/interfaces/cli-mesa-shows-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -14671,6 +14676,48 @@
             {
               "arquivo": "test/interfaces/tui-mesa.test.js",
               "cenario": "o nome, o dim e o modo matriz chegam à mesa simulada pela tela, com o aviso antes do envio"
+            }
+          ]
+        },
+        {
+          "id": "SHOWS-CARREGAR",
+          "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#segunda-leva-saídas-mesa-inteira-e-transporte",
+          "codigo": [
+            "src/dominio/mesa/controle-mesa-transporte.js",
+            "src/integracoes/adapters/soundcraft-ui-controles-acoes.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-shows-e2e.test.js",
+              "cenario": "a consulta lista shows, snapshots e cues e mostra o atual, sem enviar comando"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-shows-e2e.test.js",
+              "cenario": "carregar snapshot e cue envia uma única mensagem, avisa que não há desfazer e sempre reenvia a pedido"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-shows-e2e.test.js",
+              "cenario": "carregar um snapshot encerra o desfazer do ajuste anterior"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-shows-e2e.test.js",
+              "cenario": "a ajuda da CLI avisa que carregar troca o estado da mesa e não tem desfazer"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-shows-e2e.test.js",
+              "cenario": "nome fora da lista ou com delimitador, sem permissão e fora do loopback não enviam comando"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-shows-e2e.test.js",
+              "cenario": "mudança do snapshot atual entre a leitura e o efeito é conflito sem enviar o comando"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-shows-e2e.test.js",
+              "cenario": "carregamento sem confirmação fica desconhecido sem reenvio"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "o snapshot é escolhido da lista da mesa, com o aviso antes do envio e sem desfazer depois"
             }
           ]
         }

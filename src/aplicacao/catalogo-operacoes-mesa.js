@@ -116,6 +116,7 @@ const TUI_DA_CONSULTA = Object.freeze({
   mixagem: 'saidas',
   saida_matriz: 'matriz',
   envio_matriz: 'matriz',
+  shows: 'shows',
 });
 const PROCESSADOR = 'Vale para todos os canais que usam o efeito.';
 /** Avisos que a tela mostra sempre, antes do envio. */
@@ -132,6 +133,8 @@ const AJUDA_NA_TUI = Object.freeze({
   modo_matriz: 'Atenção: trocar o modo muda o que sai nesta saída e no par estéreo, e não há desfazer.',
   envio_matriz: 'A saída precisa estar em modo matriz. Preencha só o que for mudar.',
   pan_matriz: 'A saída precisa estar em modo matriz e em par estéreo.',
+  carregar_snapshot: 'Atenção: carregar troca o estado da mesa inteira e não há desfazer.',
+  carregar_cue: 'Atenção: carregar troca o estado da mesa inteira e não há desfazer.',
 });
 
 /**
@@ -145,6 +148,7 @@ function tuiDoControle(nome, definicao) {
   const contexto = Object.keys(campos).filter((campo) => campos[campo].condicao);
   return {
     grupo,
+    ...(definicao.listados ? { listados: [...definicao.listados] } : {}),
     ...(AJUDA_NA_TUI[nome] ? { ajuda: AJUDA_NA_TUI[nome] } : {}),
     consulta: {
       operacao: CONSULTAS_CONTROLE[consulta].operacao,
@@ -168,7 +172,9 @@ function operacoesControle() {
       return operacao(
         id, [...comando], descricao,
         [...doAlvo(alvo), ...Object.entries(campos).map(([campo, { tipo, descricao: texto, valores, opcional }]) =>
-          parametro(campo, tipo, texto, { ...(valores ? { valores: [...valores] } : {}), obrigatorio: !opcional }))],
+          // O nome da lista chega como texto; o caso de uso o confere contra a lista da mesa.
+          parametro(campo, tipo === 'nome' ? 'texto' : tipo, texto,
+            { ...(valores ? { valores: [...valores] } : {}), obrigatorio: !opcional }))],
         undefined, undefined, portas, tuiDoControle(nome, controle),
       );
     }),
