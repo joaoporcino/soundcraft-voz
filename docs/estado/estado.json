@@ -106,7 +106,10 @@
         },
         {
           "id": "TOPOLOGIA-OBSERVADA",
-          "descricao": "Escopo de vínculos resolvido a partir de topologia observada"
+          "descricao": "Escopo de vínculos resolvido a partir de topologia observada",
+          "aceite": [
+            "M2-TOPOLOGIA-OBSERVADA-CI"
+          ]
         },
         {
           "id": "CI-MESA",
@@ -157,7 +160,10 @@
         },
         {
           "id": "DESPACHO-COMUM",
-          "descricao": "Mesmo ID e contrato de operação usados pela CLI e pelo harness no despachante autorizado de M2"
+          "descricao": "Mesmo ID e contrato de operação usados pela CLI e pelo harness no despachante autorizado de M2",
+          "aceite": [
+            "M3-DESPACHO-COMUM-CI"
+          ]
         },
         {
           "id": "AVALIACAO-REPETIVEL",
@@ -6093,6 +6099,7 @@
           "ref": "test/interfaces/cli-retorno-texto-acl-e2e.test.js"
         },
         {
+          "id": "M3-DESPACHO-COMUM-CI",
           "tipo": "ci",
           "data": "2026-12-22",
           "descricao": "Os testes ponta a ponta do retorno por texto cobrem o despacho do mesmo ID e parâmetros pelo registro de produção, a recusa de identidade, alvo e valor antes de conectar à mesa, a reavaliação da concessão e o resultado desconhecido após queda na escrita, e passaram na matriz Node e Python em Windows e Ubuntu.",
@@ -15043,6 +15050,14 @@
           "data": "2026-12-24",
           "ref": "test/integracoes/portas-mesa-e2e.test.js",
           "descricao": "Um par de conexões por mesa para as duas portas (antes da mudança o simulador contava quatro clientes), emissões sem mistura de confirmação, queda sem reenvio em cada tipo de emissão e processo que termina sozinho."
+        },
+        {
+          "id": "M2-TOPOLOGIA-OBSERVADA-CI",
+          "tipo": "ci",
+          "data": "2026-12-24",
+          "descricao": "CI em Windows e Linux (suíte completa, job Node) na main: pela CLI sobre a mesa Ui simulada, par estéreo de canal e de AUX, AUX em modo matriz e topologia ainda não informada são recusados sem quadro, e topologia ou conexão que muda entre a leitura e a escrita termina em conflito sem quadro. A topologia observada é a da mesa simulada; a mesa física não foi usada.",
+          "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51541724320",
+          "revisao": "13ad02284a894c5794f9f7d7be3b5a042b253f7b"
         }
       ],
       "limitacoes": [

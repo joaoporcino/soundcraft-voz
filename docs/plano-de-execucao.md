@@ -15,8 +15,8 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 | Marco | Entregas | Implementadas | Concluídas | Liberadas | Com rastreabilidade | Bloqueadas | Critérios aceitos |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | M1 | 27 | 25 | 4 | 0 | 25 | 1 | 0/6 |
-| M2 | 13 | 13 | 2 | 0 | 10 | 6 | 3/5 |
-| M3 | 10 | 10 | 0 | 0 | 10 | 0 | 0/5 |
+| M2 | 13 | 13 | 2 | 0 | 10 | 6 | 4/5 |
+| M3 | 10 | 10 | 0 | 0 | 10 | 0 | 1/5 |
 | M4 | 8 | 5 | 0 | 0 | 7 | 0 | 0/4 |
 | M5 | 1 | 1 | 0 | 0 | 1 | 0 | 0/4 |
 | M6 | 8 | 2 | 0 | 0 | 2 | 0 | 0/7 |
@@ -100,7 +100,7 @@ A aplicação registra operações tipadas de mute e fader de canal e envio. A C
 
 - [x] **CATALOGO-MESA** — Operações tipadas de mute e fader de canal e envio executáveis pela CLI a partir do catálogo da aplicação (Aceite em M2-CATALOGO-E-CI-MESA)
 - [x] **ACL-PERSISTIDA** — ACL persistida em banco de arquivo aplicada antes de cada efeito (Aceite em M2-ACL-PERSISTIDA-CI)
-- [ ] **TOPOLOGIA-OBSERVADA** — Escopo de vínculos resolvido a partir de topologia observada
+- [x] **TOPOLOGIA-OBSERVADA** — Escopo de vínculos resolvido a partir de topologia observada (Aceite em M2-TOPOLOGIA-OBSERVADA-CI)
 - [x] **CI-MESA** — Testes automatizados com transporte simulado e CI verde (Aceite em M2-CATALOGO-E-CI-MESA)
 - [ ] **ESCRITA-RESTAURADA** — Escrita física autorizada registrada com restauração observada (Evidência exigida — fisico)
 
@@ -127,7 +127,7 @@ Texto livre é interpretado por um provedor LLM real configurado no harness e ex
 **Critérios de saída:**
 
 - [ ] **PROVEDOR-COMPOSTO** — Provedor real composto pela porta comum do harness com política de contexto e de custo decididas (Evidência exigida — fisico)
-- [ ] **DESPACHO-COMUM** — Mesmo ID e contrato de operação usados pela CLI e pelo harness no despachante autorizado de M2
+- [x] **DESPACHO-COMUM** — Mesmo ID e contrato de operação usados pela CLI e pelo harness no despachante autorizado de M2 (Aceite em M3-DESPACHO-COMUM-CI)
 - [ ] **AVALIACAO-REPETIVEL** — Cenários repetíveis de ambiguidade, permissão e falha aprovados
 - [ ] **PARAMETROS-VERIFICADOS** — Ferramenta, alvo e parâmetros verificados de forma determinística
 - [ ] **VALIDACOES-ANTES-DO-EFEITO** — Nenhuma ação executada sem preflight, semântica e ACL
