@@ -10500,7 +10500,8 @@
         "docs/especificacoes/dominio/eventos/calendario.md",
         "docs/especificacoes/aplicacao/cadastro-instalacao.md",
         "docs/especificacoes/dominio/analise/registro-operacional.md",
-        "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md"
+        "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md",
+        "docs/especificacoes/aplicacao/executor-operacoes.md"
       ],
       "codigo": [
         "src/aplicacao/composicao-terminal.js",
@@ -10520,7 +10521,10 @@
         "src/interfaces/tui/acessos.js",
         "src/interfaces/tui/tema.js",
         "src/interfaces/tui/instalacao.js",
-        "src/interfaces/tui/audio-voz.js"
+        "src/interfaces/tui/audio-voz.js",
+        "src/interfaces/tui/mesa.js",
+        "src/interfaces/tui/mesa-alvos.js",
+        "src/interfaces/tui/mesa-desfechos.js"
       ],
       "testes": [
         "test/interfaces/tui.test.js",
@@ -10530,7 +10534,8 @@
         "test/scripts/fronteiras-arquitetura.test.js",
         "test/interfaces/tui-instalacao.test.js",
         "test/interfaces/tui-audio-voz.test.js",
-        "test/interfaces/cli-entrada-computador-e2e.test.js"
+        "test/interfaces/cli-entrada-computador-e2e.test.js",
+        "test/interfaces/tui-mesa.test.js"
       ],
       "rastreabilidade": [
         {
@@ -11194,6 +11199,64 @@
               "cenario": "sem a biblioteca, a orientação traz o comando de instalação do Python usado"
             }
           ]
+        },
+        {
+          "id": "TUI-06",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#tui-06-mesa",
+          "codigo": [
+            "src/interfaces/tui/mesa.js",
+            "src/interfaces/tui/mesa-alvos.js",
+            "src/interfaces/tui/mesa-desfechos.js",
+            "src/interfaces/tui-entrada.js",
+            "src/interfaces/tui/componentes.js",
+            "src/interfaces/tui/contexto.js",
+            "src/interfaces/tui/fronteira.js",
+            "src/interfaces/tui/inicio.js",
+            "src/interfaces/tui/aplicativo.js",
+            "src/interfaces/tui/navegacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "a tela Mesa lista as operações do catálogo agrupadas por assunto"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "o gate ajustado pela tela chega à mesa simulada com o quadro pedido e é desfeito por uma tecla"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "a consulta de processamentos mostra os valores com unidade numa leitura rolável"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "pedido recusado pela tela não escreve na mesa"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "mesa fora do loopback é dita na tela e nada é escrito"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "sem confirmação da mesa o resultado é desconhecido e nada é reenviado"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "nível e mute sem porta composta dizem o motivo e não escrevem"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "uma operação nova do catálogo aparece com o formulário certo sem mudança na tela"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "nomes dos alvos juntam equipamento e pessoa e mantêm o número"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "resultado em linguagem simples separa recusa, parcial e desconhecido"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -11284,6 +11347,12 @@
           "data": "2026-12-23",
           "ref": "test/interfaces/tui-audio-voz.test.js",
           "descricao": "TUI-07 (áudio e voz) com porta simulada em ink-testing-library e fronteira real sobre JSON temporário com descoberta simulada; resolução do Python do .venv com pasta temporária; nenhum dispositivo real enumerado; Windows"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/tui-mesa.test.js",
+          "descricao": "TUI-06 (tela Mesa) com a composição real do terminal, JSON temporário e mesa Ui simulada em loopback: gate ajustado e desfeito com os quadros conferidos, recusas sem escrita, resultado desconhecido sem reenvio e operação fictícia montada pela declaração; Windows, Node 24"
         }
       ],
       "limitacoes": [
@@ -11299,10 +11368,13 @@
         "A origem do evento atual não se atualiza sozinha: vale o momento da consulta. A lista de ocorrências é por evento e traz o período inteiro, sem escolha de datas",
         "A tela Instalação é somente leitura: não edita a topologia nem mostra vias, caminho do sinal ou conexão de rede. A ocultação de endereço de rede cobre só IPv4 em texto livre",
         "TUI-07 só com descoberta simulada: nenhum dispositivo real foi listado e a tela não foi vista em terminal real",
-        "Sair de uma tela da TUI-07 descarta a resposta, mas não interrompe o processo Python da descoberta, que termina sozinho ou no prazo de 15 s"
+        "Sair de uma tela da TUI-07 descarta a resposta, mas não interrompe o processo Python da descoberta, que termina sozinho ou no prazo de 15 s",
+        "TUI-06 opera só a mesa simulada em loopback. Nível e mute aparecem, mas respondem mesa_indisponivel: nenhum executável, nem a CLI, compõe porta de mesa para eles; só gate, compressor, de-esser e equalizador escrevem",
+        "TUI-06 reconhece os alvos pelo nome do parâmetro (mesa, canal, destino, saida, saidas); outro parâmetro é digitado. Canais 1 a 24 e AUX 1 a 10 são fixos na tela; o nome do AUX depende de o levantamento citar o AUX na saída do retorno",
+        "TUI-06 não atualiza sozinha o valor atual: ele é lido ao escolher mesa e canal e depois de cada envio. Sem verificação em terminal real"
       ],
       "criterio_promocao": "CI verde em Windows e Linux com os testes do terminal e aceite do marco M5.",
-      "proximo_passo": "Conferir a tela Instalação em terminal real com o arquivo do usuário, rodar o CI verde em Windows e Linux e obter o aceite do marco M5.",
+      "proximo_passo": "Conferir a tela Instalação em terminal real com o arquivo do usuário, rodar o CI verde em Windows e Linux e obter o aceite do marco M5. Compor a porta de mesa de nível e mute, para a tela Mesa e a CLI, e conferir a tela Mesa em terminal real com o simulador.",
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para iniciar o terminal administrativo."
     },
     {

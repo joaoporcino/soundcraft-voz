@@ -53,7 +53,7 @@ O executor normaliza o pedido, autoriza a leitura e solicita ao caso a preparaç
 
 ### Processamentos de canal
 
-Gate, compressor, de-esser e equalizador com passa-altas de um **canal de entrada** são operações do catálogo comum, expostas na CLI e, os quatro ajustes, no harness para a [voz](../harness-interpretacao.md#processamentos-de-canal-por-voz). A consulta não é exposta ao harness, e a TUI não as recebe. Barramentos, master, passa-baixas e os demais canais ficam fora deste recorte.
+Gate, compressor, de-esser e equalizador com passa-altas de um **canal de entrada** são operações do catálogo comum, expostas na CLI, na [tela Mesa do terminal](../interfaces/tui/especificacao.md#tui-06-mesa) e, os quatro ajustes, no harness para a [voz](../harness-interpretacao.md#processamentos-de-canal-por-voz). A consulta não é exposta ao harness. Barramentos, master, passa-baixas e os demais canais ficam fora deste recorte.
 
 | Operação e permissão | Campos do pedido |
 | --- | --- |
