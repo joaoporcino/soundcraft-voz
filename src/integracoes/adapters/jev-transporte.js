@@ -109,9 +109,9 @@ function validarEndpoint(endpoint, local) {
 function validarExpectativas(expectativas) {
   const resultado = validarRespostaJevChoice({
     perguntas: expectativas,
-    resposta: { answers: Object.fromEntries((Array.isArray(expectativas) ? expectativas : []).map(({ id, opcoes }) => [
+    resposta: { answers: Object.fromEntries((Array.isArray(expectativas) ? expectativas : []).map(({ id, tipo, opcoes }) => [
       id,
-      { type: "choice", choice: Array.isArray(opcoes) ? opcoes[0] : undefined },
+      tipo === "noul" ? { type: "noul", noul: 0 } : { type: "choice", choice: Array.isArray(opcoes) ? opcoes[0] : undefined },
     ])) },
   });
   if (!resultado.valido) throw new Error(ERRO);
@@ -119,8 +119,13 @@ function validarExpectativas(expectativas) {
 
 function validarPerguntas(questions, expectativas) {
   if (!objeto(questions) || Object.keys(questions).length !== expectativas.length) throw new Error(ERRO);
-  for (const { id, opcoes } of expectativas) {
+  for (const { id, tipo, opcoes } of expectativas) {
     const pergunta = questions[id];
+    if (tipo === 'noul') {
+      if (!Object.hasOwn(questions, id) || !objeto(pergunta) || pergunta.type !== 'noul'
+          || typeof pergunta.instructions !== 'string' || pergunta.instructions.trim() === '') throw new Error(ERRO);
+      continue;
+    }
     if (!Object.hasOwn(questions, id) || !objeto(pergunta) || pergunta.type !== 'choice'
         || !objeto(pergunta.criteria) || opcoes.length > 255) throw new Error(ERRO);
     const criterios = Object.keys(pergunta.criteria);

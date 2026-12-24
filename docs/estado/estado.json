@@ -4736,7 +4736,8 @@
         "test/integracoes/preflight-fila-e2e.test.js",
         "test/harness/schema-catalogo-comum.test.js",
         "test/integracoes/interface-harness-e2e.test.js",
-        "test/integracoes/lote-fader-mute-e2e.test.js"
+        "test/integracoes/lote-fader-mute-e2e.test.js",
+        "test/harness/cadastro-perguntas.test.js"
       ],
       "evidencias": [
         {
@@ -4830,6 +4831,29 @@
             {
               "arquivo": "test/harness/schema-catalogo-comum.test.js",
               "cenario": "operação fora do catálogo projetado é recusada sem despacho"
+            }
+          ]
+        },
+        {
+          "id": "C3-REFERENCIA-A-ACAO-E-TRECHOS-CADASTRO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#preflight-local-do-lote-proposto",
+          "codigo": [
+            "src/harness/preflight-lote-proposto.js",
+            "src/harness/resolver-referencias-acoes.js",
+            "src/harness/projetar-catalogo.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "a frase de exemplo vira três ações em ordem, com o vínculo apontando para as ações anteriores"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "preflight recusa trecho inventado e referência para frente, própria, incompatível ou a ação recusada"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "laço recusa referência para frente ou incompatível entregue por outro adapter"
             }
           ]
         }
@@ -5498,7 +5522,8 @@
         "test/integracoes/adapters/jev-transporte.test.js",
         "test/integracoes/adapters/jev-choice-validacao.test.js",
         "test/integracoes/porta-transporte-jev.test.js",
-        "test/integracoes/porta-jev-choice.test.js"
+        "test/integracoes/porta-jev-choice.test.js",
+        "test/harness/cadastro-perguntas.test.js"
       ],
       "evidencias": [
         {
@@ -5568,6 +5593,24 @@
             {
               "arquivo": "test/integracoes/adapters/jev-choice-validacao.test.js",
               "cenario": "recusa tipo incorreto e choice fora das opções explícitas"
+            }
+          ]
+        },
+        {
+          "id": "C3-NOUL-NO-TRANSPORTE-CADASTRO",
+          "secao": "docs/especificacoes/integracoes/adapters/jev.md#validação-estrutural-local-de-respostas-choice",
+          "codigo": [
+            "src/integracoes/adapters/jev-transporte.js",
+            "src/integracoes/adapters/jev-choice-validacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "a frase de exemplo vira três ações em ordem, com o vínculo apontando para as ações anteriores"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "transporte recusa resposta Noul fora da faixa ou do tipo, e o contexto recusa texto acima do limite"
             }
           ]
         }
@@ -5754,7 +5797,8 @@
       ],
       "testes": [
         "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
-        "test/harness/planejar-acoes.test.js"
+        "test/harness/planejar-acoes.test.js",
+        "test/harness/cadastro-perguntas.test.js"
       ],
       "evidencias": [
         {
@@ -5838,6 +5882,27 @@
             {
               "arquivo": "test/interfaces/cli-retorno-texto-acl-e2e.test.js",
               "cenario": "loop pelo executável usa Choice por etapa e aplica dois ajustes em ordem após fim"
+            }
+          ]
+        },
+        {
+          "id": "C3-REFERENCIA-A-ACAO-E-TRECHOS-CADASTRO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#preflight-local-do-lote-proposto",
+          "codigo": [
+            "src/harness/planejar-retorno-texto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "a frase de exemplo vira três ações em ordem, com o vínculo apontando para as ações anteriores"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "preflight recusa trecho inventado e referência para frente, própria, incompatível ou a ação recusada"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "laço recusa referência para frente ou incompatível entregue por outro adapter"
             }
           ]
         }
@@ -11156,7 +11221,8 @@
         "test/harness/projetar-contexto-acl.test.js",
         "test/integracoes/adapters/jev-interpretacao.test.js",
         "test/integracoes/porta-jev-interpretacao.test.js",
-        "test/integracoes/voz-laco-piloto-e2e.test.js"
+        "test/integracoes/voz-laco-piloto-e2e.test.js",
+        "test/harness/cadastro-perguntas.test.js"
       ],
       "limitacoes": [
         "Somente as etapas E1 a E5, em simulação; o nível permanece contrato até a voz ter o loop na sessão real",
@@ -11314,6 +11380,60 @@
             {
               "arquivo": "test/integracoes/voz-laco-piloto-e2e.test.js",
               "cenario": "comissionar-voz ignora o laço e mantém o catálogo da pessoa"
+            }
+          ]
+        },
+        {
+          "id": "C3-CONTEXTO-LOCAL-CADASTRO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#contexto-local-do-cadastro",
+          "codigo": [
+            "src/harness/porta-interpretacao-acl.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "a frase de exemplo vira três ações em ordem, com o vínculo apontando para as ações anteriores"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "o corpo enviado não contém nome que a pessoa não citou nem ID interno"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "homônimo escolhido vira duvida, sem plano nem escrita"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "nome mais completo desfaz a ambiguidade somente a favor do candidato que casa mais palavras"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "transporte recusa resposta Noul fora da faixa ou do tipo, e o contexto recusa texto acima do limite"
+            }
+          ]
+        },
+        {
+          "id": "C3-PERGUNTAS-FECHADAS-CADASTRO",
+          "secao": "docs/especificacoes/integracoes/adapters/jev.md#perguntas-dos-cadastros-por-voz",
+          "codigo": [
+            "src/integracoes/adapters/jev-interpretacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "a frase de exemplo vira três ações em ordem, com o vínculo apontando para as ações anteriores"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "resposta fora dos candidatos ou posição inválida recusa o plano inteiro sem escrita"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "Noul em desacordo, incerto ou sem limiar e obrigatório não informado viram duvida"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "sem limiares configurados o trecho não é aceito"
             }
           ]
         }
@@ -11627,14 +11747,17 @@
         "PU-39",
         "PU-42"
       ],
-      "proximo_passo": "C2 (depois de E3) ator de voz com gestao_<id> na ACL, sem operador local, e candidatos filtrados e ambiguidade local: composição em src/aplicacao; testes com os perfis iniciais; aceite: sem permissão, sem escrita; corpo sem nome não citado; escalada recusada se a PU-35 confirmar. C3 (depois de E4) perguntas Choice e Noul e referência a item de ação anterior: src/integracoes/adapters, src/harness/preflight-lote-proposto.js; transporte falso; aceite: frase de exemplo vira três ações; homônimo vira duvida. C5 (depois de E5) onda 1 pessoa, equipamento e vínculo, compondo executarCadastroVoz (C4) com a porta executar: exposicao.harness em catalogo-gestao-cadastros.js; e2e em loopback; aceite: a frase de exemplo grava os três e as recusas não gravam. C6 onda 1 eventos (depende de P2); aceite: criar, incluir participante e equipamento e selecionar; o cenário de referência da cantata (harness-interpretacao.md) produz, nesta ordem, evento, equipamentos, vínculos, participantes e papéis, usos e seleção como atual. Antes de C6: aplicar os perfis ao evento criado, permitir a atribuição do operador de mesa (PU-37), o nome do evento e os atributos descritivos do equipamento já existem no cadastro (lacunas resolvidas em 23/12/2026; falta usá-los como candidatos; equipe do evento na PU-42) e representar o canal da medusa. Pontos abertos do fluxo: PU-37 e PU-39; calendário em PU-32. C7 onda 2 de manutenção; aceite por operação: parâmetros exatos e uma recusa. C8 vista de pedidos de voz no terminal pela consulta ao histórico; test/interfaces/tui.test.js. C9 onda 3 (PU-35). C10 avaliação de trechos e nomes em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor.",
+      "proximo_passo": "C2 (depois de E3) ator de voz com gestao_<id> na ACL, sem operador local, e candidatos filtrados e ambiguidade local: composição em src/aplicacao; testes com os perfis iniciais; aceite: sem permissão, sem escrita; corpo sem nome não citado; escalada recusada se a PU-35 confirmar. C5 (depois de E5) onda 1 pessoa, equipamento e vínculo, compondo executarCadastroVoz (C4) com a porta executar: exposicao.harness em catalogo-gestao-cadastros.js; e2e em loopback; aceite: a frase de exemplo grava os três e as recusas não gravam. C6 onda 1 eventos (depende de P2); aceite: criar, incluir participante e equipamento e selecionar; o cenário de referência da cantata (harness-interpretacao.md) produz, nesta ordem, evento, equipamentos, vínculos, participantes e papéis, usos e seleção como atual. Antes de C6: aplicar os perfis ao evento criado, permitir a atribuição do operador de mesa (PU-37), o nome do evento e os atributos descritivos do equipamento já existem no cadastro (lacunas resolvidas em 23/12/2026; falta usá-los como candidatos; equipe do evento na PU-42) e representar o canal da medusa. Pontos abertos do fluxo: PU-37 e PU-39; calendário em PU-32. C7 onda 2 de manutenção; aceite por operação: parâmetros exatos e uma recusa. C8 vista de pedidos de voz no terminal pela consulta ao histórico; test/interfaces/tui.test.js. C9 onda 3 (PU-35). C10 avaliação de trechos e nomes em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor.",
       "codigo": [
         "src/harness/candidatos-trecho.js",
-        "src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js"
+        "src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js",
+        "src/harness/contexto-cadastro.js",
+        "src/integracoes/adapters/jev-cadastro.js"
       ],
       "testes": [
         "test/harness/declaracao-cadastro.test.js",
-        "test/aplicacao/executar-cadastro-voz.test.js"
+        "test/aplicacao/executar-cadastro-voz.test.js",
+        "test/harness/cadastro-perguntas.test.js"
       ],
       "rastreabilidade": [
         {
@@ -11707,6 +11830,60 @@
               "cenario": "VOZ-CADASTROS C4: sem registro disponível nada é executado nem gravado"
             }
           ]
+        },
+        {
+          "id": "C3-CONTEXTO-LOCAL",
+          "secao": "docs/especificacoes/harness-interpretacao.md#contexto-local-do-cadastro",
+          "codigo": [
+            "src/harness/contexto-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "a frase de exemplo vira três ações em ordem, com o vínculo apontando para as ações anteriores"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "o corpo enviado não contém nome que a pessoa não citou nem ID interno"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "homônimo escolhido vira duvida, sem plano nem escrita"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "nome mais completo desfaz a ambiguidade somente a favor do candidato que casa mais palavras"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "transporte recusa resposta Noul fora da faixa ou do tipo, e o contexto recusa texto acima do limite"
+            }
+          ]
+        },
+        {
+          "id": "C3-PERGUNTAS-FECHADAS",
+          "secao": "docs/especificacoes/integracoes/adapters/jev.md#perguntas-dos-cadastros-por-voz",
+          "codigo": [
+            "src/integracoes/adapters/jev-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "a frase de exemplo vira três ações em ordem, com o vínculo apontando para as ações anteriores"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "resposta fora dos candidatos ou posição inválida recusa o plano inteiro sem escrita"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "Noul em desacordo, incerto ou sem limiar e obrigatório não informado viram duvida"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "sem limiares configurados o trecho não é aceito"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -11721,6 +11898,12 @@
           "data": "2026-12-23",
           "ref": "test/aplicacao/executar-cadastro-voz.test.js",
           "descricao": "C4 em simulação: os quatro desfechos gravados em JSONL e consultados com a ACL, com executor injetado e cadastro fictício; sem registro disponível o executor não é chamado; nomes não entram na linha"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/harness/cadastro-perguntas.test.js",
+          "descricao": "C3 em simulação: perguntas Choice e Noul sobre candidatos locais, transporte Jev sobre fetch falso e registros fictícios; a frase de exemplo vira três ações em ordem; homônimo vira duvida; opção fora da tabela, Noul inválido, trecho inventado e referência a ação inválida não geram escrita; o corpo não leva ID local nem nome não citado; nenhuma chamada paga"
         }
       ],
       "limitacoes": [
@@ -11728,12 +11911,17 @@
         "Somente as etapas C1 e C4; o nível permanece contrato até a voz gravar um cadastro",
         "Nenhuma operação real está exposta ao harness com escopo cadastro; a exposição é da C5 em diante",
         "O ator de voz e a permissão gestao_<id> são da C2; a recusa de autorização foi testada só com autorizar injetado na fachada",
-        "As perguntas Choice e Noul e o envio dos candidatos ao provedor são da C3; nenhum executável compõe o fluxo",
         "Candidatos limitados a 254 trechos de até 6 palavras: pedidos com mais de 44 palavras distintas são recusados por limite, o que inclui a frase do cenário da cantata (C6)",
-        "O preflight não confere trechos contra o texto do pedido; a conferência está no laço",
         "O caso de uso de cadastro por voz não é composto por nenhum executável; a porta executar (autorização, revalidação e mapeamento das respostas em quatro desfechos) é da C2 e da C5",
         "No evento padrão o cadastro por voz é recusado com registro_indisponivel, porque o registro ficaria sem evento consultável (PU-33); o registro exige o terminal local e um evento atual",
-        "A disponibilidade é conferida antes de executar; uma falha posterior de gravação mantém o efeito e informa falha_registro"
+        "A disponibilidade é conferida antes de executar; uma falha posterior de gravação mantém o efeito e informa falha_registro",
+        "As mudanças de C3 em porta, adapter, transporte, preflight, laço e projeção são rastreadas nas entregas donas dos arquivos: VOZ-LOOP-HARNESS, JEV-TRANSPORTE, HARNESS-PREFLIGHT e JEV-CHOICE-ACOES",
+        "Somente as etapas C1 e C3; o nível permanece contrato até a voz gravar um cadastro",
+        "Nenhum executável compõe o contexto de cadastro; a consulta e o filtro dos cadastros por ACL, o rótulo do equipamento com o nome de quem o usa e o nome duplicado são das etapas C2 e C5",
+        "A referência ao item de uma ação anterior chega ao preflight como posição; a troca pelo ID criado na execução é da C5",
+        "Os limiares do Noul e a confiança mínima não têm valor definido (PU-30); sem limiares, todo parâmetro de trecho resulta em duvida",
+        "Parâmetro opcional de trecho é omitido quando Noul e Choice concordam que não foi informado",
+        "O preflight gera os trechos com os limites padrão; um laço configurado com mais de 6 palavras por trecho teria o excedente recusado"
       ]
     },
     {
@@ -12154,26 +12342,32 @@
       ],
       "spec": [
         "docs/referencias/pesquisa-eq-assistida.md",
-        "docs/especificacoes/dominio/analise/sugestao-equalizacao.md"
+        "docs/especificacoes/dominio/analise/sugestao-equalizacao.md",
+        "docs/especificacoes/integracoes/analisador-espectral.md"
       ],
       "limitacoes": [
-        "Sem validação com áudio real nem com a mesa; só espectros sintéticos",
-        "Só sugere; não escreve na mesa e ainda não tem porta, adapter, worker nem consumidor",
-        "Resposta real dos filtros e tipos das bandas 1 e 4 não medidos; o ajuste trata todas como pico",
+        "Sem validação com áudio real nem com a mesa; só espectros e WAVs sintéticos",
+        "Só sugere; não escreve na mesa e ainda não tem caso de uso nem consumidor: exige um módulo de análise não aprovado",
+        "Nos WAVs sintéticos o corte fica de 1,0 a 1,9 dB menor que o realce de 6 e 9 dB, efeito esperado da suavização de meia oitava",
+        "O corte de -60 dBFS para sinal ativo não distingue voz de ruído de palco acima desse nível",
         "O USB não mostra a EQ aplicada: a sugestão é a EQ completa desejada, não um acréscimo sobre a atual",
         "O PA e a sala mudam o resultado percebido (PU-46); os limites de aplicação estão na PU-48"
       ],
-      "proximo_passo": "Implementar a porta analisadorEspectral, o adapter e o worker Python no padrão de src/integracoes/adapters/parakeet-worker.py, produzindo a medição do contrato a partir de WAV sintético, e um consumidor somente de apresentação. Depois da coleta (PU-01), medir o erro contra a curva aprovada. A etapa de EQ do sistema depende da PU-46.",
+      "proximo_passo": "Decidir com o usuário o módulo de análise para o caso de uso e o consumidor somente de apresentação sobre a porta analisadorEspectral. Depois da coleta (PU-01), medir o erro contra a curva aprovada. A etapa de EQ do sistema depende da PU-46.",
       "pendencias_usuario": [
         "PU-01",
         "PU-46"
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.",
       "codigo": [
-        "src/dominio/analise/sugestao-equalizacao.js"
+        "src/dominio/analise/sugestao-equalizacao.js",
+        "src/integracoes/adapters/analisador-espectral-local.js",
+        "src/integracoes/adapters/analisador-espectral-worker.py"
       ],
       "testes": [
-        "test/dominio/analise/sugestao-equalizacao.test.js"
+        "test/dominio/analise/sugestao-equalizacao.test.js",
+        "test/integracoes/test_analisador_espectral_worker.py",
+        "test/integracoes/adapters/analisador-espectral-local.test.js"
       ],
       "rastreabilidade": [
         {
@@ -12226,6 +12420,141 @@
               "cenario": "dados malformados são rejeitados"
             }
           ]
+        },
+        {
+          "id": "ANALISE-ESPECTRO",
+          "secao": "docs/especificacoes/integracoes/analisador-espectral.md#espectro-médio",
+          "codigo": [
+            "src/integracoes/adapters/analisador-espectral-worker.py",
+            "src/integracoes/adapters/analisador-espectral-local.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_nivel_de_tom_e_canal_escolhido",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_ruido_rosa_mede_plano_entre_bandas",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_ponta_a_ponta_realce_no_ruido_rosa_vira_corte[250Hz]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_ponta_a_ponta_realce_no_ruido_rosa_vira_corte[1kHz]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_ponta_a_ponta_realce_no_ruido_rosa_vira_corte[4kHz]",
+              "executor": "pytest"
+            }
+          ]
+        },
+        {
+          "id": "ANALISE-QUADROS-PORTA",
+          "secao": "docs/especificacoes/integracoes/analisador-espectral.md#quadros",
+          "codigo": [
+            "src/integracoes/adapters/analisador-espectral-worker.py",
+            "src/integracoes/adapters/analisador-espectral-local.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_quadros_tem_grade_e_instantes_do_contrato",
+              "executor": "pytest"
+            }
+          ]
+        },
+        {
+          "id": "ANALISE-ENTRADA",
+          "secao": "docs/especificacoes/integracoes/analisador-espectral.md#entrada",
+          "codigo": [
+            "src/integracoes/adapters/analisador-espectral-local.js",
+            "src/integracoes/adapters/analisador-espectral-worker.py"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/analisador-espectral-local.test.js",
+              "cenario": "pedido fora do contrato não inicia processo"
+            },
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_arquivo_inacessivel_e_pedido_malformado",
+              "executor": "pytest"
+            }
+          ]
+        },
+        {
+          "id": "ANALISE-SEM-MEDICAO",
+          "secao": "docs/especificacoes/integracoes/analisador-espectral.md#resultados-sem-medição",
+          "codigo": [
+            "src/integracoes/adapters/analisador-espectral-worker.py",
+            "src/integracoes/adapters/analisador-espectral-local.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_curto_e_silencioso_nao_viram_medicao[espectro]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_curto_e_silencioso_nao_viram_medicao[quadros]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_wav_invalido_tem_motivo_proprio",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_sem_numpy_o_motor_fica_indisponivel",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_ponta_a_ponta_silencio_nao_chega_ao_calculo",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/analisador-espectral-local.test.js",
+              "cenario": "resultados sem medição do worker são repassados e saída fora do contrato é falha"
+            }
+          ]
+        },
+        {
+          "id": "ANALISE-PROCESSO",
+          "secao": "docs/especificacoes/integracoes/analisador-espectral.md#processo",
+          "codigo": [
+            "src/integracoes/adapters/analisador-espectral-local.js",
+            "src/integracoes/adapters/analisador-espectral-worker.py"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/analisador-espectral-local.test.js",
+              "cenario": "pedido vai pela entrada padrão e as medições do contrato são entregues"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/analisador-espectral-local.test.js",
+              "cenario": "prazo, cancelamento e saída excessiva encerram o processo"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/analisador-espectral-local.test.js",
+              "cenario": "Python ausente é motor indisponível, na chamada ou no evento do processo"
+            },
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_protocolo_por_processo_nao_expoe_caminho",
+              "executor": "pytest"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -12234,6 +12563,12 @@
           "tipo": "teste_local",
           "data": "2026-12-23",
           "descricao": "node --test com espectros sintéticos: curva plana, realce em uma banda, excesso de graves, limites saturados, medição insuficiente e dados malformados"
+        },
+        {
+          "id": "EQ-SUGESTAO-ANALISE-TESTE-LOCAL",
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "WAV sintético, worker, adapter e domínio (pytest e node --test). Ruído rosa com realce de 6 e 9 dB (Q 2) de 125 Hz a 8 kHz: corte a no máximo 0,02 oitava do centro, de -4,75 a -5,00 dB para +6 dB e de -7,12 a -7,44 dB para +9 dB"
         }
       ],
       "criterio_promocao": "Subir para ci com execução verde em Windows e Linux. A etapa só se completa com porta, adapter e worker de análise sobre WAV e com erro contra a curva aprovada, variação entre trechos e aceitação do operador medidos nas gravações (PU-01)."
@@ -12274,27 +12609,31 @@
       "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
-        "EQ-COLETA-MEDICAO"
+        "EQ-COLETA-MEDICAO",
+        "EQ-SUGESTAO-CURVA-ALVO"
       ],
       "spec": [
         "docs/referencias/pesquisa-eq-assistida.md",
-        "docs/especificacoes/dominio/analise/aviso-microfonia.md"
+        "docs/especificacoes/dominio/analise/aviso-microfonia.md",
+        "docs/especificacoes/integracoes/analisador-espectral.md"
       ],
       "limitacoes": [
-        "Sem validação com áudio real nem com a mesa; só quadros sintéticos",
+        "Sem validação com áudio real nem com a mesa; só quadros e WAVs sintéticos",
         "Só avisa; não escreve na mesa, não entra no caminho do áudio e o AFS2 continua ativo",
         "Limite de 1 falso alarme por hora é proposta; janela e crescimento foram escolhidos com sinais sintéticos",
         "Não detecta uivo já estável ou que cresce abaixo de 5 dB/s; tom puro em crescendo pode gerar falso alarme",
-        "Ainda não tem porta, adapter, worker nem consumidor",
-        "A taxa de falsos alarmes varia com a semente: em 6 sementes de 1 h houve 3 no total e uma delas teve 2/h, acima do limite proposto. O teste fixa a semente 2026, que dá 1/h. A calibração do limite depende de áudio real."
+        "A taxa de falsos alarmes varia com a semente: em 6 sementes de 1 h houve 3 no total e uma delas teve 2/h, acima do limite proposto. O teste fixa a semente 2026, que dá 1/h. A calibração do limite depende de áudio real.",
+        "Ainda não tem caso de uso nem consumidor: exige um módulo de análise não aprovado; a porta mede arquivo gravado, sem leitura contínua",
+        "Nota de 110 Hz com 10 harmônicos subindo 6 dB/s gerou falso alarme no harmônico de ordem alta, no WAV sintético"
       ],
-      "proximo_passo": "Produzir os quadros do contrato no worker de análise a partir de WAV sintético com uivo e com nota sustentada e ligar um consumidor que só apresente o aviso. Depois da coleta (PU-01), medir nas gravações anotadas e ajustar os limiares.",
+      "proximo_passo": "Decidir com o usuário o módulo de análise para o caso de uso e o consumidor que só apresente o aviso. Depois da coleta (PU-01), medir nas gravações anotadas e ajustar os limiares.",
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: registrar o marco de EQ assistida com AFS2 e RTA.",
       "codigo": [
         "src/dominio/analise/aviso-microfonia.js"
       ],
       "testes": [
-        "test/dominio/analise/aviso-microfonia.test.js"
+        "test/dominio/analise/aviso-microfonia.test.js",
+        "test/integracoes/test_analisador_espectral_worker.py"
       ],
       "rastreabilidade": [
         {
@@ -12355,6 +12694,30 @@
               "cenario": "uma hora sintética com semente fixa fica dentro do limite de falsos alarmes"
             }
           ]
+        },
+        {
+          "id": "ANALISE-QUADROS",
+          "secao": "docs/especificacoes/integracoes/analisador-espectral.md#quadros",
+          "codigo": [
+            "src/dominio/analise/aviso-microfonia.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_ponta_a_ponta_uivo_crescente_dispara",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_ponta_a_ponta_nota_sustentada_nao_dispara",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_analisador_espectral_worker.py",
+              "cenario": "test_ponta_a_ponta_voz_sintetica_nao_dispara",
+              "executor": "pytest"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -12363,6 +12726,12 @@
           "tipo": "teste_local",
           "data": "2026-12-23",
           "descricao": "node --test com quadros sintéticos: uivo crescente, pico estável, pico curto, nota com harmônicos, ruído e uma hora com semente fixa dentro de 1 falso alarme por hora"
+        },
+        {
+          "id": "EQ-MICROFONIA-ANALISE-TESTE-LOCAL",
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "WAV sintético, worker, adapter e domínio (pytest e node --test). Uivo de 160 Hz a 11 kHz subindo 6, 8 e 15 dB/s: um aviso a 1,84 s, frequência a no máximo 0,041 oitava e crescimento com erro de até 0,01 dB/s. Nota sustentada e voz sintética não dispararam"
         }
       ],
       "criterio_promocao": "Subir para ci com execução verde em Windows e Linux. A etapa só se completa com o worker de análise sobre WAV e com detecções corretas, falsos alarmes por hora de culto e tempo até o aviso medidos em gravações anotadas (PU-01).",

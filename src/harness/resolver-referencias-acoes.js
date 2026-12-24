@@ -17,6 +17,21 @@ function falha(erro, posicao, parametro) {
   };
 }
 
+/**
+ * Referência `{ tipo, acao }` ao item que outra ação do plano cria: só vale para trás e quando a
+ * operação daquela posição declara `cria` com o mesmo tipo. Retorna o código do erro ou `null`.
+ */
+export function erroReferenciaDeAcao(referencia, posicao, acoes, catalogo) {
+  const { tipo, acao } = referencia;
+  if (Object.keys(referencia).length !== 2 || !textoNaoVazio(tipo) || !Number.isInteger(acao) || acao < 1) {
+    return "referencia_invalida";
+  }
+  if (acao === posicao) return "referencia_a_propria_acao";
+  if (acao > posicao) return "referencia_a_acao_posterior";
+  const alvo = catalogo.operacoes.find((operacao) => operacao.id === acoes[acao - 1]?.operacao_id);
+  return alvo?.cria === tipo ? null : "referencia_a_acao_incompativel";
+}
+
 /** Resolve somente os parâmetros explicitamente tipados como referência no catálogo. */
 export function resolverReferenciasAcoes(acoes, catalogo, contexto) {
   if (!Array.isArray(acoes) || acoes.length === 0) return falha("acoes_invalidas");
@@ -68,6 +83,13 @@ export function resolverReferenciasAcoes(acoes, catalogo, contexto) {
       if (!ehObjeto(referencia)) return falha("referencia_invalida", numeroAcao, definicao.nome);
       if (tipoEsperado !== undefined && referencia.tipo !== tipoEsperado) {
         return falha("tipo_referencia_divergente", numeroAcao, definicao.nome);
+      }
+
+      if (Object.hasOwn(referencia, "acao")) {
+        const erro = erroReferenciaDeAcao(referencia, numeroAcao, acoes, catalogo);
+        if (erro) return falha(erro, numeroAcao, definicao.nome);
+        referenciasResolvidas.push({ parametro: definicao.nome, referencia, acao: referencia.acao });
+        continue;
       }
 
       const resolucao = resolverReferenciaContexto(referencia, contexto);
