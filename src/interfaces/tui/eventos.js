@@ -6,6 +6,7 @@ import {
   abrirFicha, comCanal, marcaDeInativo, nomeDe, nomesDe, papeisDoParticipante, secoesDaFicha, seletorDoLote,
 } from "./relacoes.js";
 import { horario, periodoDe, SITUACOES, TELAS_CALENDARIO } from "./calendario.js";
+import { useConsulta } from "./contexto.js";
 import { avisoDaTroca, limpar } from "./desfechos.js";
 
 /** Partes de EVT-01 a EVT-05 ainda sem operação no catálogo comum. */
@@ -14,6 +15,8 @@ const SEM_EVENTO = [
   indisponivel("evento-estado", "Estado do evento"),
 ];
 const SEM_PARTICIPANTE = [indisponivel("participante-substituir", "Substituir participante")];
+/** Vale quando não há evento definido: não é renomeado, selecionado, agendado nem excluído. */
+const EVENTO_PADRAO = "evento-padrao";
 /** A passagem de som faz parte de todo evento: não é renomeada, restringida nem excluída. */
 const PASSAGEM = "passagem-de-som";
 
@@ -27,7 +30,11 @@ const AREAS = [
 const Areas = (props) => h(TelaMenu, { ...props, titulo: "EQUIPES E EVENTOS", itens: AREAS });
 
 function Lista(props) {
+  const atual = useConsulta("evento_atual", {});
+  const padrao = atual.resposta?.origem === "padrao" && atual.resposta.evento;
   return h(ListaCadastro, {
+    aoRecarregar: atual.recarregar,
+    rodape: padrao ? [{ chave: padrao.id, rotulo: `${padrao.nome} · atual`, tela: "evento", params: { id: padrao.id } }] : [],
     ...props, titulo: "EVENTOS", consulta: "evento_listar", colecao: "eventos",
     vazio: "Nenhum evento cadastrado.",
     criacao: { operacao: "evento_criar", rotulo: "+ Cadastrar evento", tela: "evento-cadastro" },
@@ -110,15 +117,16 @@ function tabelaDeOcorrencias(evento, resposta, falha) {
 
 function Detalhe(props) {
   const { id } = props.params;
+  const padrao = id === EVENTO_PADRAO;
   return h(Ficha, {
     ...props,
-    consultas: [["evento_vinculos_consultar", { id }], ["evento_ocorrencia_listar", periodoDe(id)]],
+    consultas: [["evento_vinculos_consultar", { id }], ...(padrao ? [] : [["evento_ocorrencia_listar", periodoDe(id)]])],
     montar: (resposta, ocorrencias, falha) => {
       const { nome } = resposta;
       return {
         titulo: `EVENTO: ${limpar(nome ?? id)}${resposta.atual ? " · atual" : ""}`,
         dados: [
-          { rotulo: "Nome", valor: nome ?? "não informado", acao: { tela: "evento-alteracao",
+          { rotulo: "Nome", valor: nome ?? "não informado", acao: padrao ? undefined : { tela: "evento-alteracao",
             requer: "evento_atualizar", params: { id, nome } } },
           { rotulo: "Identificador", valor: id },
         ],
@@ -129,16 +137,16 @@ function Detalhe(props) {
             // Os papéis exercidos já são uma coluna da tabela de pessoas.
             papeis: null, perfisEtapa: null, papeisEtapa: null, configuracoesEtapa: null,
             etapas: tabelaDeEtapas(id, resposta.revisao, resposta.etapas),
-            ocorrencias: tabelaDeOcorrencias(id, ocorrencias, falha),
+            ocorrencias: padrao ? null : tabelaDeOcorrencias(id, ocorrencias, falha),
           } }),
         ],
         acoes: [
-          { chave: "selecionar", rotulo: "Selecionar como evento atual", operacao: "evento_selecionar",
-            parametros: { id }, aviso: avisoDaSelecao, permanece: true },
+          ...(!padrao ? [{ chave: "selecionar", rotulo: "Selecionar como evento atual", operacao: "evento_selecionar",
+            parametros: { id }, aviso: avisoDaSelecao, permanece: true }] : []),
           { chave: "participante", rotulo: "Adicionar pessoa com papel e retorno digital",
             tela: "evento-participante-inclusao", requer: "evento_adicionar_participante", params: { id } },
-          { chave: "excluir", rotulo: "Excluir evento", operacao: "evento_excluir", parametros: { id },
-            aviso: "Evento excluído." },
+          ...(!padrao ? [{ chave: "excluir", rotulo: "Excluir evento", operacao: "evento_excluir", parametros: { id },
+            aviso: "Evento excluído." }] : []),
           ...SEM_EVENTO,
         ],
       };

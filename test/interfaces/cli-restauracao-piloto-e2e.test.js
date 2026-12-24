@@ -116,17 +116,17 @@ test("restauração sem evento atual recusa por falta de evento, sem aplicar", a
   const pasta = mkdtempSync(join(tmpdir(), "soundcraft-restaurar-sem-evento-"));
   t.after(() => rmSync(pasta, { recursive: true, force: true }));
   const banco = criarBancoJsonTeste(join(pasta, "acl.json"));
-  let escritas = 0;
+  const escritas = [];
   const sessao = criarSessaoRetorno({
     config, criarAcessoRestauracao: criarAcessoRestauracaoPiloto({ banco, terminal: TERMINAL }), mesa: {
       geracaoAtual: () => "g1",
-      observar: () => ({ estado: "observado", valor: escritas ? 0.55 : 0.5, revisao: "r" + escritas }),
-      aplicar() { escritas += 1; return { estado: "aplicado_simulado", revisao: "r" + escritas }; },
+      observar: () => ({ estado: "observado", valor: escritas.at(-1) ?? 0.5, revisao: "r" + escritas.length }),
+      aplicar({ valor }) { escritas.push(valor); return { estado: "aplicado_simulado", revisao: "r" + escritas.length }; },
     },
   });
   assert.equal((await sessao.executar(ajustar)).posterior, 55);
-  assert.equal((await sessao.executar(restaurar)).estado, "sem_evento_atual");
-  assert.equal(escritas, 1);
+  assert.equal((await sessao.executar(restaurar)).estado, "aplicado_simulado");
+  assert.deepEqual(escritas, [0.55, 0.5]);
 });
 
 test("restauração recusa revisão, geração, escopo e revogação antes de aplicar", async (t) => {

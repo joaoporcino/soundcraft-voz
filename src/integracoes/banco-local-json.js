@@ -1,6 +1,7 @@
 import { campoInvalidoCadastroInstalacao } from "../dominio/instalacao/cadastro-instalacao.js";
 import { criarCadastrosLocais } from "../dominio/instalacao/cadastros-locais.js";
-import { criarCadastrosJson } from "./cadastros-json.js";
+import { eventoPadraoVazio, ID_EVENTO_PADRAO, temConteudo } from "../dominio/eventos/evento-padrao.js";
+import { buscar, criarCadastrosJson, incrementar } from "./cadastros-json.js";
 import { criarEventosJson } from "./eventos-json.js";
 import { criarAcessoEMesaJson } from "./acesso-mesa-json.js";
 import { criarEntradasComputadorJson } from "./entradas-computador-json.js";
@@ -9,6 +10,25 @@ import { criarPalavraAvisoJson } from "./palavra-aviso-json.js";
 import { criarConexoesPortasJson } from "./conexoes-portas-json.js";
 import { criarVinculosCadastroJson } from "./vinculos-cadastro-json.js";
 import { relogioSistema } from "./relogio-sistema.js";
+
+// O agregado vazio só existe durante a operação. A revisão sobrevive à remoção do último item.
+function abrirPadrao(banco) {
+  if (buscar(banco.eventos, ID_EVENTO_PADRAO)) return;
+  const revisao = banco.revisaoEventoPadrao ?? { encarnacao: incrementar(banco.ultimaEncarnacao), contador: 0 };
+  banco.eventos.push({ ...eventoPadraoVazio(), etapas: [], revisao });
+}
+
+function fecharPadrao(banco) {
+  const evento = buscar(banco.eventos, ID_EVENTO_PADRAO);
+  const { revisao } = evento;
+  if (revisao.contador) banco.ultimaEncarnacao = Math.max(banco.ultimaEncarnacao, revisao.encarnacao);
+  if (temConteudo(evento)) {
+    delete banco.revisaoEventoPadrao;
+  } else {
+    banco.eventos = banco.eventos.filter((item) => item !== evento);
+    if (revisao.contador) banco.revisaoEventoPadrao = revisao;
+  }
+}
 
 export function criarBancoLocalJson(repositorio, { relogio = relogioSistema } = {}) {
   let documentoAtivo;
@@ -25,6 +45,7 @@ export function criarBancoLocalJson(repositorio, { relogio = relogioSistema } = 
     const leitura = repositorio.lerSincrono();
     if (leitura.estado !== "lido") throw new Error(leitura.estado);
     const banco = validar(leitura.cadastro);
+    abrirPadrao(banco);
     try {
       documentoAtivo = leitura.cadastro;
       return consultar(banco, leitura.cadastro);
@@ -37,11 +58,13 @@ export function criarBancoLocalJson(repositorio, { relogio = relogioSistema } = 
     const resposta = repositorio.atualizarSincrono((documento) => {
       try {
         const banco = validar(documento);
+        abrirPadrao(banco);
         const anterior = JSON.stringify(documento);
         documentoAtivo = documento;
         const valor = executar(banco, documento);
         const resultado = { estado: "concluido", valor };
         if (anterior === JSON.stringify(documento)) return { resultado };
+        fecharPadrao(banco);
         validar(documento);
         return { cadastro: documento, resultado };
       } catch (erro) {

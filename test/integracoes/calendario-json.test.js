@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { consultarEventoAtual } from '../../src/aplicacao/casos-de-uso/eventos/consultar-evento-atual.js';
+import { papeisDaPessoa } from '../../src/aplicacao/operacoes/acesso-local-persistido.js';
+import { consultarEventoAtual, eventoEmUso, idEventoAtual } from '../../src/aplicacao/casos-de-uso/eventos/consultar-evento-atual.js';
 import { criarComposicaoOperacoesMesa } from '../../src/aplicacao/operacoes/acesso-operacoes-mesa.js';
 import { criarOperacoesComuns } from '../../src/composicao/terminal.js';
 import { TERMINAL } from '../fixtures/terminal.js';
@@ -12,6 +13,9 @@ import { instanteLocal } from '../../src/dominio/eventos/ocorrencia.js';
 import { criarFachadaOperacoes } from '../../src/interfaces/dispatch-operacoes.js';
 import { abrirBancoJsonTeste, criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
 
+const PADRAO = { estado: 'recuperado', origem: 'padrao', evento: {
+  id: 'evento-padrao', nome: 'Evento sem nome', participantes: [], usosEquipamento: [],
+} };
 const FUSO = 'America/Sao_Paulo';
 
 function preparar(t) {
@@ -37,7 +41,7 @@ const marcar = (banco) => banco.calendario.criarOcorrencia(
 
 test('CAL-05 e CAL-06: criar evento não o torna atual e a ocorrência sobrevive à reabertura', (t) => {
   const c = preparar(t);
-  assert.deepEqual(consultarEventoAtual(c.banco), { estado: 'recuperado', origem: 'padrao' });
+  assert.deepEqual(consultarEventoAtual(c.banco), PADRAO);
   marcar(c.banco);
   c.ir('2026-12-27T19:00');
   const r = consultarEventoAtual(c.reabrir());
@@ -132,7 +136,7 @@ test('CAL-12 e CAL-14: documento anterior resolve como padrão sem escrita e ref
   documento.cadastros.ultimoEvento = 'culto';
   writeFileSync(c.arquivo, JSON.stringify(documento));
   const antes = c.texto();
-  assert.deepEqual(consultarEventoAtual(c.reabrir()), { estado: 'recuperado', origem: 'padrao' });
+  assert.deepEqual(consultarEventoAtual(c.reabrir()), PADRAO);
   assert.equal(c.texto(), antes);
   marcar(c.reabrir());
   assert.equal(c.documento().cadastros.ultimoEvento, null);
@@ -141,6 +145,7 @@ test('CAL-12 e CAL-14: documento anterior resolve como padrão sem escrita e ref
     { ocorrencias: [{ id: 'o', evento: 'removido' }] }]) {
     writeFileSync(c.arquivo, JSON.stringify({ ...documento, cadastros: { ...documento.cadastros, ...extra } }));
     assert.deepEqual(consultarEventoAtual(c.reabrir()), { estado: 'falha_leitura' });
+    assert.throws(() => eventoEmUso(c.reabrir()), /falha_leitura/);
   }
 });
 
@@ -168,4 +173,84 @@ test('evento com etapa trocada e seleção vencida ainda pode ser excluído', (t
   assert.equal(eventos.excluirEvento('ensaio'), true);
   const { etapaAtual, eventos: restantes } = c.documento().cadastros;
   assert.deepEqual([etapaAtual, restantes.map(({ id }) => id)], [undefined, ['culto']]);
+});
+
+test('evento padrão conserva a revisão ao esvaziar e ao reabrir, inclusive na sessão do serviço', (t) => {
+  const c = preparar(t);
+  const evento = 'evento-padrao';
+  const ler = () => c.reabrir().eventos.consultarEventoComRevisao(evento);
+  const antes = c.texto();
+  const { revisao } = ler();
+  assert.deepEqual(ler().evento, PADRAO.evento);
+  assert.equal(eventoEmUso(c.banco), evento);
+  assert.equal(idEventoAtual(c.banco), undefined);
+  assert.equal(c.texto(), antes);
+  const etapas = (acao, dados) => c.banco.etapas.executar(acao, { evento, id: 'coral', ...dados }, () => true);
+  const criar = ({ encarnacao, contador }) => etapas('criar', { nome: 'Coral', acesso: 'liberado',
+    encarnacao, revisao: contador });
+  assert.deepEqual(criar(revisao).revisao, { ...revisao, contador: revisao.contador + 1 });
+  const { eventos, calendario } = c.banco;
+  eventos.adicionarParticipante(evento, { id: 'p', pessoa: 'ana' });
+  eventos.adicionarUsoEquipamento(evento, { id: 'u', equipamento: 'mesa-topologia', participante: 'p' });
+  assert.equal(etapas('trocar', {}).estado, 'etapa_trocada');
+  const gravado = c.reabrir();
+  assert.equal(gravado.etapas.atual(evento).id, 'coral');
+  assert.deepEqual(gravado.eventos.listarEventos().map(({ id }) => id), ['culto', 'ensaio']);
+  const conteudo = ler();
+  assert.equal(conteudo.evento.participantes[0].pessoa, 'ana');
+  assert.equal(conteudo.evento.usosEquipamento[0].participante, 'p');
+  assert.equal(c.documento().cadastros.eventos.find(({ id }) => id === evento).etapas[0].id, 'coral');
+  calendario.selecionar('culto');
+  assert.equal(eventoEmUso(c.banco), 'culto');
+  calendario.encerrar({ evento: 'culto' });
+  assert.deepEqual(ler(), conteudo);
+  assert.equal(c.reabrir().etapas.atual(evento).id, 'passagem-de-som');
+  etapas('trocar', {});
+  calendario.iniciarSessaoServico();
+  const vazio = ler();
+  assert.deepEqual(vazio, { evento: PADRAO.evento, revisao: { ...revisao, contador: conteudo.revisao.contador + 1 } });
+  const { cadastros } = c.documento();
+  assert.equal(cadastros.eventos.some(({ id }) => id === evento), false);
+  assert.equal(cadastros.etapaAtual, undefined);
+  assert.ok(cadastros.sessaoServico);
+  assert.deepEqual(c.reabrir().etapas.listar(evento).map(({ id }) => id), ['passagem-de-som']);
+  const depois = c.texto();
+  assert.equal(criar(conteudo.revisao).motivo, 'conflito_revisao');
+  assert.equal(calendario.encerrar({ evento }).estado, 'inalterado');
+  assert.equal(c.texto(), depois);
+  assert.equal(criar(vazio.revisao).estado, 'alterada');
+  assert.equal(calendario.encerrar({ evento }).estado, 'evento_encerrado');
+  assert.deepEqual(ler(), { evento: PADRAO.evento, revisao: { ...revisao, contador: vazio.revisao.contador + 2 } });
+});
+
+test('papéis habituais somam aos da escala só no padrão e a última proteção vale nos eventos definidos', (t) => {
+  const c = preparar(t);
+  const { eventos, pessoas } = c.banco;
+  const padrao = 'evento-padrao';
+  const papeis = (evento, pessoa = 'ana') => papeisDaPessoa(c.reabrir(), { evento, pessoa });
+  for (const id of ['cantor', 'dirigente', 'administrador']) pessoas.cadastrarPapel({ id, codigo: id, nome: id });
+  pessoas.associarOpcaoPapel('ana', 'dirigente');
+  assert.deepEqual(papeis(padrao), ['dirigente']);
+  assert.deepEqual(papeis('culto'), []);
+  assert.deepEqual(papeis(padrao, 'ausente'), []);
+  const participante = { id: 'p', pessoa: 'ana', papeis: ['cantor', 'dirigente', 'administrador'] };
+  eventos.adicionarParticipante(padrao, participante);
+  assert.deepEqual(papeis(padrao), participante.papeis);
+  assert.equal(eventos.pessoaEhUltimaComPapel('ana', 'administrador'), false);
+  pessoas.inativarPessoa('ana');
+  assert.deepEqual(papeis(padrao), []);
+  pessoas.reativarPessoa('ana');
+  eventos.adicionarParticipante('culto', { ...participante, papeis: ['administrador'] });
+  assert.deepEqual(papeis('culto'), ['administrador']);
+  assert.equal(eventos.pessoaEhUltimaComPapel('ana', 'administrador'), true);
+  const antes = c.texto();
+  const retirar = (evento) => eventos.removerPapelParticipante(evento, 'p', 'administrador', { proteger: true });
+  assert.throws(() => retirar('culto'), /ultimo_administrador/);
+  assert.equal(c.texto(), antes);
+  retirar(padrao);
+  assert.deepEqual(papeis(padrao), ['cantor', 'dirigente']);
+  eventos.adicionarPapelParticipante(padrao, 'p', 'administrador');
+  eventos.removerParticipante(padrao, 'p', { protegerPapel: 'administrador' });
+  assert.deepEqual(papeis(padrao), ['dirigente']);
+  assert.equal(c.documento().cadastros.eventos.some(({ id }) => id === padrao), false);
 });

@@ -1,6 +1,6 @@
 import { administrarConcessoesLocais, PERMISSOES_OPERACIONAIS_ACL } from './administracao-acl-local.js';
 import {
-  consultarEventoAtual, definirPapeisNoEvento, idEventoAtual, trocarEtapaComConfiguracoes, vincularEventosAPessoa,
+  consultarEventoAtual, definirPapeisNoEvento, eventoEmUso, trocarEtapaComConfiguracoes, vincularEventosAPessoa,
   vincularPessoasAoEvento,
 } from '../casos-de-uso/eventos/index.js';
 import {
@@ -402,8 +402,8 @@ export function criarCatalogoGestaoCadastros({ semearPerfilAdministrador } = {})
         opcional(parametro('pessoa', 'texto', 'Pessoa participante cadastrada.')),
         opcional(parametro('papel', 'texto', 'Papel do participante no evento.'))],
       'evento_criado', (b, informado, { terminal }) => {
-        const v = { ...informado, id: idDoCadastro(informado, (id) => b.eventos.consultarEvento(id)) };
-        // O contexto do evento padrão no histórico não pode ser um evento real.
+        const v = { ...informado, id: idDoCadastro(informado,
+          (id) => id !== CONTEXTO_EVENTO_PADRAO && b.eventos.consultarEvento(id)) };
         if (v.id === CONTEXTO_EVENTO_PADRAO) throw new RangeError('id_reservado');
         exigirTerminalParaPerfil(v.papel, terminal);
         const portas = perfil(b);
@@ -425,7 +425,11 @@ export function criarCatalogoGestaoCadastros({ semearPerfilAdministrador } = {})
     }),
     naTui(operacao('evento_consultar', ['evento', 'consultar'], 'Consulta um evento, participantes e usos de equipamento.',
       [ID('Identificador do evento.')],
-      'lido', (b, v) => { const evento = b.eventos.consultarEvento(v.id); return evento && { evento }; })),
+      'lido', (b, v) => {
+        if (v.id === CONTEXTO_EVENTO_PADRAO) return b.eventos.consultarEventoComRevisao(v.id);
+        const evento = b.eventos.consultarEvento(v.id);
+        return evento && { evento };
+      })),
     naTui(operacao('evento_listar', ['evento', 'listar'], 'Lista os eventos, com identificador e nome.', [],
       'lido', (b) => ({ eventos: b.eventos.listarEventos() }))),
     naTui(operacao('evento_atualizar', ['evento', 'atualizar'], 'Define ou altera o nome de um evento.',
@@ -439,12 +443,13 @@ export function criarCatalogoGestaoCadastros({ semearPerfilAdministrador } = {})
         exigirTerminalParaPerfil(v.papel, terminal);
         const portas = perfil(b);
         const comPerfil = v.papel === ID_PAPEL_ADMINISTRADOR;
-        if (comPerfil) prepararPerfilAdministrador({ terminal, pessoa: v.pessoa, evento: v.id }, portas);
+        const semear = comPerfil && v.id !== CONTEXTO_EVENTO_PADRAO;
+        if (comPerfil) prepararPerfilAdministrador({ terminal, pessoa: v.pessoa, evento: semear ? v.id : undefined }, portas);
         const evento = b.eventos.adicionarParticipante(v.id, {
           id: v.id + '-' + v.pessoa, pessoa: v.pessoa, papeis: v.papel ? [v.papel] : [],
           ...(v['retorno-digital'] === undefined ? {} : { retornoDigital: v['retorno-digital'] }),
         });
-        if (comPerfil) portas.semearPerfil(v.id);
+        if (semear) portas.semearPerfil(v.id);
         return { evento };
       })), {
       referenciaOpcional: 'id',
@@ -540,7 +545,7 @@ function catalogoFichas() {
   return ['pessoa', 'equipamento', 'evento', 'papel', 'equipe'].map((tipo) => naTui(operacao(tipo + '_vinculos_consultar',
     [tipo, 'vinculos'], `Consulta a ficha de ${tipo} com os vínculos nos dois sentidos.`, [ID(`Identificador de ${tipo}.`)],
     'lido', (b, v) => consultarVinculos({
-      retrato: b.relacoesCadastro, eventoAtual: () => idEventoAtual(b),
+      retrato: b.relacoesCadastro, eventoAtual: () => eventoEmUso(b),
       etapas: (evento) => b.etapas.executar('listar', { evento }, () => true),
     }, { tipo, id: v.id }))));
 }

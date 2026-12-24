@@ -5,12 +5,9 @@
 import { avaliarConcessao } from "../../../dominio/acesso/avaliar-concessao.js";
 import { ID_PAPEL_ADMINISTRADOR } from "../../../dominio/acesso/perfis.js";
 import { explicarRecusaDaEtapa, papeisEfetivos } from "../../../dominio/eventos/etapa.js";
+import { ID_EVENTO_PADRAO } from "../../../dominio/eventos/evento-padrao.js";
 
-/**
- * Contexto reservado das concessões em memória e do histórico do cadastro por voz sem evento; nunca é o ID de
- * um evento persistido.
- */
-export const CONTEXTO_EVENTO_PADRAO = "evento-padrao";
+export const CONTEXTO_EVENTO_PADRAO = ID_EVENTO_PADRAO;
 
 /**
  * `eventoAtual()` devolve o ID do evento atual, `undefined` somente no evento padrão lido com sucesso, e

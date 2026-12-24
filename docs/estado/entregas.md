@@ -823,10 +823,16 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** contrato / proximo
 - **Depende de:** ACL-CONCESSOES, EVENTO-ETAPA-ATUAL, VOZ-EVENTO-PADRAO, CADASTRO-VINCULOS
 - **Especificação:** [docs/especificacoes/dominio/acesso/gestao-acesso.md](../especificacoes/dominio/acesso/gestao-acesso.md), [docs/especificacoes/dominio/acesso/regra-acesso.md](../especificacoes/dominio/acesso/regra-acesso.md), [docs/especificacoes/dominio/instalacao/vinculo-retorno.md](../especificacoes/dominio/instalacao/vinculo-retorno.md), [docs/especificacoes/dominio/eventos/etapa.md](../especificacoes/dominio/eventos/etapa.md), [docs/especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md](../especificacoes/aplicacao/casos/acesso/avaliar-acesso-pelo-evento-atual.md)
+- **Código:** [src/dominio/eventos/evento-padrao.js](../../src/dominio/eventos/evento-padrao.js)
+- **Testes:** [test/integracoes/calendario-json.test.js](../../test/integracoes/calendario-json.test.js), [test/interfaces/cli-evento-atual-e2e.test.js](../../test/interfaces/cli-evento-atual-e2e.test.js), [test/interfaces/cli-etapa-atual-e2e.test.js](../../test/interfaces/cli-etapa-atual-e2e.test.js), [test/aplicacao/historico-piloto-local.test.js](../../test/aplicacao/historico-piloto-local.test.js), [test/interfaces/cli-registro-piloto-e2e.test.js](../../test/interfaces/cli-registro-piloto-e2e.test.js), [test/interfaces/cli-restauracao-piloto-e2e.test.js](../../test/interfaces/cli-restauracao-piloto-e2e.test.js), [test/interfaces/tui.test.js](../../test/interfaces/tui.test.js)
+- **Critérios rastreados:** [EVENTO-PADRAO-GRAVADO](../especificacoes/dominio/acesso/gestao-acesso.md#evento-padr%C3%A3o-sem-evento-definido)
+- **Evidências:**
+  - 2026-12-24 — teste_local: EVENTO-PADRAO-GRAVADO em JSON temporário, CLI e TUI com catálogo real, Node 24 no Windows. Reabertura, revisão, recusa sem escrita, esvaziamento por sessão e encerramento, papéis e proteção do administrador. (`test/integracoes/calendario-json.test.js`)
 - **Limitações:**
-  - O contrato ainda não tem código: hoje a ACL casa alvo fixo por evento, o evento padrão só existe em memória e a etapa restrita, a lista de operações com evento definido e as recusas privilegio_protegido decidem fora da ACL.
+  - O JSON grava o evento padrão com conteúdo e conserva a revisão ao esvaziar. O SQLite experimental retorna armazenamento_sem_suporte para o cadastro e as etapas do padrão, pois o schema não conserva a revisão do agregado ausente.
+  - Faltam a avaliação pela ACL, o vínculo de retorno, o perfil por pessoa na etapa e a ligação na voz. A porta iniciarSessaoServico foi exercitada diretamente no JSON.
 - **Critério de promoção:** Os critérios do acesso pelo evento atual e do vínculo de retorno passam pelas três interfaces com a mesa simulada.
-- **Próximo passo:** Implementar a avaliação com alcance, o vínculo de retorno, o evento padrão gravado e o perfil por pessoa na etapa; depois retirar as regras de acesso do código e entregar as telas.
+- **Próximo passo:** Concluir a avaliação com alcance, o vínculo de retorno e o perfil por pessoa na etapa. Ligar o evento em uso e os papéis da pessoa à voz, retirar as regras de acesso dos scripts e entregar as telas.
 
 ### EVENTO-ETAPA-ATUAL
 

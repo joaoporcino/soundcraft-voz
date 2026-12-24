@@ -10,10 +10,23 @@ import {
 import {
   encerrarEventoAtual, encerrarSessaoServico, iniciarSessaoServico, marcarPedido, resolverEventoAtual, selecionarEvento,
 } from "../dominio/eventos/resolver-evento-atual.js";
+import { ID_EVENTO_PADRAO, exigirEventoEditavel, temConteudo } from "../dominio/eventos/evento-padrao.js";
 import { registroDaEtapaVigente } from "../dominio/eventos/etapa.js";
 import { estadoDaTroca, trocaPorPedido, trocasAutomaticas } from "../dominio/eventos/troca-evento.js";
 import { LIMITE_PADRAO_HORAS, limiteValido } from "../dominio/instalacao/limite-evento.js";
 import { buscar, incrementar } from "./cadastros-json.js";
+
+function esvaziarPadrao(banco, esperado = ID_EVENTO_PADRAO) {
+  const evento = buscar(banco.eventos, ID_EVENTO_PADRAO);
+  if (!temConteudo(evento)) return false;
+  if (esperado !== ID_EVENTO_PADRAO) throw new RangeError("evento_divergente");
+  evento.participantes = [];
+  evento.usosEquipamento = [];
+  evento.etapas = [];
+  evento.revisao.contador = incrementar(evento.revisao.contador);
+  if (banco.etapaAtual?.evento === ID_EVENTO_PADRAO) delete banco.etapaAtual;
+  return true;
+}
 
 function dadosDe(banco) {
   return {
@@ -89,7 +102,7 @@ export function criarCalendarioJson(ler, alterar, relogio) {
     /** Portas do adapter de eventos sobre o documento já aberto por ele. */
     eventoAtual(banco) {
       const { agora, fuso } = momento();
-      return resolverEventoAtual(dadosDe(banco), agora, fuso).evento;
+      return resolverEventoAtual(dadosDe(banco), agora, fuso).evento ?? ID_EVENTO_PADRAO;
     },
     etapaVigente(banco) {
       const { agora, fuso } = momento();
@@ -100,6 +113,7 @@ export function criarCalendarioJson(ler, alterar, relogio) {
       else banco.etapaAtual = { ...registro, desde: new Date(momento().agora).toISOString() };
     },
     criarOcorrencia: (dados) => gravar("inicio_ocorrencia", (banco, estado) => {
+      exigirEventoEditavel(dados.evento);
       const ocorrencia = novaOcorrencia(dados, { ...estado, eventoExiste: Boolean(buscar(banco.eventos, dados.evento)) });
       banco.ocorrencias = [...estado.ocorrencias, ocorrencia];
       return ocorrencia;
@@ -116,9 +130,10 @@ export function criarCalendarioJson(ler, alterar, relogio) {
       return ocorrencia;
     }),
     listarOcorrencias: (filtro) => ler((banco) => ocorrenciasNoPeriodo(filtro, {
-      ...dadosDe(banco), ...momento(), eventoExiste: Boolean(buscar(banco.eventos, filtro.evento)),
+      ...dadosDe(banco), ...momento(), eventoExiste: filtro.evento !== ID_EVENTO_PADRAO && Boolean(buscar(banco.eventos, filtro.evento)),
     })),
     selecionar: (evento) => gravar("selecao", (banco, estado) => {
+      exigirEventoEditavel(evento);
       if (!buscar(banco.eventos, evento)) throw new ReferenceError("evento_nao_encontrado");
       const resultado = selecionarEvento(estado, evento, estado.agora, estado.fuso);
       if (resultado.estado !== "inalterado") banco.selecaoEvento = resultado.selecaoEvento;
@@ -126,7 +141,10 @@ export function criarCalendarioJson(ler, alterar, relogio) {
     }),
     encerrar: (pedido) => gravar("encerramento", (banco, estado) => {
       const { estado: situacao, anterior, ocorrencias } = encerrarEventoAtual(estado, pedido, estado.agora, estado.fuso);
-      if (situacao === "inalterado") return { estado: situacao };
+      if (situacao === "inalterado") {
+        return esvaziarPadrao(banco, pedido.evento)
+          ? { estado: "evento_encerrado", origem: "padrao", evento: ID_EVENTO_PADRAO } : { estado: situacao };
+      }
       banco.selecaoEvento = null;
       if (banco.ocorrencias) banco.ocorrencias = ocorrencias;
       return { estado: situacao, ...anterior };
@@ -151,6 +169,7 @@ export function criarCalendarioJson(ler, alterar, relogio) {
     },
     /** PU-44: porta do residente de voz; nenhum executável a compõe ainda. */
     iniciarSessaoServico: () => gravar("encerramento_servico", (banco, estado) => {
+      esvaziarPadrao(banco);
       Object.assign(banco, iniciarSessaoServico(banco, estado.agora));
     }),
     encerrarSessaoServico: () => gravar("encerramento_servico", (banco) => {

@@ -82,7 +82,7 @@ const RECUSAS_ETAPA = {
   conflito_revisao: "as configurações desta etapa mudaram durante a troca. Recarregue antes de repetir.",
   etapa_nao_encontrada: "etapa não encontrada. Volte e consulte de novo.",
   etapa_ja_existe: "já existe uma etapa com este identificador.",
-  sem_evento_atual: "não há evento atual. Selecione o evento antes de trocar de etapa.",
+  evento_padrao_fixo: "o evento padrão tem nome fixo e não pode ser selecionado, excluído ou agendado.",
   evento_nao_e_o_atual: "a etapa só pode ser trocada no evento atual. Selecione este evento primeiro.",
 };
 

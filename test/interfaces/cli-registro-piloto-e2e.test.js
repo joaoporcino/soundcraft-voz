@@ -102,18 +102,24 @@ test("consulta sem a identidade do terminal é negada sem ler, e sem evento o pi
   const { banco } = preparar(t);
   const base = abrirBancoJsonTeste(banco);
   let leituras = 0;
-  const repositorio = { consultar() { leituras += 1; return []; } };
+  const gravados = [];
+  const repositorio = {
+    iniciar() {},
+    registrar(dados) { gravados.push(dados); },
+    consultar({ evento }) { leituras += 1; return gravados.filter((linha) => linha.evento_id === evento); },
+  };
   for (const terminal of [undefined, "ana", { ...TERMINAL }]) {
     const registro = criarComposicaoRegistroPiloto({ banco: base, terminal, repositorio });
     assert.deepEqual(await registro.consultar({}), { estado: "acesso_negado" });
     await assert.rejects(registro.iniciarGravacao(), /acesso_negado/);
   }
   const registro = criarComposicaoRegistroPiloto({ banco: criarBancoVazio(t), terminal: TERMINAL, repositorio });
-  await assert.rejects(registro.iniciarGravacao(), /sem_evento_atual/);
+  const gravar = await registro.iniciarGravacao();
+  await gravar({ pedido_id: "p1", pessoa_id: "ana" });
+  assert.deepEqual(gravados.map(({ evento_id, pedido_id }) => [evento_id, pedido_id]), [["evento-padrao", "p1"]]);
   assert.deepEqual(await registro.consultar({ de: "2026-02-31T00:00:00Z" }), { estado: "filtros_invalidos" });
   assert.equal(leituras, 0);
-  // Sem evento atual, a consulta lê o contexto do evento padrão.
-  assert.deepEqual(await registro.consultar({}), { estado: "consultado", registros: [] });
+  assert.deepEqual(await registro.consultar({}), { estado: "consultado", registros: gravados });
   assert.equal(leituras, 1);
 });
 

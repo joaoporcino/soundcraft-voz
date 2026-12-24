@@ -6,11 +6,11 @@
 import { randomUUID } from "node:crypto";
 import { instanteUtc } from "../../dominio/analise/registro-operacional.js";
 import { CONTEXTO_EVENTO_PADRAO, ehTerminalLocal } from "../casos-de-uso/acesso/index.js";
-import { idEventoAtual, registrarTrocasEvento } from "../casos-de-uso/eventos/index.js";
+import { eventoEmUso, idEventoAtual, registrarTrocasEvento } from "../casos-de-uso/eventos/index.js";
 import { papeisDoAtor } from "./acesso-local-persistido.js";
 
 export function criarHistoricoPilotoLocal({ banco, terminal, obterRepositorio }) {
-  const eventoAtual = () => (banco ? idEventoAtual(banco) : undefined);
+  const eventoAtual = () => (banco ? eventoEmUso(banco) : undefined);
 
   async function abrirNoContexto(evento) {
     const padrao = evento === CONTEXTO_EVENTO_PADRAO;
@@ -27,7 +27,7 @@ export function criarHistoricoPilotoLocal({ banco, terminal, obterRepositorio })
   async function iniciarGravacao() {
     if (!ehTerminalLocal(terminal)) throw new Error("acesso_negado");
     const evento = eventoAtual();
-    if (!evento) throw new Error("sem_evento_atual");
+    if (!evento) throw new Error("cadastros_indisponiveis");
     return abrirNoContexto(evento);
   }
 
@@ -64,9 +64,8 @@ export function criarHistoricoPilotoLocal({ banco, terminal, obterRepositorio })
 
       try {
         if (!ehTerminalLocal(terminal)) return { estado: "acesso_negado" };
-        // Sem evento atual, a consulta mostra o que foi gravado no evento padrão.
-        const contexto = evento ?? (banco ? eventoAtual() ?? CONTEXTO_EVENTO_PADRAO : undefined);
-        if (!contexto) return { estado: "sem_evento_atual" };
+        const contexto = evento ?? eventoAtual();
+        if (!contexto) return { estado: "cadastros_indisponiveis" };
         const filtros = { evento: contexto, pedido, resultado, de: inicio, ate: fim };
         if (!somenteLeitura) return { estado: "consultado", registros: await obterRepositorio().consultar(filtros) };
         const { registros, ignoradas } = await obterRepositorio().consultarSemGravar(filtros);

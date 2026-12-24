@@ -48,7 +48,9 @@ const ESPERADO = {
   participantes: [{ id: 'culto-ana', evento: 'culto', pessoa: 'ana', papeis: ['baixo'] }],
   usosEquipamento: [{ id: 'culto-mic', evento: 'culto', equipamento: 'mic', participante: 'culto-ana' }],
 };
-const PADRAO = { estado: 'recuperado', origem: 'padrao' };
+const PADRAO = { estado: 'recuperado', origem: 'padrao', evento: {
+  id: 'evento-padrao', nome: 'Evento sem nome', participantes: [], usosEquipamento: [],
+} };
 
 test('o executável recupera o evento selecionado e os vínculos em um novo processo e só renova a marca do pedido', { timeout: 60_000 }, async (t) => {
   const arquivo = path.join(diretorio(t), 'banco.json');

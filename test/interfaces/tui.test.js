@@ -88,6 +88,9 @@ const EVENTO = {
   participantes: [{ id: 'culto-ana', evento: 'culto', pessoa: 'ana', papeis: ['baixo'] }],
   usosEquipamento: [{ id: 'culto-mic-2', evento: 'culto', equipamento: 'mic', participante: 'culto-ana', canal: 2 }],
 };
+const PADRAO = { estado: 'recuperado', origem: 'padrao', evento: {
+  id: 'evento-padrao', nome: 'Evento sem nome', participantes: [], usosEquipamento: [],
+} };
 const REVISAO = { encarnacao: 4, contador: 7 };
 const ETAPA = { id: 'passagem', evento: 'culto', nome: 'Passagem', acesso: 'liberado' };
 const OCORRENCIA = { id: 'natal', evento: 'culto', inicio: '2026-12-27T18:00', fim: '2026-12-27T20:00',
@@ -117,7 +120,7 @@ const respostasPadrao = {
   equipe_excluir: { estado: 'equipe_excluida' },
   evento_listar: { estado: 'lido', eventos: [{ id: 'culto', nome: 'Culto de domingo' }] },
   evento_consultar: { estado: 'lido', evento: EVENTO },
-  evento_atual: { estado: 'recuperado', origem: 'padrao' },
+  evento_atual: PADRAO,
   evento_encerrar: { estado: 'evento_encerrado', evento: 'culto', origem: 'manual' },
   evento_ocorrencia_listar: { estado: 'lido', ocorrencias: [OCORRENCIA] },
   evento_ocorrencia_criar: { estado: 'ocorrencia_criada' },
@@ -1039,9 +1042,9 @@ test('eventos: vazio, falha, negação e recusa têm mensagens diferentes e não
   await c.ir(/Cadastrar evento/, ESC);
   await c.ir(/EQUIPES E EVENTOS/, ESC);
   await c.ir(/EVENTO ATUAL[\s\S]*Não foi possível consultar\. Falha na consulta/, SETA_BAIXO, SETA_BAIXO, ENTER);
-  atual = { estado: 'recuperado', origem: 'padrao' };
-  await c.ir(/Origem\s+padrão[\s\S]*Nenhum evento em vigor/, 'r');
-  assert.doesNotMatch(c.tela(), /Não foi possível|Abrir evento|Encerrar/);
+  atual = PADRAO;
+  await c.ir(/Origem\s+padrão[\s\S]*Evento sem nome[\s\S]*Abrir evento/, 'r');
+  assert.doesNotMatch(c.tela(), /Não foi possível|Nenhum evento em vigor/);
   atual = { estado: 'selecao_necessaria', motivo: 'referencia_invalida' };
   await c.ir(/não foi encontrado/, 'r');
   atual = { estado: 'recuperado', origem: 'manual', evento: EVENTO };
@@ -1424,7 +1427,7 @@ test('evento: a busca encontra pelo nome, sem acentos nem caixa, sem novo pedido
 
 test('início: mostra o evento atual e a origem, sem tratar falha ou negação como padrão', async (t) => {
   for (const [resposta, linha] of [
-    [{ estado: 'recuperado', origem: 'padrao' }, /Evento atual\s+nenhum \(padrão\)/],
+    [PADRAO, /Evento atual\s+padrão: Evento sem nome/],
     [{ estado: 'recuperado', origem: 'ocorrencia', evento: EVENTO, ocorrencia: OCORRENCIA }, /Evento atual\s+ocorrência: culto/],
     [{ estado: 'recuperado', origem: 'manual', evento: { ...EVENTO, nome: 'Culto' } }, /Evento atual\s+seleção manual: Culto/],
     [{ estado: 'falha_leitura' }, /Evento atual\s+AVISO: desconhecido \(a consulta falhou\)/],
@@ -1450,10 +1453,10 @@ test('evento atual: a abre pelo início, encerrar envia um único pedido sem con
   await c.teclas(SETA_BAIXO, ENTER);
   await c.ver(/Recusado: o evento atual mudou/);
   encerrar = { estado: 'evento_encerrado', evento: 'culto', origem: 'manual' };
-  atual = { estado: 'recuperado', origem: 'padrao' };
+  atual = PADRAO;
   await c.teclas(ENTER);
   await c.ver(/OK: Evento encerrado\./);
-  await c.ver(/Evento atual\s+nenhum \(padrão\)/);
+  await c.ver(/Evento atual\s+padrão: Evento sem nome/);
   assert.deepEqual(fronteira.escritas(), [['evento_encerrar', { evento: 'culto' }], ['evento_encerrar', { evento: 'culto' }]]);
 });
 
@@ -1584,7 +1587,7 @@ test('CAL-16: navegar não renova a seleção nem impede o vencimento; a ação 
   await passear(/seleção manual: Culto/);
   assert.equal(c.marca(), c.instante('11:00'));
   c.ir('15:00');
-  await passear(/nenhum \(padrão\)/);
+  await passear(/padrão: Evento sem nome/);
 });
 
 test('CAL-16: a declaração de carregamento só dispensa a marca, sem mudar resultado nem ACL', async (t) => {
@@ -1707,4 +1710,35 @@ test('etapa no JSON: define, troca, remove, vincula e desvincula pela ficha', as
   assert.match(c.tela(), /x: remover perfil/);
   await c.ir(/Perfil removido\./, 'x');
   assert.equal(etapa().perfis, undefined);
+});
+
+test('TUI abre a ficha do evento padrão com escala, usos e etapas e oculta ações fixas', async (t) => {
+  const { banco, arquivo } = cadastrosTemporarios(t);
+  const fronteira = fronteiraReal(banco, 'admin');
+  const id = 'evento-padrao';
+  const antes = readFileSync(arquivo, 'utf8');
+  const c = await abrirEvento(t, fronteira);
+  await c.ver(/EVENTO: Evento sem nome · atual[\s\S]*PESSOAS \(0\)[\s\S]*EQUIPAMENTOS \(0\)[\s\S]*Passagem de som/);
+  assert.equal(readFileSync(arquivo, 'utf8'), antes);
+  assert.doesNotMatch(c.tela(), /OCORRÊNCIAS|Selecionar como evento atual|Excluir evento|> Nome/);
+  await escolher(c, /> Adicionar pessoa com papel/);
+  assert.doesNotMatch(c.tela(), /Selecionar como evento atual|Excluir evento|OCORRÊNCIAS/);
+  await c.ir(/Evento sem nome · atual/, ESC);
+  banco.pessoas.cadastrarPessoa({ id: 'ana', nome: 'Ana' });
+  const enviar = (op, dados) => fronteira.despachar('evento_' + op, dados);
+  assert.equal((await enviar('adicionar_participante', { id, pessoa: 'ana' })).estado, 'participante_adicionado');
+  assert.equal((await enviar('adicionar_equipamento', { id, pessoa: 'ana', equipamento: 'mesa-topologia' })).estado,
+    'equipamento_adicionado');
+  const { revisao } = await enviar('etapa_listar', { evento: id });
+  assert.equal((await enviar('etapa_criar', { evento: id, id: 'coral', nome: 'Coral', acesso: 'liberado',
+    encarnacao: revisao.encarnacao, revisao: revisao.contador })).estado, 'alterada');
+  assert.equal((await enviar('etapa_trocar', { id: 'coral' })).estado, 'etapa_trocada');
+  await c.ir(/Ana[\s\S]*EQUIPAMENTOS \(1\)[\s\S]*Coral\s+liberada\s+atual/, 'r');
+  const gravado = readFileSync(arquivo, 'utf8');
+  await c.ir(/EVENTOS[\s\S]*Evento sem nome · atual/, ESC);
+  await c.ir(/EQUIPES E EVENTOS/, ESC);
+  assert.equal(readFileSync(arquivo, 'utf8'), gravado);
+  assert.deepEqual((await enviar('listar', {})).eventos, []);
+  assert.equal((await enviar('encerrar', { evento: id })).estado, 'evento_encerrado');
+  assert.deepEqual((await enviar('atual', {})).evento, PADRAO.evento);
 });

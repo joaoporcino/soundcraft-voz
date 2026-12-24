@@ -1,12 +1,23 @@
+import { ID_EVENTO_PADRAO } from '../../dominio/eventos/evento-padrao.js';
 import { criarAcessoPorContexto } from './acesso-concessoes.js';
 
-export function papeisDoAtor(banco, ator, contexto) {
-  if (!banco.pessoas.estaAtiva(ator)) return [];
+function papeisDaParticipacao(banco, ator, contexto) {
   const evento = banco.eventos.consultarEvento(contexto);
   if (!evento) return [];
   const papeis = evento.participantes.filter((participante) => participante.pessoa === ator)
     .flatMap((participante) => participante.papeis);
   return [...new Set(papeis)];
+}
+
+export function papeisDoAtor(banco, ator, contexto) {
+  return banco.pessoas.estaAtiva(ator) ? papeisDaParticipacao(banco, ator, contexto) : [];
+}
+
+export function papeisDaPessoa(banco, { evento, pessoa }) {
+  if (!banco.pessoas.estaAtiva(pessoa)) return [];
+  const papeis = papeisDaParticipacao(banco, pessoa, evento);
+  if (evento !== ID_EVENTO_PADRAO) return papeis;
+  return [...new Set([...papeis, ...banco.pessoas.consultarPessoa(pessoa).papeis])];
 }
 
 /**

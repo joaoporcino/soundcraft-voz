@@ -5,6 +5,7 @@
  */
 import { ID_PAPEL_ADMINISTRADOR } from "../acesso/perfis.js";
 import { trocasAutomaticas } from "./troca-evento.js";
+import { ID_EVENTO_PADRAO } from "./evento-padrao.js";
 import { resolverEventoAtual } from "./resolver-evento-atual.js";
 
 export const ID_ETAPA_PASSAGEM = "passagem-de-som";
@@ -178,9 +179,11 @@ export function recusaNaPassagem(acao, { id, acesso }) {
  * `registro` é `{ evento, etapa, desde }` e `dados` são os do calendário.
  */
 export function registroDaEtapaVigente(registro, dados, agora, fuso) {
-  if (!registro || resolverEventoAtual(dados, agora, fuso).evento !== registro.evento) return undefined;
-  const observado = { origem: "manual", evento: registro.evento, em: registro.desde };
+  const atual = resolverEventoAtual(dados, agora, fuso);
+  if (!registro || (atual.evento ?? ID_EVENTO_PADRAO) !== registro.evento) return undefined;
+  const observado = registro.evento === ID_EVENTO_PADRAO
+    ? { origem: "padrao", em: registro.desde } : { origem: "manual", evento: registro.evento, em: registro.desde };
   const interrompida = trocasAutomaticas(observado, dados, agora, fuso)
-    .some(({ novo }) => novo.evento !== registro.evento);
+    .some(({ novo }) => (novo.evento ?? ID_EVENTO_PADRAO) !== registro.evento);
   return interrompida ? undefined : registro;
 }

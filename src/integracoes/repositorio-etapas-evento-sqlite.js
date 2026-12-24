@@ -1,6 +1,7 @@
 import {
   efeitoDaEtapa, etapaComAcesso, etapasDoEvento, ID_ETAPA_PASSAGEM, pedidoDeEtapaValido, recusaNaPassagem,
 } from '../dominio/eventos/etapa.js';
+import { ID_EVENTO_PADRAO } from '../dominio/eventos/evento-padrao.js';
 import { T_EVENTO, T_REVISAO, emSnapshot, lerRevisao, transacionar } from './persistencia-eventos-sqlite.js';
 
 export const TABELA_ETAPAS_EVENTO = 'evento_etapa_local';
@@ -72,7 +73,7 @@ export function criarRepositorioEtapasEvento({
 
   function consultar(acao, pedido, atualDoEvento) {
     const evento = pedido.evento ?? atualDoEvento;
-    if (evento === undefined) return recusar("sem_evento_atual");
+    if (evento === undefined || evento === ID_EVENTO_PADRAO) return recusar("armazenamento_sem_suporte");
     if (!eventoExiste(evento)) return recusar("evento_nao_encontrado");
     const revisao = lerRevisao(db, evento);
     const todas = etapasDoEvento(evento, gravadas(evento));
@@ -88,7 +89,7 @@ export function criarRepositorioEtapasEvento({
   }
 
   function trocar({ evento: informado, id }, atual) {
-    if (atual === undefined) return recusar("sem_evento_atual");
+    if (atual === undefined || informado === ID_EVENTO_PADRAO) return recusar("armazenamento_sem_suporte");
     if (informado !== undefined && informado !== atual) return recusar("evento_nao_e_o_atual");
     if (!eventoExiste(atual)) return recusar("evento_nao_encontrado");
     const etapa = etapasDoEvento(atual, gravadas(atual)).find((item) => item.id === id);
@@ -108,6 +109,7 @@ export function criarRepositorioEtapasEvento({
   }
 
   function alterar(acao, { evento, id, nome, acesso, encarnacao, revisao: contador }, atualDoEvento) {
+    if (evento === ID_EVENTO_PADRAO) return recusar("armazenamento_sem_suporte");
     if (!eventoExiste(evento)) return recusar("evento_nao_encontrado");
     const revisao = lerRevisao(db, evento);
     if (encarnacao !== revisao.encarnacao || contador !== revisao.contador) return recusar("conflito_revisao");
@@ -152,6 +154,7 @@ export function criarRepositorioEtapasEvento({
   return Object.freeze({
     listar(evento) {
       return emSnapshot(db, () => {
+        if (evento === ID_EVENTO_PADRAO) throw new RangeError("armazenamento_sem_suporte");
         if (!eventoExiste(evento)) throw new ReferenceError("evento_nao_encontrado");
         return etapasDoEvento(evento, gravadas(evento));
       });
