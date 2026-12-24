@@ -9,7 +9,7 @@ links_referencia: ["../../../harness-interpretacao.md", "../../piloto-voz-retorn
 ## Situação atual
 
 - Entregas: VOZ-LOOP-HARNESS, VOZ-EVENTO-PADRAO
-- Estado: código com mesa e transporte Jev simulados. Selecionado somente pela composição; nenhum argumento de CLI o habilita.
+- Estado: código com mesa e transporte Jev simulados. Na CLI, só com `retorno testar-voz --laco true`, sobre mesa em loopback; o padrão do comando não mudou.
 
 # Pedido de voz pelo laço do harness
 
@@ -21,7 +21,7 @@ A pessoa vinculada à via pede ajustes por voz e o [mesmo laço do texto](../../
 
 ## Entrada
 
-- Seleção explícita: a composição do teste de voz recebe o laço criado por `criarLacoVozPiloto`. Sem ele, vale o catálogo da pessoa. `comissionar-voz` o ignora.
+- Seleção explícita: a composição do teste de voz recebe o laço criado por `criarLacoVozPiloto`; na CLI, a [montagem do laço](../../../../../src/composicao/voz-mesa.js) da opção [`--laco`](../../../interfaces/cli/especificacao.md). Sem ele, vale o catálogo da pessoa. `comissionar-voz` o ignora.
 - Do pedido: pessoa e vias da configuração do piloto, transcrição, autorizações local e do Jev, prazo por rodada e sinal.
 - Da composição: banco com ACL e evento, porta de mesa em pontos, opcionalmente a porta de processamentos, registro de uso, limite de bytes, máximo de ações e, opcionalmente, passo sem quantidade e confiança mínima. Nenhum tem valor padrão (PU-28 e PU-30).
 
@@ -63,3 +63,4 @@ Passo máximo, teto e cota do piloto não são aplicados (PU-29). Por isso o cam
 - Perda de confirmação para o plano com uma única emissão.
 - Cada processamento chega à mesa simulada com canal, campo e valor conferidos; perfil sem permissão, pedido vago ou fora da faixa não escrevem.
 - Sem o laço, o teste de voz e o `comissionar-voz` mantêm o catálogo da pessoa.
+- `LACO-OPCAO-CLI`: com `--laco`, o pedido chega à mesa simulada pelo catálogo comum; fora do loopback, sem limites ou junto de `--cadastro`, a recusa vem antes da captura e do provedor.

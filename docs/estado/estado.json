@@ -11774,6 +11774,12 @@
           "data": "2026-12-23",
           "descricao": "E8 em simulação: gate, compressor, de-esser e equalizador de canal pelo laço com ACL persistida, fork b644662, mesa Ui simulada em loopback e transporte Jev falso: canal, campo e valor de cada SETD, duas ações em ordem, desfazer único, recusas sem escrita, conflito e perda de confirmação sem reenvio. Sem fala real, provedor nem mesa física",
           "ref": "test/integracoes/voz-processamentos-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-laco-e2e.test.js",
+          "descricao": "retorno testar-voz --laco pela entrada da CLI, com captura, transcrição e Jev falsos, ACL persistida e mesa Ui simulada em loopback: nível, mute e filtro com quadro conferido, recusa fora do loopback e sem limites antes da captura, e o comando sem a opção inalterado. Sem fala real, provedor nem mesa física"
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
@@ -11800,7 +11806,8 @@
         "test/integracoes/voz-laco-piloto-e2e.test.js",
         "test/harness/cadastro-perguntas.test.js",
         "test/harness/valores-processamento.test.js",
-        "test/integracoes/voz-processamentos-e2e.test.js"
+        "test/integracoes/voz-processamentos-e2e.test.js",
+        "test/interfaces/cli-voz-laco-e2e.test.js"
       ],
       "limitacoes": [
         "Somente as etapas E1 a E5, em simulação; o nível permanece contrato até a voz ter o loop na sessão real",
@@ -11813,10 +11820,10 @@
         "O passo sem quantidade (PU-28) e a confiança mínima (PU-30) são parâmetros do adapter sem valor padrão; prazo por rodada, limite de bytes e máximo de ações são injetados",
         "A porta de mesa em pontos sobre o simulador existe só em test/fixtures; nenhum executável a compõe",
         "A projeção não filtra capacidade da mesa nem sessão e não há envio ao provedor real; no teste de voz os canais em uso são as fontes da configuração (PU-31)",
-        "O laço da voz é selecionado só pela composição, sem argumento de CLI; limites, passo, confiança e registro de uso são injetados",
+        "Na CLI o laço só vale com `retorno testar-voz --laco true` e mesa em loopback; não é o padrão (a E7 não foi feita) e a TUI não o oferece; o registro de uso do provedor não entra no histórico",
         "O caminho da voz pelo laço não aplica passo máximo, teto nem cota e o histórico não guarda o plano nem o resultado por ação",
         "A composição do laço da voz fica em composicao-teste-voz-piloto.js, rastreada na entrega PILOTO-VOZ-CLI",
-        "Processamentos por voz só com a porta composta, em loopback; nenhum executável compõe a porta nem o laço",
+        "Processamentos por voz só com a porta composta, em loopback",
         "Os valores ditos vêm de regras locais de pt-BR sem avaliação com fala ou transcrição real; frase fora delas vira duvida, e a associação de dois valores do mesmo campo a dois canais é escolha do modelo",
         "Sem consulta de processamentos por voz; master e barramentos fora; os canais oferecidos são as fontes da configuração (PU-31)",
         "No evento padrão, quem fala recebe o perfil de operador de mesa e, com ele, os processamentos dos canais em uso",
@@ -12120,6 +12127,35 @@
               "cenario": "pedido vago, variação, canal trocado, valor omitido ou inventado não leem nem escrevem"
             }
           ]
+        },
+        {
+          "id": "LACO-OPCAO-CLI",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md#critérios-de-aceite",
+          "codigo": [
+            "src/composicao/voz-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-laco-e2e.test.js",
+              "cenario": "com --laco, nível, mute e filtro chegam à mesa simulada pelo catálogo comum"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-laco-e2e.test.js",
+              "cenario": "sem --laco o teste de voz mantém o catálogo do piloto e não escreve na mesa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-laco-e2e.test.js",
+              "cenario": "com --laco, mesa fora do loopback é recusada antes da captura e do provedor"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-laco-e2e.test.js",
+              "cenario": "o executável recusa o laço fora do loopback e com --cadastro junto"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-laco-e2e.test.js",
+              "cenario": "com --laco, limites de voz ausentes ou inválidos recusam antes da captura"
+            }
+          ]
         }
       ],
       "codigo": [
@@ -12131,7 +12167,8 @@
         "src/aplicacao/casos-de-uso/voz/apoio/lote-do-laco.js",
         "src/aplicacao/casos-de-uso/voz/index.js",
         "src/harness/valores-processamento.js",
-        "src/integracoes/adapters/jev-processamento.js"
+        "src/integracoes/adapters/jev-processamento.js",
+        "src/composicao/voz-mesa.js"
       ]
     },
     {

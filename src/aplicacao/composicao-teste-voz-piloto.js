@@ -38,10 +38,10 @@ function prepararExecucaoSimulada({ config, nivelSimulado, vinculo }) {
 }
 
 /** Candidatos locais do piloto: as fontes como canais em uso, os AUX das pessoas e a principal. */
-function candidatosDoPiloto({ mesa, pessoas, fontes }, vinculo) {
+function candidatosDoPiloto({ mesa, pessoas, fontes }, vinculo, mesaId = mesa.endereco) {
   const aux = (numero) => alvoRestauracaoPiloto(mesa.endereco, { aux: numero }).saida;
   return {
-    mesa: mesa.endereco,
+    mesa: mesaId,
     proprio: aux(vinculo.aux_retorno),
     destinos: [
       ...[...new Set(pessoas.map(({ aux_retorno }) => aux_retorno))].map((numero) => ({
@@ -77,9 +77,10 @@ function concessoesDoEventoPadrao(candidatos, contexto) {
  * pessoa enquanto existir. `mesa` é a porta em pontos; hoje somente simulada, sem travas de passo ou teto.
  * `passo` (PU-28), `confiancaMinima` e os limites (PU-30) vêm do chamador, sem valor padrão.
  * Com a porta `processamentos`, a pessoa também alcança gate, compressor, de-esser e equalizador de canal.
+ * `mesaId` é o identificador da mesa nas concessões; sem ele vale o endereço da configuração.
  */
 export function criarLacoVozPiloto({
-  banco, mesa, processamentos, registrarUso, limiteBytes, maximoAcoes, passo, confiancaMinima,
+  banco, mesa, processamentos, registrarUso, limiteBytes, maximoAcoes, passo, confiancaMinima, mesaId,
 } = {}) {
   if (!banco || !mesa || typeof registrarUso !== "function"
     || !Number.isSafeInteger(limiteBytes) || limiteBytes < 1
@@ -97,7 +98,7 @@ export function criarLacoVozPiloto({
     ) {
       // O ator é a pessoa vinculada à via, conferida pelo caso de uso antes da captura.
       const vinculo = config.pessoas.find(({ id }) => id === pessoa);
-      const candidatos = candidatosDoPiloto(config, vinculo);
+      const candidatos = candidatosDoPiloto(config, vinculo, mesaId);
       const doEvento = criarComposicaoOperacoesMesa({ banco, mesa, operador: vinculo.id });
       const operacoesMesa = Object.freeze({
         ...doEvento, historico,

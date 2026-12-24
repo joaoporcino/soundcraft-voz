@@ -63,12 +63,16 @@ async function preparar(t, {
     banco, contexto: "ev", envios, canais,
     retornosDosMusicos: [{ papel: "musico-davi", alvos: envios.filter(({ saida }) => saida === "aux-8") }],
   });
+  // Quem tem o papel administrador no evento recebe o perfil inteiro em memória; o operador deste teste tem um
+  // papel próprio, com as concessões do operador somente nos canais semeados e que podem ser revogadas.
+  banco.pessoas.cadastrarPapel({ id: "tecnico", codigo: "tecnico", nome: "tecnico" });
+  banco.acesso.concederLote(banco.acesso.listarComRevisao({ papeis: ["administrador"], contexto: "ev" }).regras
+    .map((regra) => ({ ...regra, papel: "tecnico" })));
   const participante = (pessoa, papel) => ({ id: `p-${pessoa}`, evento: "ev", pessoa, papeis: [papel] });
   banco.eventos.criarEvento({
-    id: "ev", participantes: [participante("bia", "dirigente"), participante("caio", "dirigente"),
+    id: "ev", participantes: [participante("bia", "tecnico"), participante("caio", "dirigente"),
       participante("davi", "musico-davi")],
   });
-  banco.eventos.restaurarPapelOperador("ev", "bia", "administrador");
   banco.eventos.registrarUltimoEvento("ev");
 
   const simulador = criarMesaUiSimulada({ atrasoMs });
@@ -275,7 +279,7 @@ test("revogação entre a interpretação e o efeito ou durante a leitura não e
     },
   }) });
   const revogar = (canal) => c.banco.acesso.revogar({
-    papel: "administrador", permissao: "gate_canal_mesa", contexto: "ev", escopo: { mesa: ENDERECO, canal },
+    papel: "tecnico", permissao: "gate_canal_mesa", contexto: "ev", escopo: { mesa: ENDERECO, canal },
   });
 
   aoObservar = () => revogar("canal-3");
