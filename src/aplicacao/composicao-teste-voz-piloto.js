@@ -10,6 +10,7 @@ import { concessoesIniciais } from "./perfis-iniciais.js";
 import { alvoRestauracaoPiloto } from "../dominio/mesa/restauracao-retorno.js";
 import { planejarRetornoTexto } from "../harness/planejar-retorno-texto.js";
 import { criarEtapasInterpretacao, criarPortaInterpretacaoAcl } from "../harness/porta-interpretacao-acl.js";
+import { analisarPedidoProcessamento, conferirPlanoProcessamento } from "../harness/valores-processamento.js";
 import { preflightLoteProposto } from "../harness/preflight-lote-proposto.js";
 import { criarAdapterJevInterpretacao } from "../integracoes/adapters/jev-interpretacao.js";
 import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
@@ -49,7 +50,7 @@ function candidatosDoPiloto({ mesa, pessoas, fontes }, vinculo) {
       { id: SAIDA_CANAL, rotulo: "master" },
     ],
     canais: fontes.map(({ canal, nomes }) => ({
-      id: alvoRestauracaoPiloto(mesa.endereco, { canal }).canal, rotulo: nomes.join(" ou "),
+      id: alvoRestauracaoPiloto(mesa.endereco, { canal }).canal, rotulo: nomes.join(" ou "), numero: canal,
     })),
   };
 }
@@ -68,9 +69,10 @@ function concessoesDoEventoPadrao({ mesa, destinos, canais }, contexto) {
  * Laço do harness para o teste de voz, selecionado quando entregue como `laco`. Mantém o desfazer de cada
  * pessoa enquanto existir. `mesa` é a porta em pontos; hoje somente simulada, sem travas de passo ou teto.
  * `passo` (PU-28), `confiancaMinima` e os limites (PU-30) vêm do chamador, sem valor padrão.
+ * Com a porta `processamentos`, a pessoa também alcança gate, compressor, de-esser e equalizador de canal.
  */
 export function criarLacoVozPiloto({
-  banco, mesa, registrarUso, limiteBytes, maximoAcoes, passo, confiancaMinima,
+  banco, mesa, processamentos, registrarUso, limiteBytes, maximoAcoes, passo, confiancaMinima,
 } = {}) {
   if (!banco || !mesa || typeof registrarUso !== "function"
     || !Number.isSafeInteger(limiteBytes) || limiteBytes < 1
@@ -98,7 +100,9 @@ export function criarLacoVozPiloto({
           concessoesPadrao: (contexto) => concessoesDoEventoPadrao(candidatos, contexto),
         }),
       });
-      const acl = criarComposicaoContextoAcl({ banco, operacoesMesa, eventoPadrao: true });
+      const acl = criarComposicaoContextoAcl({
+        banco, operacoesMesa, eventoPadrao: true, processamentos: processamentos !== undefined,
+      });
       const consentimentoId = `autorizar-jev:${pedidoId}`;
       const porta = criarPortaInterpretacaoAcl({
         provedores: { jev: criarAdapterJevInterpretacao({
@@ -113,11 +117,19 @@ export function criarLacoVozPiloto({
       });
       const escolha = await interpretarPedidoNoLaco({ texto, sinal }, {
         projetar: (pedido) => acl.projetar({ pedido, ...candidatos }),
-        planejar(contexto) {
+        async planejar(contexto) {
+          const analise = processamentos && analisarPedidoProcessamento(texto);
+          const comValores = analise?.ditos.length
+            ? { ...contexto, projecao: { ...contexto.projecao, valoresDitos: analise.ditos } } : contexto;
           const { dados, etapas } = criarEtapasInterpretacao(porta, {
-            selecao: { id: "jev", revisao: MODELO }, consentimentoId, pedidoId, contexto, signal: sinal,
+            selecao: { id: "jev", revisao: MODELO }, consentimentoId, pedidoId, contexto: comValores, signal: sinal,
           });
-          return planejarRetornoTexto(dados, etapas, maximoAcoes, regras);
+          const plano = await planejarRetornoTexto(dados, etapas, maximoAcoes, regras);
+          if (!analise || plano.estado !== "proposta") return plano;
+          // Canais pelos mesmos IDs opacos do plano, inclusive os que a pessoa não alcança nos processamentos.
+          const locais = new Map(candidatos.canais.map((canal) => [canal.id, canal]));
+          const canais = Object.entries(contexto.mapa.canais).map(([id, local]) => ({ ...locais.get(local), id }));
+          return conferirPlanoProcessamento({ analise, acoes: plano.acoes, canais }) ? plano : { estado: "duvida" };
         },
       });
       if (!escolha.comando) return escolha;
@@ -127,7 +139,7 @@ export function criarLacoVozPiloto({
     },
     executar({ operacoesMesa, acl, ...comando }, sinal) {
       const fila = criarComposicaoFilaHarness({
-        operacoesMesa,
+        operacoesMesa, processamentos,
         revalidarContexto: () => ({ valido: acl.revalidarEfeito(comando.contexto.revisoes) }),
       });
       return executarPlanoDoLaco({ ...comando, provedor: "jev", geradoEm: new Date().toISOString(), sinal }, {

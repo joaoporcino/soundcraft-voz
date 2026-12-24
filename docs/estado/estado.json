@@ -1336,9 +1336,9 @@
         "A composição só abre mesa em loopback (simulada); a confirmação depende de a mesa repassar o SETD a outra conexão, o que não foi conferido na mesa física",
         "Vários campos são emitidos em sequência, sem transação; resultado desconhecido pode ter aplicação parcial",
         "Desfazer só dentro do mesmo processo: a CLI encerra a cada comando. Não há desfazer quando os lados do par divergiam ou o valor anterior não pode ser pedido",
-        "Sem exposição ao harness, à voz e à TUI; a TUI só lista as novas permissões na concessão"
+        "Os ajustes chegam ao harness e à voz pelo laço, rastreados em VOZ-LOOP-HARNESS; a TUI não tem as operações e só lista as permissões na concessão"
       ],
-      "proximo_passo": "Conferir escalas, passo e repasse de confirmação em mesa física autorizada; decidir a exposição ao harness, à voz e à TUI e os processamentos das saídas e da master",
+      "proximo_passo": "Conferir escalas, passo e repasse de confirmação em mesa física autorizada; avaliar as frases por voz com transcrição real; decidir a exposição à TUI e os processamentos das saídas e da master",
       "codigo": [
         "src/integracoes/adapters/soundcraft-ui-processamentos.js",
         "src/integracoes/adapters/soundcraft-ui-processamento-escrita.js",
@@ -1351,7 +1351,8 @@
       "testes": [
         "test/integracoes/adapters/soundcraft-ui-processamentos.test.js",
         "test/integracoes/adapters/soundcraft-ui-processamento-escrita.test.js",
-        "test/interfaces/cli-mesa-processamentos-e2e.test.js"
+        "test/interfaces/cli-mesa-processamentos-e2e.test.js",
+        "test/integracoes/voz-processamentos-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -1531,6 +1532,10 @@
             {
               "arquivo": "test/interfaces/cli-mesa-processamentos-e2e.test.js",
               "cenario": "mesa cadastrada fora do loopback não é aberta"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "músico, dirigente e canal sem concessão não recebem a operação nem leem ou escrevem a mesa"
             }
           ]
         },
@@ -11354,6 +11359,12 @@
           "data": "2026-12-23",
           "descricao": "E5 em simulação: teste de voz pelo laço com ACL persistida, porta, preflight, fila e executor, transporte Jev falso e mesa Ui simulada: ajuste, mute e desfazer com destino e valor conferidos, via sem vínculo e pessoa sem concessão sem chamada, dúvida, resposta inválida e revogação sem escrita, perda de confirmação com uma única emissão e comissionar-voz sem o laço; nenhuma chamada ao provedor",
           "ref": "test/integracoes/voz-laco-piloto-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "E8 em simulação: gate, compressor, de-esser e equalizador de canal pelo laço com ACL persistida, fork b644662, mesa Ui simulada em loopback e transporte Jev falso: canal, campo e valor de cada SETD, duas ações em ordem, desfazer único, recusas sem escrita, conflito e perda de confirmação sem reenvio. Sem fala real, provedor nem mesa física",
+          "ref": "test/integracoes/voz-processamentos-e2e.test.js"
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
@@ -11378,7 +11389,9 @@
         "test/integracoes/adapters/jev-interpretacao.test.js",
         "test/integracoes/porta-jev-interpretacao.test.js",
         "test/integracoes/voz-laco-piloto-e2e.test.js",
-        "test/harness/cadastro-perguntas.test.js"
+        "test/harness/cadastro-perguntas.test.js",
+        "test/harness/valores-processamento.test.js",
+        "test/integracoes/voz-processamentos-e2e.test.js"
       ],
       "limitacoes": [
         "Somente as etapas E1 a E5, em simulação; o nível permanece contrato até a voz ter o loop na sessão real",
@@ -11393,7 +11406,12 @@
         "A projeção não filtra capacidade da mesa nem sessão e não há envio ao provedor real; no teste de voz os canais em uso são as fontes da configuração (PU-31)",
         "O laço da voz é selecionado só pela composição, sem argumento de CLI; limites, passo, confiança e registro de uso são injetados",
         "O caminho da voz pelo laço não aplica passo máximo, teto nem cota e o histórico não guarda o plano nem o resultado por ação",
-        "A composição do laço da voz fica em composicao-teste-voz-piloto.js, rastreada na entrega PILOTO-VOZ-CLI"
+        "A composição do laço da voz fica em composicao-teste-voz-piloto.js, rastreada na entrega PILOTO-VOZ-CLI",
+        "Processamentos por voz só com a porta composta, em loopback; nenhum executável compõe a porta nem o laço",
+        "Os valores ditos vêm de regras locais de pt-BR sem avaliação com fala ou transcrição real; frase fora delas vira duvida, e a associação de dois valores do mesmo campo a dois canais é escolha do modelo",
+        "Sem consulta de processamentos por voz; master e barramentos fora; os canais oferecidos são as fontes da configuração (PU-31)",
+        "No evento padrão, quem fala recebe o perfil de operador de mesa e, com ele, os processamentos dos canais em uso",
+        "Faixa e passo são conferidos na vez de cada ação: a recusa de uma ação posterior conserva as anteriores"
       ],
       "rastreabilidade": [
         {
@@ -11592,6 +11610,107 @@
               "cenario": "sem limiares configurados o trecho não é aceito"
             }
           ]
+        },
+        {
+          "id": "E8-PROCESSAMENTOS-POR-VOZ",
+          "secao": "docs/especificacoes/harness-interpretacao.md#processamentos-de-canal-por-voz",
+          "codigo": [
+            "src/harness/valores-processamento.js",
+            "src/harness/projetar-contexto-acl.js",
+            "src/aplicacao/composicao-contexto-acl.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/valores-processamento.test.js",
+              "cenario": "os valores ditos viram campo e número, por algarismo ou por extenso"
+            },
+            {
+              "arquivo": "test/harness/valores-processamento.test.js",
+              "cenario": "vago, negado, relativo ou sem campo único é incerto"
+            },
+            {
+              "arquivo": "test/harness/valores-processamento.test.js",
+              "cenario": "a conferência exige processamento, canal e valores ditos, sem tocar em plano só de nível"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "cada processamento leva à mesa somente o canal, o campo e o valor ditos, e desfaz uma vez"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "desfaz logo depois restaura o processamento uma única vez"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "duas ações do mesmo pedido executam na ordem, inclusive com ajuste de nível"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "músico, dirigente e canal sem concessão não recebem a operação nem leem ou escrevem a mesa"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "sem a porta de processamentos o laço não oferece nem executa as operações"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "pedido vago, variação, canal trocado, valor omitido ou inventado não leem nem escrevem"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "valor fora da faixa ou do passo é recusado pelo adapter sem escrita"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "revogação entre a interpretação e o efeito ou durante a leitura não escreve"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "mudança na mesa entre a leitura e o efeito é conflito sem escrita"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "perda de confirmação para o plano com uma única emissão, sem reenvio nem desfazer"
+            },
+            {
+              "arquivo": "test/harness/valores-processamento.test.js",
+              "cenario": "tirar, desligar ou negar o bypass nunca vira bypass ligado"
+            },
+            {
+              "arquivo": "test/harness/valores-processamento.test.js",
+              "cenario": "pôr em bypass ou desligado desliga o processamento, e ligado o liga"
+            },
+            {
+              "arquivo": "test/harness/valores-processamento.test.js",
+              "cenario": "forma de chave ou de joelho não reconhecida é incerta"
+            },
+            {
+              "arquivo": "test/harness/valores-processamento.test.js",
+              "cenario": "o joelho suave tirado é falso e o afirmado é verdadeiro"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "desligar o bypass escreve o processamento ligado, e pôr em bypass o desliga"
+            }
+          ]
+        },
+        {
+          "id": "E8-PERGUNTAS-DOS-PROCESSAMENTOS",
+          "secao": "docs/especificacoes/integracoes/adapters/jev.md#perguntas-dos-processamentos-de-canal",
+          "codigo": [
+            "src/integracoes/adapters/jev-processamento.js",
+            "src/integracoes/adapters/jev-interpretacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "cada processamento leva à mesa somente o canal, o campo e o valor ditos, e desfaz uma vez"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "pedido vago, variação, canal trocado, valor omitido ou inventado não leem nem escrevem"
+            }
+          ]
         }
       ],
       "codigo": [
@@ -11601,7 +11720,9 @@
         "src/integracoes/adapters/jev-interpretacao.js",
         "src/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.js",
         "src/aplicacao/casos-de-uso/voz/apoio/lote-do-laco.js",
-        "src/aplicacao/casos-de-uso/voz/index.js"
+        "src/aplicacao/casos-de-uso/voz/index.js",
+        "src/harness/valores-processamento.js",
+        "src/integracoes/adapters/jev-processamento.js"
       ]
     },
     {

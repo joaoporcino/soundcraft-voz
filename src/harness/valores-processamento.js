@@ -1,0 +1,494 @@
+/**
+ * Análise local dos pedidos de processamento de canal: tira da transcrição os valores ditos e confere o
+ * plano antes de qualquer leitura ou escrita. O provedor só escolhe entre esses valores.
+ * Contrato: docs/especificacoes/harness-interpretacao.md#processamentos-de-canal-por-voz
+ */
+import { PROCESSAMENTOS_CANAL } from "../dominio/mesa/processamento-canal.js";
+
+const NUMERO = /^-?\d+(\.\d+)?$/;
+const UNIDADES_PALAVRA = {
+  zero: 0, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9,
+};
+const ESPECIAIS = {
+  dez: 10, onze: 11, doze: 12, treze: 13, catorze: 14, quatorze: 14, quinze: 15, dezesseis: 16,
+  dezessete: 17, dezoito: 18, dezenove: 19,
+};
+const DEZENAS = {
+  vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90,
+};
+const CENTENAS = {
+  cem: 100, cento: 100, duzentos: 200, trezentos: 300, quatrocentos: 400, quinhentos: 500,
+  seiscentos: 600, setecentos: 700, oitocentos: 800, novecentos: 900,
+};
+const UNIDADES = {
+  db: ["db", 1], decibel: ["db", 1], decibeis: ["db", 1],
+  hz: ["hz", 1], hertz: ["hz", 1], khz: ["hz", 1000], k: ["hz", 1000], quilohertz: ["hz", 1000], quilo: ["hz", 1000],
+  ms: ["ms", 1], milissegundo: ["ms", 1], milissegundos: ["ms", 1], s: ["ms", 1000], segundo: ["ms", 1000],
+  segundos: ["ms", 1000],
+};
+const ORDINAIS = { primeira: 1, segunda: 2, terceira: 3, quarta: 4 };
+
+const NOMES = {
+  gate: /\bgate\b|\bporta de ruido\b/,
+  compressor: /\bcompressor\b|\bcompressao\b/,
+  deesser: /\bde-?ess?er\b|\bde esser\b|\bdeess?er\b/,
+  eq: /\bequalizador\b|\bequalizacao\b|\beq\b|\bbanda \d|\bpassa[- ]?altas?\b|\bhpf\b|\blow[- ]?cut\b/,
+};
+const PASSA_ALTAS = /\bpassa[- ]?altas?\b|\bhpf\b|\blow[- ]?cut\b/;
+const ALVO = "(?:gate|compressor|de-?ess?er|de esser|equalizador|equalizacao|eq)";
+const LISTA = `(?:(?:o|a|no|do) )?${ALVO}(?: e (?:(?:o|a|no|do) )?${ALVO})*`;
+
+// Ligar e desligar só valem nas formas abaixo: polaridade nunca é deduzida do que sobrou da frase.
+const DESLIGAR = "(?:tira|tire|tirar|retira|retire|retirar|remove|remova|remover|desliga|desligue|desligar|desativa|desative|desativar)";
+const LIGAR = "(?:liga|ligue|ligar|ativa|ative|ativar)";
+const POR = "(?:coloca|coloque|colocar|bota|bote|botar|poe|ponha|por|deixa|deixe|deixar)";
+const INICIO = "^(?:(?:e|agora|entao|por favor|no canal \\d+|,|\\.) )*";
+/** Palavras entre o processamento e o estado dele ("do canal 3"), sem verbo que mude ou descreva o estado. */
+const COMPLEMENTO = `(?: (?!(?:esta|ta|estava|ficou|continua|parece|foi|ja|sai|saia|sair|sem|joelho|${DESLIGAR}|${LIGAR})\\b)\\S+)*?`;
+const BYPASS_DESLIGADO = [
+  `\\b${DESLIGAR} (?:o )?bypass\\b`,
+  "\\b(?:sai|saia|sair) d[oe] bypass\\b",
+  "\\bsem (?:o )?bypass\\b",
+  `\\b${DESLIGAR} (?:o )?${ALVO}${COMPLEMENTO} d[oe] bypass\\b`,
+];
+const BYPASS_LIGADO = [
+  `\\b${LIGAR} (?:o )?bypass\\b`,
+  `${INICIO}bypass(?:a|e|ar)? (?:(?:o|no|do) )?(?=${ALVO}\\b)`,
+  `${INICIO}(?:${POR} )?(?:(?:o|no) )?${ALVO}${COMPLEMENTO} em bypass\\b`,
+];
+const ESTADO = new RegExp(`${INICIO}(?:${POR} )?(?:(?:o|no) )?(${ALVO})\\b${COMPLEMENTO} (desligad[oa]|desativad[oa]|ligad[oa]|ativad[oa])(?: [.,])*$`);
+const ADJETIVO = /\b(desligad|desativad|ligad|ativad)\w*/;
+const VERBO_DE_CHAVE = new RegExp(`\\b(?:${DESLIGAR}|${LIGAR})\\b`);
+/** Parte do equalizador que não tem chave própria. */
+const SEM_CHAVE = new RegExp(`\\b(?:${DESLIGAR}|${LIGAR}) (?:(?:o|a) )?(?:passa[- ]?altas?|hpf|low[- ]?cut|banda)\\b`);
+
+/** Palavra que indica o campo, por classe de unidade. */
+const PALAVRAS_CHAVE = {
+  db: { limiar: "limiar", threshold: "limiar", atenuacao: "atenuacao", profundidade: "atenuacao", depth: "atenuacao",
+    ganho: "ganho", compensacao: "ganho", makeup: "ganho", inclinacao: "inclinacao", slope: "inclinacao" },
+  ms: { ataque: "ataque", attack: "ataque", retencao: "retencao", hold: "retencao", liberacao: "liberacao",
+    release: "liberacao", soltura: "liberacao" },
+};
+/** Chaves que só existem em processamento: bastam para o pedido ser conferido mesmo sem o nome dele. */
+const SO_DE_PROCESSAMENTO = /\b(limiar|threshold|atenuacao|inclinacao|ataque|retencao|liberacao|razao|joelho)\b|\bbypass|\bdb por oitava\b|\bq (de )?\d/;
+
+/** Timbre não é nível: só um processamento pode atender. */
+const TIMBRE = /^(graves?|medios?|agudos?)$/;
+const VAGO = /\b(um pouco|um pouquinho|um tanto|um tiquinho|bastante|mais ou menos|levemente)\b/;
+const NEGACAO = /\b(nao|nem|nunca|evita|evite)\b|\b(sem|deixa de|deixe de|para de|pare de) (cortar|mexer|alterar|ligar|desligar|ativar|desativar)\b/;
+const RELATIVO = /\b(aument\w*|diminu\w*|abaix\w*|reduz\w*|acrescent\w*|sobe|suba|subir|some|somar|soma|baixa|baixe|baixar|tira|tire|tirar|mais)\b/;
+const CORTE = /\b(corta|corte|cortar)\b/;
+const REFORCO = /\b(reforc\w*|realc\w*)\b/;
+const VERBOS = "corta|corte|reforc\\w+|realc\\w+|desliga|liga|abre|fecha|ajusta|coloca|poe|bota|deixa|muda|define|"
+  + "ativa|desativa|remove|retira|sai|coloque|deixe|desligue|aumenta|abaixa|diminui|sobe|baixa|tira|no canal|na banda|no compressor|no gate|no de-?ess?er|"
+  + "no equalizador|no eq\\b";
+
+export function normalizarFala(texto) {
+  return String(texto).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
+    .replace(/−/g, "-")
+    .replace(/\b([1-9]\d{0,2})\.(\d{3})\b/g, "$1$2")
+    .replace(/(\d),(\d)/g, "$1.$2")
+    .replace(/(\d):(\d)/g, "$1 para $2")
+    .replace(/(\d)([a-z])/g, "$1 $2")
+    .replace(/\bq(\d)/g, "q $1")
+    .replace(/\s+/g, " ").trim();
+}
+
+const separar = (texto) => texto.replace(/([,;!?|])/g, " $1 ").replace(/\.(?!\d)/g, " . ").split(/\s+/).filter(Boolean);
+
+/** Lê um número por extenso a partir de `indice`; devolve `{ valor, fim }` ou `null`. */
+function lerExtenso(palavras, indice) {
+  let posicao = indice;
+  let total = 0;
+  let limite = Infinity;
+  let lidos = 0;
+  const tomar = (tabela, teto) => {
+    const palavra = palavras[posicao];
+    if (!Object.hasOwn(tabela, palavra) || tabela[palavra] >= limite || teto <= 0) return false;
+    total += tabela[palavra];
+    posicao += 1;
+    lidos += 1;
+    return true;
+  };
+  if (palavras[posicao] === "mil") { total = 1000; posicao += 1; lidos += 1; }
+  for (;;) {
+    const marca = posicao;
+    if (lidos && palavras[posicao] === "e") posicao += 1;
+    if (tomar(CENTENAS, 1)) limite = 100;
+    else if (tomar(DEZENAS, 1)) limite = 10;
+    else if (tomar(ESPECIAIS, 1)) limite = 1;
+    else if (tomar(UNIDADES_PALAVRA, 1)) limite = 0;
+    else if (lidos && palavras[posicao] === "mil" && total < 1000) { total *= 1000; posicao += 1; limite = Infinity; }
+    else { posicao = marca; break; }
+    if (limite === 0 && palavras[posicao] !== "mil") break;
+  }
+  return lidos ? { valor: total, fim: posicao } : null;
+}
+
+/** "um" e "uma" só são número quando o que vem antes ou depois o diz; senão são artigo. */
+function ehArtigo(palavras, indice, fim) {
+  if (fim !== indice + 1 || !["um", "uma"].includes(palavras[indice])) return false;
+  const depois = palavras[fim];
+  const antes = palavras[indice - 1];
+  return !(Object.hasOwn(UNIDADES, depois) || ["virgula", "mil"].includes(depois)
+    || ["canal", "banda", "q", "razao", "para"].includes(antes));
+}
+
+/** Troca números por extenso e ordinais de banda por algarismos. */
+function converterNumeros(palavras) {
+  const saida = [];
+  for (let indice = 0; indice < palavras.length;) {
+    if (Object.hasOwn(ORDINAIS, palavras[indice]) && palavras[indice + 1] === "banda") {
+      saida.push("banda", String(ORDINAIS[palavras[indice]]));
+      indice += 2;
+      continue;
+    }
+    const lido = lerExtenso(palavras, indice);
+    let valor;
+    if (lido && !ehArtigo(palavras, indice, lido.fim)) {
+      valor = lido.valor;
+      indice = lido.fim;
+    } else if (NUMERO.test(palavras[indice])) {
+      valor = Number(palavras[indice]);
+      indice += 1;
+    } else {
+      saida.push(palavras[indice]);
+      indice += 1;
+      continue;
+    }
+    if (palavras[indice] === "virgula") {
+      const casas = lerExtenso(palavras, indice + 1)
+        ?? (/^\d+$/.test(palavras[indice + 1] ?? "") ? { valor: palavras[indice + 1], fim: indice + 2 } : null);
+      if (casas) {
+        valor = Number(`${valor}.${casas.valor}`);
+        indice = casas.fim;
+      }
+    } else if (palavras[indice] === "e" && palavras[indice + 1] === "meio") {
+      valor += 0.5;
+      indice += 2;
+    }
+    saida.push(String(valor));
+  }
+  return saida;
+}
+
+const comCampo = (processamentos, campo) => processamentos.filter((nome) =>
+  Object.hasOwn(PROCESSAMENTOS_CANAL[nome].campos, campo));
+
+const citados = (texto) => Object.keys(NOMES).filter((nome) => NOMES[nome].test(texto));
+
+/** Marca como lidos os números de "canal N" e "banda N". */
+function lerIndices(palavras, lidos) {
+  const canais = [];
+  const bandas = new Map();
+  for (let indice = 0; indice < palavras.length; indice += 1) {
+    if (palavras[indice] === "banda" && NUMERO.test(palavras[indice + 1] ?? "")) {
+      bandas.set(indice + 1, Number(palavras[indice + 1]));
+      lidos.add(indice + 1);
+    }
+    if (!["canal", "canais"].includes(palavras[indice])) continue;
+    let posicao = indice + 1;
+    if (palavras[posicao] === "numero") posicao += 1;
+    while (NUMERO.test(palavras[posicao] ?? "") && !Object.hasOwn(UNIDADES, palavras[posicao + 1])) {
+      canais.push(Number(palavras[posicao]));
+      lidos.add(posicao);
+      posicao += 1;
+      if (["e", ","].includes(palavras[posicao])) posicao += 1;
+    }
+  }
+  return { canais, bandas };
+}
+
+/** Chave posposta ("3 dB de ganho") vale antes da anteposta ("ganho de 3 dB"). */
+function palavraChave(palavras, inicio, fim, classe, usadas) {
+  const tabela = PALAVRAS_CHAVE[classe];
+  if (!tabela) return undefined;
+  const chave = (indice) => (!usadas.has(indice) && Object.hasOwn(tabela, palavras[indice]) ? tabela[palavras[indice]] : undefined);
+  const usar = (indice) => {
+    usadas.add(indice);
+    return tabela[palavras[indice]];
+  };
+  const numeroLogoApos = (indice) => NUMERO.test(palavras[indice + 1] ?? "")
+    || (["de", "em"].includes(palavras[indice + 1]) && NUMERO.test(palavras[indice + 2] ?? ""))
+    || (["de", "em"].includes(palavras[indice + 1]) && palavras[indice + 2] === "menos");
+  if (["de", "no"].includes(palavras[fim]) && chave(fim + 1) && !numeroLogoApos(fim + 1)) return usar(fim + 1);
+  // A busca para no valor vizinho, que tem unidade; número de canal, de banda ou de nome não interrompe.
+  const segue = (indice) => palavras[indice] !== "|"
+    && !(NUMERO.test(palavras[indice]) && Object.hasOwn(UNIDADES, palavras[indice + 1]));
+  for (let indice = inicio - 1; indice >= 0 && segue(indice); indice -= 1) {
+    if (chave(indice)) return usar(indice);
+  }
+  for (let indice = fim; indice < palavras.length && segue(indice); indice += 1) {
+    if (chave(indice)) return usar(indice);
+  }
+  return undefined;
+}
+
+/** Devolve `{ campo, processamentos }` somente quando o campo é único. */
+function campoDoValor({ unidade, chave, escopo, banda, texto }) {
+  const unico = (campo) => {
+    const processamentos = comCampo(escopo, campo);
+    return processamentos.length ? { campo, processamentos } : null;
+  };
+  const deUmSo = (campos) => {
+    const possiveis = [...new Set(campos)].map(unico).filter(Boolean);
+    return possiveis.length === 1 ? possiveis[0] : null;
+  };
+  const ganhoDaBanda = banda ? `banda${banda}-ganho-db` : null;
+  const corteOuReforco = CORTE.test(texto) || REFORCO.test(texto);
+  switch (unidade) {
+    case "dbo": return unico("hpf-inclinacao-db");
+    case "db":
+      if (chave === "limiar") return unico("limiar-db");
+      if (chave === "atenuacao") return unico("atenuacao-db");
+      if (chave === "inclinacao") return unico("hpf-inclinacao-db");
+      if (corteOuReforco) return ganhoDaBanda ? unico(ganhoDaBanda) : null;
+      if (chave === "ganho") return deUmSo([ganhoDaBanda, "ganho-db"].filter(Boolean));
+      return deUmSo(escopo.flatMap((nome) => ({
+        gate: ["limiar-db", "atenuacao-db"], compressor: ["limiar-db", "ganho-db"], deesser: ["limiar-db"],
+        eq: ganhoDaBanda ? [ganhoDaBanda] : ["hpf-inclinacao-db"],
+      })[nome]));
+    case "hz":
+      if (PASSA_ALTAS.test(texto) && !banda) return unico("hpf-frequencia-hz");
+      return deUmSo([banda ? `banda${banda}-frequencia-hz` : null, "frequencia-hz"].filter(Boolean));
+    case "ms": return chave ? unico(`${chave}-ms`) : null;
+    case "q": return banda ? unico(`banda${banda}-q`) : null;
+    case "razao": return unico("razao");
+    default: return null;
+  }
+}
+
+/** Casa as formas no texto e devolve o que sobra dele. */
+function colher(texto, padroes) {
+  let resto = texto;
+  let achou = false;
+  for (const padrao of padroes) {
+    resto = resto.replace(new RegExp(padrao, "g"), () => { achou = true; return " "; });
+  }
+  return { achou, resto };
+}
+
+const chaveDe = (nome, ligado) => (nome === "deesser"
+  ? { campo: "ativo", valor: ligado, processamentos: [nome] }
+  : { campo: "bypass", valor: !ligado, processamentos: [nome] });
+
+/** Em bypass o processamento fica desligado; no de-esser isso é `ativo` falso. */
+function chaveDeBypass(texto, escopo) {
+  const tirar = colher(texto, BYPASS_DESLIGADO);
+  const { achou, resto } = tirar.achou ? tirar : colher(texto, BYPASS_LIGADO);
+  if (!achou || /\bbypass/.test(resto) || VERBO_DE_CHAVE.test(resto) || PASSA_ALTAS.test(texto) || /\bbanda \d/.test(texto)) {
+    return { ditos: [], incerto: true };
+  }
+  let alvos = citados(texto);
+  if (!alvos.length) alvos = escopo.length === 1 ? escopo : [];
+  // Vários processamentos só valem como lista seguida ("do gate e do compressor").
+  else if (alvos.length > 1 && citados(new RegExp(LISTA).exec(texto)?.[0] ?? "").length !== alvos.length) alvos = [];
+  return alvos.length
+    ? { ditos: alvos.map((nome) => chaveDe(nome, tirar.achou)), incerto: false } : { ditos: [], incerto: true };
+}
+
+function chaveDeEstado(texto) {
+  if (SEM_CHAVE.test(texto)) return { ditos: [], incerto: true };
+  const ditos = [];
+  const colherLista = (verbos, ligado) => texto.replace(new RegExp(`\\b${verbos} ${LISTA}`, "g"), (achado) => {
+    citados(achado).forEach((nome) => ditos.push(chaveDe(nome, ligado)));
+    return achado;
+  });
+  colherLista("(?:desliga|desligar|desligue|desativa|desativar|desative)", false);
+  colherLista(LIGAR, true);
+  if (!ADJETIVO.test(texto)) return { ditos, incerto: false };
+  const estado = ESTADO.exec(texto);
+  if (!estado || ditos.length || citados(texto).length !== 1) return { ditos, incerto: true };
+  return { ditos: citados(estado[1]).map((nome) => chaveDe(nome, /^(ligad|ativad)/.test(estado[2]))), incerto: false };
+}
+
+/** `joelho-suave`: só as formas listadas têm sentido certo. */
+function chaveDoJoelho(texto) {
+  if (!/\bjoelho\b/.test(texto)) return { ditos: [], incerto: false };
+  const dito = (valor) => ({ ditos: [{ campo: "joelho-suave", valor, processamentos: ["compressor"] }], incerto: false });
+  const incerto = { ditos: [], incerto: true };
+  if (texto.split(/\bjoelho\b/).length > 2 || ADJETIVO.test(texto) || /\bbypass/.test(texto)) return incerto;
+  if (new RegExp(`\\b(?:${DESLIGAR}|sem) (?:o )?joelho (?:suave|macio)\\b`).test(texto)) return dito(false);
+  const afirmado = new RegExp(`(?:${INICIO}|\\b(?:${LIGAR}|${POR}|usa|use|usar|com) (?:(?:o|um) )?|, )joelho (suave|macio|duro)\\b`)
+    .exec(texto);
+  if (afirmado) return dito(afirmado[1] !== "duro");
+  // Depois de "e", só quando nada no trecho tira ou desliga.
+  const somado = /\be joelho (suave|macio|duro)\b/.exec(texto);
+  return somado && !new RegExp(`\\b(?:${DESLIGAR}|sem)\\b`).test(texto) ? dito(somado[1] !== "duro") : incerto;
+}
+
+/** Chaves de ligar, desligar e tipo de joelho ditas num trecho. */
+function chavesDoTrecho(texto, escopo) {
+  const chave = /\bbypass/.test(texto) ? chaveDeBypass(texto, escopo) : chaveDeEstado(texto);
+  const joelho = chaveDoJoelho(texto);
+  return { ditos: [...chave.ditos, ...joelho.ditos], incerto: chave.incerto || joelho.incerto };
+}
+
+/**
+ * `ditos` são os valores que a fala permite pedir; `incerto` marca pedido vago, negado, relativo ou com
+ * campo que não é único. `soltos` são os números que não são canal, banda nem valor de processamento.
+ */
+export function analisarPedidoProcessamento(pedido) {
+  const cortado = normalizarFala(pedido)
+    .replace(/[;!?]|\.(?!\d)/g, " | ")
+    .replace(new RegExp(`(,|\\be depois\\b|\\bdepois\\b|\\be\\b)(?= +(?:${VERBOS})\\b)`, "g"), " | ");
+  const palavras = converterNumeros(separar(cortado));
+  const texto = palavras.join(" ");
+  const lidos = new Set();
+  const usadas = new Set();
+  const { canais, bandas } = lerIndices(palavras, lidos);
+  const nomeados = citados(texto);
+  const ditos = [];
+  let incerto = VAGO.test(texto) || NEGACAO.test(texto);
+
+  const trechos = [];
+  for (let inicio = 0; inicio <= palavras.length;) {
+    let fim = palavras.indexOf("|", inicio);
+    if (fim < 0) fim = palavras.length;
+    if (fim > inicio) trechos.push({ inicio, fim, texto: palavras.slice(inicio, fim).join(" ") });
+    inicio = fim + 1;
+  }
+
+  let anteriores = [];
+  const bandasDitas = [...new Set(bandas.values())];
+  for (const trecho of trechos) {
+    const proprios = citados(trecho.texto);
+    // Trecho sem nome continua o processamento do anterior; o primeiro vale o pedido inteiro.
+    const escopo = proprios.length ? proprios : anteriores.length ? anteriores : nomeados;
+    if (proprios.length) anteriores = proprios;
+    const noTrecho = [...new Set([...bandas].filter(([indice]) => indice >= trecho.inicio && indice < trecho.fim)
+      .map(([, banda]) => banda))];
+    const candidatas = noTrecho.length ? noTrecho : bandasDitas;
+    const banda = candidatas.length === 1 && candidatas[0] >= 1 && candidatas[0] <= 4 ? candidatas[0] : undefined;
+    let sinalUsado = false;
+
+    for (let indice = trecho.inicio; indice < trecho.fim; indice += 1) {
+      if (!NUMERO.test(palavras[indice]) || lidos.has(indice)) continue;
+      let valor = Number(palavras[indice]);
+      let inicio = indice;
+      if (palavras[indice - 1] === "menos") {
+        valor = -Math.abs(valor);
+        inicio -= 1;
+      }
+      let fim = indice + 1;
+      let unidade, fator = 1;
+      const seguinte = palavras[fim];
+      if (Object.hasOwn(UNIDADES, seguinte)) {
+        [unidade, fator] = UNIDADES[seguinte];
+        fim += 1;
+        if (unidade === "db" && palavras[fim] === "por" && palavras[fim + 1] === "oitava") {
+          unidade = "dbo";
+          fim += 2;
+        }
+      }
+      const antes = palavras.slice(Math.max(trecho.inicio, inicio - 3), inicio).join(" ");
+      if (!unidade && /\bq( de| em)?$/.test(antes)) unidade = "q";
+      if (!unidade && seguinte === "para" && palavras[fim + 1] === "1") {
+        unidade = "razao";
+        lidos.add(fim + 1);
+        fim += 2;
+      }
+      if (!unidade && /\brazao( de| em)?$/.test(antes)) unidade = "razao";
+      if (!unidade) continue;
+
+      const classe = unidade === "db" ? "db" : unidade === "ms" ? "ms" : null;
+      const chave = palavraChave(palavras, inicio, fim, classe, usadas);
+      const achado = campoDoValor({ unidade, chave, escopo, banda, texto: trecho.texto });
+      lidos.add(indice);
+      indice = fim - 1;
+      if (!achado) {
+        incerto = true;
+        continue;
+      }
+      // Variação não é pedido absoluto: "aumenta em 3 dB" difere de "sobe para 3 dB".
+      if (RELATIVO.test(trecho.texto) && !/\b(para|pra)( menos)?$/.test(palavras.slice(trecho.inicio, inicio).join(" "))) {
+        incerto = true;
+      }
+      valor = Math.round(valor * fator * 1000) / 1000;
+      if (/^banda\d-ganho-db$/.test(achado.campo)) {
+        if (CORTE.test(trecho.texto)) { valor = -Math.abs(valor); sinalUsado = true; }
+        else if (REFORCO.test(trecho.texto)) {
+          if (valor < 0) incerto = true;
+          sinalUsado = true;
+        }
+      }
+      if (achado.campo === "hpf-frequencia-hz") sinalUsado = true;
+      ditos.push({ ...achado, valor, trecho: trecho.texto });
+    }
+    if ((CORTE.test(trecho.texto) || REFORCO.test(trecho.texto)) && !sinalUsado) incerto = true;
+    const chaves = chavesDoTrecho(trecho.texto, escopo);
+    incerto ||= chaves.incerto;
+    ditos.push(...chaves.ditos.map((dito) => ({ ...dito, trecho: trecho.texto })));
+  }
+
+  const unicos = new Map(ditos.map((dito) => [JSON.stringify([dito.campo, dito.valor, dito.processamentos]), dito]));
+  const soltos = palavras.flatMap((palavra, posicao) => (NUMERO.test(palavra) && !lidos.has(posicao)
+    ? [{ posicao, valor: Number(palavra) }] : []));
+  return {
+    palavras, canais, nomeados, incerto, soltos,
+    ditos: [...unicos.values()].map((dito, indice) => ({ id: `v${indice + 1}`, ...dito })),
+    soDeProcessamento: SO_DE_PROCESSAMENTO.test(texto),
+  };
+}
+
+/** Trechos da fala que dizem o nome de cada canal; nome contido num nome maior de outro canal não conta. */
+function canaisPorNome(palavras, canais) {
+  const achados = [];
+  for (const { id, rotulo } of canais) {
+    for (const nome of rotulo.split(" ou ")) {
+      const alvo = converterNumeros(separar(normalizarFala(nome)));
+      if (!alvo.length) continue;
+      for (let inicio = 0; inicio + alvo.length <= palavras.length; inicio += 1) {
+        if (alvo.every((palavra, i) => palavras[inicio + i] === palavra)) {
+          achados.push({ id, inicio, fim: inicio + alvo.length });
+        }
+      }
+    }
+  }
+  return achados.filter((achado) => !achados.some((outro) => outro.id !== achado.id
+    && outro.inicio <= achado.inicio && outro.fim >= achado.fim && outro.fim - outro.inicio > achado.fim - achado.inicio));
+}
+
+/**
+ * Confere o plano inteiro contra o que foi dito. `canais` são `{ id, rotulo, numero }` com os mesmos IDs
+ * que as ações citam. Plano e fala sem processamento não são alterados.
+ */
+export function conferirPlanoProcessamento({ analise, acoes, canais }) {
+  const nomes = canaisPorNome(analise.palavras, canais);
+  const emNome = (posicao) => nomes.some(({ inicio, fim }) => posicao >= inicio && posicao < fim);
+  const timbre = analise.palavras.some((palavra, posicao) => TIMBRE.test(palavra) && !emNome(posicao));
+  const porOperacao = new Map(Object.entries(PROCESSAMENTOS_CANAL).map(([nome, { operacao }]) => [operacao, nome]));
+  const doProcessamento = acoes.filter(({ operacao_id }) => porOperacao.has(operacao_id));
+  if (!doProcessamento.length && !analise.ditos.length && !analise.nomeados.length && !analise.soDeProcessamento
+    && !timbre) return true;
+  if (analise.incerto || (timbre && !doProcessamento.length)) return false;
+
+  const planejados = new Set(doProcessamento.map(({ operacao_id }) => porOperacao.get(operacao_id)));
+  if (planejados.size !== analise.nomeados.length || analise.nomeados.some((nome) => !planejados.has(nome))) return false;
+
+  const serve = (acao, dito) => dito.processamentos.includes(porOperacao.get(acao.operacao_id))
+    && acao.parametros[dito.campo] === dito.valor;
+  if (!analise.ditos.every((dito) => doProcessamento.some((acao) => serve(acao, dito)))) return false;
+
+  const numeroDe = new Map(canais.map(({ id, numero }) => [id, numero]));
+  for (const acao of doProcessamento) {
+    const { canal } = acao.parametros;
+    const valores = Object.entries(acao.parametros).filter(([campo]) => !["mesa", "canal"].includes(campo));
+    if (!valores.every(([campo, valor]) => analise.ditos.some((dito) =>
+      dito.campo === campo && dito.valor === valor && serve(acao, dito)))) return false;
+    if (!analise.canais.includes(numeroDe.get(canal)) && !nomes.some(({ id }) => id === canal)) return false;
+  }
+  const alvos = new Set(acoes.map(({ parametros }) => numeroDe.get(parametros.canal)));
+  if (!analise.canais.every((numero) => alvos.has(numero))) return false;
+
+  // Número que sobra só pode ser a quantidade de um ajuste de nível do mesmo plano.
+  const quantidades = acoes.filter(({ operacao_id }) => !porOperacao.has(operacao_id))
+    .map(({ parametros }) => parametros.valor ?? Math.abs(parametros.variacao ?? NaN));
+  for (const { posicao, valor } of analise.soltos) {
+    if (emNome(posicao)) continue;
+    const indice = quantidades.indexOf(Math.abs(valor));
+    if (indice < 0) return false;
+    quantidades.splice(indice, 1);
+  }
+  return true;
+}
