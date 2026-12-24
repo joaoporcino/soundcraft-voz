@@ -2,7 +2,7 @@
 nome: "Plano de execução"
 resumo: "Marcos, frentes em andamento, bloqueios e próximos passos da reconstrução, gerados a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-24"
 links_referencia: ["estado/estado.json","estado/README.md","estado/entregas.md","suas-pendencias.md","arquitetura.md","historico/README.md"]
 ---
 
@@ -15,7 +15,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 | Marco | Entregas | Implementadas | Concluídas | Liberadas | Com rastreabilidade | Bloqueadas | Critérios aceitos |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | M1 | 27 | 25 | 4 | 0 | 25 | 1 | 0/6 |
-| M2 | 12 | 12 | 2 | 0 | 9 | 6 | 3/5 |
+| M2 | 13 | 13 | 2 | 0 | 10 | 6 | 3/5 |
 | M3 | 11 | 11 | 0 | 0 | 10 | 0 | 0/5 |
 | M4 | 6 | 2 | 0 | 0 | 5 | 0 | 0/4 |
 | M5 | 1 | 1 | 0 | 0 | 1 | 0 | 0/4 |
@@ -43,7 +43,7 @@ Limite: 3 simultâneas (3 em andamento).
 | [CADASTRO-INSTALACAO-JSON](estado/entregas.md#cadastro-instalacao-json) | Cadastro, consulta e edição da instalação em JSON | Os dois músicos foram informados como cadastrados em JSON. Falta identificar ou completar os vínculos de canal, AUX, fontes e teto no arquivo que alimentará o piloto (PU-21). | PU-21 |
 | [DOMINIO-ENVIO](estado/entregas.md#dominio-envio) | Intenções puras de nível e mute de envio | O domínio e a generalização para canal e envio estão prontos e testados; consumir a capacidade real da Ui24R depende da mesa para teste físico e da fonte das declarações de capacidade (PU-01). | PU-01 |
 | [ESCOLHA-RETORNO-LOCAL](estado/entregas.md#escolha-retorno-local) | Cadastro de músicos e escolha local de retorno | Os dois músicos foram informados como cadastrados em JSON. Falta identificar ou completar os vínculos de canal, AUX, fontes e teto no arquivo que alimentará o piloto (PU-21). | PU-21 |
-| [EXECUTOR-MUTE-ENVIO](estado/entregas.md#executor-mute-envio) | Executor isolado de mute de envio | Executor pronto e verde no CI; compor a porta real do adapter exige mesa autorizada para teste físico (PU-01). | PU-01 |
+| [EXECUTOR-MUTE-ENVIO](estado/entregas.md#executor-mute-envio) | Executor isolado de mute de envio | Executor e porta sobre a mesa simulada prontos; a mesa física exige autorização para teste (PU-01). | PU-01 |
 | [MESA-CAPACIDADE](estado/entregas.md#mesa-capacidade) | Avaliação de capacidade declarada da mesa | A Ui24R e o firmware foram identificados. Falta executar o primeiro ajuste supervisionado e observar a restauração para revisar uma fonte de capacidade (PU-01, PU-19). | PU-01, PU-19 |
 | [SOUNDCRAFT-FADER-CANAL](estado/entregas.md#soundcraft-fader-canal) | Fader principal de canal pelo adapter | O que resta (vínculos do canal, capacidade e escala do fader com a mesa real) depende de mesa disponível para teste físico (PU-01) e da decisão sobre a escala do fader (PU-12); a parte independente foi composta com ACL na CLI sobre porta simulada (EXECUTOR-MUTE-ENVIO, INTERFACE-DISPATCH). | PU-01, PU-12 |
 
@@ -118,6 +118,7 @@ A aplicação registra operações tipadas de mute e fader de canal e envio. A C
 | [MESA-MUTE-CONTRIBUICOES](estado/entregas.md#mesa-mute-contribuicoes) | Mute de um canal nas mixagens selecionadas | ci | proximo |
 | [GESTAO-CADASTROS-CLI](estado/entregas.md#gestao-cadastros-cli) | Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI | ci | concluido |
 | [MESA-PATCH-CADASTRO](estado/entregas.md#mesa-patch-cadastro) | Cadastro confirmado do patch observado | ci | proximo |
+| [SOUNDCRAFT-PORTA-OPERACOES](estado/entregas.md#soundcraft-porta-operacoes) | Porta de nível e mute sobre a mesa simulada, na CLI e no terminal | simulado | proximo |
 
 ### M3 — Comando por texto interpretado por LLM (proximo)
 

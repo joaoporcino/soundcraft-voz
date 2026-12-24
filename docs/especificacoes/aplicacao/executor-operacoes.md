@@ -7,7 +7,7 @@ links_referencia: ["../dominio/acesso/gestao-acesso.md", "../dominio/acesso/perm
 ---
 ## Situação atual
 
-- Entregas: EXECUTOR-MUTE-ENVIO, HARNESS-FILA, MESA-MUTE-CONTRIBUICOES, SOUNDCRAFT-PROCESSAMENTOS
+- Entregas: EXECUTOR-MUTE-ENVIO, HARNESS-FILA, MESA-MUTE-CONTRIBUICOES, SOUNDCRAFT-PROCESSAMENTOS, SOUNDCRAFT-PORTA-OPERACOES
 
 # Executor de operações autorizadas
 
@@ -31,13 +31,13 @@ Removido em 2026-12-23 por decisão do usuário (protótipo usado só por testes
 
 O ator vem do contexto confiável da composição, nunca dos argumentos. O [terminal local](../dominio/acesso/gestao-acesso.md#terminal-local-é-administrador) não passa pela ACL de perfis; o que segue vale para a pessoa que fala. A composição resolve o contexto da ACL como o último evento registrado e os papéis do operador como os papéis dele nesse evento. Cada invocação cria um acesso próprio: a primeira consulta fixa a revisão da ACL persistida e as seguintes só valem se ela não mudou; mudança no meio da operação nega o efeito. Sem operador, mesa ou ACL compostos, a operação é recusada sem efeito. A [fila do harness](../harness-interpretacao.md#fila-com-o-executor-de-operações) despacha os mesmos registros, com a mesma composição. Resultados e códigos de saída seguem a [especificação da CLI](../interfaces/cli/especificacao.md): `aplicado_simulado` conclui com 0; qualquer outro resultado conclui com 1.
 
-A porta de mesa é um dublê em memória. O mute e o nível reais dependem de capacidade e escala da Ui24R (PU-01, PU-12). A corrida entre a última verificação de revisão e o efeito na mesa continua aberta. Código: [catálogo](../../../src/aplicacao/catalogo-operacoes-mesa.js), [executor](../../../src/aplicacao/executor-operacoes-mesa.js), [composição](../../../src/aplicacao/composicao-operacoes-mesa.js) e [fábrica de acesso](../../../src/aplicacao/acesso-local-persistido.js).
+A CLI e o terminal compõem a [porta de nível e mute](../integracoes/adapters/soundcraft-ui.md#porta-das-operações-de-nível-e-mute) sobre a mesa simulada em loopback; a voz e o harness recebem a porta pela própria composição. O mute e o nível reais dependem de capacidade e escala da Ui24R (PU-01, PU-12). A corrida entre a última verificação de revisão e o efeito na mesa continua aberta. Código: [catálogo](../../../src/aplicacao/catalogo-operacoes-mesa.js), [executor](../../../src/aplicacao/executor-operacoes-mesa.js), [composição](../../../src/aplicacao/composicao-operacoes-mesa.js) e [fábrica de acesso](../../../src/aplicacao/acesso-local-persistido.js).
 
 Componente de aplicação que envolve operações expostas por CMD, API, MCP, interface gráfica, voz ou ferramentas de LLM. Ele coordena autorização e despacho; entidades e casos de uso preservam suas regras próprias. Os campos abaixo representam **dependências conceituais do componente**, não dados de uma entidade ou tabela SQLite.
 
 **Decisão atual:** não solicitar confirmação adicional para executar comandos. Solicitações completas e entendidas seguem diretamente para validação, autorização e despacho; dúvidas ou parâmetros ausentes não produzem efeito e a interação de esclarecimento fica para evolução futura. As estruturas de confirmação abaixo são preservadas como histórico documental e não integram o fluxo futuro. O serviço atualmente implementado tem proteções próprias, que não foram alteradas por esta decisão.
 
-**Escopo por topologia observada.** Além da ACL, o alvo só é aceito quando a observação da mesa traz `topologia.estado = resolvida`. Sem topologia resolvida (`topologia_indisponivel`), com vínculo estéreo (`vinculo_estereo`) ou, em envio, com o AUX em modo matriz (`aux_em_modo_matriz`), a operação conclui com `escopo_negado` e código 1, sem aplicar. Na mesa simulada a topologia é injetada; a observação da mesa real depende de PU-10.
+**Escopo por topologia observada.** Além da ACL, o alvo só é aceito quando a observação da mesa traz `topologia.estado = resolvida`. Sem topologia resolvida (`topologia_indisponivel`), com vínculo estéreo (`vinculo_estereo`) ou, em envio, com o AUX em modo matriz (`aux_em_modo_matriz`), a operação conclui com `escopo_negado` e código 1, sem aplicar. Na mesa simulada a topologia é injetada; a CLI e o terminal observam a mesa simulada pela [porta de nível e mute](../integracoes/adapters/soundcraft-ui.md#porta-das-operações-de-nível-e-mute), e a observação da mesa real depende de PU-10.
 
 ### Master fora das operações de envio
 

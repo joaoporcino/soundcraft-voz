@@ -7,7 +7,7 @@ links_referencia: ["README.md", "../../../arquitetura.md", "../../../plano-de-ex
 ---
 ## Situação atual
 
-- Entregas: SOUNDCRAFT-FORK-EMPACOTAMENTO, SOUNDCRAFT-CONEXAO, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-DIAGNOSTICO-LEITURA, SOUNDCRAFT-MUTE-CANAL, SOUNDCRAFT-FADER-CANAL, SOUNDCRAFT-FADER-ENVIO, SOUNDCRAFT-PONTOS-ENVIO, SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-TOPOLOGIA, SOUNDCRAFT-MUTE-ENVIO-ADAPTER, SOUNDCRAFT-PAN, SOUNDCRAFT-PROCESSAMENTOS, SOUNDCRAFT-FX-PATCH-MATRIZ, EQ-COLETA-MEDICAO, EQ-RTA-MESA, EQ-AFS2-CATALOGO, EQ-APLICACAO-ASSISTIDA
+- Entregas: SOUNDCRAFT-FORK-EMPACOTAMENTO, SOUNDCRAFT-CONEXAO, SOUNDCRAFT-OBSERVACOES, SOUNDCRAFT-DIAGNOSTICO-LEITURA, SOUNDCRAFT-MUTE-CANAL, SOUNDCRAFT-FADER-CANAL, SOUNDCRAFT-FADER-ENVIO, SOUNDCRAFT-PONTOS-ENVIO, SOUNDCRAFT-ESCOPO-ENVIO, SOUNDCRAFT-TOPOLOGIA, SOUNDCRAFT-MUTE-ENVIO-ADAPTER, SOUNDCRAFT-PORTA-OPERACOES, SOUNDCRAFT-PAN, SOUNDCRAFT-PROCESSAMENTOS, SOUNDCRAFT-FX-PATCH-MATRIZ, EQ-COLETA-MEDICAO, EQ-RTA-MESA, EQ-AFS2-CATALOGO, EQ-APLICACAO-ASSISTIDA
 
 ## Fonte experimental de observações de canal — contrato da rodada
 
@@ -357,6 +357,26 @@ Usa **duas conexões**. A de leitura nunca escreve e mantém apenas o que a mesa
 | `bandaN-ganho-db` | dB | -20 a 20 | 0,1 |
 
 No gate, limiar e atenuação no mínimo aparecem como `-infinito`; no compressor e no de-esser, a razão infinita aparece como `infinito` e não pode ser pedida. As escalas não foram conferidas em mesa física.
+
+### Mute de envio
+
+`enviarMuteEnvioSoundcraft(solicitacao, dependencias)`, em `src/integracoes/adapters/soundcraft-ui-operacoes-mesa.js`, silencia ou libera a contribuição de um canal num AUX por `aux(numeroAux).input(numeroCanal).setMute(mute)`. O fork envia `SETD^i.<canal>.aux.<aux>.mute^0|1` e, com vínculo estéreo no próprio estado, repete o quadro nos pares.
+
+A solicitação tem `solicitacaoId`, `tentativaId`, `alvo` (`{ tipo: "modelo.envio", mesa, canal, saida }`) e `mute` booleano. As dependências são síncronas: `mixer`, `resolverCanal`, `resolverAux`, `muteEnvioSuportado`, `escopoCompleto` e `conexaoPronta`. Conexão, escopo e capacidade precisam devolver literalmente `true` antes de acessar a fachada e outra vez antes do setter. A recusa não chama o setter. O resultado é `recusado_antes_emissao` ou `falha_antes_emissao` com `erro`; depois do setter é sempre `resultado_desconhecido`.
+
+### Porta das operações de nível e mute
+
+`criarPortaOperacoesMesaSoundcraft({ endereco, prazoObservacaoMs, prazoConfirmacaoMs })`, no mesmo arquivo, atende as [operações de mesa de nível e mute](../../aplicacao/executor-operacoes.md#operações-de-mesa-de-m2-pela-cli-simulado) nas entradas `canal-1` a `canal-24`, na `principal` e nos envios `aux-1` a `aux-10`. A composição (`src/composicao/mesa-operacoes.js`) só a abre em loopback, com o endereço cadastrado para a mesa; fora dele responde `mesa_fora_da_simulacao` sem abrir conexão.
+
+Usa duas conexões, como a [porta de processamento](#porta-de-processamento-do-canal): a de leitura nunca escreve; a de escrita é do fork e só deixa passar o `SETD` esperado durante a própria emissão. As conexões abrem na primeira observação.
+
+- **Topologia observada.** Vínculo estéreo do canal e do AUX e modo matriz vêm da [fonte de topologia](../../../../src/integracoes/adapters/soundcraft-ui-topologia.js) sobre a conexão de leitura, e a conexão de escrita precisa concordar com eles. Na principal só o canal é exigido. Observação incompleta, inválida ou de outra geração, inclusive de nível ou mute, dá `topologia.estado = indisponivel`.
+- `observar(alvo)` devolve nível em `pontos` (0 a 100, fader linear vezes 100), mute, topologia e uma revisão opaca, que inclui geração, destino, vínculos, modo matriz, nível e mute.
+- `aplicarNivel` e `aplicarMute` comparam a revisão sem intervalo assíncrono até a emissão. Revisão diferente, queda, nova geração, vínculo ou matriz dão `conflito`, sem quadro. Valor igual ao observado devolve `aplicado_simulado` sem escrever.
+- A escrita é um único quadro. `aplicado_simulado` exige que a mesa repasse o valor emitido à conexão de leitura, na mesma geração. Sem isso no prazo, `resultado_desconhecido`, sem reenvio.
+- `encerrar()` fecha as conexões.
+
+O executor publica `topologia_indisponivel` também quando a conexão falta ou está fora do loopback, porque não repassa o motivo da porta. A escala linear, o repasse entre clientes e a propagação dos vínculos não foram conferidos em mesa física.
 
 ## Fronteira prática com a biblioteca
 
