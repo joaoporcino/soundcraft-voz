@@ -8,7 +8,7 @@ const PERSISTIDOS = new Set(["pessoa_cadastrada", "pessoa_atualizada", "pessoa_i
   "equipamento_adicionado", "equipamento_removido", "evento_selecionado", "evento_excluido", "evento_atualizado",
   "papel_cadastrado", "papel_atualizado", "papel_excluido", "papel_associado", "papel_removido",
   "vinculo_salvo", "vinculo_removido",
-  "ocorrencia_criada", "ocorrencia_alterada", "ocorrencia_removida", "evento_encerrado", "limite_salvo",
+  "ocorrencia_criada", "ocorrencia_alterada", "ocorrencia_removida", "evento_encerrado", "limite_salvo", "palavra_salva",
   // Etapas, ACL e vínculo: repetir o que já vale responde `inalterada` ou `inalterado`.
   "alterada", "inalterada", "inalterado"]);
 const NEGADOS = new Set(["negado", "acesso_negado", "escopo_negado"]);

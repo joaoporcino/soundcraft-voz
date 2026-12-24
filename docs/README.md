@@ -31,7 +31,7 @@ A organização não confirma que todas as especificações já estejam completa
 
 <!-- inicio:eap-documentacao -->
 
-**Total em docs/** — 76,9% (83/108) · 307 critérios declarados
+**Total em docs/** — 76,9% (83/108) · 308 critérios declarados
 
 O percentual conta entregas vinculadas no nível `simulado` ou superior. A contagem de critérios indica onde há rastreabilidade declarada.
 
@@ -45,7 +45,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
-<summary>especificacoes/ — 79% (83/105) · 300 critérios declarados</summary>
+<summary>especificacoes/ — 79% (83/105) · 301 critérios declarados</summary>
 
 - [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 82,4% (14/17) · 42 critérios declarados
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
@@ -100,7 +100,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
       - [transcrever-arquivo-local.md](especificacoes/aplicacao/casos/voz/transcrever-arquivo-local.md) — 100% (1/1) · 0 critérios declarados
   - **mesa/** — 100% (1/1) · 1 critério declarado
     - [mute-contribuicoes.md](especificacoes/aplicacao/mesa/mute-contribuicoes.md) — 100% (1/1) · 1 critério declarado
-- **dominio/** — 82,1% (32/39) · 64 critérios declarados
+- **dominio/** — 82,1% (32/39) · 65 critérios declarados
   - [formato.md](especificacoes/dominio/formato.md) — 100% (1/1) · 0 critérios declarados
   - [indice.md](especificacoes/dominio/indice.md) — Sem entrega vinculada
   - [inventario-metodos.md](especificacoes/dominio/inventario-metodos.md) — Sem entrega vinculada
@@ -163,11 +163,11 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [papel.md](especificacoes/dominio/pessoas/papel.md) — 100% (2/2) · 0 critérios declarados
     - [pessoa.md](especificacoes/dominio/pessoas/pessoa.md) — 100% (2/2) · 0 critérios declarados
     - [vinculo-pessoa-preset.md](especificacoes/dominio/pessoas/vinculo-pessoa-preset.md) — Sem entrega vinculada
-  - **voz/** — 60% (3/5) · 5 critérios declarados
+  - **voz/** — 60% (3/5) · 6 critérios declarados
     - [canal-captura.md](especificacoes/dominio/voz/canal-captura.md) — 100% (1/1) · 0 critérios declarados
     - [entrada-audio.md](especificacoes/dominio/voz/entrada-audio.md) — 100% (1/1) · 0 critérios declarados
     - [origem-microfone-mesa.md](especificacoes/dominio/voz/origem-microfone-mesa.md) — 0% (0/1) · 0 critérios declarados
-    - [origem-voz.md](especificacoes/dominio/voz/origem-voz.md) — 0% (0/2) · 0 critérios declarados
+    - [origem-voz.md](especificacoes/dominio/voz/origem-voz.md) — 0% (0/2) · 1 critério declarado
     - [vinculo-entrada-computador.md](especificacoes/dominio/voz/vinculo-entrada-computador.md) — 100% (2/2) · 5 critérios declarados
 - **infra/** — 76,9% (10/13) · 31 critérios declarados
   - [aderencia.md](especificacoes/infra/aderencia.md) — 100% (5/5) · 28 critérios declarados

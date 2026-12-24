@@ -7,6 +7,7 @@ import { criarParticipanteEvento } from "../eventos/participante-evento.js";
 import { substituirUsosEquipamentoEvento } from "../eventos/uso-equipamento-evento.js";
 import { dataHoraLocalValida } from "../eventos/ocorrencia.js";
 import { vinculosComputadorValidos } from "../voz/vinculo-entrada-computador.js";
+import { palavraValida } from "../voz/palavra-de-aviso.js";
 import { limiteValido } from "./limite-evento.js";
 import { normalizarRotasPatch } from "../mesa/patch-mesa.js";
 import { validarParametrosConexaoMesa } from "./conexao-mesa.js";
@@ -98,6 +99,9 @@ function entradasComputadorValidas({ vinculosEntradaComputador = [], revisaoEntr
     && vinculosEntradaComputador.every(({ pessoa }) => pessoas.has(pessoa));
 }
 
+const palavraDeAvisoValida = ({ palavraDeAviso: aviso }) => aviso === undefined
+  || (palavraValida(aviso?.texto) && positivo(aviso.revisao));
+
 export function cadastrosLocaisInvalidos(banco, equipamentos) {
   if (banco === undefined) return false;
   try {
@@ -108,6 +112,7 @@ export function cadastrosLocaisInvalidos(banco, equipamentos) {
     conferirNomes(banco.eventos);
     if (banco.ultimoEvento !== null && !eventos.has(banco.ultimoEvento)) return true;
     if (!calendarioValido(banco, eventos) || !entradasComputadorValidas(banco, pessoas)) return true;
+    if (!palavraDeAvisoValida(banco)) return true;
     referencias(banco.pessoasInativas, pessoas);
     referencias(banco.equipamentosInativos, equipamentos);
     banco.papeis.forEach(criarPapel);

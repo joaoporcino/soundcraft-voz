@@ -411,6 +411,7 @@ export function criarCatalogoGestaoCadastros({ semearPerfilAdministrador } = {})
     { origens: { evento: 'referencia' }, referencias: { evento: 'modelo.evento' } }),
     ...catalogoOcorrenciasEvento().map(naTui),
     ...catalogoLimiteEvento().map(naTui),
+    ...catalogoPalavraAviso().map(naTui),
     naTui(operacao('evento_excluir', ['evento', 'excluir'], 'Exclui o evento com seus participantes e usos.',
       [ID('Identificador do evento.')],
       'evento_excluido', (b, v) => (b.eventos.excluirEvento(v.id) ? { id: v.id } : undefined))),
@@ -478,6 +479,23 @@ function catalogoLimiteEvento() {
       [parametro('horas', 'inteiro', 'Horas sem nenhum pedido.', { minimo: 1 }),
         parametro('revisao', 'inteiro', 'Revisão retornada pela consulta, zero antes da primeira definição.', { minimo: 0 })],
       ['limite_salvo', 'inalterado'], (b, v) => b.calendario.definirLimite(v)),
+  ];
+}
+
+/** Palavra de aviso da instalação, na CLI e no terminal; fora da voz (origem-voz.md). */
+function catalogoPalavraAviso() {
+  const acao = (nome, descricao, parametros, sucesso, executar) => operacao('instalacao_palavra_aviso_' + nome,
+    ['instalacao', 'palavra-aviso', nome], descricao, parametros, sucesso, executar);
+  return [
+    acao('consultar', 'Consulta a palavra que antecede um comando de voz.', [],
+      'lido', (b) => ({ aviso: b.palavraDeAviso.consultar() })),
+    acao('definir', 'Define a palavra que antecede um comando de voz, de uma a cinco palavras.',
+      [parametro('palavra', 'texto', 'Palavra de aviso, por exemplo "mesa de som".'),
+        parametro('revisao', 'inteiro', 'Revisão retornada pela consulta, zero antes da primeira definição.', { minimo: 0 })],
+      ['palavra_salva', 'inalterado'], (b, v) => {
+        const { estado, ...aviso } = b.palavraDeAviso.definir(v);
+        return { estado, aviso };
+      }),
   ];
 }
 

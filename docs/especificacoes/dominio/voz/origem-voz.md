@@ -58,7 +58,9 @@ A [interface de captura](../../integracoes/capturador-audio.md) descreve como ob
 5. Com a palavra, só o que vem depois dela segue para o [laço do harness](../../harness-interpretacao.md#voz-e-texto-no-mesmo-loop), com a pessoa do vínculo como ator. A palavra ouvida não concede permissão.
 6. A palavra sozinha, sem pedido em seguida, não gera comando.
 
-A palavra é um texto de uma a cinco palavras; quanto mais curta ou comum, maior o risco de disparo em conversa. Fica com a configuração da instalação, ao lado do limite de horas do [calendário](../eventos/calendario.md), e muda pelas três interfaces por quem administra a instalação. Está em aberto na PU-50 se a palavra pode aparecer no meio da frase e se o pedido pode vir num trecho seguinte, depois de uma pausa. A capacidade do computador para transcrever todos os microfones ao mesmo tempo ainda não foi medida: a fila é limitada, e um trecho que espere além do limite é descartado com registro da contagem, sem o conteúdo. O [roteiro T9](../../../avaliacoes.md#t9--palavra-de-aviso) mede os disparos falsos.
+A palavra é um texto de uma a cinco palavras; quanto mais curta ou comum, maior o risco de disparo em conversa. Fica com a configuração da instalação, ao lado do limite de horas do [calendário](../eventos/calendario.md), e muda pelas três interfaces por quem administra a instalação. As operações são `instalacao_palavra_aviso_consultar` e `instalacao_palavra_aviso_definir` (`palavra`, `revisao`), na CLI e no terminal; a alteração por voz ainda não existe. A palavra é gravada no documento JSON de cadastros; sem gravação, vale o padrão, e a consulta não reescreve o arquivo. O SQLite experimental não tem o campo.
+
+Está em aberto na PU-50 se a palavra pode aparecer no meio da frase e se o pedido pode vir num trecho seguinte, depois de uma pausa. A capacidade do computador para transcrever todos os microfones ao mesmo tempo ainda não foi medida: a fila é limitada, e um trecho que espere além do limite é descartado com registro da contagem, sem o conteúdo. O [roteiro T9](../../../avaliacoes.md#t9--palavra-de-aviso) mede os disparos falsos.
 
 ## Histórico da decisão
 

@@ -14070,13 +14070,48 @@
         }
       ],
       "limitacoes": [
-        "Não implementada: hoje a voz funciona por comando de teste, um trecho por vez",
+        "A palavra não é alterada por voz",
+        "Persistência só no documento JSON; o SQLite não tem o campo, como o limite de horas do calendário",
+        "Sem residente de voz: hoje a voz funciona por comando de teste, um trecho por vez",
         "A capacidade do computador para transcrever vários microfones ao mesmo tempo não foi medida"
       ],
       "criterio_promocao": "Em simulação, trecho sem a palavra não chega ao provedor, ao histórico nem ao log; trecho com a palavra envia só o que vem depois; duas vias simultâneas não se misturam; vínculo alterado durante a escuta invalida o trecho em andamento.",
       "proximo_passo": "Implementar a configuração da palavra e a detecção no texto transcrito e, depois, o residente que escuta as entradas vinculadas pela porta comum de captura, com fonte simulada.",
       "pendencias_usuario": [
         "PU-50"
+      ],
+      "codigo": [
+        "src/dominio/voz/palavra-de-aviso.js",
+        "src/integracoes/palavra-aviso-json.js"
+      ],
+      "testes": [
+        "test/dominio/voz/palavra-de-aviso.test.js",
+        "test/interfaces/cli-palavra-aviso-e2e.test.js",
+        "test/interfaces/tui-audio-voz.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "PALAVRA-CONFIGURACAO",
+          "secao": "docs/especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso",
+          "codigo": [
+            "src/dominio/voz/palavra-de-aviso.js",
+            "src/integracoes/palavra-aviso-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/voz/palavra-de-aviso.test.js",
+              "cenario": "a palavra de aviso tem de uma a cinco palavras e o padrão é mesa de som"
+            },
+            {
+              "arquivo": "test/interfaces/cli-palavra-aviso-e2e.test.js",
+              "cenario": "a palavra de aviso é consultada e alterada pela CLI, com padrão sem reescrever o arquivo"
+            },
+            {
+              "arquivo": "test/interfaces/tui-audio-voz.test.js",
+              "cenario": "a palavra de aviso mostra o padrão e é alterada com a revisão consultada"
+            }
+          ]
+        }
       ]
     },
     {
