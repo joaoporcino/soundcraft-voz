@@ -259,6 +259,46 @@ As operações entram no [catálogo comum](#fonte-dos-schemas-de-parâmetros), c
 - Passo máximo, teto, cota e o passo dos pedidos sem quantidade (PU-28 e PU-29) não têm valor definido e não são aplicados. Sem `variacao` nem `valor` o pedido é recusado. Os limites atuais são a escala e a capacidade informada pela porta.
 - Não há porta de mesa real composta para essas operações.
 
+### Processamentos de canal por voz
+
+Pedido do usuário em 23/12/2026: a voz segue a CLI e o terminal. Os [processamentos de canal](aplicacao/executor-operacoes.md#processamentos-de-canal) `gate_canal_mesa`, `compressor_canal_mesa`, `deesser_canal_mesa` e `eq_canal_mesa` são os mesmos registros do catálogo comum, com a exposição `harness` declarada: mesmo ID, parâmetros, executor, permissão e regras de unidade, faixa e passo. `canal` é uma referência `modelo.canal`, `mesa` é preenchida localmente e não há `destino`. `processamentos_canal_mesa` é consulta e fica fora enquanto não houver resposta a quem falou. Master e barramentos ficam fora.
+
+**Ativação.** As operações só existem onde a composição recebe a porta de processamentos: sem ela, a projeção e a fila não mudam, assim como o retorno por texto. Hoje só o [pedido de voz pelo laço](aplicacao/casos/voz/executar-pedido-pelo-laco.md) a recebe, com a [montagem](../../src/composicao/processamentos.js) que só abre mesa em loopback.
+
+**Autorização.** A projeção oferece a operação somente no canal em que a ACL concede a permissão dela, em `permitidosNoCanal` (`canais` e `operacoes`), separado dos pares (destino, canal). Esses canais levam também `numero`, o número do canal na mesa, para a pessoa poder dizer "canal 3". `desfazer_ajuste` acompanha o canal com processamento concedido. O executor confere a ACL de novo antes da leitura e da escrita, e exige os dois lados de um par vinculado. Os perfis não são testados por nome.
+
+**Valores.** Saem somente da transcrição, por [análise local](../../src/harness/valores-processamento.js): cada valor dito vira um candidato com campo, valor e os processamentos possíveis. O Jev escolhe o canal e, para cada campo com candidato, um deles ou `nao_informado`; nunca escreve número.
+
+| Fala | Campo e valor |
+| --- | --- |
+| "limiar de menos 40 dB" | `limiar-db` = -40 |
+| "atenuação", "ganho" e "inclinação" com dB, ou "dB por oitava" | `atenuacao-db`, ganho e `hpf-inclinacao-db` |
+| "ataque", "retenção" ou "liberação" com ms ou segundos | `ataque-ms`, `retencao-ms`, `liberacao-ms` |
+| "razão 4 para 1" | `razao` = 4 |
+| "passa-altas em 100 hertz" | `hpf-frequencia-hz` = 100 |
+| "400 hertz na banda 2", "Q 2 na banda 2" | `banda2-frequencia-hz`, `banda2-q` |
+| "corta 3 dB na banda 2", "reforça 3 dB na banda 2" | `banda2-ganho-db` = -3 ou 3, valor absoluto do ganho da banda |
+| "liga", "ativa" ou "deixa ... ligado"; "desliga", "desativa" ou "... desligado" | `bypass` falso; verdadeiro (no de-esser, `ativo` verdadeiro; falso) |
+| "coloca ... em bypass", "bypass no ...", "liga o bypass" | `bypass` verdadeiro (no de-esser, `ativo` falso) |
+| "tira", "desliga", "desativa" ou "remove o bypass", "sai do bypass", "sem bypass" | `bypass` falso (no de-esser, `ativo` verdadeiro) |
+| "joelho suave" ou "joelho duro"; "desliga", "tira" ou "sem joelho suave" | `joelho-suave` verdadeiro ou falso; falso |
+
+A polaridade de uma chave só vem de uma forma reconhecida. Fala com bypass, joelho ou estado ("desligado") fora dessas formas é incerta, assim como desligar o passa-altas ou uma banda, que não têm chave própria.
+
+O número precisa da unidade (dB, Hz ou kHz, ms ou segundos), salvo razão e Q. Sem palavra que indique o campo, só vale quando a unidade serve a um único campo dos processamentos citados.
+
+**Conferência local do plano**, antes de qualquer leitura ou escrita. Ela vale quando o plano tem um processamento ou a fala cita um processamento, um de seus valores ou o timbre (grave, médio ou agudo), mesmo para quem não tem a permissão. Resulta em `duvida`, sem escrita, se:
+
+- o timbre foi citado e nenhuma ação é um processamento;
+- o processamento de uma ação não foi citado, ou um processamento citado ficou sem ação (assim "desliga o compressor" não vira mute);
+- o canal de uma ação não foi dito por número ou nome, ou um "canal N" dito ficou sem ação;
+- um valor dito ficou sem uso, sobrou número que não é a quantidade de um ajuste de nível do plano, ou um campo não veio de um valor dito;
+- o pedido é vago ("um pouco", "bastante"), tem negação, pede variação ("aumenta em 3 dB", sem "para") ou o campo não é único.
+
+**Efeito.** Cada ação passa por preflight, semântica e fila, com a porta de processamentos. Faixa, passo e revisão são conferidos pelo caso de uso na vez de cada ação: a recusa de uma ação posterior conserva as anteriores. Perda de confirmação é `resultado_desconhecido`, sem reenvio. Ação com os valores já na mesa retorna `sem_alteracao` e a fila segue; o pedido só retorna `sem_alteracao` se todas retornarem. `desfazer_ajuste` alcança o último ajuste do mesmo operador na sessão do laço; a fala "desfaz" não deve nomear o processamento.
+
+**Limites.** A associação entre dois valores do mesmo campo e dois canais é escolha do modelo, como nos demais argumentos. Nenhuma fala real, mesa física ou provedor foi avaliado.
+
 ### Contexto projetado pela ACL
 
 O retrato local conserva referências, fontes e revisões. O provedor recebe uma projeção com IDs opacos por pedido, mapeados localmente. Regras de inclusão:
@@ -376,7 +416,7 @@ A filtragem da projeção não substitui a revalidação: o executor avalia cada
 
 ## Cadastros por voz
 
-**Pedido do usuário (23/12/2026):** o Jev deve fazer o que a CLI e o terminal fazem, como cadastrar pessoas e equipamentos, criar os vínculos e criar evento por voz. Contrato proposto. Têm código a [declaração no harness e os candidatos de trecho](#declaração-no-harness-e-candidatos-de-trecho) e as [perguntas fechadas](#contexto-local-do-cadastro), com transporte falso, sem operação exposta. Usa o mesmo [loop](#loop-de-interpretação-com-jev), [catálogo comum](#fonte-dos-schemas-de-parâmetros) e executor dos ajustes de mesa. Entrega: VOZ-CADASTROS.
+**Pedido do usuário (23/12/2026):** o Jev deve fazer o que a CLI e o terminal fazem, como cadastrar pessoas e equipamentos, criar os vínculos e criar evento por voz. Contrato proposto. Têm código, em simulação, a [declaração no harness e os candidatos de trecho](#declaração-no-harness-e-candidatos-de-trecho), as [perguntas fechadas](#contexto-local-do-cadastro) e a [execução](#execução-do-cadastro-por-voz) de `pessoa_cadastrar`, `equipamento_cadastrar` e `vinculo_entrada_definir`. Usa o mesmo [loop](#loop-de-interpretação-com-jev), [catálogo comum](#fonte-dos-schemas-de-parâmetros) e executor dos ajustes de mesa. Entrega: VOZ-CADASTROS.
 
 Exemplo: "cadastra a Maria Souza, cadastra o microfone dela, um SM58, e põe na entrada 5" gera três ações em ordem: `pessoa_cadastrar`, `equipamento_cadastrar` e `vinculo_entrada_definir`.
 
@@ -492,6 +532,43 @@ Lacunas já resolvidas no cadastro, ainda sem exposição ao harness:
 - **Evento citado por nome.** O evento tem [nome](dominio/eventos/evento.md#nome-do-evento) obrigatório e único, como "Cantata de Natal".
 
 Continuam abertos: o operador não informado e a ativação sem operador (PU-37), e a falha no meio do plano (PU-39). As datas e o término do evento seguem o [calendário](dominio/eventos/calendario.md).
+
+### Ordem das entregas
+
+**Decisão do usuário (23/12/2026):** "quero atualizar o voz para seguir junto com a cli e tui, e depois implementar para as 3 os metodos que faltam do fork". A ordem é: primeiro a voz alcança a CLI e a TUI; depois os métodos que faltam do fork entram nas três interfaces.
+
+### Ator e candidatos por voz
+
+O ator é a pessoa vinculada à entrada de áudio capturada. A composição o resolve por uma porta; hoje a origem é o vínculo de `canal_usb` da configuração do piloto. A identidade do terminal não participa.
+
+- Cada operação exposta é oferecida somente com `gestao_<id>` no escopo `{cadastro: <grupo>}`, pela ACL do evento atual ou, sem evento, pelo perfil de operador de mesa. Sem nenhuma, o pedido é `recusado` com `nada_concedido`, sem chamada ao Jev.
+- Os candidatos são consultados somente para os tipos que uma operação concedida referencia. Itens inativos e a própria mesa não entram.
+- O rótulo local do equipamento junta o nome dele e o nome de quem o tem como opção ou o usa no evento atual. Saem somente as palavras ditas.
+- A concessão é conferida de novo antes de cada efeito, e a revisão do evento e da ACL precisa ser a interpretada.
+
+Caso de uso: [selecionar candidatos do cadastro](aplicacao/casos/voz/selecionar-candidatos-cadastro.md).
+
+### Execução do cadastro por voz
+
+`retorno testar-voz --cadastro true` usa a mesma captura e transcrição do teste de voz e troca o ajuste pelo laço de cadastro. Um pedido é de ajuste ou de cadastro, não dos dois. O preflight confere o plano antes da primeira gravação, e cada ação executa por [executar ação de cadastro](aplicacao/casos/voz/executar-acao-cadastro.md), pela operação do catálogo comum, dentro de [executar cadastro por voz](aplicacao/casos/voz/executar-cadastro-voz.md).
+
+**Limites (PU-30), sem valor padrão.** A composição os recebe por configuração explícita; na CLI, pelo ambiente. Sem algum deles o pedido é `recusado` com `limites_de_voz_ausentes`, e fora da faixa com `limites_de_voz_invalidos`, antes da captura.
+
+| Variável | Valor |
+| --- | --- |
+| `SOUNDCRAFT_VOZ_NOUL_SIM` | 0 a 1, maior que o limiar de não. |
+| `SOUNDCRAFT_VOZ_NOUL_NAO` | 0 a 1. |
+| `SOUNDCRAFT_VOZ_CONFIANCA_MINIMA` | 0 a 1 para as escolhas; 0 não recusa nenhuma. |
+| `SOUNDCRAFT_VOZ_MAXIMO_ACOES` | Inteiro a partir de 1. |
+
+Recorte atual dos parâmetros locais e fechados:
+
+- `tipo` do equipamento é escolha somente entre `microfone` e `instrumento`, com a porta `saida` e a função de áudio `saida`. A porta e a função de áudio de `fone`, `mesa` e dos tipos cadastrados não têm regra definida.
+- `id` é derivado do nome. ID já usado por outro nome resulta em `id_duplicado`.
+- `vinculo_entrada_definir` usa a única porta de saída do equipamento (`porta_ambigua` ou `porta_invalida` nos outros casos), a mesa do documento e a revisão lida antes de gravar.
+- Sem histórico disponível o pedido é `recusado` com `registro_indisponivel`, antes de capturar, consultar cadastros ou chamar o Jev.
+- Sem evento atual o cadastro é feito e [registrado como evento padrão](dominio/analise/registro-operacional.md#cadastro-sem-evento-atual) (PU-33).
+- O vínculo de entrada gravado não muda quem fala: o ator vem da configuração do piloto. A trava de escalada da PU-35 precisa existir antes de o ator passar a vir dos vínculos.
 
 ### Retorno ao usuário
 

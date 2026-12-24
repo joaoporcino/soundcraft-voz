@@ -8,7 +8,7 @@ links_referencia: ["../indice.md", "../../aplicacao/piloto-voz-retorno.md", "../
 
 ## Situação atual
 
-- Entregas: INTERFACE-CLI, INTERFACE-DISPATCH, PILOTO-VOZ-CLI, INSTALACAO-VINCULO-ENTRADA, SOUNDCRAFT-PROCESSAMENTOS
+- Entregas: INTERFACE-CLI, INTERFACE-DISPATCH, PILOTO-VOZ-CLI, INSTALACAO-VINCULO-ENTRADA, SOUNDCRAFT-PROCESSAMENTOS, VOZ-CADASTROS
 
 # Interface de linha de comando
 
@@ -65,7 +65,7 @@ A primeira invocação mostra a descrição, os parâmetros obrigatórios, os ti
 
 Quem usa a CLI é administrador: a composição cria a identidade do [terminal local](../../dominio/acesso/gestao-acesso.md#terminal-local-é-administrador), sem pessoa, sem argumento e sem variável de ambiente. A regra para a TUI é decisão do usuário; a aplicação dela à CLI é proposta informada ao usuário. A proteção é o acesso ao computador.
 
-O comando `registro consultar [--evento ID] [--pedido ID] [--resultado ESTADO] [--de UTC] [--ate UTC] [--somente-leitura] [--json]` usa o arquivo indicado por `SOUNDCRAFT_REGISTRO` e a configuração local do banco. Sem `--evento`, usa o último evento registrado. `--de` e `--ate` usam ISO 8601 em UTC com `Z`. A consulta retorna `{estado: "consultado", registros: [...]}` com código 0, inclusive sem registros. Sem `--evento` e sem evento atual, retorna `sem_evento_atual`. Recusa retorna `acesso_negado`. Falha de arquivo retorna `falha_registro`. Um intervalo inválido retorna `filtros_invalidos`. Recusa e falhas concluem com código 1. O [contrato do piloto](../../aplicacao/piloto-voz-retorno.md#registro-local) descreve a gravação e o expurgo.
+O comando `registro consultar [--evento ID] [--pedido ID] [--resultado ESTADO] [--de UTC] [--ate UTC] [--somente-leitura] [--json]` usa o arquivo indicado por `SOUNDCRAFT_REGISTRO` e a configuração local do banco. Sem `--evento`, usa o último evento registrado. `--de` e `--ate` usam ISO 8601 em UTC com `Z`. A consulta retorna `{estado: "consultado", registros: [...]}` com código 0, inclusive sem registros. Sem `--evento` e sem evento atual, consulta o contexto do [evento padrão](../../dominio/analise/registro-operacional.md#cadastro-sem-evento-atual), `evento-padrao`. Recusa retorna `acesso_negado`. Falha de arquivo retorna `falha_registro`. Um intervalo inválido retorna `filtros_invalidos`. Recusa e falhas concluem com código 1. O [contrato do piloto](../../aplicacao/piloto-voz-retorno.md#registro-local) descreve a gravação e o expurgo.
 
 Com `--somente-leitura`, a consulta não altera o arquivo e responde conforme a [leitura sem escrita](../../dominio/analise/registro-operacional.md#consulta-e-análise), a mesma da [tela de pedidos de voz](../tui/especificacao.md#pedidos-de-voz).
 
@@ -127,7 +127,7 @@ O comando `retorno comissionar-envio` exige o terminal local e uma autorização
 
 ### Teste de voz do piloto
 
-`retorno testar-voz --config ARQUIVO --pessoa ID --dispositivo NOME_OU_INDICE --api API --duracao-ms N --nivel-simulado N --autorizar-local true --autorizar-jev true [--taxa N] [--prazo-ms N] [--json]` executa o [teste supervisionado](../../aplicacao/piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli). A taxa padrão é 48000 Hz e a alternativa é 16000 Hz. O prazo padrão da chamada Jev é 5000 ms. O Parakeet usa `SOUNDCRAFT_PYTHON` e `SOUNDCRAFT_PARAKEET_MODELO`. A captura usa o mesmo Python ou o executável indicado em `SOUNDCRAFT_PYTHON_CAPTURA`. A credencial do Jev vem de `TYPESAFE_API_KEY`. Os resultados `aplicado_simulado`, `sem_fala` e `sem_comando` retornam código 0. Recusas, ambiguidades e falhas retornam código 1.
+`retorno testar-voz --config ARQUIVO --pessoa ID --dispositivo NOME_OU_INDICE --api API --duracao-ms N --nivel-simulado N --autorizar-local true --autorizar-jev true [--taxa N] [--prazo-ms N] [--cadastro true] [--json]` executa o [teste supervisionado](../../aplicacao/piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli). Com `--cadastro true`, a frase pede um cadastro, gravado no cadastro em uso e não em simulação, conforme a [execução do cadastro por voz](../../harness-interpretacao.md#execução-do-cadastro-por-voz): exige os limites do ambiente e `SOUNDCRAFT_REGISTRO`, vale também sem evento atual, ignora `--nivel-simulado` e retorna código 0 também em `concluido`. A taxa padrão é 48000 Hz e a alternativa é 16000 Hz. O prazo padrão da chamada Jev é 5000 ms. O Parakeet usa `SOUNDCRAFT_PYTHON` e `SOUNDCRAFT_PARAKEET_MODELO`. A captura usa o mesmo Python ou o executável indicado em `SOUNDCRAFT_PYTHON_CAPTURA`. A credencial do Jev vem de `TYPESAFE_API_KEY`. Os resultados `aplicado_simulado`, `sem_fala` e `sem_comando` retornam código 0. Recusas, ambiguidades e falhas retornam código 1.
 
 Quando `SOUNDCRAFT_REGISTRO` está configurado, a resposta inclui `pedido_id` após a abertura autorizada do [histórico de voz](../../aplicacao/piloto-voz-retorno.md#histórico-da-invocação-de-voz). Use esse identificador em `registro consultar --pedido ID`. Uma falha de gravação preserva o desfecho na resposta, inclui `registro: "falha_registro"` e retorna código 1.
 

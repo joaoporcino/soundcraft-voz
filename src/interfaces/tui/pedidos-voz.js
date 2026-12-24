@@ -6,6 +6,8 @@ import { classificar, limpar } from "./desfechos.js";
 
 const OPERACAO = "historico_consultar_piloto";
 export const LIMITE_PEDIDOS = 200;
+/** Contexto reservado dos pedidos feitos sem evento; não aparece em `evento_listar`. */
+const EVENTO_PADRAO = "evento-padrao";
 
 const RESULTADOS = {
   concluido: "concluído", recusado: "recusado", duvida: "ficou em dúvida", falha: "falhou",
@@ -44,7 +46,18 @@ export function horaLocal(instante) {
   return `${dois(data.getDate())}/${dois(data.getMonth() + 1)} ${dois(data.getHours())}:${dois(data.getMinutes())}`;
 }
 
-const tipoDe = ({ tipo }) => ({ cadastro_voz: "Cadastro por voz", troca_evento: "Troca de evento" }[tipo] ?? "Ajuste de som");
+/** A linha sem tipo é um ajuste; sem intenção nem alvo, o registro não diz o que foi pedido. */
+function tipoDe({ tipo, intencao, alvo }) {
+  if (tipo === "cadastro_voz") return "Cadastro por voz";
+  if (tipo === "troca_evento") return "Troca de evento";
+  return intencao || alvo ? "Ajuste de som" : "Pedido de voz";
+}
+
+/** O teste de voz grava a própria linha com o mesmo ID do cadastro: é um pedido só. */
+function semLinhaRepetida(registros) {
+  const cadastros = new Set(registros.filter(({ tipo }) => tipo === "cadastro_voz").map(({ pedido_id }) => pedido_id));
+  return registros.filter(({ tipo, pedido_id }) => tipo !== undefined || !cadastros.has(pedido_id));
+}
 
 /** Cadastros usados para trocar IDs por nomes; enquanto a consulta não responde, fica o ID. */
 function useNomes() {
@@ -56,6 +69,7 @@ function useNomes() {
     papel: useConsulta("papel_listar", {}).resposta?.papeis,
   };
   return (tipo, id) => {
+    if (tipo === "evento" && id === EVENTO_PADRAO) return "evento padrão (sem evento)";
     const lista = respostas[tipo];
     if (!lista) return id;
     const achado = lista.find((item) => item.id === id);
@@ -70,14 +84,13 @@ const quemPediu = (registro, nome) => {
 
 const explicacao = (linhas) => h(Box, { flexDirection: "column" }, linhas.map((linha, i) => h(Text, { key: i }, linha)));
 
-/** Telas sem lista: só texto, recarga, escolha de evento quando couber e volta. */
-function Explicacao({ ativo, voltar, recarregar, escolher, children }) {
+/** Telas sem lista: só texto, recarga e volta. */
+function Explicacao({ ativo, voltar, recarregar, children }) {
   useInput((entrada, tecla) => {
     if (tecla.escape) return voltar();
     if (entrada === "r") return recarregar();
-    if (entrada === "e") escolher?.();
   }, { isActive: ativo });
-  return h(Tela, { teclas: `${escolher ? "e: escolher evento · " : ""}r: tentar de novo · Esc: voltar` },
+  return h(Tela, { teclas: "r: tentar de novo · Esc: voltar" },
     h(Quadro, { titulo: "PEDIDOS DE VOZ" }, children));
 }
 
@@ -99,12 +112,6 @@ function Lista(props) {
       "arquivo terminado em .jsonl e abra de novo. Os pedidos passam a ser guardados por 30 dias.",
     ]));
   }
-  if (resposta.estado === "sem_evento_atual") {
-    return h(Explicacao, { ...comum, escolher }, explicacao([
-      "Não há evento atual, e o histórico é consultado por evento.",
-      "Tecle e para escolher um evento.",
-    ]));
-  }
   if (resposta.estado !== "consultado") {
     return h(Explicacao, comum, h(Mensagem, { tipo: "erro",
       texto: resposta.estado === "falha_registro" ? "Não foi possível ler o arquivo do histórico."
@@ -112,7 +119,7 @@ function Lista(props) {
   }
 
   const { registros, linhas_ignoradas: ignoradas = 0 } = resposta;
-  const ordenados = [...registros].sort((a, b) => Date.parse(b.iniciado_em) - Date.parse(a.iniciado_em));
+  const ordenados = semLinhaRepetida(registros).sort((a, b) => Date.parse(b.iniciado_em) - Date.parse(a.iniciado_em));
   const itens = ordenados.slice(0, LIMITE_PEDIDOS).map((registro) => ({
     chave: `${registro.tipo ?? "ajuste"}:${registro.pedido_id}`, tela: "pedidos-detalhe", params: { registro },
     colunas: [horaLocal(registro.iniciado_em), quemPediu(registro, nome), tipoDe(registro),
@@ -134,6 +141,7 @@ function EscolherEvento(props) {
   return h(ListaCadastro, {
     ...props, titulo: "EVENTO DO HISTÓRICO", consulta: "evento_listar", colecao: "eventos",
     vazio: "Nenhum evento cadastrado.", abrir: (_tela, params) => props.voltar({ params }),
+    rodape: [{ chave: EVENTO_PADRAO, rotulo: "Sem evento (evento padrão)", params: { evento: EVENTO_PADRAO } }],
     item: (evento) => ({ chave: evento.id, params: { evento: evento.id }, colunas: [evento.nome, evento.id] }),
   });
 }
@@ -182,7 +190,8 @@ function linhasDoPedido(registro, nome, descrever) {
       ["Para", lado(registro.evento_novo, registro.origem_nova)],
       ["Valeu a partir de", horaLocal(registro.efetivo_em)]];
   }
-  const quem = [["Pessoa", quemPediu(registro, nome)]];
+  const quem = [["Pessoa", quemPediu(registro, nome)],
+    ...(registro.canal_origem === undefined ? [] : [["Canal do microfone", String(registro.canal_origem)]])];
   if (registro.tipo === "cadastro_voz") {
     return [...comuns, ...quem, ...desfecho, ...linhasDasAcoes(registro, nome, descrever)];
   }

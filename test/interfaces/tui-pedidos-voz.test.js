@@ -163,13 +163,24 @@ test("histórico vazio não cria o arquivo", async (t) => {
   assert.ok(!existsSync(f.arquivo));
 });
 
-test("sem evento atual, a tela oferece a escolha do evento", async (t) => {
-  const f = preparar(t, { selecionar: false });
+test("sem evento atual, a lista mostra o evento padrão sem repetir a linha do teste de voz", async (t) => {
+  const cadastro = criarRegistroOperacional({
+    tipo: "cadastro_voz", pedido_id: "p-padrao", iniciado_em: ha(2), evento_id: "evento-padrao", pessoa_id: "ana",
+    canal_origem: 7, resultado: "duvida", motivo: "incompleto", ciclos: [], acoes: [],
+  });
+  const linhaDoTeste = criarRegistroOperacional({
+    pedido_id: "p-padrao", iniciado_em: ha(2), origem: "simulacao", evento_id: "evento-padrao", pessoa_id: "ana",
+    resultado: "duvida", ciclos: [],
+  });
+  const f = preparar(t, { historico: linhas([cadastro, linhaDoTeste, AJUSTE()]), selecionar: false });
   await f.semear();
-  const c = await abrirPedidos(t, f, /Não há evento atual/);
-  await c.ir(/EVENTO DO HISTÓRICO[\s\S]*Culto de domingo/, "e");
+  const c = await abrirPedidos(t, f, /Evento: evento padrão \(sem evento\)/);
+  assert.match(c.tela(), /Cadastro por voz\s+ficou em dúvida[\s\S]*itens 1-1 de 1/);
+  await c.ir(/Canal do microfone\s+7[\s\S]*Nenhuma ação foi tentada/, ENTER);
+  await c.ir(/PEDIDOS DE VOZ/, ESC);
+  await c.ir(/EVENTO DO HISTÓRICO[\s\S]*Culto de domingo[\s\S]*Sem evento \(evento padrão\)/, "e");
   await c.ir(/> Culto de domingo/);
-  await c.ir(/PEDIDOS DE VOZ[\s\S]*Cadastro por voz[\s\S]*Evento: Culto de domingo/, ENTER);
+  await c.ir(/Ajuste de som[\s\S]*Evento: Culto de domingo/, ENTER);
 });
 
 test("linha inválida, de versão desconhecida ou incompleta é contada, sem derrubar a tela nem mudar o arquivo", async (t) => {

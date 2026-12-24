@@ -9,7 +9,9 @@ const recusado = (erro) => ({ valido: false, erro });
 
 function itens(valor) {
   if (!Array.isArray(valor)) return null;
-  const copia = valor.map((item) => ({ id: item?.id, rotulo: item?.rotulo }));
+  const copia = valor.map((item) => ({
+    id: item?.id, rotulo: item?.rotulo, ...(Number.isInteger(item?.numero) ? { numero: item.numero } : {}),
+  }));
   if (!copia.every(({ id, rotulo }) => texto(id) && texto(rotulo))) return null;
   return new Set(copia.map(({ id }) => id)).size === copia.length ? copia : null;
 }
@@ -38,20 +40,34 @@ function agrupar(pares, idDestino, idCanal) {
   return [...grupos.values()];
 }
 
+function agruparNoCanal(noCanal, idCanal) {
+  const grupos = new Map();
+  for (const { canal, operacoes } of noCanal) {
+    const chave = JSON.stringify(operacoes);
+    if (!grupos.has(chave)) grupos.set(chave, { canais: [], operacoes: [...operacoes] });
+    grupos.get(chave).canais.push(idCanal.get(canal.id));
+  }
+  return [...grupos.values()];
+}
+
 /**
  * `canais` são os candidatos que o chamador considera em uso (a definição geral é a PU-31): esta
  * função não filtra uso. `proprio` é o ID do retorno da pessoa conforme o cadastro e não concede acesso.
  * `permite({ operacao, destino, canal })` precisa devolver literalmente `true`.
+ * `operacoesDeCanal` não têm destino: `permite` as recebe sem ele, e elas saem em `permitidosNoCanal`, com o
+ * `numero` do canal.
  * O `mapa` e as `revisoes` ficam locais; somente `projecao` pode sair.
  */
 export async function projetarContextoPelaAcl(entrada = {}) {
-  let pedido, destinos, canais, operacoes, proprio, permite, lerRevisoes;
+  let pedido, destinos, canais, operacoes, deCanal, proprio, permite, lerRevisoes;
   try {
     ({ pedido, proprio, permite, lerRevisoes } = entrada);
     destinos = itens(entrada.destinos);
     canais = itens(entrada.canais);
     operacoes = textos(entrada.operacoes) ? [...entrada.operacoes] : null;
-    if (!texto(pedido) || !destinos || !canais || !operacoes || (proprio !== undefined && !texto(proprio))
+    const informadas = entrada.operacoesDeCanal ?? [];
+    deCanal = textos(informadas) ? [...informadas] : null;
+    if (!texto(pedido) || !destinos || !canais || !operacoes || !deCanal || (proprio !== undefined && !texto(proprio))
       || typeof permite !== 'function' || typeof lerRevisoes !== 'function') return recusado('entrada_invalida');
   } catch { return recusado('entrada_invalida'); }
 
@@ -68,13 +84,22 @@ export async function projetarContextoPelaAcl(entrada = {}) {
         if (concedidas.length) pares.push({ destino, canal, operacoes: concedidas });
       }
     }
+    const noCanal = [];
+    for (const canal of canais) {
+      const concedidas = [];
+      for (const operacao of deCanal) {
+        if (await permite({ operacao, canal: canal.id }) === true) concedidas.push(operacao);
+      }
+      if (concedidas.length) noCanal.push({ canal, operacoes: concedidas });
+    }
     const depois = await revisoes(lerRevisoes);
     if (!depois) return recusado('indisponivel');
     if (antes.fonte !== depois.fonte || antes.acl !== depois.acl) return recusado('conflito');
-    if (!pares.length) return recusado('nada_concedido');
+    if (!pares.length && !noCanal.length) return recusado('nada_concedido');
 
     const visiveis = destinos.filter((destino) => pares.some((par) => par.destino === destino));
-    const usados = canais.filter((canal) => pares.some((par) => par.canal === canal));
+    const numerados = new Set(noCanal.map(({ canal }) => canal));
+    const usados = canais.filter((canal) => numerados.has(canal) || pares.some((par) => par.canal === canal));
     if (repetido(visiveis) || repetido(usados)) return recusado('rotulo_ambiguo');
     const idDestino = opacos(visiveis, 'd');
     const idCanal = opacos(usados, 'c');
@@ -86,12 +111,17 @@ export async function projetarContextoPelaAcl(entrada = {}) {
         destinos: visiveis.map(({ id, rotulo }) => ({
           id: idDestino.get(id), rotulo, ...(id === proprio ? { proprio: true } : {}),
         })),
-        canais: usados.map(({ id, rotulo }) => ({ id: idCanal.get(id), rotulo })),
+        canais: usados.map((canal) => ({
+          id: idCanal.get(canal.id), rotulo: canal.rotulo,
+          ...(numerados.has(canal) && canal.numero !== undefined ? { numero: canal.numero } : {}),
+        })),
         permitidos: agrupar(pares, idDestino, idCanal),
+        ...(noCanal.length ? { permitidosNoCanal: agruparNoCanal(noCanal, idCanal) } : {}),
         plano: [],
       },
       mapa: { destinos: inverter(idDestino), canais: inverter(idCanal) },
-      operacoes: operacoes.filter((operacao) => pares.some((par) => par.operacoes.includes(operacao))),
+      operacoes: [...new Set([...operacoes, ...deCanal])]
+        .filter((operacao) => [...pares, ...noCanal].some((par) => par.operacoes.includes(operacao))),
       revisoes: depois,
     };
   } catch {
