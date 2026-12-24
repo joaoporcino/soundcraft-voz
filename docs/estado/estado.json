@@ -76,16 +76,12 @@
         "TRANSCRICAO-MOTOR-REAL",
         "JEV-TRANSPORTE",
         "PILOTO-INTERPRETADOR",
-        "PILOTO-DIAG-PEDAL",
-        "PILOTO-CAPTURA-PEDAL",
         "PILOTO-REGISTRO",
         "PILOTO-PARAKEET-SIMULADO",
         "PILOTO-VOZ-CLI",
         "PILOTO-CAPTURA-MULTICANAL-SIMULADA",
         "LLM-PROVEDOR-REAL",
-        "SOUNDCRAFT-MUTE-ENVIO-ADAPTER",
         "SOUNDCRAFT-MUTE-CANAL",
-        "PILOTO-MUTE-FALA",
         "PILOTO-AVALIACAO-ENSAIO"
       ]
     },
@@ -225,7 +221,10 @@
       "entregas": [
         "CAPTURA-AUDIO",
         "VOZ-VINCULO-ENTRADA-COMPUTADOR",
-        "VOZ-ORIGEM"
+        "VOZ-ORIGEM",
+        "VOZ-LOOP-HARNESS",
+        "VOZ-EVENTO-PADRAO",
+        "VOZ-CADASTROS"
       ]
     },
     {
@@ -1276,7 +1275,8 @@
         }
       ],
       "limitacoes": [
-        "Mute de envio é separado do mute principal e vincula-se com o canal na visão AUX (manual v1.0)"
+        "Mute de envio é separado do mute principal e vincula-se com o canal na visão AUX (manual v1.0)",
+        "Fora do M1 desde 23/12/2026, por decisão do usuário: só volta ao plano se o pedal ou o mute durante a fala for adotado."
       ],
       "proximo_passo": "Se a solução de supressão exigir mute de envio, confirmar o escopo observado e fechar o contrato do adapter antes de implementá-lo (PU-20).",
       "pendencias_usuario": [
@@ -3090,7 +3090,7 @@
       "titulo": "Cadastro local de pessoas e equipes",
       "area": "cadastros",
       "nivel": "contrato",
-      "andamento": "pausado",
+      "andamento": "descartado",
       "depende_de": [
         "DOMINIO-PESSOAS"
       ],
@@ -3114,16 +3114,17 @@
       ],
       "limitacoes": [
         "Sem implementação desde 2026-12-23: cadastro em memória de pessoas e equipes eram protótipos usados só por testes e foram removidos; o que provavam (inclusive a CI de 2026-11-29) não vale para o código atual",
-        "Lacunas de identidade, duplicidade, cardinalidade e elegibilidade"
+        "Lacunas de identidade, duplicidade, cardinalidade e elegibilidade",
+        "Descartada em 23/12/2026, por decisão do usuário: os cadastros em uso são os de GESTAO-CADASTROS-CLI."
       ],
-      "proximo_passo": "Reimplementar sobre o banco da aplicação se um marco exigir; senão descartar"
+      "proximo_passo": "Nenhum"
     },
     {
       "id": "CADASTRO-EQUIPAMENTOS",
       "titulo": "Cadastro local e exclusão de equipamentos",
       "area": "cadastros",
       "nivel": "contrato",
-      "andamento": "pausado",
+      "andamento": "descartado",
       "depende_de": [
         "DOMINIO-EQUIPAMENTOS"
       ],
@@ -3151,9 +3152,10 @@
         }
       ],
       "limitacoes": [
-        "Sem implementação desde 2026-12-23: cadastro em memória de equipamentos, ligação de portas e exclusão transacional de equipamento eram protótipos usados só por testes e foram removidos; o que provavam (inclusive a CI de 2026-11-29) não vale para o código atual"
+        "Sem implementação desde 2026-12-23: cadastro em memória de equipamentos, ligação de portas e exclusão transacional de equipamento eram protótipos usados só por testes e foram removidos; o que provavam (inclusive a CI de 2026-11-29) não vale para o código atual",
+        "Descartada em 23/12/2026, por decisão do usuário: os cadastros em uso são os de GESTAO-CADASTROS-CLI."
       ],
-      "proximo_passo": "Reimplementar sobre o banco da aplicação se um marco exigir; senão descartar"
+      "proximo_passo": "Nenhum"
     },
     {
       "id": "CADASTRO-EVENTOS",
@@ -4778,7 +4780,7 @@
         "Cobertura de objetos e listas aguarda CI em Windows e Linux"
       ],
       "criterio_promocao": "CI em Windows e Linux no commit desta mudança; avaliação com cenários repetíveis (HARNESS-AVALIACAO) e consumo pelo fluxo de M3",
-      "proximo_passo": "Avaliar o preflight nos cenários de HARNESS-AVALIACAO e registrar o consumo pelo fluxo de M3",
+      "proximo_passo": "Conferir a promoção para ci: HARNESS-AVALIACAO já executa 29 cenários fictícios contra o preflight; falta confirmar o consumo pelo fluxo de M3.",
       "rastreabilidade": [
         {
           "id": "SCHEMA-DERIVADO-DO-CATALOGO",
@@ -4913,7 +4915,7 @@
         "Cobertura de objetos e listas aguarda CI em Windows e Linux"
       ],
       "criterio_promocao": "CI em Windows e Linux no commit desta mudança e avaliação em HARNESS-AVALIACAO",
-      "proximo_passo": "Avaliar a validação semântica em HARNESS-AVALIACAO",
+      "proximo_passo": "Conferir a promoção para ci: HARNESS-AVALIACAO já executa 29 cenários fictícios contra a validação semântica.",
       "rastreabilidade": [
         {
           "id": "SEMANTICA-OBJETOS-E-LISTAS",
@@ -5268,7 +5270,7 @@
         "Autorização de envio e registro de uso são funções injetadas, sem persistência nem revogação gravada; não há preço, teto nem bloqueio de gasto"
       ],
       "criterio_promocao": "receber um provedor real com política de contexto e custo definidas e ser avaliado em HARNESS-AVALIACAO",
-      "proximo_passo": "Especificar a projeção autorizada do catálogo e o controle de gasto antes de ligar um provedor real (PU-04)",
+      "proximo_passo": "Fechar o controle de gasto antes de ligar um provedor real (PU-04). A projeção autorizada do catálogo já existe desde a E3 de VOZ-LOOP-HARNESS.",
       "pendencias_usuario": [
         "PU-04"
       ],
@@ -5985,11 +5987,9 @@
       "limitacoes": [
         "Valida presença do áudio, não formato nem qualidade; cancelamento não garante interromper o motor"
       ],
-      "criterio_promocao": "Validar a rota do piloto com Whisper e consentimento por pedido no CI; medir captura e transcrição no cenário T2 autorizado conforme PU-02.",
-      "proximo_passo": "Validar em T2 a origem da captura e a latência do trecho na rota exercitada com duas vias simuladas, com consentimento registrado (PU-02, PU-17, PU-21).",
+      "criterio_promocao": "Validar a rota do piloto com Whisper e consentimento por pedido no CI; medir captura e transcrição no cenário T2 autorizado conforme PU-21.",
+      "proximo_passo": "Validar em T2 a origem da captura e a latência do trecho na rota exercitada com duas vias simuladas, com consentimento registrado (PU-21).",
       "pendencias_usuario": [
-        "PU-02",
-        "PU-17",
         "PU-21"
       ],
       "rastreabilidade": [
@@ -6135,11 +6135,9 @@
         "Na CLI, o Whisper carrega o modelo a cada chamada. A CLI recebe WAV PCM16 mono de até 30 s a 16 ou 48 kHz.",
         "A mediana de 5,23 s com processo novo excedeu a proposta T8 de 2 s para o fluxo todo. Mesmo com modelo pré-carregado, houve dois desvios de texto em cinco frases sintéticas."
       ],
-      "criterio_promocao": "Medir captura e transcrição com o modelo escolhido no cenário T2 autorizado. Registrar latência e qualidade por etapa (PU-02, PU-17, PU-21).",
-      "proximo_passo": "Usar a base de latência do Parakeet pré-carregado para preparar a rodada T2 autorizada. Confirmar canal USB, trechos e latência da captura à transcrição (PU-02, PU-17, PU-21).",
+      "criterio_promocao": "Medir captura e transcrição com o modelo escolhido no cenário T2 autorizado. Registrar latência e qualidade por etapa (PU-21).",
+      "proximo_passo": "Usar a base de latência do Parakeet pré-carregado para preparar a rodada T2 autorizada. Confirmar canal USB, trechos e latência da captura à transcrição (PU-21).",
       "pendencias_usuario": [
-        "PU-02",
-        "PU-17",
         "PU-21"
       ],
       "rastreabilidade": [
@@ -6191,7 +6189,7 @@
       ],
       "proximo_passo": "Compor o backend contínuo com o consumidor de voz, informando o Python por SOUNDCRAFT_PYTHON_CAPTURA ou SOUNDCRAFT_PYTHON, e, com autorização, abrir um dispositivo real para conferir descoberta, separação das vias, desconexão e encerramento.",
       "pendencias_usuario": [
-        "PU-02"
+        "PU-21"
       ],
       "codigo": [
         "src/integracoes/captura-porta.js",
@@ -6467,7 +6465,7 @@
       ],
       "proximo_passo": "Validar o caminho microfone, mesa, driver e canal e definir como a aplicação identifica a etapa de passagem para habilitar e avaliar a palavra de comando (T9)",
       "pendencias_usuario": [
-        "PU-02"
+        "PU-21"
       ]
     },
     {
@@ -8279,9 +8277,8 @@
         "T2 mediu apenas as entradas 19 e 20.",
         "WASAPI apresentou níveis iguais no par USB 29/30 durante a rodada de identificação."
       ],
-      "proximo_passo": "Listar entradas ASIO e executar o diagnóstico T2 para os pares de entrada e via dos músicos. Validar origem e latência na captura autorizada (PU-17, PU-21).",
+      "proximo_passo": "Listar entradas ASIO e executar o diagnóstico T2 para os pares de entrada e via dos músicos. Validar origem e latência na captura autorizada (PU-21).",
       "pendencias_usuario": [
-        "PU-17",
         "PU-21"
       ],
       "codigo": [
@@ -8294,7 +8291,7 @@
         "test/integracoes/test_diagnostico_t2.py",
         "test/scripts/diagnostico-t2.test.js"
       ],
-      "criterio_promocao": "Confirmar em T2 a correspondência da entrada de cada músico ao canal USB e registrar as medidas de captura das vias usadas no piloto (PU-17, PU-21).",
+      "criterio_promocao": "Confirmar em T2 a correspondência da entrada de cada músico ao canal USB e registrar as medidas de captura das vias usadas no piloto (PU-21).",
       "rastreabilidade": [
         {
           "id": "DIAGNOSTICO-USB-ASIO",
@@ -8357,6 +8354,9 @@
       "proximo_passo": "Se pedal for escolhido (PU-18), autorizar e executar identificação e confiabilidade em T7.",
       "pendencias_usuario": [
         "PU-18"
+      ],
+      "limitacoes": [
+        "Fora do M1 desde 23/12/2026, por decisão do usuário: só volta ao plano se o pedal ou o mute durante a fala for adotado."
       ]
     },
     {
@@ -8898,10 +8898,13 @@
       "spec": [
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
-      "proximo_passo": "Se pedal for escolhido (PU-18), validar acionamento junto à captura USB antes de integrá-lo à transcrição (PU-17).",
+      "proximo_passo": "Se pedal for escolhido (PU-18), validar acionamento junto à captura USB antes de integrá-lo à transcrição (PU-21).",
       "pendencias_usuario": [
-        "PU-17",
+        "PU-21",
         "PU-18"
+      ],
+      "limitacoes": [
+        "Fora do M1 desde 23/12/2026, por decisão do usuário: só volta ao plano se o pedal ou o mute durante a fala for adotado."
       ]
     },
     {
@@ -8919,11 +8922,13 @@
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md"
       ],
       "limitacoes": [
-        "Viabilidade depende do teste T1 (USB continua com o canal mutado)"
+        "Viabilidade depende do teste T1 (USB continua com o canal mutado)",
+        "Fora do M1 desde 23/12/2026, por decisão do usuário: só volta ao plano se o pedal ou o mute durante a fala for adotado.",
+        "Mutar o canal durante a fala muda o som do PA. Antes de implementar, confirmar com o usuário se isso é compatível com a regra de não mexer na mesa para a transcrição."
       ],
-      "proximo_passo": "Decidir acionamento e supressão após medir o vazamento. Se houver mute e watchdog, fechar recuperação e limites de T4/T11 antes de implementar (PU-17, PU-18, PU-20).",
+      "proximo_passo": "Decidir acionamento e supressão após medir o vazamento. Se houver mute e watchdog, fechar recuperação e limites de T4/T11 antes de implementar (PU-21, PU-18, PU-20).",
       "pendencias_usuario": [
-        "PU-17",
+        "PU-21",
         "PU-20",
         "PU-18"
       ]
@@ -9860,7 +9865,8 @@
         "docs/especificacoes/aplicacao/cadastro-instalacao.md",
         "docs/especificacoes/dominio/eventos/evento.md",
         "docs/especificacoes/dominio/equipamentos/equipamento.md",
-        "docs/especificacoes/dominio/analise/registro-operacional.md"
+        "docs/especificacoes/dominio/analise/registro-operacional.md",
+        "docs/especificacoes/aplicacao/casos-uso-equipamentos.md"
       ],
       "codigo": [
         "src/aplicacao/catalogo-gestao-cadastros.js",
@@ -12240,7 +12246,8 @@
         "A causa encerramento_servico existe na porta de sessão do adapter, sem executável que a componha",
         "A TUI não exibe a falha ao gravar a troca; a pendência fica para o pedido seguinte",
         "Guardam-se no máximo 200 trocas pendentes; sem SOUNDCRAFT_REGISTRO as mais antigas se perdem",
-        "No evento padrão a troca só é consultável pelo outro evento citado (PU-33)"
+        "No evento padrão a troca só é consultável pelo outro evento citado (PU-33)",
+        "Fora dos marcos em 23/12/2026: a tela depende de INTERFACE-TUI (M5), e o que falta é a voz, que está no M4 em VOZ-CADASTROS."
       ],
       "criterio_promocao": "CI verde da revisão em Windows e Linux; TUI e voz com as mesmas operações e recusas (CAL-09 e CAL-13) e a troca no registro operacional."
     },
@@ -13075,7 +13082,8 @@
       "tipo": "informacao",
       "titulo": "Microfone master, dirigente e caminho de voz",
       "descricao": "Informar as entradas do microfone master e do dirigente, quem pode mudar entre passagem e culto, e acompanhar a conferência microfone, mesa, driver e canal.",
-      "estado": "aberta"
+      "estado": "resolvida",
+      "resolucao": "Incorporada à PU-21 em 23/12/2026, com aprovação do usuário. As informações pedidas aqui continuam pendentes lá."
     },
     {
       "id": "PU-03",
@@ -13103,8 +13111,8 @@
     {
       "id": "PU-06",
       "tipo": "informacao",
-      "titulo": "Credenciais e dados iniciais do instalador",
-      "descricao": "Definir entradas e tratamento seguro de credenciais do instalador e dados iniciais comprovados por modelo; banco novo vazio, sem migração automática.",
+      "titulo": "Credencial do Jev e dados iniciais na instalação",
+      "descricao": "O terminal local age sempre como administrador desde 23/12/2026, então não há credencial de operador a definir. Falta decidir como o instalador recebe e guarda a credencial do Jev e quais dados iniciais, comprovados por modelo de mesa, ele grava. O banco novo nasce vazio, sem migração automática.",
       "estado": "aberta"
     },
     {
@@ -13188,7 +13196,8 @@
       "tipo": "teste_fisico",
       "titulo": "Viabilidade da captura e da supressão de fala",
       "descricao": "T1 e T3 foram confirmados pelo operador e T2 mediu entrada 19 → USB 29 e entrada 20 → USB 30. Confirmar se essas são as entradas de microfone do piloto (PU-21) e mapear por ASIO as demais vias que o piloto usar, se houver.",
-      "estado": "aberta"
+      "estado": "resolvida",
+      "resolucao": "Incorporada à PU-21 em 23/12/2026, com aprovação do usuário. T1 e T3 foram confirmados pelo operador e T2 mediu entrada 19 → USB 29 e entrada 20 → USB 30; a confirmação das entradas e as demais vias continuam pendentes na PU-21."
     },
     {
       "id": "PU-18",
@@ -13214,8 +13223,8 @@
     {
       "id": "PU-21",
       "tipo": "informacao",
-      "titulo": "Músicos, retornos e fontes do piloto",
-      "descricao": "O usuário informou que dois músicos já estão cadastrados em JSON. Identificar a fonte exata da configuração do piloto e conferir os vínculos pessoa–microfone–AUX, fontes permitidas e teto de nível. O cadastro local de instalação encontrado ainda não tem a estrutura validada da configuração do piloto.",
+      "titulo": "Quem usa qual microfone, entrada, via e retorno",
+      "descricao": "Informar, para cada pessoa que vai falar no piloto: o microfone, a entrada na mesa, a via que chega ao computador e o AUX do retorno, além das fontes que ela pode ajustar e do teto de nível. Incluir o microfone master e o do dirigente e quem pode mudar entre a passagem e o culto. Em 06/12/2026, o T2 mediu entrada 19 → USB 29 e entrada 20 → USB 30: confirmar se são as entradas do piloto e mapear por ASIO as demais vias usadas. Acompanhar a conferência microfone, mesa, driver e canal. O cadastro da instalação ainda não tem a estrutura validada da configuração do piloto. Reúne as antigas PU-02 e PU-17.",
       "estado": "aberta"
     },
     {
