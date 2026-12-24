@@ -678,9 +678,15 @@ const camposServico = {
   'limiar-sim': 'limiarSim', 'limiar-nao': 'limiarNao', passo: 'passo',
 };
 
-function consultarServico(banco, { credencialJev = 'ausente' }) {
+function descreverServico(servico, contexto) {
+  const { credencialJev, origemCredencialJev } = contexto.consultarCredencialJev?.()
+    ?? { credencialJev: contexto.credencialJev ?? 'ausente', origemCredencialJev: null };
+  return { ...descreverServicoVoz(servico, credencialJev), origemCredencialJev };
+}
+
+function consultarServico(banco, contexto) {
   if (!banco.servicoVoz) throw new RangeError('armazenamento_sem_suporte');
-  return descreverServicoVoz(banco.servicoVoz.consultar(), credencialJev);
+  return descreverServico(banco.servicoVoz.consultar(), contexto);
 }
 
 function consultarConfiguracoes(banco, contexto) {
@@ -695,12 +701,12 @@ function consultarConfiguracoes(banco, contexto) {
   return { configuracoes: Object.fromEntries(CONFIGURACOES_INSTALACAO.map((nome) => [nome, consultas[nome]()])) };
 }
 
-function definirServico(banco, { revisao, limpar = [], ...valores }, { credencialJev = 'ausente' }) {
+function definirServico(banco, { revisao, limpar = [], ...valores }, contexto) {
   if (!banco.servicoVoz) throw new RangeError('armazenamento_sem_suporte');
   const nomeDe = (nome) => Object.hasOwn(camposServico, nome) ? camposServico[nome] : undefined;
   const campos = Object.fromEntries(Object.entries(valores).map(([nome, valor]) => [nomeDe(nome), valor]));
   const { estado, servico } = banco.servicoVoz.definir({ revisao, limpar: limpar.map(nomeDe), ...campos });
-  return { estado, servico: descreverServicoVoz(servico, credencialJev) };
+  return { estado, servico: descreverServico(servico, contexto) };
 }
 
 function catalogoConfiguracoes() {

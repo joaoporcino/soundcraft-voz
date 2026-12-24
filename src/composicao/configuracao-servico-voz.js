@@ -1,6 +1,7 @@
 import { limitesDeVozDoAmbiente } from "./voz-cadastro.js";
+import { temCredencialJevNoAmbiente } from "./segredos.js";
 
-export const presencaCredencialJev = (ambiente) => Object.hasOwn(ambiente, "TYPESAFE_API_KEY") ? "presente" : "ausente";
+export const presencaCredencialJev = (ambiente) => temCredencialJevNoAmbiente(ambiente) ? "presente" : "ausente";
 
 export function configuracaoEfetivaServicoVoz({ servico, ambiente }) {
   const { transcricao, interpretacao } = servico;

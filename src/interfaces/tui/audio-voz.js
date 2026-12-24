@@ -195,12 +195,19 @@ const faltantes = (campos) => campos.map((nome) => {
   return ROTULOS_SERVICO[nome.replace(/[A-Z]/g, (letra) => "-" + letra.toLowerCase())];
 }).join(", ") || "nenhum";
 
+export function situacaoCredencialJev({ credencialJev, origemCredencialJev }) {
+  if (credencialJev === "indisponivel") return "Cofre indisponível. Confira o acesso ao cofre do Windows.";
+  if (origemCredencialJev === "cofre") return "presente · cofre do Windows";
+  if (origemCredencialJev === "ambiente") return "presente · variável de ambiente";
+  return credencialJev;
+}
+
 const ServicoVoz = (props) => h(DetalheAcoes, {
   ...props, titulo: "SERVIÇO DE VOZ", consulta: "instalacao_servico_voz_consultar",
   montar: ({ servico }) => ({
     dados: [
       ...dadosServico(servico),
-      ["Credencial Jev", servico.credencialJev], ["Faltam para escutar", faltantes(servico.faltam.escutar)],
+      ["Credencial Jev", situacaoCredencialJev(servico)], ["Faltam para escutar", faltantes(servico.faltam.escutar)],
       ["Faltam para cadastrar", faltantes(servico.faltam.cadastrar)],
     ],
     itens: [{ chave: "alterar", rotulo: "Alterar serviço", operacao: "instalacao_servico_voz_definir",

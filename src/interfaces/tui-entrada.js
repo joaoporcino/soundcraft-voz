@@ -1,3 +1,4 @@
+import { segredosDoExecutavel } from "../composicao/segredos.js";
 import { criarComposicaoTerminal } from "../composicao/terminal.js";
 import { criarComposicaoPortasMesa } from "../composicao/portas-mesa.js";
 import { criarFachadaOperacoes } from "./dispatch-operacoes.js";
@@ -10,8 +11,8 @@ const USO = "Uso: soundcraft tui\n\nAbre o terminal administrativo. Usa SOUNDCRA
  * Porta das telas sobre a composição comum, com os mesmos pontos de mesa da CLI. As portas de mesa só
  * conectam quando uma operação as usa, e `encerrar` fecha as conexões.
  */
-export function comporPortaTerminal({ ambiente, registrosAdicionais = [], prazoObservacaoMs, prazoConfirmacaoMs }) {
-  const { registros, ator, contexto, cadastros, operacoesMesa } = criarComposicaoTerminal({ ambiente });
+export function comporPortaTerminal({ ambiente, segredos, registrosAdicionais = [], prazoObservacaoMs, prazoConfirmacaoMs }) {
+  const { registros, ator, contexto, cadastros, operacoesMesa } = criarComposicaoTerminal({ ambiente, segredos });
   const conexoes = {
     consultarConexao: (mesa) => cadastros.conexaoMesa.consultar(mesa), prazoObservacaoMs, prazoConfirmacaoMs,
   };
@@ -44,7 +45,7 @@ export async function iniciarTui(argv, {
       + "Para scripts e redirecionamentos, use a CLI: soundcraft --help.\n");
     return 1;
   }
-  const { porta, encerrar } = comporPortaTerminal({ ambiente });
+  const { porta, encerrar } = comporPortaTerminal({ ambiente, segredos: segredosDoExecutavel() });
   // React e Ink só são carregados quando há terminal; os demais comandos da CLI não dependem deles.
   // A carga leva alguns segundos, por isso o aviso antes dela.
   stdout.write("Carregando o terminal administrativo…\n");

@@ -63,8 +63,8 @@ function gravar(t, documento, nome = "instalacao.json") {
 }
 
 /** A mesma composição e fachada do `soundcraft tui`. */
-function fronteira(arquivo) {
-  const { registros, ator, contexto } = criarComposicaoTerminal({ ambiente: { SOUNDCRAFT_BANCO: arquivo } });
+function fronteira(arquivo, { ambiente, segredos } = {}) {
+  const { registros, ator, contexto } = criarComposicaoTerminal({ ambiente: { SOUNDCRAFT_BANCO: arquivo, ...ambiente }, segredos });
   return criarFronteiraTui({ fachada: criarFachadaOperacoes(registros), ator, contexto });
 }
 
@@ -96,6 +96,52 @@ async function abrir(t, porta, { colunas = 120, linhas = 40 } = {}) {
   await pausa(30);
   return { app, tela, ver, ir };
 }
+
+test("a ficha guarda a chave oculta no Jev e mantém a variável e o cadastro", async (t) => {
+  const arquivo = gravar(t, VAZIO);
+  const antes = readFileSync(arquivo);
+  const ambiente = { TYPESAFE_API_KEY: "ambiente-ficticio" };
+  const entradas = new Map();
+  const segredos = {
+    presente: (nome) => entradas.has(nome),
+    gravar: (nome, valor) => entradas.set(nome, valor),
+  };
+  const c = await abrir(t, fronteira(arquivo, { ambiente, segredos }));
+  const abrirCampo = () => c.ir(/CHAVE DO JEV/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
+  await c.ir(/presente · variável de ambiente[\s\S]*Guardar no cofre/, "8");
+  await abrirCampo();
+  await c.ir(/Chave: \*+_/, "descartada");
+  await c.ir(/Guardar no cofre/, ESC);
+  assert.equal(entradas.size, 0);
+  await abrirCampo();
+  await c.ir(/Chave: \*+_/, "chave-ficticia");
+  await c.ir(/presente · cofre do Windows[\s\S]*Substituir chave do Jev/, ENTER);
+  assert.match(c.tela(), /retirar a variável TYPESAFE_API_KEY/);
+  assert.deepEqual([...entradas], [["jev", "chave-ficticia"]]);
+  assert.equal(ambiente.TYPESAFE_API_KEY, "ambiente-ficticio");
+  assert.doesNotMatch(c.app.frames.join(""), /descartada|chave-ficticia|ambiente-ficticio/);
+  assert.deepEqual(readFileSync(arquivo), antes);
+});
+
+test("a ficha mostra ausência e limpa a chave após falha do cofre", async (t) => {
+  const arquivo = gravar(t, VAZIO);
+  const antes = readFileSync(arquivo);
+  const chamadas = [];
+  const segredos = {
+    presente: () => false,
+    gravar: (nome, valor) => { chamadas.push([nome, valor]); throw new Error(valor); },
+  };
+  const c = await abrir(t, fronteira(arquivo, { segredos }));
+  await c.ir(/Credencial Jev\s+ausente[\s\S]*Guardar no cofre/, "8");
+  await c.ir(/CHAVE DO JEV/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
+  await c.ir(/Digite uma chave válida/, ENTER);
+  assert.deepEqual(chamadas, []);
+  await c.ir(/Cofre indisponível/, "chave-ficticia", ENTER);
+  assert.match(c.tela(), /Chave: _/);
+  assert.deepEqual(chamadas, [["jev", "chave-ficticia"]]);
+  assert.doesNotMatch(c.app.frames.join(""), /chave-ficticia/);
+  assert.deepEqual(readFileSync(arquivo), antes);
+});
 
 test("a ficha da instalação consulta os quatro valores e abre as edições correspondentes", async (t) => {
   const arquivo = gravar(t, VAZIO);

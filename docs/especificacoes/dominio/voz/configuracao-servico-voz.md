@@ -7,7 +7,7 @@ links_referencia: ["origem-voz.md","../../harness-interpretacao.md","../instalac
 ---
 ## Situação atual
 
-- Entregas: VOZ-PALAVRA-DE-AVISO
+- Entregas: VOZ-PALAVRA-DE-AVISO, INSTALADOR
 
 # Configuração do serviço de voz
 
@@ -20,7 +20,7 @@ A [instalação](../instalacao/configuracoes-instalacao.md) guarda um único `ca
 
 Na [CLI](../../interfaces/cli/especificacao.md) e no [terminal](../../interfaces/tui/especificacao.md), `instalacao_servico_voz_definir` exige a revisão consultada, preserva campos omitidos e remove os indicados em `limpar`. O domínio recusa valores inválidos, nomes desconhecidos e atribuição e limpeza simultâneas do mesmo campo com `configuracao_voz_invalida`. Revisão divergente dá `conflito_revisao`. A resposta traz `servico` e estado `servico_salvo` ou `inalterado`. O SQLite experimental responde `armazenamento_sem_suporte`.
 
-`instalacao_servico_voz_consultar` retorna `lido` com `servico`, incluindo o registro, `credencialJev` e `faltam` com listas `escutar` e `cadastrar`. Ambas exigem caminhos, confiança, máximo de ações e presença da credencial. Escutar exige passo e cadastrar exige os dois limiares. A composição verifica apenas a existência do nome `TYPESAFE_API_KEY` e informa `presente` ou `ausente`.
+`instalacao_servico_voz_consultar` retorna `lido` com `servico`, incluindo o registro, `credencialJev` e `faltam` com listas `escutar` e `cadastrar`. Ambas exigem caminhos, confiança, máximo de ações e presença da credencial. Escutar exige passo e cadastrar exige os dois limiares. A consulta, a ficha da instalação e a resposta da definição incluem a situação e a origem conforme o [contrato da credencial](../../aplicacao/casos/instalacao/credencial-jev.md). A composição efetiva da voz ainda verifica apenas a existência do nome `TYPESAFE_API_KEY`.
 
 ## Composição efetiva
 

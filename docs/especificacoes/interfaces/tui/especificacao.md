@@ -8,7 +8,7 @@ links_referencia: ["../indice.md", "../cli/especificacao.md", "../../aplicacao/e
 
 ## Situação atual
 
-- Entregas: VOZ-PALAVRA-DE-AVISO, INTERFACE-TUI, DOMINIO-CALENDARIO, INSTALACAO-CONEXAO-PORTAS, ACL-UNICA
+- Entregas: INSTALADOR, VOZ-PALAVRA-DE-AVISO, INTERFACE-TUI, DOMINIO-CALENDARIO, INSTALACAO-CONEXAO-PORTAS, ACL-UNICA
 
 # Terminal administrativo em Ink
 
@@ -471,7 +471,7 @@ O envio é a própria solicitação, um por vez, sem confirmação e sem reenvio
 
 ## Configurações da instalação
 
-A ficha do início usa [instalacao_configuracoes_consultar](../../dominio/instalacao/configuracoes-instalacao.md) para mostrar a rede de cada mesa ativa, palavra de aviso, limite sem pedido e serviço de voz. Enter abre a edição correspondente, também acessível pelos caminhos originais. Recuperação segue indisponível.
+A ficha do início usa [instalacao_configuracoes_consultar](../../dominio/instalacao/configuracoes-instalacao.md) para mostrar a rede de cada mesa ativa, palavra de aviso, limite sem pedido e serviço de voz. Enter abre a edição correspondente, também acessível pelos caminhos originais. A ficha também mostra a origem da credencial Jev e oferece [gravação oculta no cofre](../instalador.md#credencial-do-jev). Recuperação segue indisponível.
 
 Em Áudio e voz, Serviço de voz mostra os campos salvos e o que falta para escutar e cadastrar. O formulário comum envia a revisão e limpa os campos apagados. A aplicação grava os únicos adapters disponíveis.
 
