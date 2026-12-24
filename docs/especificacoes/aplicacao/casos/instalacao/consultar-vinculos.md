@@ -25,7 +25,7 @@ Ver, em uma consulta, a que um cadastro está ligado. Nível: básico.
 
 1. Ler o retrato e recusar registro inexistente.
 2. Ler cada relação do tipo pela [tabela](../../vinculos-cadastro.md#tabela-de-relações), no sentido direto ou inverso.
-3. Completar com nomes, situação e evento atual, e montar as coleções e `secoes`.
+3. Formar cada link pela identidade, com situação e evento atual, e montar as coleções, as coleções embutidas e `secoes`.
 
 ## Autorização
 
@@ -41,4 +41,4 @@ Nenhum.
 
 ## Critérios de aceite
 
-- `VINCULOS-FICHAS`: as fichas mostram os dois sentidos com nomes, a Passagem de som e o evento atual, sem gravar.
+- `VINCULOS-FICHAS`: as fichas mostram os dois sentidos com o link de identidade, a Passagem de som e o evento atual, sem gravar.

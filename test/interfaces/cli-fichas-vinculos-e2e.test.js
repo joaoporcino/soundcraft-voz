@@ -44,7 +44,7 @@ function preparar(t) {
   return { cli, ler };
 }
 
-const nomes = (lista) => lista.map(({ nome }) => nome);
+const nomes = (lista) => lista.map(({ rotulo }) => rotulo);
 
 test("CLI mostra cada vínculo pelos dois lados com nomes, a Passagem de som e sem gravar", { timeout: LIMITE_TRAVAMENTO_MS },
   async (t) => {
@@ -59,16 +59,25 @@ test("CLI mostra cada vínculo pelos dois lados com nomes, a Passagem de som e s
     assert.deepEqual([nomes(pessoa.papeis), nomes(pessoa.equipamentos), nomes(pessoa.equipes), nomes(pessoa.eventos)],
       [["Cantor"], ["Microfone azul"], ["Louvor"], ["Culto de domingo"]]);
     assert.equal(pessoa.eventos[0].atual, true);
+    const ana = { id: "ana", rotulo: "Ana", ativo: true };
     const equipamento = await ficha("equipamento", "mic");
-    assert.deepEqual(nomes(equipamento.pessoas), ["Ana"]);
-    assert.deepEqual(equipamento.eventos[0].usos, [{ uso: "culto-mic", pessoa: "ana", nome: "Ana", canal: 7 }]);
+        assert.deepEqual(equipamento.eventos[0].usos, [{ uso: "culto-mic", pessoa: ana, canal: 7 }]);
+    const secao = (ficha_, chave) => ficha_.secoes.find((item) => item.chave === chave);
+    assert.deepEqual(equipamento.pessoas, [ana]);
     const evento = await ficha("evento", "culto");
-    assert.deepEqual(evento.participantes[0].equipamentos, [{ id: "mic", nome: "Microfone azul", canal: 7 }]);
-    assert.deepEqual(evento.etapas, [{ id: "passagem-de-som", nome: "Passagem de som", acesso: "liberado",
-      atual: true, padrao: true }]);
+    assert.deepEqual(evento.participantes[0].equipamentos, [{ id: "mic", rotulo: "Microfone azul", ativo: true, canal: 7 }]);
+    const participantes = secao(evento, "participantes");
+    assert.deepEqual([participantes.tipo, participantes.dono, participantes.multipla, participantes.colunas[0]],
+      ["embutida", true, true, { chave: "papeis", rotulo: "Papéis", referencia: "papel" }]);
+    assert.deepEqual(participantes.itens[0].atributos[0].links, [{ id: "cantor", rotulo: "Cantor", ativo: true }]);
+    assert.equal(secao(pessoa, "eventos").dono, false);
+    assert.deepEqual(secao(evento, "etapas").itens.map(({ rotulo }) => rotulo), ["Passagem de som"]);
+    assert.deepEqual(secao(equipamento, "portas").itens.map(({ id }) => id), ["xlr"]);
+    assert.deepEqual(evento.etapas, [{ id: "passagem-de-som", rotulo: "Passagem de som", ativo: true,
+      nome: "Passagem de som", acesso: "liberado", atual: true, padrao: true }]);
     assert.deepEqual(nomes((await ficha("papel", "cantor")).pessoas), ["Ana"]);
     assert.deepEqual(nomes((await ficha("papel", "cantor")).eventos[0].pessoas), ["Ana"]);
-    assert.deepEqual((await ficha("equipe", "louvor")).pessoas[0].papeis, [{ id: "cantor", nome: "Cantor" }]);
+    assert.deepEqual((await ficha("equipe", "louvor")).pessoas[0].papeis, [{ id: "cantor", rotulo: "Cantor", ativo: true }]);
     assert.ok(pessoa.secoes.every(({ relacao, rotulo, itens }) => relacao && rotulo && Array.isArray(itens)));
     const ausente = await c.cli("evento", "vinculos", "--id", "fantasma");
     assert.deepEqual([ausente.codigo, ausente.resultado.estado], [1, "nao_encontrado"]);
