@@ -169,7 +169,7 @@ O JSON grava os dados da etapa e seus vínculos sob a revisão do evento. A pers
 
 ## Regras e pendências
 
-A troca de etapa é solicitada explicitamente por pessoa autorizada e aciona a aplicação das configurações vinculadas, como cue ou snapshot quando a mesa e o adapter oferecerem suporte. A etapa pode não ter configuração vinculada; não escolher configuração por suposição. Não há confirmação posterior. A troca não reescreve concessões; os [perfis](#perfil-por-etapa) dizem quais delas valem. A política de ordenação, falha e confirmação está definida na seção de simulação. A integração com configurações reais depende de capacidade e efeito observado no adapter. Ordenação de etapas e equipamentos por etapa também seguem pendentes.
+A troca de etapa é solicitada explicitamente por pessoa autorizada, ou futuramente por um programa externo com conexão autorizada pela [API local](../../interfaces/api-local/especificacao.md), e aciona a aplicação das configurações vinculadas, como cue ou snapshot quando a mesa e o adapter oferecerem suporte. A etapa pode não ter configuração vinculada; não escolher configuração por suposição. Não há confirmação posterior. A troca não reescreve concessões; os [perfis](#perfil-por-etapa) dizem quais delas valem. A política de ordenação, falha e confirmação está definida na seção de simulação. A integração com configurações reais depende de capacidade e efeito observado no adapter. Ordenação de etapas e equipamentos por etapa também seguem pendentes.
 
 A modelagem de participantes e transições continua em proposta. Ausência de informação não comprova estado, permissão ou ligação.
 

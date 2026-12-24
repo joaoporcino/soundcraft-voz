@@ -130,10 +130,12 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 
 | ID | Título | Nível | Andamento |
 | --- | --- | --- | --- |
+| [API-LOCAL](#api-local) | API local para programas externos pedirem operações do catálogo | proposto | proximo |
 | [APP-COMPOSICAO](#app-composicao) | Composição da aplicação | fisico | em_andamento |
 | [ESCOLHA-RETORNO-LOCAL](#escolha-retorno-local) | Cadastro de músicos e escolha local de retorno | simulado | bloqueado |
 | [EXECUTOR-MUTE-ENVIO](#executor-mute-envio) | Executor isolado de mute de envio | ci | bloqueado |
 | [GESTAO-CADASTROS-CLI](#gestao-cadastros-cli) | Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI | ci | concluido |
+| [HOLYRICS-MODULO](#holyrics-modulo) | Módulo do Holyrics para trocar etapa e mutar pela API local | proposto | proximo |
 | [INTERFACE-CLI](#interface-cli) | CLI da reconstrução | fisico | em_andamento |
 | [INTERFACE-DISPATCH](#interface-dispatch) | Despachante de operações das interfaces | ci | pausado |
 | [INTERFACE-TUI](#interface-tui) | Terminal administrativo em Ink: início, pessoas e demais cadastros | simulado | proximo |
@@ -1909,6 +1911,18 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Critério de promoção:** CI verde em Windows e Linux; para uso, com autorização, listar os dispositivos reais e conferir nome, API, vias e o índice usado na captura
 - **Próximo passo:** Com autorização, listar os dispositivos reais e ensaiar retorno testar-voz pelo vínculo, conferindo índice, nome, API e via. Outros comandos de voz usam resolverEntradaDaPessoa. A tela "Áudio e voz" está na INTERFACE-TUI (TUI-07).
 
+### API-LOCAL
+
+- **Título:** API local para programas externos pedirem operações do catálogo
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** ACL-UNICA, INTERFACE-DISPATCH, EVENTO-ETAPA-ATUAL
+- **Especificação:** [docs/especificacoes/interfaces/api-local/especificacao.md](../especificacoes/interfaces/api-local/especificacao.md)
+- **Limitações:**
+  - Escrita na mesa segue limitada ao simulador em loopback até o primeiro teste físico autorizado
+  - Sem motor de gatilhos próprio: quem decide o momento é o programa externo
+  - vMix e outros programas sem caminho confirmado para chamar a API
+- **Próximo passo:** Fechar o contrato: processo que mantém a API no ar, rotas, token por conexão e recusas
+
 ### APP-COMPOSICAO
 
 - **Título:** Composição da aplicação
@@ -2029,6 +2043,18 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Nome do evento e atributos descritivos de 23/12/2026 só têm teste local, sem CI; o adapter SQLite não os grava.
 - **Critério de promoção:** CI em Windows e Linux para os cadastros, a ACL e as revisões no adapter JSON.
 - **Próximo passo:** Tratar eventual importação de SQLite em entrega própria se houver base a incorporar.
+
+### HOLYRICS-MODULO
+
+- **Título:** Módulo do Holyrics para trocar etapa e mutar pela API local
+- **Nível/andamento:** proposto / proximo
+- **Depende de:** API-LOCAL
+- **Especificação:** [docs/especificacoes/interfaces/api-local/especificacao.md](../especificacoes/interfaces/api-local/especificacao.md)
+- **Limitações:**
+  - Baseado na documentação pública do Holyrics; nada testado em um Holyrics instalado
+  - Distribuir pelo próprio Holyrics pode exigir acordo de parceria, conforme a licença dos módulos
+  - A cue da etapa seguinte sobrescreve os volumes de retorno; a troca por gatilho torna isso mais frequente
+- **Próximo passo:** Após a API local, confirmar em um Holyrics instalado as ações de gatilho, o envio do token e as listas na configuração
 
 ### INTERFACE-CLI
 

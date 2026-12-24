@@ -17488,6 +17488,50 @@
         "Fichas e opera??es de v?nculo em lote dispon?veis s? no terminal local"
       ],
       "criterio_promocao": "CI verde em Windows e Linux e uso das fichas no terminal"
+    },
+    {
+      "id": "API-LOCAL",
+      "titulo": "API local para programas externos pedirem operações do catálogo",
+      "area": "interfaces",
+      "nivel": "proposto",
+      "andamento": "proximo",
+      "depende_de": [
+        "ACL-UNICA",
+        "INTERFACE-DISPATCH",
+        "EVENTO-ETAPA-ATUAL"
+      ],
+      "spec": [
+        "docs/especificacoes/interfaces/api-local/especificacao.md"
+      ],
+      "limitacoes": [
+        "Escrita na mesa segue limitada ao simulador em loopback até o primeiro teste físico autorizado",
+        "Sem motor de gatilhos próprio: quem decide o momento é o programa externo",
+        "vMix e outros programas sem caminho confirmado para chamar a API"
+      ],
+      "proximo_passo": "Fechar o contrato: processo que mantém a API no ar, rotas, token por conexão e recusas"
+    },
+    {
+      "id": "HOLYRICS-MODULO",
+      "titulo": "Módulo do Holyrics para trocar etapa e mutar pela API local",
+      "area": "interfaces",
+      "nivel": "proposto",
+      "andamento": "proximo",
+      "depende_de": [
+        "API-LOCAL"
+      ],
+      "spec": [
+        "docs/especificacoes/interfaces/api-local/especificacao.md"
+      ],
+      "limitacoes": [
+        "Baseado na documentação pública do Holyrics; nada testado em um Holyrics instalado",
+        "Distribuir pelo próprio Holyrics pode exigir acordo de parceria, conforme a licença dos módulos",
+        "A cue da etapa seguinte sobrescreve os volumes de retorno; a troca por gatilho torna isso mais frequente"
+      ],
+      "proximo_passo": "Após a API local, confirmar em um Holyrics instalado as ações de gatilho, o envio do token e as listas na configuração",
+      "pendencias_usuario": [
+        "PU-63",
+        "PU-64"
+      ]
     }
   ],
   "pendencias": [
@@ -17958,6 +18002,13 @@
       "tipo": "decisao",
       "titulo": "Ajuste de retorno ao trocar de etapa",
       "descricao": "Cada pessoa ajusta o próprio retorno durante a etapa, conforme o perfil. A cue da etapa seguinte sobrescreve os volumes de retorno que ela ajustou. Confirmar, ou definir como preservá-los. Até a decisão, a cue vale e nada é reaplicado.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-64",
+      "tipo": "informacao",
+      "titulo": "Holyrics da igreja: versão e computador",
+      "descricao": "Informar a versão instalada do Holyrics (módulos exigem 2.23 ou mais nova) e se ele roda no mesmo computador da aplicação. Em outro computador, a API local precisa atender a rede da igreja.",
       "estado": "aberta"
     }
   ]
