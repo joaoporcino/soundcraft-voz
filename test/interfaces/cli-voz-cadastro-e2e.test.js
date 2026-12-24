@@ -90,19 +90,23 @@ async function preparar(t) {
   descartarTrocasPreparo(banco);
 
   const falar = async (roteiro = ROTEIRO, {
-    frase = FRASE, pessoa = "operador", limites = LIMITES, cadastros = banco, ambiente = {},
+    frase = FRASE, pessoa = "operador", limites = LIMITES, cadastros = banco, ambiente = {}, vinculada = false,
   } = {}) => {
     const corpos = [];
     let capturas = 0;
     let saida = "";
     const args = {
-      config, pessoa, dispositivo: "Driver USB", api: "ASIO", "duracao-ms": 1000, "nivel-simulado": 50,
+      config, pessoa, ...(vinculada ? {} : { dispositivo: "Driver USB", api: "ASIO" }),
+      "duracao-ms": 1000, "nivel-simulado": 50,
       "autorizar-local": true, "autorizar-jev": true, cadastro: true,
     };
     const codigo = await executarCli([
       "retorno", "testar-voz", ...Object.entries(args).flatMap(([k, v]) => ["--" + k, String(v)]), "--json",
     ], {
       cadastros, terminal: TERMINAL,
+      entradasComputador: { listar: async () => ({ estado: "ok", entradas: [
+        { identificador: "2|ASIO|Driver USB", nome: "Driver USB", api: "ASIO", canais: 32, taxas: null },
+      ] }) },
       ambiente: { SOUNDCRAFT_PYTHON: "python-modelo", SOUNDCRAFT_PARAKEET_MODELO: "modelo-local",
         TYPESAFE_API_KEY: "credencial-de-teste", SOUNDCRAFT_REGISTRO: historico, ...limites, ...ambiente },
       stdout: { write: (linha) => { saida += linha; } },
@@ -137,7 +141,7 @@ async function preparar(t) {
     }));
   const linhas = () => readFile(historico, "utf8").then((texto) => texto.trim().split("\n").map(JSON.parse))
     .then((registros) => registros.filter(({ tipo }) => tipo === "cadastro_voz"));
-  return { banco, documento, historico, falar, cadastrado, linhas };
+  return { banco, config, documento, historico, falar, cadastrado, linhas };
 }
 
 /** Outro processo, com o mesmo arquivo de cadastro. */
@@ -289,4 +293,23 @@ test("VOZ-CADASTROS PU-33: falha ao ler o evento, evento não encontrado e hist�
   }
   assert.deepEqual(await c.cadastrado(), antes);
   await assert.rejects(readFile(c.historico, "utf8"), { code: "ENOENT" });
+});
+
+test("ENTRADA-COMPUTADOR-VOZ: no cadastro por voz o ator é a pessoa do vínculo, não o operador do terminal", async (t) => {
+  const c = await preparar(t);
+  c.banco.calendario.encerrar({});
+  descartarTrocasPreparo(c.banco);
+  // Sem via nem canal no arquivo do piloto: só o vínculo diz por onde a pessoa fala.
+  await writeFile(c.config, JSON.stringify({ ...CONFIG, pessoas: CONFIG.pessoas.map(({ id, nome, aux_retorno }) =>
+    ({ id, nome, aux_retorno })) }));
+  c.banco.entradasComputador.definir({
+    pessoa: "operador", dispositivo: "Driver USB", api: "ASIO", via: 3, canalMesa: 7, revisao: 0,
+  });
+  const { codigo, resultado, capturas } = await c.falar(ROTEIRO, { vinculada: true });
+
+  assert.equal(codigo, 0, JSON.stringify(resultado));
+  assert.equal(capturas, 1);
+  const [registro] = await c.linhas();
+  assert.deepEqual([registro.pessoa_id, registro.canal_origem, registro.resultado], ["operador", 7, "concluido"]);
+  assert.equal(c.banco.entradasComputador.consultar().revisao, 1);
 });

@@ -7,7 +7,7 @@ links_referencia: ["../../arquitetura.md", "../../plano-de-execucao.md", "format
 ---
 ## Situação atual
 
-- Entregas: CADASTRO-EQUIPAMENTOS
+- Entregas: GESTAO-CADASTROS-CLI
 
 # Casos de uso de equipamentos
 
