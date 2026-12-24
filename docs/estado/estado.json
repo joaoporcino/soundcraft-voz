@@ -18007,8 +18007,8 @@
     {
       "id": "PU-64",
       "tipo": "informacao",
-      "titulo": "Holyrics da igreja: versão e computador",
-      "descricao": "Informar a versão instalada do Holyrics (módulos exigem 2.23 ou mais nova) e se ele roda no mesmo computador da aplicação. Em outro computador, a API local precisa atender a rede da igreja.",
+      "titulo": "Versão do Holyrics da igreja",
+      "descricao": "Informar a versão instalada do Holyrics: os módulos exigem a 2.23 ou mais nova. O usuário já informou, em 24/12/2026, que o Holyrics vai rodar no mesmo computador da aplicação.",
       "estado": "aberta"
     }
   ]

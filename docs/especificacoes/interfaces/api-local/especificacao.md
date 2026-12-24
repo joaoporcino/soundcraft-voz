@@ -34,7 +34,7 @@ links_referencia: ["../indice.md", "../../aplicacao/executor-operacoes.md", "../
 
 - Expõe o mesmo catálogo das outras interfaces, com exposição explícita por operação. As primeiras são `evento_etapa_trocar`, mute de canal e grupo de mute.
 - Cada programa é uma conexão com token próprio e perfil na [ACL](../../dominio/acesso/gestao-acesso.md#acl-única). A identidade vem do token, nunca do corpo do pedido. Cancelar o token de uma conexão não afeta as outras.
-- Por padrão atende só o próprio computador. Atender a rede da igreja é escolha explícita da instalação.
+- Atende só o próprio computador: o Holyrics da igreja vai rodar no mesmo computador (informado pelo usuário em 24/12/2026). Atender a rede da igreja fica fora desta entrega.
 - O token não aparece em log, histórico nem mensagem de erro. A API recusa pedido sem token, com origem de navegador não prevista, com corpo grande demais ou com operação não exposta, sempre sem chamar a mesa.
 - O pedido informa valores finais, não variações, para que uma repetição não acumule. Resultado desconhecido não é reenviado.
 - O pedido de troca pode exigir a etapa atual esperada. Assim, testar a vinheta de abertura fora de hora não troca a etapa.
