@@ -66,8 +66,6 @@ test("VOZ-CADASTROS C4: sem registro disponível nada é executado nem gravado",
     const { saida, chamadas } = await pedido(composicao, plano);
     assert.deepEqual([saida, chamadas], [recusado, []]);
   };
-  // Evento padrão: o registro ficaria sem evento consultável.
-  await conferir(c.compor());
   c.banco.eventos.registrarUltimoEvento("culto");
   await conferir({ iniciarGravacaoCadastro: () => { throw new Error("sem_registro"); } });
   await conferir({ iniciarGravacaoCadastro: async () => undefined });

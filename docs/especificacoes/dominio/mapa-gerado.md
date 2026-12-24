@@ -19,7 +19,6 @@ flowchart LR
     n771bc753a9670bd0["cadastro.equipment"]
   end
   subgraph na5bd9745501a22f5["proposto"]
-    neffda3875cd5c19b["experimento.jev_retorno_entrada"]
     nd432ae96465363d2["integracao.adapter_parakeet_local"]
     nc50ebcbcaf3925e8["integracao.analisador_espectral"]
     ne06175cedb090893["integracao.transcritor_audio"]
@@ -108,7 +107,6 @@ flowchart LR
   subgraph nf4413d5b8b37e17b["substituido"]
     nb76facc9392b6267["modelo.confirmacao_operacao"]
   end
-  neffda3875cd5c19b -. "entidade" .-> n9bbf72e0c07478b8
   nd432ae96465363d2 -. "entidade" .-> ne06175cedb090893
   nb2f51f74b9757b0f -. "entidade" .-> ne06175cedb090893
   nd13a23e2432418cc -. "entidade" .-> n642a82bd6f622fd7
@@ -277,7 +275,6 @@ flowchart LR
 | Contrato | Estado | Campos e tipos declarados |
 | --- | --- | --- |
 | [cadastro.equipment](equipamentos/equipamento.md) | persistido | id: INTEGER<br>name: TEXT<br>kind: TEXT<br>color: TEXT<br>wireless: INTEGER<br>capsule: TEXT<br>model: TEXT |
-| [experimento.jev_retorno_entrada](../aplicacao/jev-retorno-experimental.md) | proposto | config: texto<br>texto-pedido: texto<br>prazo-ms: inteiro<br>autorizar-jev: booleano |
 | [integracao.adapter_parakeet_local](../integracoes/adapters/parakeet.md) | proposto | python: caminho local<br>modelo: caminho local<br>prazoCargaMs: inteiro positivo em ms<br>prazoMs: inteiro positivo em ms |
 | [integracao.adapter_whisper_local](../integracoes/adapters/whisper.md) | implementado | modelo: caminho local<br>dispositivoProcessamento: texto<br>precisao: texto<br>idioma: texto<br>parametrosReconhecimento: configuração interna |
 | [integracao.analisador_espectral](../integracoes/analisador-espectral.md) | proposto | arquivo: texto<br>taxaHz: numero<br>canal: numero<br>duracaoS: numero<br>signal: AbortSignal ou ausente |
@@ -344,7 +341,7 @@ flowchart LR
 | [modelo.processador_efeito](mesa/processamentos/processador-efeito.md) | proposto | id: identificador<br>tipo: texto<br>parametros: estrutura tipada por algoritmo<br>retorno: referencia |
 | [modelo.projecao_observacoes_mesa](../integracoes/porta-mesa.md) | proposto | geracao: identificador opaco local<br>alvo: referencia tipada mesa e canal<br>campo: texto<br>valor: booleano para mute ou numero finito para fader<br>recebidoEm: numero finito<br>situacao: texto |
 | [modelo.referencia_preset_externo](mesa/referencia-preset-externo.md) | proposto | id: identificador interno<br>preset: referencia a modelo.preset<br>mesa: referencia a modelo.equipamento_mesa<br>localizacao: tipo de localizacao<br>banco: texto<br>tipoExterno: texto<br>nomeExterno: texto<br>identificadorExterno: texto opaco<br>estadoObservacao: estado de observacao<br>observadoEm: instante |
-| [modelo.registro_cadastro_voz](analise/registro-operacional.md) | proposto | pedido_id: identificador<br>iniciado_em: texto<br>resultado: texto<br>motivo: texto<br>evento_id: referencia<br>pessoa_id: referencia<br>papeis: lista<br>acoes: lista<br>ciclos: lista |
+| [modelo.registro_cadastro_voz](analise/registro-operacional.md) | proposto | pedido_id: identificador<br>iniciado_em: texto<br>resultado: texto<br>motivo: texto<br>evento_id: referencia<br>pessoa_id: referencia<br>papeis: lista<br>canal_origem: inteiro<br>acoes: lista<br>ciclos: lista |
 | [modelo.registro_operacional](analise/registro-operacional.md) | proposto | pedido_id: identificador<br>iniciado_em: texto<br>origem: texto<br>evento_id: referencia<br>pessoa_id: referencia<br>papeis: lista<br>pedido_original_id: identificador<br>intencao: texto<br>alvo: objeto<br>anterior: numero<br>posterior: numero<br>unidade: texto<br>resultado: texto<br>motivo: texto<br>ciclos: lista |
 | [modelo.registro_troca_evento](analise/registro-operacional.md) | proposto | pedido_id: identificador<br>iniciado_em: texto<br>resultado: texto<br>causa: texto<br>origem_anterior: texto<br>evento_anterior: referencia<br>origem_nova: texto<br>evento_novo: referencia<br>efetivo_em: texto<br>percebido_em: texto |
 | [modelo.regra_acesso](acesso/regra-acesso.md) | proposto | papel: referencia a modelo.papel<br>permissao: referencia a modelo.permissao<br>contexto: referencia a contexto configuravel<br>escopo: estrutura de alvos a definir |

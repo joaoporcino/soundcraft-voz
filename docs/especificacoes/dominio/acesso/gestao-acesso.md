@@ -47,7 +47,7 @@ Uma integração experimental de teste poderá compor um vínculo explícito de 
 
 **Do geral para o restrito (decisão do usuário, 23/12/2026, PU-34):** no evento padrão, qualquer microfone pode selecionar um evento cadastrado, e a seleção aplica os perfis e as concessões dele. Um evento novo é pedido numa única frase, com participantes, papéis, equipamentos, vínculos e canais. Criar o evento não o torna ativo: a ativação exige um pedido explícito de seleção por voz, CLI ou TUI (PU-38, resolvida em 23/12/2026). O plano esperado está no [cenário de referência](../../harness-interpretacao.md#cenário-de-referência-evento-novo-por-voz).
 
-Evento definido é o que o [calendário](../eventos/calendario.md#resolução-do-evento-atual) resolve como atual, por ocorrência ou por pedido explícito (PU-32, resolvida). Os pontos ainda abertos são a presença do evento padrão no histórico (PU-33), o operador de mesa do evento novo e a ativação sem operador (PU-37) e a falha no meio do plano (PU-39). A resolução já define o contexto da ACL. O evento padrão está implementado somente no pedido de voz pelo laço, em simulação; nos demais caminhos, os pedidos sem evento definido são negados.
+Evento definido é o que o [calendário](../eventos/calendario.md#resolução-do-evento-atual) resolve como atual, por ocorrência ou por pedido explícito (PU-32, resolvida). O cadastro por voz sem evento é [registrado no contexto do evento padrão](../analise/registro-operacional.md#cadastro-sem-evento-atual) (PU-33, resolvida). Os pontos ainda abertos são o operador de mesa do evento novo e a ativação sem operador (PU-37) e a falha no meio do plano (PU-39). A resolução já define o contexto da ACL. O evento padrão está implementado somente no pedido de voz pelo laço, em simulação; nos demais caminhos, os pedidos sem evento definido são negados.
 
 Proposta em aberto, sem decisão do usuário (PU-37): sempre haver uma operação para encerrar o evento atual e voltar ao evento padrão. Ver [PU-37](../../../estado/estado.json).
 
@@ -66,7 +66,7 @@ A regra é configuração da ACL, e no [evento padrão](#evento-padrão-sem-even
 - A composição do terminal cria uma identidade fixa de terminal local. Ela não é uma pessoa, não precisa estar na escala e não vem de argumento nem de variável de ambiente. `SOUNDCRAFT_OPERADOR` não é lida.
 - Só a identidade criada pela composição é aceita. Objeto parecido ou texto de outra origem são negados. A regra fica em um só lugar, o caso de uso [identificar o terminal local](../../aplicacao/casos/acesso/identificar-terminal-local.md).
 - Com ela, o terminal faz a gestão de cadastros, consulta o evento atual, consulta, concede e revoga a ACL, executa as operações de mesa, consulta o histórico e restaura envios, sem concessão por perfil.
-- O que depende do evento atual recusa com `sem_evento_atual` quando não há evento: a administração da ACL, a gravação e a consulta do histórico sem `--evento` e a restauração.
+- O que depende do evento atual recusa com `sem_evento_atual` quando não há evento: a administração da ACL, a gravação do histórico do piloto e a restauração. O [cadastro por voz](../analise/registro-operacional.md#cadastro-sem-evento-atual) grava no contexto do evento padrão, e a consulta do histórico sem `--evento` o mostra.
 - A proteção do terminal passa a ser o acesso ao computador. Quem consegue abrir o terminal administra a instalação.
 - A voz e o harness não recebem essa identidade. Quem fala continua limitado pela ACL da própria pessoa no evento.
 - Ser administrador não dispensa as autorizações explícitas, as travas de passo e de teto, a conferência do estado inicial nem a restrição a loopback dos comandos que alcançam uma mesa.
@@ -97,7 +97,7 @@ A [TUI-05](../../interfaces/tui/especificacao.md#tui-05-perfis-e-acessos) usa as
 
 ## Acesso às operações de cadastro pela voz
 
-Proposta (23/12/2026), sem código. Na CLI e no terminal, a gestão é do [terminal local](#terminal-local-é-administrador). A voz não herda essa identidade: o ator é o da entrada de áudio, e cada operação exige a permissão `gestao_<id>` no escopo `{cadastro: <grupo>}` no evento atual, como os perfis iniciais já materializam. `acl_conceder` e `acl_revogar` mantêm a exigência de administrador do evento.
+Proposta (23/12/2026). O ator e a permissão `gestao_<id>` têm código, em simulação, para os [cadastros da onda 1](../../harness-interpretacao.md#ator-e-candidatos-por-voz); a trava de escalada não tem. Na CLI e no terminal, a gestão é do [terminal local](#terminal-local-é-administrador). A voz não herda essa identidade: o ator é o da entrada de áudio, e cada operação exige a permissão `gestao_<id>` no escopo `{cadastro: <grupo>}` no evento atual, como os perfis iniciais já materializam. `acl_conceder` e `acl_revogar` mantêm a exigência de administrador do evento.
 
 Operações que mudam a identidade de uma entrada (vínculo de entrada, participante, uso de equipamento e seleção do evento) podem dar a um microfone os acessos de outra pessoa. A proposta é que, com evento definido, elas não atribuam uma entrada a quem tenha concessão que o ator não tem (`escalada_recusada`). A confirmação dessa trava está na PU-35.
 

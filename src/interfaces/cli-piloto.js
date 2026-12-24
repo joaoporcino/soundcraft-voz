@@ -28,22 +28,6 @@ export async function executarCliValidacao({ config: caminho }, { publicar }) {
   return 0;
 }
 
-export async function executarCliExperimentoJev({
-  config: caminho, "texto-pedido": texto, "prazo-ms": prazoMs, "autorizar-jev": autorizarJev,
-}, { publicar, ambiente, fetchJev, sinalAbortar, solicitarSaidaAposPublicar }) {
-  const config = await configuracao.carregar(caminho);
-  const { executarExperimentoJevRetorno } = await import("../aplicacao/jev-retorno-experimental.js");
-  const resultado = await executarExperimentoJevRetorno({ config, texto, prazoMs, autorizarJev, sinal: sinalAbortar }, {
-    fetchImpl: fetchJev,
-    obterCredencial: () => ambiente.TYPESAFE_API_KEY,
-    aoPossuirTransporte: solicitarSaidaAposPublicar,
-  });
-  publicar(resultado);
-  const sucesso = resultado.estado === "sem_comando"
-    || (resultado.estado === "observado" && resultado.encerramento === "confirmado");
-  return sucesso ? 0 : 1;
-}
-
 function parametrosVoz({
   config: arquivo, pessoa, dispositivo, api, taxa, "duracao-ms": duracao,
   "nivel-simulado": nivelSimulado, "prazo-ms": prazoMs,
@@ -63,16 +47,35 @@ function dependenciasVoz({ vozPiloto, fetchJev, ambiente, stderr }) {
   };
 }
 
+/** Laço do cadastro por voz, com os limites explícitos do ambiente; recusa antes de abrir a captura. */
+async function lacoDeCadastro({ publicar, ambiente, registro, cadastros }) {
+  const voz = await import("../composicao/voz-cadastro.js");
+  const limites = voz.limitesDeVozDoAmbiente(ambiente);
+  const motivo = cadastros ? voz.motivoDosLimitesDeVoz(limites) : "cadastros_indisponiveis";
+  if (motivo) {
+    publicar({ estado: "recusado", motivo });
+    return null;
+  }
+  return voz.criarLacoCadastroVoz({
+    banco: cadastros, limites, limiteBytes: 65536,
+    abrirRegistro: () => registro?.iniciarGravacaoCadastro() ?? Promise.reject(new Error("sem_registro")),
+  });
+}
+
 export async function executarCliTesteVoz(args, contexto) {
   const { publicar, ambiente, sinalAbortar, registro } = contexto;
-  const abertura = await abrirRegistro(registro, publicar);
+  const laco = args.cadastro === true ? await lacoDeCadastro(contexto) : undefined;
+  if (laco === null) return 1;
+  // O cadastro por voz também é registrado sem evento atual, no contexto do evento padrão.
+  const abertura = laco ? await abrirRegistroCadastro(registro, publicar) : await abrirRegistro(registro, publicar);
   if (!abertura) return 1;
   const { testarVozPiloto } = await import("../aplicacao/composicao-teste-voz-piloto.js");
   const resultado = await testarVozPiloto(parametrosVoz(args, ambiente, sinalAbortar), {
-    ...dependenciasVoz(contexto), gravarHistorico: abertura.gravar,
+    ...dependenciasVoz(contexto), gravarHistorico: abertura.gravar, ...(laco ? { laco } : {}),
   });
   publicar(resultado);
-  return !resultado.registro && ["aplicado_simulado", "sem_fala", "sem_comando"].includes(resultado.estado) ? 0 : 1;
+  return !resultado.registro && ["aplicado_simulado", "concluido", "sem_fala", "sem_comando"].includes(resultado.estado)
+    ? 0 : 1;
 }
 
 export async function executarCliRetornoTexto({
@@ -110,6 +113,14 @@ export async function executarCliConsultarRegistro(filtros, { publicar, registro
   const resultado = registro ? await registro.consultar(filtros) : { estado: "falha_registro" };
   publicar(resultado);
   return resultado.estado === "consultado" ? 0 : 1;
+}
+
+async function abrirRegistroCadastro(registro, publicar) {
+  try { return { gravar: await registro?.iniciarGravacaoCadastro() }; }
+  catch {
+    publicar({ estado: "recusado", motivo: "registro_indisponivel" });
+    return null;
+  }
 }
 
 async function abrirRegistro(registro, publicar) {

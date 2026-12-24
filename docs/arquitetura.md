@@ -292,7 +292,7 @@ O [condicionamento do trecho para transcrição](especificacoes/integracoes/adap
 
 O [harness comum](especificacoes/harness-interpretacao.md) reúne catálogo de operações, montagem de contexto, propostas tipadas e coordenação. Cada adapter traduz a API do seu provedor. A aplicação fornece ao harness a seleção explícita do provedor e a revisão correspondente. Consentimento, limites, falhas, confirmação e autorização permanecem sob controle local; nenhuma resposta vira comando arbitrário de shell.
 
-O [ensaio Jev de retorno](especificacoes/aplicacao/jev-retorno-experimental.md) é um experimento do M3 com mesa simulada. A aplicação valida a correspondência entre frase e escolha e usa a sessão de retorno para aplicar as travas e observar o efeito. **Decisão de 09/12/2026 (usuário):** no M1, toda frase do piloto é interpretada pelo Jev, sem interpretação local alternativa. A aplicação valida a escolha contra o catálogo e a configuração e aplica as travas antes do efeito; falha ou indisponibilidade do provedor não executa. [Comandos do piloto](especificacoes/aplicacao/piloto-voz-retorno.md#comandos)
+**Decisão de 09/12/2026 (usuário):** no M1, toda frase do piloto é interpretada pelo Jev, sem interpretação local alternativa. A aplicação valida a escolha contra o catálogo e a configuração e aplica as travas antes do efeito; falha ou indisponibilidade do provedor não executa. [Comandos do piloto](especificacoes/aplicacao/piloto-voz-retorno.md#comandos)
 
 **Decisão de 23/12/2026 (usuário):** voz e texto usam o [mesmo loop](especificacoes/harness-interpretacao.md#voz-e-texto-no-mesmo-loop), com operações genéricas do catálogo comum, contexto projetado pela ACL e executor que a revalida. A voz do piloto migra em etapas.
 

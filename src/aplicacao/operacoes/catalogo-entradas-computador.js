@@ -1,6 +1,5 @@
 /**
- * Operações do vínculo pessoa e entrada de áudio do computador. Hoje só na CLI: a projeção do terminal é
- * fechada e a exposição `tui` entra junto com a tela.
+ * Operações do vínculo pessoa e entrada de áudio do computador, na CLI e na tela "Áudio e voz" do terminal.
  * Ficam fora do catálogo de gestão, que dá origem a permissões: não há voz nem harness.
  * Contrato: docs/especificacoes/dominio/voz/vinculo-entrada-computador.md#operações.
  */
@@ -14,7 +13,7 @@ function operacao(acao, descricao, parametros, sucesso, executar) {
     id: `entrada_computador_${acao}`,
     descricao,
     parametros,
-    exposicao: { cli: { caminho: ["audio", "entrada-computador", acao] } },
+    exposicao: { cli: { caminho: ["audio", "entrada-computador", acao] }, tui: { validarParametros: true } },
     autorizar: (_solicitacao, contexto) => ehTerminalLocal(contexto?.terminal),
     async executar(valores, contexto) {
       let resultado;

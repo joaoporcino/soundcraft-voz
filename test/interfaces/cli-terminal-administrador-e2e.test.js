@@ -111,7 +111,7 @@ test("a identidade do terminal não alcança o contexto do Jev nem o executor do
     "aplicacao/casos-de-uso/acesso/identificar-terminal-local.js", "aplicacao/casos-de-uso/acesso/index.js",
     "aplicacao/composicao-terminal.js",
   ]);
-  assert.deepEqual(arquivos.filter(([nome, texto]) => /(^harness\/|casos-de-uso\/voz\/|composicao-(fila|contexto|teste-voz))/.test(nome)
+  assert.deepEqual(arquivos.filter(([nome, texto]) => /(^harness\/|casos-de-uso\/voz\/|composicao-(fila|contexto|teste-voz)|^composicao\/voz-)/.test(nome)
     && IDENTIDADE_TERMINAL.test(texto)).map(([nome]) => nome), []);
 });
 

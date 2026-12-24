@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,9 +16,14 @@ const soundcraft = fileURLToPath(new URL("../../src/interfaces/soundcraft.js", i
 const opcoes = { timeout: LIMITE_TRAVAMENTO_MS };
 const ENTRADA = { identificador: "3|Windows WASAPI|Interface Fictícia", nome: "Interface Fictícia", api: "Windows WASAPI", canais: 2, taxas: null };
 
-function preparar(t) {
+function pastaTemporaria(t) {
   const dir = mkdtempSync(path.join(os.tmpdir(), "soundcraft-entrada-computador-"));
   t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  return dir;
+}
+
+function preparar(t) {
+  const dir = pastaTemporaria(t);
   const arquivo = path.join(dir, "banco.json");
   const banco = criarBancoJsonTeste(arquivo);
   for (const id of ["ana", "bia", "carlos"]) banco.pessoas.cadastrarPessoa({ id, nome: `${id} fictícia` });
@@ -126,7 +131,7 @@ test("listar omite o índice, marca repetidos e orienta quando o backend está i
   assert.deepEqual([r.codigo, r.resultado.estado, r.resultado.motivo], [1, "falha", "backend_indisponivel"]);
 });
 
-test("a composição prefere o Python da captura, habilita ASIO e não abre fluxo", async () => {
+test("a composição prefere o Python da captura, habilita ASIO e não abre fluxo", async (t) => {
   const pedidos = [];
   const criarBackend = (opcoesBackend) => {
     pedidos.push(opcoesBackend);
@@ -136,16 +141,60 @@ test("a composição prefere o Python da captura, habilita ASIO e não abre flux
     assert.equal((await criarDescobertaEntradas({ ambiente, criarBackend }).listar()).estado, "ok");
   }
   assert.deepEqual(pedidos, [{ python: "captura", asio: true }, { python: "geral", asio: true }]);
-  assert.deepEqual(await criarDescobertaEntradas({ ambiente: {}, criarBackend }).listar(),
-    { estado: "falha", motivo: "python_nao_configurado" });
+  // Pasta sem .venv, para o resultado não depender da máquina.
+  const semVenv = await criarDescobertaEntradas({ ambiente: {}, criarBackend, raiz: pastaTemporaria(t), plataforma: "win32" }).listar();
+  assert.deepEqual(semVenv, { estado: "falha", motivo: "python_nao_configurado", comandos: [
+    "python -m venv .venv", ".venv\\Scripts\\python -m pip install -r requirements-captura.txt"] });
   assert.equal(pedidos.length, 2);
+});
+
+test("sem variável, a composição usa o Python do .venv do projeto e a variável continua tendo preferência", async (t) => {
+  for (const [plataforma, partes] of [["win32", [".venv", "Scripts", "python.exe"]], ["linux", [".venv", "bin", "python"]]]) {
+    const raiz = pastaTemporaria(t);
+    const pedidos = [];
+    const criarBackend = (opcoesBackend) => {
+      pedidos.push(opcoesBackend.python);
+      return { listar: async () => [ENTRADA], abrir: () => assert.fail("a listagem não abre fluxo") };
+    };
+    const listar = (ambiente) => criarDescobertaEntradas({ ambiente, criarBackend, raiz, plataforma }).listar();
+    const descobertaAberta = criarDescobertaEntradas({ ambiente: {}, criarBackend, raiz, plataforma });
+    assert.equal((await descobertaAberta.listar()).motivo, "python_nao_configurado");
+    const local = path.join(raiz, ...partes);
+    mkdirSync(path.dirname(local), { recursive: true });
+    writeFileSync(local, "");
+    // Criado depois de aberta a composição: vale na próxima listagem.
+    assert.equal((await descobertaAberta.listar()).estado, "ok");
+    assert.equal((await listar({ SOUNDCRAFT_PYTHON: "geral" })).estado, "ok");
+    assert.equal((await listar({ SOUNDCRAFT_PYTHON_CAPTURA: "captura" })).estado, "ok");
+    assert.deepEqual(pedidos, [local, "geral", "captura"]);
+    assert.equal((await listar({ SOUNDCRAFT_PYTHON_CAPTURA: "" })).motivo, "python_nao_configurado");
+    assert.equal(pedidos.length, 3);
+  }
+});
+
+test("sem a biblioteca, a orientação traz o comando de instalação do Python usado", async (t) => {
+  const raiz = pastaTemporaria(t);
+  const criarBackend = () => ({ abrir: () => assert.fail("a listagem não abre fluxo"),
+    listar: async () => { throw Object.assign(new Error("x"), { motivo: "backend_indisponivel" }); } });
+  const orientar = async (ambiente, plataforma) => {
+    const descobertaReal = criarDescobertaEntradas({ ambiente, criarBackend, raiz, plataforma });
+    const r = await comDescoberta(preparar(t).banco, descobertaReal, "listar");
+    return r.resultado.orientacao.split("\n").at(-1);
+  };
+  assert.equal(await orientar({ SOUNDCRAFT_PYTHON: "C:\\Python 3\\python.exe" }, "win32"),
+    '& "C:\\Python 3\\python.exe" -m pip install -r requirements-captura.txt');
+  assert.equal(await orientar({ SOUNDCRAFT_PYTHON: "/opt/py/python" }, "linux"),
+    '"/opt/py/python" -m pip install -r requirements-captura.txt');
+  mkdirSync(path.join(raiz, ".venv", "bin"), { recursive: true });
+  writeFileSync(path.join(raiz, ".venv", "bin", "python"), "");
+  assert.equal(await orientar({}, "linux"), ".venv/bin/python -m pip install -r requirements-captura.txt");
 });
 
 test("somente o terminal local executa as operações, fora da voz e do harness", opcoes, async (t) => {
   const c = preparar(t);
   const antes = c.ler();
   const operacoes = criarOperacoesComuns().filter(({ id }) => id.startsWith("entrada_computador_"));
-  assert.deepEqual(operacoes.map(({ exposicao }) => Object.keys(exposicao)), Array(4).fill(["cli"]));
+  assert.deepEqual(operacoes.map(({ exposicao }) => Object.keys(exposicao)), Array(4).fill(["cli", "tui"]));
   const fachada = criarFachadaOperacoes(operacoes);
   const contexto = { cadastros: c.banco, publicar: () => assert.fail("sem autorização não há resultado") };
   for (const terminal of [undefined, { ...TERMINAL }]) {

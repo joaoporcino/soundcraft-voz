@@ -65,5 +65,5 @@ export function criarComposicaoContextoAcl({ banco, operacoesMesa, eventoPadrao 
     return atuais !== null && contextoPermiteSeguir(revisoes, atuais);
   }
 
-  return Object.freeze({ projetar, revalidar, revalidarEfeito });
+  return Object.freeze({ projetar, revalidar, revalidarEfeito, lerRevisoes });
 }
