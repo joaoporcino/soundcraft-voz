@@ -31,23 +31,39 @@ A [tabela do domínio](../../../src/dominio/instalacao/relacoes-cadastro.js) dec
 
 Todo campo do cadastro que guarda ID de outro cadastro está em uma relação ou em `EXCECOES_RELACAO`, com o motivo. A verificação é um teste sobre um documento de referência que preenche esses campos; um campo novo em um registro precisa entrar também nesse documento.
 
+## Referência, embutida e identidade
+
+Cada relação é `referencia` (link para um cadastro que existe sozinho) ou `embutida` (só existe dentro do pai, o lado com `dono`). São embutidas `pessoa-evento` (participante, no evento), `pessoa-equipe` (integrante, na equipe) e `equipamento-evento` (uso, no evento). As coleções que só existem no pai e não ligam dois cadastros ficam em `EMBUTIDAS`: etapas e datas do evento, portas do equipamento e conexão de rede da mesa (única). Perfil e configuração da etapa entram na integração com a frente das etapas.
+
+O nome do link sai dos campos de identidade, declarados em `IDENTIDADE`: `nome` para pessoa, papel, equipe, evento e etapa; `nome` para equipamento, com `cor` e `modelo` quando há homônimo; número e nome da fonte para canal. O ID só entra quando a identidade não distingue. Um link é `{id, rotulo, ativo}`, o mesmo em seletor, campo de referência e tabela.
+
 ## Consultas de ficha
 
 `pessoa_vinculos_consultar`, `equipamento_vinculos_consultar`, `evento_vinculos_consultar`, `papel_vinculos_consultar` e `equipe_vinculos_consultar`, na CLI como `<tipo> vinculos --id ID`, e no terminal. Só o terminal local. Registro desconhecido: `nao_encontrado`. Sem gravação.
 
-Resposta comum: `estado: "lido"`, `id`, `nome`, `ativo` (pessoa e equipamento), `tipo` (equipamento), as coleções abaixo e `secoes`.
+Resposta comum: `estado: "lido"`, `id`, `rotulo`, `nome`, `ativo`, `tipo` (equipamento), as coleções abaixo e `secoes`. Abaixo, `link` é `{id,rotulo,ativo}`.
 
 | Ficha | Coleções |
 | --- | --- |
-| pessoa | `papeis[{id,nome}]`, `equipamentos[{id,nome,tipo,ativo}]`, `equipes[{id,nome,papeis[{id,nome}]}]`, `eventos[{id,nome,atual,papeis[{id,nome}]}]` |
-| equipamento | `pessoas[{id,nome,ativa}]`, `eventos[{id,nome,atual,usos[{uso,pessoa,nome,canal}]}]` |
-| evento | `atual`, `revisao`, `participantes[{pessoa,nome,ativa,papeis[{id,nome}],retornoDigital,equipamentos[{id,nome,canal}]}]`, `usos[{uso,equipamento,nome,pessoa,nomePessoa,canal}]`, `etapas[{id,nome,acesso,atual,padrao}]` |
-| papel | `pessoas[{id,nome,ativa}]`, `eventos[{id,nome,atual,pessoas[{id,nome}]}]` |
-| equipe | `pessoas[{id,nome,ativa,papeis[{id,nome}]}]` |
+| pessoa | `papeis[link]`, `equipamentos[link+tipo]`, `equipes[link+{papeis[link]}]`, `eventos[link+{atual,papeis[link]}]` |
+| equipamento | `pessoas[link]`, `eventos[link+{atual,usos[{uso,pessoa: link,canal}]}]` |
+| evento | `atual`, `revisao`, `participantes[{pessoa: link,papeis[link],retornoDigital,equipamentos[link+{canal}]}]`, `usos[{uso,equipamento: link,pessoa: link,canal}]`, `etapas[link+{nome,acesso,atual,padrao}]` |
+| papel | `pessoas[link]`, `eventos[link+{atual,pessoas[link]}]` |
+| equipe | `pessoas[link+{papeis[link]}]` |
 
-`pessoa`, `nome`, `nomePessoa`, `canal` e `retornoDigital` ausentes ficam fora do objeto. `padrao` marca a Passagem de som, presente em todo evento.
+`pessoa`, `canal` e `retornoDigital` ausentes ficam fora do objeto. `padrao` marca a Passagem de som, presente em todo evento.
 
-`secoes` é a mesma informação em forma genérica, uma por lado de relação do tipo consultado, na ordem da tabela, inclusive vazia: `{relacao, chave, rotulo, registro, edicao, operacao?, itens[{id,nome,tipo?,ativo?,atual?,atributos[{rotulo,valor}]}]}`. `registro` é o tipo do outro lado (`pessoa`, `equipamento`, `evento`, `papel`, `equipe` ou `entrada_computador`, que não tem ficha); `atributos` já vem em texto. Uma relação nova na tabela aparece em `secoes` das duas fichas sem código por relação.
+`secoes` é a mesma informação em forma genérica, inclusive vazia: primeiro um item por lado de relação do tipo consultado, na ordem da tabela, depois as coleções embutidas do registro.
+
+`{relacao, chave, rotulo, registro, tipo, multipla, dono, edicao, operacao?, colunas[{chave,rotulo,referencia?}], itens[{id,rotulo,ativo,tipo?,atual?,linha?,atributos[{chave,rotulo,valor,links?}]}]}`
+
+- `registro`: tipo do outro lado. `entrada_computador` e os itens das coleções de `EMBUTIDAS` não têm ficha.
+- `tipo`: `referencia` ou `embutida`; numa embutida, `dono: true` é a tabela do pai e `dono: false` mostra o pai.
+- `edicao`: `seletor`, `formulario` ou `leitura`.
+- `atributos`: uma célula por coluna preenchida, com `valor` em texto e, em coluna de referência, `links`.
+- `linha`: identifica o uso quando o mesmo equipamento aparece em mais de um.
+
+Uma relação nova na tabela aparece em `secoes` das duas fichas sem código por relação.
 
 ## Operações de vínculo
 
@@ -66,11 +82,12 @@ Resposta comum: `estado: "lido"`, `id`, `nome`, `ativo` (pessoa e equipamento), 
 - Parâmetros: `id` (o registro de partida), `adicionar` e `remover` (listas de IDs do outro lado, ao menos uma). O mesmo ID nas duas é `alteracao_invalida`.
 - **Tudo ou nada, uma gravação.** Um ID inexistente, inativo ou protegido recusa o lote, com o `id` na recusa, sem alterar o arquivo. Vincular exige os dois registros ativos; desvincular exige só que existam.
 - Repetir não duplica: o que já está como pedido é ignorado; sem mudança, `inalterado`, sem gravar.
-- Resposta: `{estado: "vinculado"|"inalterado", adicionados, removidos, <registro de partida>}`.
+- Resposta: `{estado: "vinculado"|"inalterado", adicionados, removidos}` mais o registro de partida na chave do seu tipo (`pessoa`, `equipamento`, `evento`, `papel` ou `equipe`); `evento_definir_papeis` devolve `evento`.
+- Recusa: `{estado: "recusado", motivo, id}`; `alteracao_invalida` vem sem `id`.
 - O papel `administrador` não entra em lote (`privilegio_protegido`). O último administrador do evento e a saída dos usos do participante removido seguem as regras atuais.
 - `evento_vincular_pessoas` e `pessoa_vincular_eventos` aceitam `papel-habitual`: quem tem exatamente um papel habitual, diferente de `administrador`, entra com ele; os demais entram sem papel. A resposta traz `papeis[{id,papeis}]` dos adicionados.
 - `evento_definir_papeis` substitui os papéis do participante; sem `papeis`, ficam só os protegidos. O `administrador` já atribuído é preservado e não pode ser dado por aqui.
-- As operações unitárias continuam com os mesmos IDs, estados e mensagens.
+- As operações unitárias continuam com os mesmos IDs, estados e mensagens, sobre as mesmas portas. `pessoa_associar_equipamento` e `pessoa_associar_papel` passam a recusar pessoa inativa, como os lotes.
 - Fora da voz e do adapter SQLite.
 
 ## Identificador derivado do nome

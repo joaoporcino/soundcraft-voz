@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { campoInvalidoCadastroInstalacao } from "../../../src/dominio/instalacao/cadastro-instalacao.js";
 import { criarCadastrosLocais } from "../../../src/dominio/instalacao/cadastros-locais.js";
-import { EXCECOES_RELACAO, RELACOES, vinculosDoRegistro } from "../../../src/dominio/instalacao/relacoes-cadastro.js";
+import {
+  EMBUTIDAS, EXCECOES_RELACAO, IDENTIDADE, linkDoCadastro, RELACOES, vinculosDoRegistro,
+} from "../../../src/dominio/instalacao/relacoes-cadastro.js";
 
 const EM = "2026-12-24T12:00:00.000Z";
 
@@ -106,4 +108,27 @@ test("cada relação declara os dois lados e é lida nos dois sentidos pela mesm
       assert.ok(secao.vinculos.some(({ id }) => id === destino), `${definicao.id} lado ${indice}`);
     }
   }
+});
+
+test("cada relação e coleção embutida declara tipo, multiplicidade e colunas sobre identidades conhecidas", () => {
+  for (const definicao of [...RELACOES, ...EMBUTIDAS]) {
+    assert.ok(["referencia", "embutida"].includes(definicao.tipo), definicao.id);
+    for (const { referencia, chave, rotulo } of definicao.colunas) {
+      assert.ok(chave && rotulo && (referencia === undefined || referencia in IDENTIDADE), definicao.id);
+    }
+  }
+  for (const { id, lados, tipo } of RELACOES) {
+    assert.ok(lados.every((lado) => lado.tipo in IDENTIDADE && typeof lado.multipla === "boolean"), id);
+    if (tipo === "embutida") assert.equal(lados.filter((lado) => lado.dono).length, 1, id);
+  }
+  assert.ok(EMBUTIDAS.every(({ pai, multipla }) => pai in IDENTIDADE && typeof multipla === "boolean"));
+});
+
+test("o link usa a identidade e só recorre a cor, modelo e ID quando há homônimo", () => {
+  const mic = (id, extras) => ({ id, nome: "Mic", tipo: "microfone", ...extras });
+  const retrato = { equipamentos: [mic("a", { cor: "azul" }), mic("b", { cor: "preto", modelo: "X" }), mic("c"),
+    mic("d"), { id: "e", nome: "Baixo" }], cadastros: { equipamentosInativos: ["c"] } };
+  assert.deepEqual(["a", "b", "c", "d", "e"].map((id) => linkDoCadastro(retrato, "equipamento", id).rotulo),
+    ["Mic (azul)", "Mic (preto, X)", "Mic · c", "Mic · d", "Baixo"]);
+  assert.equal(linkDoCadastro(retrato, "equipamento", "c").ativo, false);
 });

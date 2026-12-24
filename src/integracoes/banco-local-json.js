@@ -59,6 +59,6 @@ export function criarBancoLocalJson(repositorio, { relogio = relogioSistema } = 
   const calendario = criarCalendarioJson(ler, alterar, relogio);
   const eventos = criarEventosJson(ler, alterar, calendario);
   return Object.freeze({ ...cadastros, ...eventos, ...criarAcessoEMesaJson(ler, alterar), calendario,
-    conexoesPortas: criarConexoesPortasJson(ler, alterar), relacoesCadastro: criarVinculosCadastroJson(ler),
+    conexoesPortas: criarConexoesPortasJson(ler, alterar), relacoesCadastro: criarVinculosCadastroJson(ler, alterar, calendario),
     entradasComputador: criarEntradasComputadorJson(ler, alterar), palavraDeAviso: criarPalavraAvisoJson(ler, alterar) });
 }
