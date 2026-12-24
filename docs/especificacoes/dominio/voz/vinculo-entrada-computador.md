@@ -8,7 +8,7 @@ links_referencia: ["entrada-audio.md", "canal-captura.md", "origem-voz.md", "ori
 ## Situação atual
 
 - Entregas: VOZ-VINCULO-ENTRADA-COMPUTADOR
-- Estado: domínio, persistência JSON e CLI com descoberta simulada. Exposição e tela da TUI e uso pela voz pendentes.
+- Estado: domínio, persistência JSON, CLI e uso por `retorno testar-voz`, com descoberta e captura simuladas. Exposição e tela da TUI pendentes.
 
 # Vínculo de pessoa com a entrada de áudio do computador
 
@@ -80,6 +80,27 @@ Entram no [catálogo comum](../../interfaces/indice.md#catálogo-comum-e-exposi�
 - A validação e a escrita ocorrem sob a mesma trava do documento.
 - A listagem só enumera, sem abrir fluxo. O [backend de captura](../../integracoes/capturador-audio.md#backend-contínuo-sobre-sounddevice) é composto com ASIO e com o Python de `SOUNDCRAFT_PYTHON_CAPTURA` ou `SOUNDCRAFT_PYTHON`. Falha retorna `falha`, com `motivo` e `orientacao`.
 
+## Uso pela voz
+
+`retorno testar-voz` usa o vínculo da pessoa de `--pessoa` quando `--dispositivo` **e** `--api` são omitidos, pelo caso [resolver a entrada da pessoa](../../aplicacao/casos/voz/resolver-entrada-da-pessoa.md). Com os dois informados, o vínculo não é lido e a via vem do `canal_usb` do [arquivo do piloto](../../aplicacao/piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli). Com um só, a invocação é recusada com `informe_dispositivo_e_api_ou_nenhum`. A voz só lê o vínculo: não o cria, altera ou remove.
+
+- **Só captura com `disponivel`.** As demais condições recusam antes de abrir o áudio, sem escolher outro dispositivo.
+- **Índice da hora.** Não há índice salvo. O dispositivo é aberto pelo índice da descoberta feita imediatamente antes da captura, com a mesma habilitação de ASIO, que muda a numeração. Depois de capturar, índice, nome e API informados pela captura precisam ser os descobertos; senão o trecho é descartado, sem transcrição.
+- **Uma fonte por informação.** A via e o canal da mesa vêm do vínculo. O arquivo do piloto continua sendo a fonte do AUX, das fontes e das travas. Se ele declarar para a mesma pessoa um `canal_usb` diferente da via, ou um `canal_microfone` diferente do `canalMesa` (inclusive quando o vínculo não tem canal da mesa), a invocação é recusada. Os dois campos podem ser omitidos do arquivo.
+- **Identidade.** Quem fala é a pessoa do vínculo usado, também no cadastro por voz. O operador do terminal não é o ator.
+
+| `motivo` | Condição |
+| --- | --- |
+| `informe_dispositivo_e_api_ou_nenhum` | Só uma das duas opções. |
+| `pessoa_fora_do_piloto` | A pessoa não está no arquivo do piloto, de onde vem o AUX. |
+| `cadastros_indisponiveis` | O cadastro não pôde ser lido ou não guarda o vínculo. |
+| `entrada_computador_nao_definida` | A pessoa não tem vínculo. A resposta traz `orientacao`. |
+| `pessoa_inativa` | Pessoa do vínculo inativa. |
+| `entrada_computador_divergente_do_piloto` | O arquivo declara outra via ou outro canal da mesa. |
+| `entrada_computador_ausente`, `_ambiguo`, `_via_indisponivel`, `_nao_verificado` | A situação de mesmo nome. Sem descoberta, a resposta traz `descoberta` com motivo e orientação. |
+| `entrada_computador_alterada` | O vínculo mudou entre a conferência inicial e a captura. |
+| `entrada_computador_trocada_na_captura` | A captura abriu outro índice, nome ou API. |
+
 ## Critérios de aceite
 
 - Pela CLI sobre documento temporário: definir, consultar em novo processo e remover.
@@ -87,3 +108,4 @@ Entram no [catálogo comum](../../interfaces/indice.md#catálogo-comum-e-exposi�
 - Com descoberta simulada, mostrar `disponivel`, `ausente`, `ambiguo`, `via_indisponivel` e `nao_verificado`.
 - Consultar sem Python e ler um documento anterior ao contrato sem alterá-lo.
 - Somente o terminal local executa as operações.
+- `ENTRADA-COMPUTADOR-VOZ`: `retorno testar-voz` sem as duas opções captura no dispositivo, na API e na via do vínculo e atribui o pedido à pessoa do vínculo; cada recusa da [tabela](#uso-pela-voz) não chama o Jev e, exceto a troca detectada na captura, não captura.

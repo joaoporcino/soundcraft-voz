@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { executarTesteVozPiloto } from "./casos-de-uso/voz/testar-voz-piloto.js";
 import { iniciarCiclosDoPedido, registrarDesfechoPiloto } from "./casos-de-uso/voz/registrar-desfecho-piloto.js";
-import { executarPlanoDoLaco, interpretarPedidoNoLaco } from "./casos-de-uso/voz/index.js";
+import {
+  executarPlanoDoLaco, interpretarPedidoNoLaco, resolverEntradaDaPessoa,
+} from "./casos-de-uso/voz/index.js";
 import { criarAcessoPeloEventoAtual } from "./casos-de-uso/acesso/index.js";
 import { idEventoAtual } from "./casos-de-uso/eventos/index.js";
 import { concessoesIniciais } from "./perfis-iniciais.js";
@@ -11,7 +13,9 @@ import { criarEtapasInterpretacao, criarPortaInterpretacaoAcl } from "../harness
 import { preflightLoteProposto } from "../harness/preflight-lote-proposto.js";
 import { criarAdapterJevInterpretacao } from "../integracoes/adapters/jev-interpretacao.js";
 import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
-import { capturarTrechoUsb, parametrosCapturaUsbValidos } from "../integracoes/adapters/captura-usb-trecho.js";
+import {
+  capturarTrechoUsb, indiceDaDescoberta, parametrosCapturaUsbValidos,
+} from "../integracoes/adapters/captura-usb-trecho.js";
 import { criarSessaoParakeet } from "../integracoes/adapters/parakeet-local.js";
 import { criarTranscritorLocal } from "../integracoes/transcricao-porta.js";
 import { lerConfigPiloto } from "../integracoes/configuracao-piloto.js";
@@ -154,10 +158,19 @@ export async function comissionarVozPiloto({ alvo, ...voz }, deps) {
   });
 }
 
+/** Traduz a entrada resolvida para o capturador de trecho, que abre pelo índice da descoberta com ASIO. */
+async function resolverEntradaParaCaptura(pedido, portas) {
+  const resolvida = await resolverEntradaDaPessoa(pedido, portas);
+  if (resolvida.estado !== "disponivel") return resolvida;
+  const dispositivo = indiceDaDescoberta(resolvida.entrada.identificador);
+  if (dispositivo === undefined) return { estado: "recusado", motivo: "entrada_computador_nao_verificado" };
+  return { ...resolvida, captura: { dispositivo, api: resolvida.entrada.api, habilitarAsio: true } };
+}
+
 export async function testarVozPiloto({
   arquivo, pessoa, dispositivo, api, taxa, duracao, python, pythonCaptura = python, modelo,
   prazoMs, nivelSimulado, autorizarLocal, autorizarJev, sinal,
-}, { fetchImpl, obterCredencial, avisarInicio, criarSessao = criarSessaoParakeet, capturarAudio, gravarHistorico, prepararExecucao = prepararExecucaoSimulada, laco } = {}) {
+}, { fetchImpl, obterCredencial, avisarInicio, criarSessao = criarSessaoParakeet, capturarAudio, gravarHistorico, prepararExecucao = prepararExecucaoSimulada, laco, entradaVinculada = {} } = {}) {
   const historico = gravarHistorico && iniciarCiclosDoPedido(randomUUID());
   const pedidoId = historico?.pedidoId;
   const pedidoNoLaco = laco && (pedidoId ?? randomUUID());
@@ -167,6 +180,7 @@ export async function testarVozPiloto({
     arquivo, pessoa, dispositivo, api, taxa, duracao, prazoMs, nivelSimulado, autorizarLocal, autorizarJev, sinal, pedidoId,
   }, {
     lerConfig: lerConfigPiloto,
+    resolverEntrada: (pedido) => resolverEntradaParaCaptura(pedido, entradaVinculada),
     aoVincularPessoa(id) { pessoaVinculada = id; },
     aoConcluirEtapa(etapa, dados) {
       if (etapa === "interpretacao") comandoEscolhido = dados.comando;

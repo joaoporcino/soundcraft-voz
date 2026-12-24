@@ -31,7 +31,7 @@ A organização não confirma que todas as especificações já estejam completa
 
 <!-- inicio:eap-documentacao -->
 
-**Total em docs/** — 76,6% (82/107) · 279 critérios declarados
+**Total em docs/** — 76,6% (82/107) · 281 critérios declarados
 
 O percentual conta entregas vinculadas no nível `simulado` ou superior. A contagem de critérios indica onde há rastreabilidade declarada.
 
@@ -45,12 +45,12 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
-<summary>especificacoes/ — 78,8% (82/104) · 272 critérios declarados</summary>
+<summary>especificacoes/ — 78,8% (82/104) · 274 critérios declarados</summary>
 
 - [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 82,4% (14/17) · 37 critérios declarados
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
 - [verificacao-documental.md](especificacoes/verificacao-documental.md) — 100% (4/4) · 4 critérios declarados
-- **aplicacao/** — 80,9% (38/47) · 73 critérios declarados
+- **aplicacao/** — 80,9% (38/47) · 74 critérios declarados
   - [cadastro-instalacao.md](especificacoes/aplicacao/cadastro-instalacao.md) — 100% (4/4) · 6 critérios declarados
   - [casos-uso-equipamentos.md](especificacoes/aplicacao/casos-uso-equipamentos.md) — 0% (0/1) · 0 critérios declarados
   - [casos-uso-mesa-detalhados.md](especificacoes/aplicacao/casos-uso-mesa-detalhados.md) — 100% (4/4) · 2 critérios declarados
@@ -62,7 +62,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
   - [formato-caso-uso.md](especificacoes/aplicacao/formato-caso-uso.md) — Sem entrega vinculada
   - [jev-retorno-experimental.md](especificacoes/aplicacao/jev-retorno-experimental.md) — 100% (1/1) · 0 critérios declarados
   - [matriz-funcoes-ui24r.md](especificacoes/aplicacao/matriz-funcoes-ui24r.md) — Sem entrega vinculada
-  - [piloto-voz-retorno.md](especificacoes/aplicacao/piloto-voz-retorno.md) — 73,9% (17/23) · 50 critérios declarados
+  - [piloto-voz-retorno.md](especificacoes/aplicacao/piloto-voz-retorno.md) — 73,9% (17/23) · 51 critérios declarados
   - [retorno-texto-acl.md](especificacoes/aplicacao/retorno-texto-acl.md) — 100% (2/2) · 1 critério declarado
   - **casos/** — 77,8% (7/9) · 7 critérios declarados
     - [MODELO.md](especificacoes/aplicacao/casos/MODELO.md) — 100% (1/1) · 0 critérios declarados
@@ -81,10 +81,11 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
       - [executar-cadastro-voz.md](especificacoes/aplicacao/casos/voz/executar-cadastro-voz.md) — 100% (1/1) · 0 critérios declarados
       - [executar-pedido-pelo-laco.md](especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md) — 0% (0/1) · 1 critério declarado
       - [listar-entradas-computador.md](especificacoes/aplicacao/casos/voz/listar-entradas-computador.md) — 100% (1/1) · 1 critério declarado
+      - [resolver-entrada-da-pessoa.md](especificacoes/aplicacao/casos/voz/resolver-entrada-da-pessoa.md) — 100% (1/1) · 0 critérios declarados
       - [selecionar-candidatos-cadastro.md](especificacoes/aplicacao/casos/voz/selecionar-candidatos-cadastro.md) — 100% (1/1) · 0 critérios declarados
   - **mesa/** — 100% (1/1) · 1 critério declarado
     - [mute-contribuicoes.md](especificacoes/aplicacao/mesa/mute-contribuicoes.md) — 100% (1/1) · 1 critério declarado
-- **dominio/** — 86,5% (32/37) · 56 critérios declarados
+- **dominio/** — 86,5% (32/37) · 57 critérios declarados
   - [formato.md](especificacoes/dominio/formato.md) — 100% (1/1) · 0 critérios declarados
   - [indice.md](especificacoes/dominio/indice.md) — Sem entrega vinculada
   - [inventario-metodos.md](especificacoes/dominio/inventario-metodos.md) — Sem entrega vinculada
@@ -147,12 +148,12 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [papel.md](especificacoes/dominio/pessoas/papel.md) — 100% (2/2) · 0 critérios declarados
     - [pessoa.md](especificacoes/dominio/pessoas/pessoa.md) — 100% (2/2) · 0 critérios declarados
     - [vinculo-pessoa-preset.md](especificacoes/dominio/pessoas/vinculo-pessoa-preset.md) — Sem entrega vinculada
-  - **voz/** — 66,7% (2/3) · 3 critérios declarados
+  - **voz/** — 66,7% (2/3) · 4 critérios declarados
     - [canal-captura.md](especificacoes/dominio/voz/canal-captura.md) — 100% (1/1) · 0 critérios declarados
     - [entrada-audio.md](especificacoes/dominio/voz/entrada-audio.md) — 100% (1/1) · 0 critérios declarados
     - [origem-microfone-mesa.md](especificacoes/dominio/voz/origem-microfone-mesa.md) — 0% (0/1) · 0 critérios declarados
     - [origem-voz.md](especificacoes/dominio/voz/origem-voz.md) — 0% (0/1) · 0 critérios declarados
-    - [vinculo-entrada-computador.md](especificacoes/dominio/voz/vinculo-entrada-computador.md) — 100% (1/1) · 3 critérios declarados
+    - [vinculo-entrada-computador.md](especificacoes/dominio/voz/vinculo-entrada-computador.md) — 100% (1/1) · 4 critérios declarados
 - **infra/** — 76,9% (10/13) · 31 critérios declarados
   - [aderencia.md](especificacoes/infra/aderencia.md) — 100% (5/5) · 28 critérios declarados
   - [governanca-agentes.md](especificacoes/infra/governanca-agentes.md) — 50% (3/6) · 2 critérios declarados

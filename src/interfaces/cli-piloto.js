@@ -88,6 +88,8 @@ export async function executarCliTesteVoz(args, contexto) {
   const { testarVozPiloto } = await import("../aplicacao/composicao-teste-voz-piloto.js");
   const resultado = await testarVozPiloto(parametrosVoz(args, ambiente, sinalAbortar), {
     ...dependenciasVoz(contexto), gravarHistorico: abertura.gravar, ...(laco ? { laco } : {}),
+    // Só é lido quando --dispositivo e --api são omitidos.
+    entradaVinculada: { vinculos: contexto.cadastros?.entradasComputador, descoberta: contexto.entradasComputador },
   });
   publicar(resultado);
   return !resultado.registro && ["aplicado_simulado", "concluido", "sem_fala", "sem_comando"].includes(resultado.estado)

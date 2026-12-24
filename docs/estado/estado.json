@@ -9498,7 +9498,9 @@
       "testes": [
         "test/interfaces/cli-voz-piloto-e2e.test.js",
         "test/scripts/diagnostico-t2.test.js",
-        "test/integracoes/adapters/captura-usb-trecho.test.js"
+        "test/integracoes/adapters/captura-usb-trecho.test.js",
+        "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+        "test/interfaces/cli-voz-cadastro-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -9588,6 +9590,49 @@
               "cenario": "comissionar-voz mantém zero conexões quando o Jev escolhe outra intenção"
             }
           ]
+        },
+        {
+          "id": "VOZ-CLI-ENTRADA-VINCULADA",
+          "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/testar-voz-piloto.js",
+            "src/aplicacao/composicao-teste-voz-piloto.js",
+            "src/integracoes/adapters/captura-usb-trecho.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-VOZ: sem dispositivo e API captura na entrada do vínculo e atribui à pessoa dele"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-VOZ: microfone fora da mesa não informa canal da mesa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-VOZ: cada recusa termina sem captura e sem Jev"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-VOZ: vínculo mudado na carga ou outro dispositivo aberto não chega ao Jev"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-VOZ: com dispositivo e API o vínculo não é lido e a via é a do piloto"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-VOZ: a ajuda mostra dispositivo e API opcionais só no teste de voz"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-cadastro-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-VOZ: no cadastro por voz o ator é a pessoa do vínculo, não o operador do terminal"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/captura-usb-trecho.test.js",
+              "cenario": "captura pelo índice da descoberta habilita ASIO como na descoberta"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -9622,10 +9667,16 @@
           "data": "2026-12-20",
           "descricao": "Com captura e Jev injetados, a CLI realizou os dois efeitos esperados no simulador WebSocket e verificou a restauração em outra conexão. Revisão ou autorização inválida bloqueou captura. Escolha Jev de diminuir bloqueou conexão e escrita.",
           "ref": "test/interfaces/cli-voz-piloto-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "Sem --dispositivo e --api, testar-voz usou a entrada salva da pessoa com descoberta, captura, motor e Jev simulados; com os dois, a captura pedida ficou igual à anterior; Windows",
+          "ref": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js"
         }
       ],
       "limitacoes": [
-        "A CLI captura um trecho por invocação e lê os vínculos do arquivo local do piloto."
+        "A CLI captura um trecho por invocação. O AUX, as fontes e as travas vêm do arquivo local do piloto; a via e o canal da mesa vêm dele quando --dispositivo e --api são informados, e do vínculo salvo quando omitidos (VOZ-VINCULO-ENTRADA-COMPUTADOR)."
       ],
       "criterio_promocao": "Confirmar a suíte com o novo comando no CI em Windows e Linux.",
       "proximo_passo": "Executar uma prova de voz em bancada com o par, firmware e valores autorizados, correlacionando escolha Jev, efeito e restauração (PU-01, PU-04, PU-19, PU-21). Manter comissionar-voz para a visita; o loop entra ao lado por seleção explícita (E5 de VOZ-LOOP-HARNESS, PU-31).",
@@ -13041,21 +13092,25 @@
       "spec": [
         "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md",
         "docs/especificacoes/aplicacao/casos/voz/listar-entradas-computador.md",
-        "docs/especificacoes/aplicacao/casos/voz/consultar-entradas-computador.md"
+        "docs/especificacoes/aplicacao/casos/voz/consultar-entradas-computador.md",
+        "docs/especificacoes/aplicacao/casos/voz/resolver-entrada-da-pessoa.md"
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026: apontar a entrada de áudio do computador de cada pessoa para outro microfone, pela CLI e pela TUI.",
-      "proximo_passo": "Fase 2: tela \"Áudio e voz\" na TUI com as operações entrada_computador_* (acrescentar a exposição tui em catalogo-entradas-computador.js e os IDs na projeção fechada da TUI), e uso do vínculo por retorno testar-voz quando --dispositivo e --api forem omitidos (hoje a via vem de canal_usb no arquivo do piloto). O consumo precisa recusar pessoa inativa e situação diferente de disponivel.",
+      "proximo_passo": "Tela \"Áudio e voz\" na TUI com as operações entrada_computador_* (acrescentar a exposição tui em catalogo-entradas-computador.js e os IDs na projeção fechada da TUI). Com autorização, listar os dispositivos reais e ensaiar retorno testar-voz pelo vínculo, conferindo índice, nome, API e via. Outros comandos de voz usam resolverEntradaDaPessoa.",
       "codigo": [
         "src/dominio/voz/vinculo-entrada-computador.js",
         "src/integracoes/entradas-computador-json.js",
         "src/aplicacao/casos-de-uso/voz/listar-entradas-computador.js",
         "src/aplicacao/casos-de-uso/voz/consultar-entradas-computador.js",
         "src/aplicacao/operacoes/catalogo-entradas-computador.js",
-        "requirements-captura.txt"
+        "requirements-captura.txt",
+        "src/aplicacao/casos-de-uso/voz/resolver-entrada-da-pessoa.js"
       ],
       "testes": [
         "test/dominio/voz/vinculo-entrada-computador.test.js",
-        "test/interfaces/cli-entrada-computador-e2e.test.js"
+        "test/interfaces/cli-entrada-computador-e2e.test.js",
+        "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+        "test/interfaces/cli-voz-cadastro-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -13141,6 +13196,31 @@
               "cenario": "somente o terminal local executa as operações, fora da voz e do harness"
             }
           ]
+        },
+        {
+          "id": "ENTRADA-COMPUTADOR-VOZ",
+          "secao": "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md#uso-pela-voz",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/resolver-entrada-da-pessoa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-VOZ: sem dispositivo e API captura na entrada do vínculo e atribui à pessoa dele"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-VOZ: microfone fora da mesa não informa canal da mesa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-VOZ: cada recusa termina sem captura e sem Jev"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-cadastro-e2e.test.js",
+              "cenario": "ENTRADA-COMPUTADOR-VOZ: no cadastro por voz o ator é a pessoa do vínculo, não o operador do terminal"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -13149,17 +13229,26 @@
           "data": "2026-12-23",
           "descricao": "CLI em processos separados sobre documento temporário (definir, consultar sem Python, remover e recusas com o documento inalterado) e descoberta simulada (disponível, ausente, ambíguo, via indisponível, backend indisponível); nenhum dispositivo real enumerado; Windows",
           "ref": "test/interfaces/cli-entrada-computador-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "descricao": "testar-voz sem --dispositivo e --api capturou na entrada do vínculo com descoberta, capturador, motor e Jev simulados; recusas sem captura nem Jev; troca detectada na captura sem transcrição; cadastro por voz atribuído à pessoa do vínculo; nenhum dispositivo real listado ou aberto; Windows",
+          "ref": "test/interfaces/cli-voz-entrada-vinculada-e2e.test.js"
         }
       ],
       "limitacoes": [
         "Nenhum dispositivo real foi listado: a descoberta com sounddevice e ASIO só foi exercitada com backend simulado",
-        "O vínculo não é consumido pela voz e as operações ainda não são expostas na TUI, que tem projeção fechada e não tem tela para elas; o piloto segue com --dispositivo, --api e canal_usb",
         "definir grava o que foi declarado, sem exigir o dispositivo ligado; um nome digitado errado aparece como ausente na consulta",
         "Pessoa inativada conserva o vínculo e o par ocupado até a remoção",
         "Persistência só no documento JSON; o SQLite não tem o campo",
-        "A composição da descoberta ficou em src/aplicacao/composicao-terminal.js, que não pode importar src/composicao/; a entrega também altera banco-local-json.js, cadastros-locais.js, cli-leitura.js e voz/index.js, registrados em outras entregas"
+        "A composição da descoberta ficou em src/aplicacao/composicao-terminal.js, que não pode importar src/composicao/; a entrega também altera banco-local-json.js, cadastros-locais.js, cli-leitura.js e voz/index.js, registrados em outras entregas",
+        "As operações ainda não são expostas na TUI, que tem projeção fechada e não tem tela para elas",
+        "O uso pela voz alcança só retorno testar-voz; retorno comissionar-voz continua exigindo --dispositivo e --api e a via do arquivo do piloto",
+        "Sem dispositivo real: a correspondência entre o índice da descoberta e o da captura, com ASIO habilitado nos dois processos, só foi exercitada com simulação",
+        "retorno testar-voz ainda exige no arquivo do piloto a pessoa e o AUX; outra pessoa do arquivo com o mesmo canal da mesa do vínculo não é tratada como divergência"
       ],
-      "criterio_promocao": "CI verde em Windows e Linux; para uso, a fase 2 (TUI e testar-voz) e, com autorização, listar os dispositivos reais e conferir nome, API e vias da Ui24R"
+      "criterio_promocao": "CI verde em Windows e Linux; para uso, a TUI e, com autorização, listar os dispositivos reais e conferir nome, API, vias e o índice usado na captura"
     }
   ],
   "pendencias": [
