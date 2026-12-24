@@ -462,7 +462,7 @@ No plano, a referência a um item citado é o ID opaco. A referência ao item cr
 
 ### Cenário de referência: evento novo por voz
 
-**Fluxo decidido pelo usuário (23/12/2026, PU-34):** do geral para o restrito. Sem evento vale o [evento padrão](dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido), e qualquer pessoa, em qualquer microfone, pode selecionar um evento cadastrado, como em "agora é o culto da equipe do Felipe". O Jev escolhe entre os cadastrados, e a seleção passa a aplicar os perfis e as concessões desse evento. Um evento novo é pedido numa única frase, mas criá-lo não o torna ativo: a ativação exige um pedido explícito de seleção por voz, CLI ou TUI (PU-38, resolvida em 23/12/2026). Contrato proposto, sem código.
+**Fluxo decidido pelo usuário (23/12/2026, PU-34):** do geral para o restrito. Sem evento vale o [evento padrão](dominio/acesso/gestao-acesso.md#evento-padrão-sem-evento-definido), e qualquer pessoa, em qualquer microfone, pode selecionar um evento cadastrado, como em "agora é o culto da equipe do Felipe". O Jev escolhe entre os cadastrados, e a seleção passa a aplicar os perfis e as concessões desse evento. Um evento novo é pedido numa única frase, mas criá-lo não o torna ativo: a ativação exige um pedido explícito de seleção por voz, CLI ou TUI (PU-38, resolvida em 23/12/2026). Contrato proposto; o recorte com código está em [criar evento por voz](#criar-evento-por-voz).
 
 Frase de referência, nas palavras do usuário (o trecho "..." é dele):
 
@@ -515,6 +515,18 @@ Conferência determinística, além do julgamento do provedor. Qualquer falha re
 - `não`, `nem`, `nunca` ou `jamais` na frase: `negacao_na_frase`, antes de chamar o provedor.
 - Número dito, em algarismos ou por extenso a partir de dois, que nenhum parâmetro do plano usa: `numero_nao_usado`. Vale o número dentro de um nome escolhido ou citado.
 - `evento_selecionar`, `evento_encerrar`, `pessoa_inativar`, `equipamento_inativar` e `vinculo_entrada_remover` exigem um verbo explícito na frase (para a seleção, também "agora"): `pedido_sem_verbo_explicito`.
+
+### Criar evento por voz
+
+`evento_criar`, `evento_adicionar_participante` e `evento_adicionar_equipamento` seguem a ordem do [cenário de referência](#cenário-de-referência-evento-novo-por-voz).
+
+- `evento_criar` recebe só o nome dito; o ID é derivado dele e participantes entram por ação própria. Nome repetido resulta em `nome_duplicado`.
+- Ao criar, a aplicação grava no evento novo os [perfis iniciais](dominio/acesso/gestao-acesso.md#perfis-iniciais-pu-05) de operador de mesa e dirigente sobre os envios e canais da configuração do piloto. Perfil sem participante no papel não dá acesso a ninguém.
+- Participante e uso de equipamento só são gravados por voz no evento que o próprio pedido cria (`evento_fora_do_pedido`), enquanto a PU-35 está aberta.
+- O papel `administrador` continua recusado (`privilegio_protegido`, PU-37). O retorno digital não é informado por voz. O canal do uso vai de 1 a 24 e é só a informação dita: não descreve o caminho pela medusa.
+- Uma pessoa tem um papel por pedido, o dito em `evento_adicionar_participante`.
+- Criar não torna o evento atual (PU-38). Se o mesmo pedido mandar selecioná-lo e ele não tiver operador de mesa, a seleção é recusada com `evento_sem_operador` e a resposta explica o motivo.
+- A falha de uma ação interrompe o plano: o que já foi gravado fica, é informado por posição, e o evento não é selecionado (PU-39).
 
 ### Selecionar e encerrar evento por voz
 

@@ -11,6 +11,8 @@ function parametro(nome, tipo, descricao, extras = {}) {
 const opcional = (definicao) => ({ ...definicao, obrigatorio: false });
 const ID = (descricao) => parametro('id', 'texto', descricao);
 const NOME = (descricao) => parametro('nome', 'texto', descricao);
+/** Canais que a voz pode informar num uso de equipamento; a CLI aceita qualquer inteiro positivo. */
+const CANAIS_DE_USO = Array.from({ length: 24 }, (_, indice) => indice + 1);
 const canalUso = opcional(parametro('canal', 'inteiro', 'Canal informado para este uso.', { minimo: 1 }));
 
 const ATRIBUTOS_EQUIPAMENTO = [
@@ -294,7 +296,7 @@ export function criarCatalogoGestaoCadastros() {
     ...catalogoVinculosEntrada(mesa),
 
     ...catalogoEtapasEvento(),
-    naTui(operacao('evento_criar', ['evento', 'criar'], 'Cria um evento, com um participante opcional.',
+    naVoz(naTui(operacao('evento_criar', ['evento', 'criar'], 'Cria um evento, com um participante opcional.',
       [ID('Identificador do evento.'), NOME('Nome do evento, único.'),
         opcional(parametro('pessoa', 'texto', 'Pessoa participante cadastrada.')),
         opcional(parametro('papel', 'texto', 'Papel do participante no evento.'))],
@@ -309,7 +311,9 @@ export function criarCatalogoGestaoCadastros() {
             ? [{ id: `${v.id}-${v.pessoa}`, evento: v.id, pessoa: v.pessoa, papeis: v.papel ? [v.papel] : [] }]
             : [],
         }) };
-      })),
+      })), {
+      origens: { id: 'local', nome: 'trecho', pessoa: 'local', papel: 'local' }, cria: 'modelo.evento',
+    }),
     naTui(operacao('evento_consultar', ['evento', 'consultar'], 'Consulta um evento, participantes e usos de equipamento.',
       [ID('Identificador do evento.')],
       'lido', (b, v) => { const evento = b.eventos.consultarEvento(v.id); return evento && { evento }; })),
@@ -318,7 +322,7 @@ export function criarCatalogoGestaoCadastros() {
     naTui(operacao('evento_atualizar', ['evento', 'atualizar'], 'Define ou altera o nome de um evento.',
       [ID('Identificador do evento.'), NOME('Novo nome, único.')],
       'evento_atualizado', (b, v) => ({ evento: b.eventos.atualizarEvento(v.id, { nome: v.nome }) }))),
-    naTui(operacao('evento_adicionar_participante', ['evento', 'adicionar-participante'], 'Adiciona um participante à escala do evento.',
+    naVoz(naTui(operacao('evento_adicionar_participante', ['evento', 'adicionar-participante'], 'Adiciona um participante à escala do evento.',
       [ID('Identificador do evento.'), parametro('pessoa', 'texto', 'Pessoa cadastrada.'),
         opcional(parametro('papel', 'texto', 'Papel do participante no evento.')),
         opcional(parametro('retorno-digital', 'inteiro', 'Número informado do retorno digital.', { minimo: 1 }))],
@@ -328,8 +332,11 @@ export function criarCatalogoGestaoCadastros() {
           id: v.id + '-' + v.pessoa, pessoa: v.pessoa, papeis: v.papel ? [v.papel] : [],
           ...(v['retorno-digital'] === undefined ? {} : { retornoDigital: v['retorno-digital'] }),
         }) };
-      })),
-    naTui(operacao('evento_adicionar_equipamento', ['evento', 'adicionar-equipamento'], 'Registra o uso de um equipamento no evento.',
+      })), {
+      origens: { id: 'referencia', pessoa: 'referencia', papel: 'referencia', 'retorno-digital': 'local' },
+      referencias: { id: 'modelo.evento', pessoa: 'modelo.pessoa', papel: 'modelo.papel' },
+    }),
+    naVoz(naTui(operacao('evento_adicionar_equipamento', ['evento', 'adicionar-equipamento'], 'Registra o uso de um equipamento no evento.',
       [ID('Identificador do evento.'), parametro('equipamento', 'texto', 'Equipamento cadastrado.'),
         opcional(parametro('pessoa', 'texto', 'Pessoa da escala que usa o equipamento.')), canalUso],
       'equipamento_adicionado', (b, v) => ({
@@ -337,7 +344,11 @@ export function criarCatalogoGestaoCadastros() {
           id: idUso(v), equipamento: v.equipamento, ...(v.pessoa ? { participante: `${v.id}-${v.pessoa}` } : {}),
           ...(v.canal === undefined ? {} : { canal: v.canal }),
         }),
-      }))),
+      }))), {
+      origens: { id: 'referencia', equipamento: 'referencia', pessoa: 'referencia', canal: 'fechado' },
+      referencias: { id: 'modelo.evento', equipamento: 'modelo.equipamento', pessoa: 'modelo.pessoa' },
+      valores: { canal: CANAIS_DE_USO },
+    }),
     naTui(operacao('evento_remover_participante', ['evento', 'remover-participante'], 'Remove um participante da escala; os usos que o citavam ficam sem participante.',
       [ID('Identificador do evento.'), parametro('pessoa', 'texto', 'Pessoa participante.')],
       'participante_removido', (b, v) => ({ evento: b.eventos.removerParticipante(v.id, v.id + '-' + v.pessoa, {

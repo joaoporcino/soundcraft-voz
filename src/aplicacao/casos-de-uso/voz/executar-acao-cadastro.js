@@ -8,9 +8,12 @@ import { PARAMETROS_LOCAIS } from "./apoio/parametros-locais-cadastro.js";
 /** Recusas que o domínio levanta antes de gravar. Qualquer outro motivo deixa o efeito desconhecido. */
 const RECUSAS = new Set([
   "alteracao_invalida", "conflito_revisao", "entrada_ocupada", "equipamento_invalido", "fonte_ambigua",
-  "limite_revisao", "mesa_nao_encontrada_ou_inativa", "negado", "parametro_invalido", "porta_invalida",
-  "repositorio_ocupado", "vinculo_em_uso",
+  "id_reservado", "limite_revisao", "mesa_nao_encontrada_ou_inativa", "negado", "nome_duplicado",
+  "nome_invalido", "parametro_invalido", "porta_invalida", "privilegio_protegido", "repositorio_ocupado",
+  "vinculo_em_uso",
 ]);
+/** Por voz, a escala e os usos só mudam no evento que o próprio pedido cria (PU-35 aberta). */
+const SO_NO_EVENTO_DO_PEDIDO = new Set(["evento_adicionar_participante", "evento_adicionar_equipamento"]);
 const recusado = (motivo) => ({ estado: "recusado", motivo });
 
 /** `criados` guarda, por posição, o ID que cada ação anterior criou. */
@@ -39,6 +42,9 @@ export async function executarAcaoCadastro({ acao, criados }, portas) {
   if (!Object.hasOwn(PARAMETROS_LOCAIS, operacao)) return recusado("operacao_sem_voz");
   if (await portas.vigente() !== true) return recusado("contexto_obsoleto");
   if (await portas.permitido(operacao) !== true) return recusado("negado");
+  if (SO_NO_EVENTO_DO_PEDIDO.has(operacao) && acao.parametros.id?.acao === undefined) {
+    return recusado("evento_fora_do_pedido");
+  }
   const ditos = resolverReferencias(acao.parametros, criados);
   if (!ditos) return { estado: "falha", motivo: "referencia_invalida" };
   const preparado = PARAMETROS_LOCAIS[operacao](ditos, portas);
@@ -47,6 +53,9 @@ export async function executarAcaoCadastro({ acao, criados }, portas) {
   const { parametros } = preparado;
   const resposta = classificar(await portas.despachar(operacao, parametros));
   if (resposta.estado !== "concluido") return resposta;
+  // Só quem cria deixa um ID para as ações seguintes.
   if (parametros.id !== undefined) criados.set(posicao, parametros.id);
+  // O evento novo nasce com os perfis dos papéis, ou ninguém o comandaria depois de selecionado.
+  if (operacao === "evento_criar") await portas.aplicarPerfis(parametros.id);
   return { ...resposta, referencias: parametros };
 }

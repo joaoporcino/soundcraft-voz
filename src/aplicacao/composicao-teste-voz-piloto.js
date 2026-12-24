@@ -54,14 +54,21 @@ function candidatosDoPiloto({ mesa, pessoas, fontes }, vinculo) {
   };
 }
 
-/** Perfil de operador de mesa sobre os candidatos do piloto, somente em memória, para o evento padrão. */
-function concessoesDoEventoPadrao({ mesa, destinos, canais }, contexto) {
-  return concessoesIniciais({
-    contexto,
+/** Envios e canais dos candidatos, na forma que os perfis iniciais recebem. */
+function alvosDosPerfis({ mesa, destinos, canais }) {
+  return {
     envios: destinos.filter(({ id }) => id !== SAIDA_CANAL)
       .flatMap(({ id: saida }) => canais.map(({ id: canal }) => ({ mesa, canal, saida }))),
     canais: canais.map(({ id: canal }) => ({ mesa, canal })),
-  });
+  };
+}
+
+/** Alvos de mesa da configuração do piloto, para os perfis de um evento criado por voz. */
+export const alvosDosPerfisDoPiloto = (config) => alvosDosPerfis(candidatosDoPiloto(config, config.pessoas[0]));
+
+/** Perfil de operador de mesa sobre os candidatos do piloto, somente em memória, para o evento padrão. */
+function concessoesDoEventoPadrao(candidatos, contexto) {
+  return concessoesIniciais({ contexto, ...alvosDosPerfis(candidatos) });
 }
 
 /**

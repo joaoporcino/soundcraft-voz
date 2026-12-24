@@ -20,7 +20,8 @@ import { criarAdapterJevInterpretacao } from "../integracoes/adapters/jev-interp
 import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
 import { errosDeParametros } from "../aplicacao/validacao-parametros.js";
 import { criarComposicaoOperacoesMesa } from "../aplicacao/composicao-operacoes-mesa.js";
-import { concessoesIniciais } from "../aplicacao/perfis-iniciais.js";
+import { concessoesIniciais, semearPerfisIniciais } from "../aplicacao/perfis-iniciais.js";
+import { alvosDosPerfisDoPiloto } from "../aplicacao/composicao-teste-voz-piloto.js";
 import { ID_PAPEL_ADMINISTRADOR } from "../dominio/acesso/perfis.js";
 
 /** Origem atual do ator: a pessoa ligada à via de captura na configuração do piloto. */
@@ -110,15 +111,34 @@ export function listaDeCandidatos(banco) {
   });
 }
 
+/**
+ * Vigência do pedido e perfis do evento que ele cria. A concessão gravada pelo próprio pedido muda a revisão
+ * da ACL; quando o contexto ainda era o interpretado, a revisão de referência passa a ser a nova.
+ */
+function vigencia(banco, revisoesAcl, interpretadas, config) {
+  let revisoes = interpretadas;
+  const vigente = () => revisoesAcl.revalidarEfeito(revisoes);
+  return {
+    vigente,
+    aplicarPerfis(evento) {
+      const valia = vigente();
+      semearPerfisIniciais({ banco, contexto: evento, ...alvosDosPerfisDoPiloto(config) });
+      if (valia) revisoes = revisoesAcl.lerRevisoes();
+    },
+  };
+}
+
 /** Portas de uma execução: vigência, concessão, consultas locais e a operação do catálogo comum. */
-function portasDeExecucao({ banco, registros, permitir, vigente }) {
+function portasDeExecucao({ banco, registros, permitir, vigente, aplicarPerfis }) {
   const registroDe = (id) => registros.find((registro) => registro.id === id);
   const permitido = (id) => permitir(registroDe(id));
   return {
-    vigente, permitido,
-    existentes: (tipo) => (tipo === "modelo.pessoa"
-      ? banco.pessoas.listarPessoas({ incluirInativas: true })
-      : banco.equipamentos.listarEquipamentos({ incluirInativos: true })),
+    vigente, permitido, aplicarPerfis,
+    existentes: (tipo) => ({
+      "modelo.pessoa": () => banco.pessoas.listarPessoas({ incluirInativas: true }),
+      "modelo.equipamento": () => banco.equipamentos.listarEquipamentos({ incluirInativos: true }),
+      "modelo.evento": () => banco.eventos.listarEventos(),
+    })[tipo](),
     eventoAtual: () => idEventoAtual(banco),
     evento: (id) => banco.eventos.consultarEvento(id),
     temOperador: (id) => temOperador(banco, id),
@@ -184,7 +204,7 @@ export function criarLacoCadastroVoz({
 
       const duvida = (motivoDaDuvida, ciclos = []) => ({ estado: "comando", comando: {
         plano: { estado: "duvida", motivo: motivoDaDuvida }, pedidoId, iniciadoEm, ator,
-        canal: vinculo?.canal_microfone, ciclos, permitir, vigente: () => true,
+        canal: vinculo?.canal_microfone, ciclos, permitir,
       } });
       // Pedido negado não sai do computador.
       if (temNegacao(texto)) return duvida("negacao_na_frase");
@@ -243,12 +263,12 @@ export function criarLacoCadastroVoz({
 
       return { estado: "comando", comando: {
         plano, pedidoId, iniciadoEm, ator, canal: vinculo?.canal_microfone, ciclos, permitir,
-        vigente: () => revisoesAcl.revalidarEfeito(revisoes),
+        ...vigencia(banco, revisoesAcl, revisoes, config),
       } };
     },
 
-    async executar({ plano, pedidoId, iniciadoEm, ator, canal, ciclos, permitir, vigente }, sinal) {
-      const portas = portasDeExecucao({ banco, registros, permitir, vigente });
+    async executar({ plano, pedidoId, iniciadoEm, ator, canal, ciclos, permitir, ...vigenciaDoPedido }, sinal) {
+      const portas = portasDeExecucao({ banco, registros, permitir, ...vigenciaDoPedido });
       const criados = new Map();
       return executarCadastroVoz({ pedidoId, iniciadoEm, pessoa: ator, canal, plano, ciclos }, {
         abrirRegistro,

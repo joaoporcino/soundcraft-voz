@@ -16,6 +16,25 @@ function itemNovo(tipo, parametros, { existentes }) {
   return { parametros: { id, ...parametros } };
 }
 
+/** `participante` segue o ID que a operação do catálogo monta a partir do evento e da pessoa. */
+function participante({ id, pessoa }, { evento }) {
+  return evento(id)?.participantes.find((item) => item.id === `${id}-${pessoa}`);
+}
+
+function adicionarParticipante(parametros, portas) {
+  if (!portas.evento(parametros.id)) return recusado("evento_nao_encontrado");
+  return participante(parametros, portas) ? recusado("participante_duplicado") : { parametros };
+}
+
+function adicionarEquipamento(parametros, portas) {
+  const { id, equipamento, pessoa, canal } = parametros;
+  const evento = portas.evento(id);
+  if (!evento) return recusado("evento_nao_encontrado");
+  if (pessoa !== undefined && !participante(parametros, portas)) return recusado("participante_nao_encontrado");
+  const uso = canal === undefined ? `${id}-${equipamento}` : `${id}-${equipamento}-${canal}`;
+  return evento.usosEquipamento.some((item) => item.id === uso) ? recusado("uso_duplicado") : { parametros };
+}
+
 /** O evento só vira o atual se alguém puder comandá-lo depois. */
 function selecionarEvento({ id }, portas) {
   if (!portas.evento(id)) return recusado("evento_nao_encontrado");
@@ -46,6 +65,9 @@ export const PARAMETROS_LOCAIS = Object.freeze({
     if (revisao === undefined) return recusado("mesa_nao_encontrada_ou_inativa");
     return { parametros: { mesa: id, ...parametros, porta: portas[0], revisao } };
   },
+  evento_criar: (parametros, portas) => itemNovo("modelo.evento", parametros, portas),
+  evento_adicionar_participante: adicionarParticipante,
+  evento_adicionar_equipamento: adicionarEquipamento,
   evento_selecionar: selecionarEvento,
   evento_encerrar: encerrarEvento,
 });

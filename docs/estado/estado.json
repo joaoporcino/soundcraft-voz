@@ -11682,6 +11682,12 @@
           "data": "2026-12-23",
           "descricao": "P1 em simulação: teste de voz pelo laço sobre banco JSON temporário, transporte Jev falso e mesa Ui simulada: envio e master no evento padrão com destino e valor conferidos e arquivo da instalação inalterado, ACL exclusiva do evento selecionado, falhas de leitura sem escrita e troca de evento antes do efeito negada; nenhuma chamada ao provedor",
           "ref": "test/integracoes/voz-evento-padrao-e2e.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/cli-voz-evento-e2e.test.js",
+          "descricao": "P2 em simulação: o evento criado por voz recebe os perfis dos papéis; a seleção por pedido explícito aplica as concessões do evento e é recusada quando não há operador de mesa"
         }
       ],
       "justificativa_fora_marco": "Decisão do usuário de 23/12/2026 para a voz operar antes de um evento existir.",
@@ -11692,7 +11698,7 @@
         "PU-37",
         "PU-38"
       ],
-      "proximo_passo": "P1 implementada em simulação (src/aplicacao/casos-de-uso/acesso/). P2 (fluxo decidido na PU-34; depende da PU-37): aplicar ao evento criado por voz os perfis dos papéis informados no pedido, em src/integracoes/eventos-json.js ou na composição; a ativação é só por pedido explícito (PU-38, resolvida); aceite: criar e selecionar um evento não deixa o ator sem acesso de forma silenciosa, e selecionar um evento existente aplica as concessões dele.",
+      "proximo_passo": "P1 e P2 implementadas em simulação. Pendem a PU-37 (operador de mesa no evento novo por voz) e a avaliação com fala real antes do uso.",
       "codigo": [
         "src/aplicacao/casos-de-uso/acesso/avaliar-acesso-pelo-evento-atual.js"
       ],
@@ -11758,14 +11764,15 @@
         }
       ],
       "limitacoes": [
-        "Somente a P1, no pedido de voz pelo laço, com mesa e Jev simulados; o nível permanece contrato até existir o caminho real. CLI, TUI, catálogo da pessoa e comissionar-voz não mudam",
+        "A P1 no pedido de voz pelo laço, com mesa e Jev simulados; o nível permanece contrato até existir o caminho real. CLI, TUI, catálogo da pessoa e comissionar-voz não mudam",
         "No teste de voz a via continua vindo da configuração do piloto, com uma pessoa por entrada e o argumento de pessoa obrigatório; via sem pessoa vinculada é a de pessoa sem cadastro na instalação. Captura de canal sem nenhuma entrada na configuração não existe",
         "No evento padrão, as concessões cobrem somente os candidatos do piloto: as fontes da configuração, os AUX das pessoas configuradas e a principal (PU-31). Cadastros e ACL por voz não estão no catálogo do laço",
         "Na troca de evento, a ação é avaliada pela ACL do contexto novo; se o evento termina e volta o padrão antes do efeito, a ação já interpretada segue no padrão",
         "Não há atomicidade entre a resolução do evento e a emissão na mesa",
         "Nada específico do evento padrão é registrado no histórico (PU-33)",
         "A composição fica em composicao-teste-voz-piloto.js e composicao-contexto-acl.js, rastreadas nas entregas PILOTO-VOZ-CLI e VOZ-LOOP-HARNESS",
-        "No evento padrão só o cadastro por voz é registrado no histórico (VOZ-CADASTROS); os ajustes de mesa não são"
+        "No evento padrão só o cadastro por voz é registrado no histórico (VOZ-CADASTROS); os ajustes de mesa não são",
+        "P2: por voz o operador de mesa não é atribuído (PU-37), e um evento sem operador ativo não pode ser selecionado por voz; os perfis do evento novo cobrem os alvos da configuração do piloto"
       ]
     },
     {
@@ -11805,7 +11812,7 @@
         "PU-42",
         "PU-33"
       ],
-      "proximo_passo": "Selecionar e encerrar evento implementados em simulação. Falta criar evento por voz (C6) e a manutenção (C7).",
+      "proximo_passo": "Eventos por voz implementados em simulação. Falta a manutenção (C7).",
       "codigo": [
         "src/harness/candidatos-trecho.js",
         "src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js",
@@ -12066,6 +12073,34 @@
               "cenario": "VOZ-CADASTROS C6: seleção ambígua, sem pedido explícito, negada, sem ACL ou sem operador não grava"
             }
           ]
+        },
+        {
+          "id": "VOZ-EVENTO-CRIAR",
+          "secao": "docs/especificacoes/harness-interpretacao.md#criar-evento-por-voz",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/apoio/parametros-locais-cadastro.js",
+            "src/aplicacao/casos-de-uso/voz/executar-acao-cadastro.js",
+            "src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js",
+            "src/composicao/voz-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C6: a cantata grava evento, equipamentos, vínculo, escala e usos, sem selecionar"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C6: pedir para ativar o evento sem operador grava o resto e explica a recusa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C6: falha numa ação do meio mantém o gravado e não tenta o resto"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-evento-e2e.test.js",
+              "cenario": "VOZ-CADASTROS C6: operador de mesa, número sem uso, homônimo, evento existente e falta de ACL são recusados"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -12110,6 +12145,12 @@
           "data": "2026-12-23",
           "ref": "test/interfaces/cli-voz-evento-e2e.test.js",
           "descricao": "C6 em simulação, pela CLI com captura, transcrição e Jev falsos e JSON temporário: selecionar e encerrar evento com IDs exatos; ambiguidade, falta de verbo, negação, número não usado, ACL e evento sem operador não gravam"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-23",
+          "ref": "test/interfaces/cli-voz-evento-e2e.test.js",
+          "descricao": "C6 em simulação: a cantata grava em ordem evento, equipamentos, vínculo, pessoa, participantes e usos, com perfis no evento novo e sem selecionar; seleção sem operador recusada com explicação; falha no meio mantém o gravado; operador de mesa, evento existente, homônimo e ACL recusados"
         }
       ],
       "limitacoes": [
