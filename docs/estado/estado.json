@@ -7172,6 +7172,10 @@
             {
               "arquivo": "test/interfaces/assistente.test.js",
               "cenario": "o assistente recusa testar a mesa alterada desde a exibição e relê o endereço"
+            },
+            {
+              "arquivo": "test/composicao/instalador.test.js",
+              "cenario": "sem mesa ativa, consultar e executar orientam o cadastro sem ler a rede"
             }
           ]
         },

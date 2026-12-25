@@ -82,6 +82,7 @@ function passoMesa({ porta, lerMesa }) {
   let confirmada;
   const atual = async (mesa, executar) => {
     const { conexoes } = await configuracoes(porta, executar);
+    if (!conexoes.length) return { semMesa: true };
     if (mesa === undefined && conexoes.length === 1) return conexoes[0];
     return conexoes.find((item) => item.mesa === mesa);
   };
@@ -89,6 +90,7 @@ function passoMesa({ porta, lerMesa }) {
     && a.revisao === b.revisao && a.endereco === b.endereco;
   return passo(porta, async ({ mesa, endereco, revisao }, executar) => {
     const item = await atual(mesa, executar);
+    if (item?.semMesa) return falta("Nenhuma mesa ativa. Cadastre a mesa em Equipamentos e volte, ou use P para pular.");
     const conexao = item?.conexao;
     if (executar && !mesmaConexao(conexao, { mesa, endereco, revisao })) {
       return falhou("A conexão mudou. Confira o endereço e tente de novo.");

@@ -212,6 +212,19 @@ test("mesa, provedor e microfones preservam o cadastro e só testam por pedido",
   assert.equal(banco.conexaoMesa.consultar(alvo.mesa).revisao, 2);
 });
 
+test("sem mesa ativa, consultar e executar orientam o cadastro sem ler a rede", async () => {
+  const porta = {
+    autorizarInstalacao: () => true,
+    despachar: async () => ({ estado: "lido", configuracoes: { conexoes: [] } }),
+  };
+  const { passos } = criarInstalador({ porta, lerMesa: () => assert.fail("não há mesa a ler") });
+  const orientacao = {
+    estado: "falta", motivo: "Nenhuma mesa ativa. Cadastre a mesa em Equipamentos e volte, ou use P para pular.",
+  };
+  assert.deepEqual(await passos.mesa.consultar(), orientacao);
+  assert.deepEqual(await passos.mesa.executar(), orientacao);
+});
+
 test("cada passo recusa identidade copiada antes de consultar ou agir", async (t) => {
   const efeitos = [];
   const registrar = (nome) => () => efeitos.push(nome);
