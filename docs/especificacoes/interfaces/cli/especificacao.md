@@ -119,7 +119,7 @@ A mesa ativa com conexão `fork-fixado` vem do cadastro. Sem conexão, `mesa_sem
 
 A consulta e a ficha mostram o cadastro e os valores efetivos. Confira Configurações da instalação para `configuracao_voz_incompleta` (lista `faltam`) ou `configuracao_voz_invalida` (lista `invalidos`). A credencial vem do cofre, com a variável como alternativa só na ausência da entrada. A falta retorna `credencial_jev_ausente` e a falha do cofre retorna `cofre_indisponivel`.
 
-A saída traz uma linha por aviso, pedido, queda e resultado, em JSON por linha com `--json`. Ctrl+C termina com `cancelado`, contadores e código 0. Recusa ou falha retorna 1.
+A saída traz uma linha por aviso, via recusada na abertura, pedido, queda e resultado, em JSON por linha com `--json`. Ctrl+C termina com `cancelado`, contadores e código 0. Recusa ou falha retorna 1.
 
 ### Processamentos de canal
 

@@ -10377,6 +10377,10 @@
             {
               "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
               "cenario": "CLI encerra a sessão quando a pré-carga falha, antes da captura e do Jev"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
+              "cenario": "VOZ-CLI-CAPTURA-AJUSTE: o teste de voz lê a chave do cofre e, com o cofre em falha, recusa sem abrir o microfone"
             }
           ]
         },
@@ -16604,7 +16608,7 @@
           "tipo": "teste_local",
           "data": "2026-12-25",
           "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
-          "descricao": "VOZ-ESCUTA-REAL em Node 24.21.0 no Windows. CLI, JSON temporário, mesa simulada em loopback, captura, transcrição, cofre e Jev simulados. Aviso antes da abertura, ASIO, descarte, AUX, cadastro, recusas, queda de entrada, exclusividade e encerramento. Os cinco cenários falharam com defeitos deliberados e passaram após a restauração."
+          "descricao": "VOZ-ESCUTA-REAL em Node 24.21.0 no Windows. CLI, JSON temporário, mesa simulada em loopback, captura, transcrição, cofre e Jev simulados. Aviso antes da abertura, ASIO, Python de captura, descarte, AUX, cadastro, recusas, falha na abertura, queda de entrada, exclusividade, encerramento e cofre na simulação e no teste de voz. Os cenários falharam com defeitos deliberados e passaram após a restauração."
         }
       ],
       "limitacoes": [
@@ -17014,6 +17018,14 @@
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
               "cenario": "VOZ-ESCUTA-REAL: cadastro opt-in usa o histórico local e a credencial do ambiente só sem entrada no cofre"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-ESCUTA-REAL: falha no meio da abertura mostra a via recusada e não deixa nada aberto"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-ESCUTA-REAL: a simulação usa a chave do cofre e recusa quando o cofre falha"
             }
           ]
         }

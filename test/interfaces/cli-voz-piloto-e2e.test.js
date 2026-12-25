@@ -356,7 +356,7 @@ test("comissionar-voz não conecta nem escreve quando a frase é negada ou compo
   assert.deepEqual(mesa.comandos, []);
 });
 
-test("VOZ-ESCUTA-REAL: o teste de voz lê a chave do cofre e, com o cofre em falha, recusa sem abrir o microfone", async (t) => {
+test("VOZ-CLI-CAPTURA-AJUSTE: o teste de voz lê a chave do cofre e, com o cofre em falha, recusa sem abrir o microfone", async (t) => {
   const rodar = await prepararCli(t);
   const com = await rodar({ segredos: { presente: () => true, ler: () => "chave-ficticia" },
     ambiente: { TYPESAFE_API_KEY: "" } });
