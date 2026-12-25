@@ -683,6 +683,31 @@ test("PALAVRA-CADASTRO: evento ou pessoa mudados por voz invalidam o trecho que 
   }
 });
 
+/** O Ensaio geral tem a Bia como administradora; com `caio`, é ele quem usa o microfone da mesa lá. */
+function criarEnsaio({ banco }, { caio = false } = {}) {
+  banco.eventos.criarEvento({ id: "ensaio", nome: "Ensaio geral", participantes: [
+    { id: "ensaio-bia", evento: "ensaio", pessoa: "bia", papeis: ["administrador"] },
+    ...(caio ? [{ id: "ensaio-caio", evento: "ensaio", pessoa: "caio", papeis: ["musico"] }] : []),
+  ] });
+  if (caio) banco.eventos.adicionarUsoEquipamento("ensaio", { id: "ensaio-mic", equipamento: "mic", participante: "ensaio-caio" });
+  descartarTrocasPreparo(banco);
+}
+
+test("PALAVRA-CADASTRO: o pedido que troca o evento segue com a ação seguinte, pela mesma pessoa", async (t) => {
+  for (const usb of [false, true]) {
+    const c = await (usb ? comVinculos : preparar)(t, { papelBia: "administrador" });
+    if (usb) await instalarMicrofone(c, "Microfone do notebook");
+    criarEnsaio(c, { caio: usb });
+    const { linhas, saida } = await c.rodar(porVoz({ audios: "bia=" + c.arquivo("bia.wav"),
+      frases: frases("seleciona o Ensaio geral e cadastra a Maria Souza"), roteiro: ["cadastro", "evento_selecionar", { id: "Ensaio geral" }, ...PESSOA, "fim"] }));
+    assert.deepEqual([linhas[1].pessoa, linhas[1].estado], ["bia", "concluido"], saida.stdout + saida.stderr);
+    const { cadastros } = await documento(c);
+    assert.deepEqual([cadastros.selecaoEvento.evento, cadastros.pessoas.some(({ nome }) => nome === "Maria Souza")],
+      ["ensaio", true]);
+    assert.deepEqual((await desfechos(c)).map(({ pessoa_id, resultado }) => [pessoa_id, resultado]), [["bia", "concluido"]]);
+  }
+});
+
 test("PALAVRA-CADASTRO: sem os limites do cadastro a opção é recusada antes de capturar e do Jev", async (t) => {
   const c = await preparar(t);
   const { codigo, corpos, transcritos, linhas } = await c.rodar({ extras: COM_CADASTRO });

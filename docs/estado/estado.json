@@ -16962,6 +16962,10 @@
             {
               "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
               "cenario": "PALAVRA-INVALIDACAO: mudança durante a transcrição ou a interpretação impede a entrega e o efeito"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-INVALIDACAO: só a escrita do próprio pedido renova a origem conferida entre as ações"
             }
           ]
         },
@@ -17077,6 +17081,10 @@
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
               "cenario": "PALAVRA-CADASTRO: evento ou pessoa mudados por voz invalidam o trecho que já estava na fila"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-CADASTRO: o pedido que troca o evento segue com a ação seguinte, pela mesma pessoa"
             },
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",

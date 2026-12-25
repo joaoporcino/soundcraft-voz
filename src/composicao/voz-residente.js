@@ -77,8 +77,8 @@ function portasDoLaco({ config, laco, prazoMs, autorizarJev, fetchImpl, obterCre
       const declarada = config.pessoas.find(({ id }) => id === pessoa);
       return declarada ? { via: declarada.canal_usb, canalMesa: declarada.canal_microfone } : null;
     },
-    interpretar({ pessoa, vinculo, texto, sinal, pedidoId, conferirOrigem }) {
-      const pedido = { pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId, conferirOrigem };
+    interpretar({ pessoa, vinculo, texto, sinal, pedidoId, conferirOrigem, renovarOrigem }) {
+      const pedido = { pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId, conferirOrigem, renovarOrigem };
       const transporte = { fetchImpl, obterCredencial };
       return laco.interpretar({ ...pedido, vinculo, config }, transporte);
     },

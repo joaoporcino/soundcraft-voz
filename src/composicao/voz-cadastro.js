@@ -116,11 +116,15 @@ export function listaDeCandidatos(banco) {
   });
 }
 
-function vigencia(acl, interpretadas) {
+/** Depois de cada escrita do próprio pedido, a origem e as revisões passam a ser as que ele deixou. */
+function vigencia(acl, interpretadas, renovarOrigem) {
   let revisoes = interpretadas;
   return {
     vigente: (escala) => escala ? acl.revalidar(revisoes) : acl.revalidarEfeito(revisoes),
-    atualizarRevisao() { revisoes = acl.lerRevisoes(); },
+    atualizarRevisao() {
+      renovarOrigem?.();
+      revisoes = acl.lerRevisoes();
+    },
   };
 }
 
@@ -198,7 +202,7 @@ export function criarLacoCadastroVoz({
       }
     },
     async interpretar(
-      { config, pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId, vinculo: entrada, conferirOrigem },
+      { config, pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId, vinculo: entrada, conferirOrigem, renovarOrigem },
       { fetchImpl, obterCredencial },
     ) {
       const iniciadoEm = new Date().toISOString();
@@ -290,7 +294,7 @@ export function criarLacoCadastroVoz({
 
       return { estado: "comando", comando: {
         plano, pedidoId, iniciadoEm, ator, canal: vinculo?.canal_microfone, ciclos, permitir,
-        ...vigencia(permitir.acl, revisoes),
+        ...vigencia(permitir.acl, revisoes, renovarOrigem),
       } };
     },
 

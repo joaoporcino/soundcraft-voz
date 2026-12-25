@@ -69,7 +69,7 @@ export function escutarPalavraDeAviso(
     }
   }
 
-  const vigente = (item) => !controle.signal.aborted && !item.via.caida && retrato(item.via)?.chave === item.chave;
+  const vigente = ({ via, chave }) => !controle.signal.aborted && !via.caida && retrato(via)?.chave === chave;
 
   async function atender(item, pedido) {
     const { pessoa, via } = item.vinculo;
@@ -79,6 +79,8 @@ export function escutarPalavraDeAviso(
       contar("pedidos");
       avisar({ tipo: "pedido", pessoa, via, pedido_id: pedidoId, ...resultado });
     };
+    // O pedido pode mudar a própria origem: quem falou continua sendo o ator das ações seguintes.
+    const origemDoPedido = { via: item.via, chave: item.chave };
     let gravar;
     let marca;
     try {
@@ -92,7 +94,8 @@ export function escutarPalavraDeAviso(
       marca = marcarPedido?.();
       const escolha = conferirConexao && !conferirConexao() ? recusado("conexao_alterada") : await interpretar({
         pessoa, vinculo: item.vinculo, texto: pedido, sinal: controle.signal, pedidoId,
-        conferirOrigem: () => vigente(item),
+        conferirOrigem: () => vigente(origemDoPedido),
+        renovarOrigem() { origemDoPedido.chave = retrato(item.via)?.chave; },
       });
       historico.anotar("interpretacao", escolha);
       if (!vigente(item)) {

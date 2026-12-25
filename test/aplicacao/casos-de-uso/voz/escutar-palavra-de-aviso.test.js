@@ -304,6 +304,27 @@ test("PALAVRA-INVALIDACAO: mudança durante a transcrição ou a interpretação
   assert.equal(d.estado.marcas, 0);
 });
 
+test("PALAVRA-INVALIDACAO: só a escrita do próprio pedido renova a origem conferida entre as ações", async (t) => {
+  const conferidas = [];
+  const c = await escutando(t, { portas: {
+    interpretar: async ({ conferirOrigem, renovarOrigem }) => ({ estado: "comando", comando: { conferirOrigem, renovarOrigem } }),
+    async executar({ conferirOrigem, renovarOrigem }) {
+      const conferir = () => conferidas.push(conferirOrigem());
+      conferir();
+      c.estado.evento = "ensaio";
+      conferir();
+      renovarOrigem();
+      conferir();
+      c.estado.evento = "culto";
+      conferir();
+      return { estado: "concluido" };
+    },
+  } });
+  c.falar("d2", { 1: fala(1000) });
+  await c.residente.ocioso();
+  assert.deepEqual(conferidas, [true, false, true, false]);
+});
+
 test("PALAVRA-FILA: fila cheia e espera excedida descartam com contagem e sem conteúdo", async (t) => {
   let liberar;
   const presa = new Promise((resolver) => { liberar = resolver; });

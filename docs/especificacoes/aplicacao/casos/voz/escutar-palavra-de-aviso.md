@@ -31,7 +31,7 @@ Escutar ao mesmo tempo as entradas com vínculo de pessoa ativa e tratar como pe
 6. Entrega o restante ao laço, com a pessoa do vínculo como ator, e confere de novo a origem entre a interpretação e a execução.
 7. Grava um desfecho por pedido no histórico, sem o texto, e publica o evento do pedido. Se `executar` devolver `desfechoGravado`, como no cadastro, nenhuma outra linha é gravada.
 
-Um pedido que muda a pessoa, o vínculo, o evento ou a palavra termina com o próprio desfecho. A mudança vale do trecho seguinte em diante: o que já estava na fila com a origem antiga é invalidado.
+Um pedido que muda a pessoa, o vínculo, o evento ou a palavra termina com o próprio desfecho. Num pedido com várias ações, a origem conferida é renovada depois de cada escrita dele (`renovarOrigem`), e quem falou continua sendo o ator, sempre pela ACL do contexto novo. Mudança feita por outra interface durante o pedido recusa as ações seguintes. A mudança vale do trecho seguinte em diante: o que já estava na fila com a origem antiga é invalidado.
 
 Encerrar cancela o que está em andamento, descarta a fila e fecha todas as capturas.
 
