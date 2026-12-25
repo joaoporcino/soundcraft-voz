@@ -2306,17 +2306,19 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Título:** Instalador no terminal
 - **Nível/andamento:** simulado / pausado
 - **Depende de:** CADASTRO-INSTALACAO-JSON
-- **Especificação:** [docs/arquitetura.md](../arquitetura.md), [docs/especificacoes/interfaces/instalador.md](../especificacoes/interfaces/instalador.md), [docs/especificacoes/aplicacao/casos/instalacao/credencial-jev.md](../especificacoes/aplicacao/casos/instalacao/credencial-jev.md), [docs/especificacoes/dominio/voz/configuracao-servico-voz.md](../especificacoes/dominio/voz/configuracao-servico-voz.md), [docs/especificacoes/interfaces/tui/especificacao.md](../especificacoes/interfaces/tui/especificacao.md)
-- **Código:** [src/aplicacao/casos-de-uso/instalacao/credencial-jev.js](../../src/aplicacao/casos-de-uso/instalacao/credencial-jev.js), [src/composicao/segredos.js](../../src/composicao/segredos.js), [src/integracoes/adapters/cofre-windows.js](../../src/integracoes/adapters/cofre-windows.js)
-- **Testes:** [test/composicao/segredos.test.js](../../test/composicao/segredos.test.js)
-- **Critérios rastreados:** [SEGREDO-NO-COFRE](../especificacoes/aplicacao/casos/instalacao/credencial-jev.md#crit%C3%A9rios-de-aceite)
+- **Especificação:** [docs/arquitetura.md](../arquitetura.md), [docs/especificacoes/interfaces/instalador.md](../especificacoes/interfaces/instalador.md), [docs/especificacoes/aplicacao/casos/instalacao/credencial-jev.md](../especificacoes/aplicacao/casos/instalacao/credencial-jev.md), [docs/especificacoes/dominio/voz/configuracao-servico-voz.md](../especificacoes/dominio/voz/configuracao-servico-voz.md), [docs/especificacoes/interfaces/tui/especificacao.md](../especificacoes/interfaces/tui/especificacao.md), [docs/especificacoes/aplicacao/casos/instalacao/passos-instalacao.md](../especificacoes/aplicacao/casos/instalacao/passos-instalacao.md), [docs/especificacoes/integracoes/adapters/parakeet.md](../especificacoes/integracoes/adapters/parakeet.md)
+- **Código:** [src/aplicacao/casos-de-uso/instalacao/credencial-jev.js](../../src/aplicacao/casos-de-uso/instalacao/credencial-jev.js), [src/composicao/segredos.js](../../src/composicao/segredos.js), [src/integracoes/adapters/cofre-windows.js](../../src/integracoes/adapters/cofre-windows.js), [src/aplicacao/casos-de-uso/instalacao/passos-instalacao.js](../../src/aplicacao/casos-de-uso/instalacao/passos-instalacao.js), [src/composicao/instalador.js](../../src/composicao/instalador.js), [src/integracoes/adapters/instalacao-fichas.js](../../src/integracoes/adapters/instalacao-fichas.js), [src/integracoes/adapters/instalacao-programas.js](../../src/integracoes/adapters/instalacao-programas.js), [src/integracoes/adapters/instalacao-modelo.js](../../src/integracoes/adapters/instalacao-modelo.js)
+- **Testes:** [test/composicao/segredos.test.js](../../test/composicao/segredos.test.js), [test/composicao/instalador.test.js](../../test/composicao/instalador.test.js)
+- **Critérios rastreados:** [SEGREDO-NO-COFRE](../especificacoes/aplicacao/casos/instalacao/credencial-jev.md#crit%C3%A9rios-de-aceite), [INSTALADOR-FICHAS](../especificacoes/aplicacao/casos/instalacao/passos-instalacao.md#crit%C3%A9rios-de-aceite), [INSTALADOR-PASSOS](../especificacoes/aplicacao/casos/instalacao/passos-instalacao.md#crit%C3%A9rios-de-aceite), [INSTALADOR-MODELO](../especificacoes/aplicacao/casos/instalacao/passos-instalacao.md#crit%C3%A9rios-de-aceite)
 - **Evidências:**
   - 2026-12-24 — teste_local: Node 24.21.0 no Windows. Entrada simulada e porta em memória. Os testes detectaram abertura automática, identidade copiada, provedor errado, precedência invertida, fallback em falha, erro exposto, chave visível e gravação vazia. Após restaurar o código, passaram 3 testes de composição e 13 da TUI. (`test/composicao/segredos.test.js`)
+  - 2026-12-24 — teste_local: Node 24.21.0 no Windows. Nove cenários com JSON temporário, processos, dispositivos e respostas HTTP simulados. Falharam os nove ao trocar o segredo, exigir Node 22.14, repetir leitura e gravação, omitir Range, aceitar hash, faixa e tamanho errados e substituir a revisão durante o download. Após restaurar, passaram 9 de 9. (`test/composicao/instalador.test.js`)
 - **Limitações:**
   - A voz ainda usa a variável de ambiente. A ligação à porta de segredos fica para a frente de voz.
-  - O assistente e os demais passos ficam para outras fatias.
+  - A tela e o início por instalar.cmd ficam para a próxima fatia.
+  - Os tamanhos fixos dos três pesos ONNX faltam na referência local. A transferência confere o tamanho informado e exige SHA-256.
 - **Critério de promoção:** CI verde em Windows e Linux com portas simuladas. Para uso, verificar com autorização a gravação e a leitura no cofre do usuário do Windows.
-- **Próximo passo:** Reusar a consulta e a gravação no assistente. Ligar a porta à voz antes de retirar a variável do ambiente.
+- **Próximo passo:** Ligar os passos ao assistente e ao início por instalar.cmd. Integrar a porta de segredos à voz na frente própria.
 
 ### MESA-CONEXAO-CADASTRO
 

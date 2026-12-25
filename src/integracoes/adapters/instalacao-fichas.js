@@ -1,0 +1,42 @@
+const revisao = "467eab0884532adfb9d532c074efa1230962ce34";
+const origem = "https://huggingface.co/alefiury/parakeet-tdt-v3-ptBR-30s-onnx/resolve/" + revisao;
+
+export const fichasInstalacao = [
+  {
+    id: "fork-fixado", tipo: "mesa", nome: "Soundcraft Ui",
+    operacao: "conexao_mesa_salvar", campos: ["mesa", "endereco"], segredos: [],
+    requisitos: { bibliotecas: ["soundcraft-ui-fork"], arquivos: [] },
+    teste: "mesa",
+  },
+  {
+    id: "jev", tipo: "interpretacao", nome: "Jev",
+    operacao: "instalacao_servico_voz_definir",
+    campos: ["confianca-minima", "maximo-acoes", "limiar-sim", "limiar-nao", "passo"],
+    segredos: ["jev"], requisitos: { bibliotecas: [], arquivos: [] },
+    teste: "provedor",
+  },
+  {
+    id: "parakeet-local", tipo: "transcricao", nome: "Parakeet local",
+    operacao: "instalacao_servico_voz_definir", campos: ["python", "modelo"], segredos: [],
+    requisitos: {
+      bibliotecas: ["requirements-parakeet.txt", "requirements-captura.txt"],
+      arquivos: [
+        {
+          nome: "encoder-model.int8.onnx", tamanho: null,
+          sha256: "2c5ebaa2c0a67ef05cc20e794a0d61006d4733054d1f469b42c2a9aad0e40710",
+        },
+        {
+          nome: "decoder_joint-model.int8.onnx", tamanho: null,
+          sha256: "c6ff05fd0e7babc0fce036421d3cc7f979cb2e64e3a7afcab95b29b39bc03c5d",
+        },
+        {
+          nome: "nemo128.onnx", tamanho: null,
+          sha256: "a9fde1486ebfcc08f328d75ad4610c67835fea58c73ba57e3209a6f6cf019e9f",
+        },
+        { nome: "vocab.txt", tamanho: 93939 },
+        { nome: "config.json", tamanho: 91 },
+      ].map((arquivo) => ({ ...arquivo, url: origem + "/" + arquivo.nome })),
+    },
+    teste: "modelo",
+  },
+];

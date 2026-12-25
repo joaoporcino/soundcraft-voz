@@ -5,3 +5,4 @@ export {
 export { consultarEscolhaRetornoLocal, escolherRetornoLocal, registrarMusicoLocal } from './escolha-retorno-local.js';
 export { consultarVinculos } from './consultar-vinculos.js';
 export { consultarCredencialJev, guardarCredencialJev } from './credencial-jev.js';
+export { criarPassosInstalacao } from './passos-instalacao.js';
