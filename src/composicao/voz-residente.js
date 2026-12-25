@@ -220,7 +220,8 @@ export async function escutarMicrofones({ mesa: mesaId, cadastro, sinal }, {
     }
     return await rodarResidente({
       mesaId, cadastro, prazoMs: 5000, maximoNaFila: 8, esperaMaximaMs: 10_000, sinal, banco, registro, aoEvento,
-      criarSessao, fetchImpl, credencial, configuracao, origem: "cli",
+      criarSessao, fetchImpl, credencial, origem: "cli",
+      configuracao: { ...configuracao, pythonCaptura: ambiente.SOUNDCRAFT_PYTHON_CAPTURA?.trim() },
       criarBackend,
     });
   } finally {
@@ -238,7 +239,7 @@ async function rodarResidente({
   arquivo, mesaId, cadastro, prazoMs, maximoNaFila, esperaMaximaMs, sinal, banco, registro, aoEvento,
   criarSessao, fetchImpl, credencial, configuracao, backend, criarBackend, origem,
 }) {
-  const { python, modelo, passo } = configuracao;
+  const { python, pythonCaptura, modelo, passo } = configuracao;
   const mesa = await criarLacoVozMesa({ arquivo, mesa: mesaId, banco, limites: configuracao, passo });
   if (mesa.falha) return mesa.falha;
   const transcricao = criarTranscricao({ criarSessao, python, modelo });
@@ -265,7 +266,7 @@ async function rodarResidente({
     if (sinal?.aborted) return { estado: "cancelado" };
     if (carga.estado !== "pronto") return carga;
     const real = origem === "cli";
-    backend ??= criarBackend({ python, asio: true });
+    backend ??= criarBackend({ python: pythonCaptura || python, asio: true });
     residente = escutarPalavraDeAviso(
       { autorizarLocal: true, autorizarJev: true, maximoNaFila, esperaMaximaMs, origem },
       {
@@ -295,7 +296,11 @@ async function rodarResidente({
     const inicio = await residente.iniciar();
     if (sinal?.aborted) return { estado: "cancelado", contadores: (await encerramento).contadores };
     if (inicio.estado !== "escutando") return inicio;
+    // O aviso lista o que se tenta abrir: a via recusada na abertura precisa aparecer antes de alguém falar nela.
     if (!real) aoEvento?.({ tipo: "escutando", vias: inicio.vias });
+    else for (const { estado, ...via } of inicio.vias) {
+      if (estado === "recusada") aoEvento?.({ tipo: "via_recusada", ...via });
+    }
     const interrompido = real ? await cancelado.promise : await Promise.race([
       backend.fim().then(() => residente.ocioso()).then(() => false), cancelado.promise,
     ]);

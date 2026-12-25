@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { setTimeout as esperar } from "node:timers/promises";
@@ -26,7 +27,7 @@ const comConfianca = (resposta) => resposta && {
 async function preparar(t, {
   semArquivo = false, endereco, papelBia = "musico", perfilRestrito = false, sobrescritas = {}, listas, mesaCadastrada = false,
 } = {}) {
-  const pasta = await mkdtemp(join(process.cwd(), "soundcraft-residente-"));
+  const pasta = await mkdtemp(join(tmpdir(), "soundcraft-residente-"));
   t.after(() => rm(pasta, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
   const arquivo = (nome) => join(pasta, nome);
   const simulador = criarMesaUiSimulada({
@@ -771,7 +772,7 @@ const SERVICO = {
 const COFRE = { presente: () => true, ler: (nome) => nome === "jev" ? "chave-ficticia" : null };
 
 function escuta(t, c, { extras = [], ambiente = {}, segredos = COFRE, roteiro = [...AUMENTAR],
-  aoInterpretar, aoAbrir, comHistorico = false, frases = FRASES, json = true } = {}) {
+  aoInterpretar, aoAbrir, carga = { estado: "pronto" }, falharAbertura = [], comHistorico = false, frases = FRASES, json = true } = {}) {
   const controle = new AbortController();
   if (comHistorico) ambiente.SOUNDCRAFT_REGISTRO = c.arquivo("historico.jsonl");
   const linhas = [];
@@ -812,7 +813,7 @@ function escuta(t, c, { extras = [], ambiente = {}, segredos = COFRE, roteiro = 
       criarSessao(opcoes) {
         chamadas.push(opcoes);
         const sessao = {
-          async iniciar() { sessoes.add(sessao); return { estado: "pronto" }; },
+          async iniciar() { sessoes.add(sessao); return carga; },
           async encerrar() { sessoes.delete(sessao); },
           async motor({ audio }) {
             const texto = frases[amplitudeDe(audio.subarray(44))];
@@ -827,6 +828,7 @@ function escuta(t, c, { extras = [], ambiente = {}, segredos = COFRE, roteiro = 
           async listar() { chamadas.push(["listar", opcoes]); return entradas; },
           async abrir({ entrada, canais, formato }, { aoQuadros, aoFalha }) {
             chamadas.push(["abrir", opcoes, entrada, canais]);
+            if (falharAbertura.includes(entrada)) throw Object.assign(new Error("x"), { motivo: "permissao_negada" });
             return {
               formato: { ...formato, canais: canais.length },
               iniciar() {
@@ -865,10 +867,10 @@ async function prepararEscuta(t, opcoes) {
 test("VOZ-ESCUTA-REAL: anuncia antes de abrir, descarta sem palavra e ajusta só o AUX da pessoa após uma queda", async (t) => {
   const c = await prepararEscuta(t);
   const e = escuta(t, c, { comHistorico: true, ambiente: {
-    SOUNDCRAFT_PYTHON: "python-efetivo", get TYPESAFE_API_KEY() { throw Error("leu o ambiente"); },
+    SOUNDCRAFT_PYTHON: "python-efetivo", SOUNDCRAFT_PYTHON_CAPTURA: "python-captura", get TYPESAFE_API_KEY() { throw Error("leu o ambiente"); },
   } });
   await e.pronto();
-  const opcoes = { python: "python-efetivo", asio: true };
+  const opcoes = { python: "python-captura", asio: true };
   assert.deepEqual(e.chamadas, [
     { python: "python-efetivo", modelo: "modelo-salvo" }, ["listar", opcoes], "aviso",
     ["listar", opcoes], ["abrir", opcoes, "mic", [2]], ["listar", opcoes], ["abrir", opcoes, "usb", [29]],
@@ -944,6 +946,30 @@ test("VOZ-ESCUTA-REAL: sem mesa, com duas ou fora do loopback recusa antes da ca
   assert.deepEqual([e.abertos.size, e.sessoes.size, (await documento(c)).cadastros.sessaoServico], [0, 0, null]);
 });
 
+test("VOZ-ESCUTA-REAL: falha no meio da abertura mostra a via recusada e não deixa nada aberto", async (t) => {
+  const c = await prepararEscuta(t);
+  const livre = async (e) => assert.deepEqual(
+    [e.abertos.size, e.sessoes.size, c.simulador.clientes, (await documento(c)).cadastros.sessaoServico ?? null], [0, 0, 0, null]);
+
+  const semModelo = escuta(t, c, { carga: { estado: "falha", motivo: "modelo_ausente" } });
+  assert.equal(await semModelo.execucao, 1);
+  assert.deepEqual(semModelo.linhas(), [{ estado: "falha", motivo: "modelo_ausente" }]);
+  await livre(semModelo);
+
+  // A primeira captura abre e a segunda falha: a escuta segue só com a primeira.
+  const parcial = escuta(t, c, { falharAbertura: ["usb"], aoAbrir: (parar) => setImmediate(parar), json: false });
+  assert.equal(await parcial.execucao, 0);
+  assert.deepEqual(parcial.linhas().slice(1, -1), ["via_recusada · bia · permissao_negada"]);
+  assert.match(parcial.linhas().at(-1), /^cancelado · .*pedidos=0/);
+  await livre(parcial);
+
+  // Por último: encerrar a sessão do serviço descarta a seleção manual do evento (PU-44).
+  const nenhuma = escuta(t, c, { falharAbertura: ["mic", "usb"] });
+  assert.equal(await nenhuma.execucao, 1);
+  assert.equal(nenhuma.linhas().at(-1).motivo, "nenhuma_via_escutada");
+  await livre(nenhuma);
+});
+
 test("VOZ-ESCUTA-REAL: recusa a segunda instância e cancela a interpretação antes do efeito", async (t) => {
   const c = await prepararEscuta(t);
   const iniciou = Promise.withResolvers();
@@ -965,6 +991,38 @@ test("VOZ-ESCUTA-REAL: recusa a segunda instância e cancela a interpretação a
     [[], 0, 0, null]);
   const seguinte = escuta(t, c, { aoAbrir: (parar) => parar() });
   assert.equal(await seguinte.execucao, 0);
+});
+
+test("VOZ-ESCUTA-REAL: a simulação usa a chave do cofre e recusa quando o cofre falha", async (t) => {
+  const c = await preparar(t);
+  const ambiente = { get TYPESAFE_API_KEY() { throw Error("leu o ambiente"); } };
+  const autorizacoes = [];
+  const rodar = async (segredos) => {
+    let saida = "";
+    const codigo = await executarCli(["voz", "residente", "simular", "--config", c.arquivo("piloto.json"),
+      "--audios", `bia=${c.arquivo("bia.wav")}`, "--prazo-ms", "5000", "--autorizar-local", "true",
+      "--autorizar-jev", "true", "--json"], {
+      cadastros: c.banco, terminal: TERMINAL, segredos,
+      ambiente: Object.defineProperties({ SOUNDCRAFT_PYTHON: "p", SOUNDCRAFT_PARAKEET_MODELO: "m",
+        SOUNDCRAFT_VOZ_MAXIMO_ACOES: "3", SOUNDCRAFT_VOZ_CONFIANCA_MINIMA: "0" }, Object.getOwnPropertyDescriptors(ambiente)),
+      stdout: { write: (parte) => { saida += parte; } }, stderr: { write() {} },
+      async fetchJev(_url, { body, headers }) {
+        autorizacoes.push(headers.Authorization);
+        return Response.json(responder(JSON.parse(body), "fim"));
+      },
+      vozResidente: { intervaloMs: 1, criarSessao: () => ({
+        iniciar: async () => ({ estado: "pronto" }), encerrar: async () => {},
+        motor: async () => ({ estado: "transcrito", texto: FRASES[1000] }),
+      }) },
+    });
+    return { codigo, saida };
+  };
+  const comCofre = await rodar(COFRE);
+  assert.equal(comCofre.codigo, 0, comCofre.saida);
+  assert.deepEqual(autorizacoes, ["Bearer chave-ficticia"]);
+  const semCofre = await rodar({ ...COFRE, ler() { throw Error("segredo"); } });
+  assert.deepEqual([semCofre.codigo, JSON.parse(semCofre.saida)], [1, { estado: "recusado", motivo: "cofre_indisponivel" }]);
+  assert.equal(autorizacoes.length, 1);
 });
 
 test("VOZ-ESCUTA-REAL: cadastro opt-in usa o histórico local e a credencial do ambiente só sem entrada no cofre", async (t) => {

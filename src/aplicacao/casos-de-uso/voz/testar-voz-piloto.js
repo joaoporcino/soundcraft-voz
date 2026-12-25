@@ -84,7 +84,9 @@ export async function executarTesteVozPiloto({
   let captura = { ...entrada.captura, taxa, duracao };
   if (!validarPreparacao(captura)) return recusado("configuracao_captura_ou_modelo_invalida");
   if (duracao > config.travas.duracao_maxima_fala_ms) return recusado("duracao_acima_do_limite");
-  const escolherComando = await prepararEscolha();
+  let escolherComando;
+  // Só a leitura da credencial lança aqui: o cofre com falha recusa antes de abrir o microfone.
+  try { escolherComando = await prepararEscolha(); } catch { return recusado("cofre_indisponivel"); }
   if (!escolherComando) return recusado("credencial_jev_ausente");
 
   const executar = comissionamento ? prepararComissionamento({ config, vinculo }, comissionamento)

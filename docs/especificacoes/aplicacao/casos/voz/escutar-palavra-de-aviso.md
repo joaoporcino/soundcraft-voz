@@ -49,11 +49,11 @@ A palavra não concede permissão. A concessão da pessoa é conferida pelo laç
 
 ## Escuta na CLI
 
-O comando `voz escutar` autoriza o microfone e o intérprete nesta execução. A montagem em `src/composicao/voz-residente.js` usa a mesma transcrição, laço, roteamento e histórico da simulação, com origem `cli`. A fonte é o backend contínuo sounddevice com ASIO habilitado na descoberta e na captura. A configuração vem do [serviço de voz](../../../dominio/voz/configuracao-servico-voz.md#composição-efetiva). A fila comporta 8 trechos, com espera de 10 s e prazo de 5 s por chamada ao intérprete.
+O comando `voz escutar` autoriza o microfone e o intérprete nesta execução. A montagem em `src/composicao/voz-residente.js` usa a mesma transcrição, laço, roteamento e histórico da simulação, com origem `cli`. A fonte é o backend contínuo sounddevice com ASIO habilitado na descoberta e na captura, no Python da configuração efetiva ou, quando informado, em `SOUNDCRAFT_PYTHON_CAPTURA` (a [mesma origem da captura](../../../integracoes/capturador-audio.md)); a transcrição usa sempre o da configuração. A configuração vem do [serviço de voz](../../../dominio/voz/configuracao-servico-voz.md#composição-efetiva). A fila comporta 8 trechos, com espera de 10 s e prazo de 5 s por chamada ao intérprete.
 
 Antes da captura, a composição verifica a configuração efetiva, a credencial, a exclusividade no computador e a mesa cadastrada. A sessão do calendário começa antes de resolver as vias. Uma linha anuncia dispositivo, via, microfone quando houver, pessoa atual ou ausência, palavra de aviso, endereço da mesa e o envio somente do texto após a palavra. A pessoa pode mudar com o evento. O laço revalida origem, conexão e ACL a cada pedido e mantém as verificações de escrita.
 
-A queda de uma entrada produz `via_encerrada` e preserva as demais. Cada pedido informa pessoa, estado e motivo quando houver. A saída e o histórico omitem áudio e transcrição. Ctrl+C cancela o trabalho em andamento e a fila, fecha capturas, transcrição e mesa, encerra a sessão do calendário e libera a exclusividade. O resultado `cancelado` traz os contadores. A limpeza também ocorre em falha após a abertura.
+A via recusada na abertura produz `via_recusada` com o motivo, e a queda de uma entrada produz `via_encerrada`; as duas preservam as demais. Cada pedido informa pessoa, estado e motivo quando houver. A saída e o histórico omitem áudio e transcrição. Ctrl+C cancela o trabalho em andamento e a fila, fecha capturas, transcrição e mesa, encerra a sessão do calendário e libera a exclusividade. O resultado `cancelado` traz os contadores. A limpeza também ocorre em falha após a abertura.
 
 ## Simulação na CLI
 

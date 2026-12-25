@@ -47,7 +47,7 @@ async function prepararCli(t) {
   return async ({
     escolha = "aumentar_4", viaCapturada = 30, silencio = false, sinalAbortar, interromperCaptura,
     opcoes = {}, ambiente = {}, configuracao = config, carga = { estado: "pronto" }, cadastros, terminal,
-    comandoCli = "testar-voz", frase = FRASE,
+    comandoCli = "testar-voz", frase = FRASE, segredos,
   } = {}) => {
     await writeFile(arquivo, JSON.stringify(configuracao));
     const etapas = [];
@@ -61,7 +61,7 @@ async function prepararCli(t) {
     const codigo = await executarCli([
       "retorno", comandoCli, ...Object.entries(args).flatMap(([k, v]) => ["--" + k, String(v)]), "--json",
     ], {
-      sinalAbortar, cadastros, terminal,
+      sinalAbortar, cadastros, terminal, segredos,
       ambiente: { SOUNDCRAFT_PYTHON: "python-modelo", SOUNDCRAFT_PYTHON_CAPTURA: "python-captura",
         SOUNDCRAFT_PARAKEET_MODELO: "modelo-local", TYPESAFE_API_KEY: "credencial-de-teste", ...ambiente },
       stdout: { write: (linha) => { saida += linha; } },
@@ -354,4 +354,15 @@ test("comissionar-voz não conecta nem escreve quando a frase é negada ou compo
   }
   assert.equal(mesa.ws.upgradeCount, 0);
   assert.deepEqual(mesa.comandos, []);
+});
+
+test("VOZ-ESCUTA-REAL: o teste de voz lê a chave do cofre e, com o cofre em falha, recusa sem abrir o microfone", async (t) => {
+  const rodar = await prepararCli(t);
+  const com = await rodar({ segredos: { presente: () => true, ler: () => "chave-ficticia" },
+    ambiente: { TYPESAFE_API_KEY: "" } });
+  assert.equal(com.codigo, 0, com.diagnostico);
+  const falho = await rodar({ segredos: { presente: () => true, ler() { throw Error("segredo"); } } });
+  assert.deepEqual([falho.codigo, falho.resultado, falho.etapas],
+    [1, { estado: "recusado", motivo: "cofre_indisponivel" }, []]);
+  assert.doesNotMatch(falho.diagnostico, /segredo/);
 });
