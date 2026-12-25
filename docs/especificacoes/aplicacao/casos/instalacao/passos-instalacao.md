@@ -2,7 +2,7 @@
 nome: "Passos da instalação"
 resumo: "Consultar e executar a preparação local por etapa."
 status: "em_construcao"
-ultima_alteracao: "2026-12-24"
+ultima_alteracao: "2026-12-25"
 links_referencia: ["../../../interfaces/instalador.md", "../../../integracoes/adapters/parakeet.md"]
 ---
 ## Situação atual

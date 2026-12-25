@@ -2,7 +2,7 @@
 nome: "Credencial do Jev"
 resumo: "Consultar a origem e guardar a chave no cofre do usuário."
 status: "em_construcao"
-ultima_alteracao: "2026-12-24"
+ultima_alteracao: "2026-12-25"
 links_referencia: ["../../../interfaces/instalador.md"]
 ---
 ## Situação atual

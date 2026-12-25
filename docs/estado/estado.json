@@ -7071,8 +7071,7 @@
       ],
       "limitacoes": [
         "A voz ainda usa a variável de ambiente. A ligação à porta de segredos fica para a frente de voz.",
-        "O início por instalar.cmd e o comando local ainda precisam de validação interativa no Windows. O comando fica na pasta do projeto.",
-        "Os tamanhos fixos dos três pesos ONNX faltam na referência local. A transferência confere o tamanho informado e exige SHA-256."
+        "O início por instalar.cmd e o comando local ainda precisam de validação interativa no Windows. O comando fica na pasta do projeto."
       ],
       "proximo_passo": "Conferir o início e a retomada em Windows com autorização. Integrar a porta de segredos à voz na frente própria.",
       "pendencias_usuario": [
@@ -7124,6 +7123,10 @@
             {
               "arquivo": "test/interfaces/assistente.test.js",
               "cenario": "o assistente oferece migrar a variável mesmo com limites prontos e só copia por Enter"
+            },
+            {
+              "arquivo": "test/interfaces/assistente.test.js",
+              "cenario": "o assistente sai do campo após confirmação incerta e mostra a situação relida"
             }
           ]
         },
@@ -7161,6 +7164,14 @@
             {
               "arquivo": "test/composicao/instalador.test.js",
               "cenario": "provedor valida os limites na operação e consulta a presença sem ler a chave"
+            },
+            {
+              "arquivo": "test/composicao/instalador.test.js",
+              "cenario": "cada passo recusa identidade copiada antes de consultar ou agir"
+            },
+            {
+              "arquivo": "test/interfaces/assistente.test.js",
+              "cenario": "o assistente recusa testar a mesa alterada desde a exibição e relê o endereço"
             }
           ]
         },
@@ -7193,6 +7204,14 @@
             {
               "arquivo": "test/composicao/instalador.test.js",
               "cenario": "vocabulário e configuração exigem o tamanho declarado antes de publicar"
+            },
+            {
+              "arquivo": "test/composicao/instalador.test.js",
+              "cenario": "o modelo reaproveita a pasta existente e só troca caminhos divergentes na revisão confirmada"
+            },
+            {
+              "arquivo": "test/interfaces/assistente.test.js",
+              "cenario": "o assistente mantém os caminhos com P e autoriza a troca com Enter"
             }
           ]
         },
@@ -7227,6 +7246,14 @@
             {
               "arquivo": "test/interfaces/assistente.test.js",
               "cenario": "o assistente oferece migrar a variável mesmo com limites prontos e só copia por Enter"
+            },
+            {
+              "arquivo": "test/interfaces/assistente.test.js",
+              "cenario": "abrir e reler os passos do assistente preserva o último pedido do evento"
+            },
+            {
+              "arquivo": "test/interfaces/assistente.test.js",
+              "cenario": "abrir o assistente só consulta programas, bibliotecas, modelo e cadastro"
             }
           ]
         }
@@ -7249,6 +7276,12 @@
           "data": "2026-12-25",
           "ref": "test/interfaces/assistente.test.js",
           "descricao": "Node 24.21.0 no Windows. Processos, cofre, leitura da mesa, microfones e download simulados. Os 11 cenários novos ou reforçados falharam ao omitir o aceite, sobrescrever o comando, alterar a chave, aceitar controle interno, ignorar o cofre, executar ao pular, trocar o destino e ocultar a migração. Após restaurar, passaram 11 testes do instalador, 3 de segredos, 3 do assistente e 14 da ficha."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-25",
+          "ref": "test/composicao/instalador.test.js",
+          "descricao": "Node no Windows, com processos, cofre, mesa, download e arquivos simulados. Correções da revisão: falharam os cenários ao usar o ID como pasta do modelo, mudar o tamanho do encoder, ignorar a .venv, retirar a autorização, não comparar ou não enviar a conexão exibida, trocar caminhos sem consentimento ou revisão, contar consultas como pedido, confundir confirmação incerta e executar na abertura. Após restaurar, passaram 16 testes de composição e segredos, 8 do assistente, 14 da ficha e 2 da composição do terminal."
         }
       ],
       "criterio_promocao": "CI verde em Windows e Linux com portas simuladas. Para uso, verificar com autorização o início por duplo clique, o comando local e a gravação e leitura no cofre do usuário do Windows."

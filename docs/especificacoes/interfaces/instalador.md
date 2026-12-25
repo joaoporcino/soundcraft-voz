@@ -2,7 +2,7 @@
 nome: "Instalador no terminal"
 resumo: "Fichas dos adapters, preparação da instalação e credencial do Jev."
 status: "em_construcao"
-ultima_alteracao: "2026-12-24"
+ultima_alteracao: "2026-12-25"
 links_referencia: ["../aplicacao/casos/instalacao/credencial-jev.md", "../aplicacao/casos/instalacao/passos-instalacao.md"]
 ---
 ## Situação atual
