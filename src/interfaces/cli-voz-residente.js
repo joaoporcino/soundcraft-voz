@@ -1,4 +1,17 @@
 /** Entrada da CLI para o residente de voz. */
+const DESCARTES = Object.freeze({
+  sem_palavra: "a frase não começou com a palavra de aviso",
+  sem_fala: "não reconheci fala no som",
+  trecho_curto: "som curto demais",
+  trecho_longo: "fala longa demais",
+  falha_transcricao: "a transcrição falhou",
+  fila_cheia: "há falas demais na fila",
+  espera_excedida: "demorou demais na fila",
+  sem_pessoa: "o microfone está sem pessoa",
+  invalidado: "o cadastro ou o evento mudou durante a fala",
+  falha: "falha ao tratar o som",
+});
+
 function linhaDeEscuta(evento) {
   const { tipo, pessoa, estado, motivo, vias, palavra, endereco, envio, contadores } = evento;
   const texto = (valor) => String(valor).replace(/[\p{Cc}\u2028\u2029]/gu, " ");
@@ -7,6 +20,8 @@ function linhaDeEscuta(evento) {
       `${via.microfone ?? via.dispositivo} (${via.api}, via ${via.via}) · ${via.pessoa ?? "sem pessoa"}`);
     return texto(`Escuta de ${entradas.join(", ")}. Palavra de aviso “${palavra}”. Mesa ${endereco}. ${envio}`);
   }
+  if (tipo === "escutando") return texto(`Escutando. Diga “${palavra}” e o pedido na mesma frase, sem pausa.`);
+  if (tipo === "descarte") return `Descartado: ${DESCARTES[motivo] ?? motivo}.`;
   if (tipo) return texto([tipo, pessoa ?? evento.microfone, estado, motivo, evento.registro].filter(Boolean).join(" · "));
   if (contadores) return `${estado} · ${Object.entries(contadores).map(([nome, n]) => nome + "=" + n).join(" ")}`;
   return JSON.stringify(evento);

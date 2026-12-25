@@ -838,7 +838,7 @@ const SERVICO = {
 const COFRE = { presente: () => true, ler: (nome) => nome === "jev" ? "chave-ficticia" : null };
 
 function escuta(t, c, { extras = [], ambiente = {}, segredos = COFRE, roteiro = [...AUMENTAR],
-  aoInterpretar, aoAbrir, carga = { estado: "pronto" }, falharAbertura = [], comHistorico = false, frases = FRASES, json = true } = {}) {
+  aoInterpretar, aoAbrir, carga = { estado: "pronto" }, falharAbertura = [], comHistorico = false, frases = FRASES, json = true, criarBackend, aoEscutar } = {}) {
   const controle = new AbortController();
   if (comHistorico) ambiente.SOUNDCRAFT_REGISTRO = c.arquivo("historico.jsonl");
   const linhas = [];
@@ -865,6 +865,7 @@ function escuta(t, c, { extras = [], ambiente = {}, segredos = COFRE, roteiro = 
       linhas.push(parte);
       if (parte.includes('"tipo":"aviso"')) chamadas.push("aviso");
       if (parte.includes('"tipo":"pedido"')) terminar();
+      if (parte.includes('"tipo":"escutando"')) aoEscutar?.(terminar);
     } },
     stderr: { write(parte) { linhas.push(parte); } },
     async fetchJev(_url, { body, headers, signal }) {
@@ -889,7 +890,7 @@ function escuta(t, c, { extras = [], ambiente = {}, segredos = COFRE, roteiro = 
         };
         return sessao;
       },
-      criarBackend(opcoes) {
+      criarBackend: criarBackend ?? ((opcoes) => {
         return {
           async listar() { chamadas.push(["listar", opcoes]); return entradas; },
           async abrir({ entrada, canais, formato }, { aoQuadros, aoFalha }) {
@@ -906,14 +907,16 @@ function escuta(t, c, { extras = [], ambiente = {}, segredos = COFRE, roteiro = 
             };
           },
         };
-      },
+      }),
     },
   });
-  function falar(entrada, amplitude) {
+  const sequencias = new Map();
+  function falar(entrada, amplitude, ms) {
     const { aoQuadros } = abertos.get(entrada);
-    const pcm = fala(amplitude);
+    const pcm = fala(amplitude, ms);
     for (let i = 0; i < pcm.length; i += 3200) {
-      aoQuadros({ sequencia: i / 3200 + 1, dados: pcm.subarray(i, i + 3200) });
+      sequencias.set(entrada, (sequencias.get(entrada) ?? 0) + 1);
+      aoQuadros({ sequencia: sequencias.get(entrada), dados: pcm.subarray(i, i + 3200) });
     }
   }
   return {
@@ -958,7 +961,9 @@ test("VOZ-ESCUTA-REAL: anuncia antes de abrir, descarta sem palavra e ajusta só
   assert.deepEqual(e.pedidos, Array(3).fill("aumenta meu retorno"));
   assert.deepEqual(e.autorizacoes, Array(3).fill("Bearer chave-ficticia"));
   assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
-  const [, queda, pedido, fim] = e.linhas();
+  const [, aberta, descarte, queda, pedido, fim] = e.linhas();
+  assert.deepEqual(aberta, { tipo: "escutando", palavra: "mesa de som" });
+  assert.deepEqual(descarte, { tipo: "descarte", motivo: "sem_palavra" });
   assert.deepEqual(queda, { tipo: "via_encerrada", pessoa: "caio", via: 2, motivo: "desconexao" });
   assert.deepEqual(pedido, { tipo: "pedido", pessoa: "bia", via: 29, estado: "aplicado_simulado" });
   assert.deepEqual([fim.estado, fim.contadores.pedidos, fim.contadores.sem_palavra], ["cancelado", 1, 1]);
@@ -967,6 +972,27 @@ test("VOZ-ESCUTA-REAL: anuncia antes de abrir, descarta sem palavra e ajusta só
   const historico = await desfechos(c);
   assert.deepEqual(historico.map(({ pessoa_id, origem }) => [pessoa_id, origem]), [["bia", "cli"]]);
   assert.doesNotMatch(JSON.stringify([historico, e.linhas()]), /aumenta meu retorno|alto demais|chave-ficticia/);
+});
+
+test("VOZ-ESCUTA-RETORNO: anuncia a escuta aberta e cada motivo de descarte uma vez, sem o que foi dito", async (t) => {
+  const c = await prepararEscuta(t);
+  const e = escuta(t, c, { json: false });
+  await e.pronto();
+  await esperar(0);
+  for (const [amplitude, ms] of [[2000], [2000], [2000, 100], [2000, 100]]) e.falar("usb", amplitude, ms);
+  for (let i = 0; i < 500 && e.transcritos.length < 2; i += 1) await esperar(2);
+  await esperar(20);
+  e.terminar();
+  assert.equal(await e.execucao, 0);
+  const linhas = e.linhas();
+  assert.deepEqual(linhas.slice(1, -1).toSorted(), [
+    "Descartado: a frase não começou com a palavra de aviso.", "Descartado: som curto demais.",
+    "Escutando. Diga “mesa de som” e o pedido na mesma frase, sem pausa.",
+  ].toSorted());
+  assert.match(linhas[0], /^Escuta de /);
+  assert.match(linhas[1], /^Escutando\. /);
+  assert.match(linhas.at(-1), /^cancelado · .*sem_palavra=2 .*trecho_curto=2 /);
+  assert.doesNotMatch(linhas.join("\n"), /violão|alto demais|caio está/);
 });
 
 test("VOZ-ESCUTA-REAL: faltas, limites misturados e falha do cofre recusam antes de descobrir ou capturar", async (t) => {
@@ -1033,7 +1059,8 @@ test("VOZ-ESCUTA-REAL: falha no meio da abertura mostra a via recusada e não de
   // A primeira captura abre e a segunda falha: a escuta segue só com a primeira.
   const parcial = escuta(t, c, { falharAbertura: ["usb"], aoAbrir: (parar) => setImmediate(parar), json: false });
   assert.equal(await parcial.execucao, 0);
-  assert.deepEqual(parcial.linhas().slice(1, -1), ["via_recusada · bia · permissao_negada"]);
+  assert.deepEqual(parcial.linhas().slice(1, -1), ["via_recusada · bia · permissao_negada",
+    "Escutando. Diga “mesa de som” e o pedido na mesma frase, sem pausa."]);
   assert.match(parcial.linhas().at(-1), /^cancelado · .*pedidos=0/);
   await livre(parcial);
 
@@ -1104,7 +1131,7 @@ test("VOZ-ESCUTA-REAL: cadastro opt-in usa o histórico local e a credencial do 
   await e.pronto();
   e.falar("usb", 1000);
   assert.equal(await e.execucao, 0);
-  assert.equal(e.linhas()[1].estado, "concluido");
+  assert.equal(e.linhas().find(({ tipo }) => tipo === "pedido").estado, "concluido");
   assert.ok((await documento(c)).cadastros.pessoas.some(({ nome }) => nome === "Maria Souza"));
   assert.equal(e.autorizacoes[0], "Bearer ficticia");
   const historico = await readFile(c.arquivo("cadastro.json.registro.jsonl"), "utf8");

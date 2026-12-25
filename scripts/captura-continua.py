@@ -8,6 +8,7 @@ import argparse
 import importlib.util
 import json
 import os
+import queue
 import struct
 import sys
 import threading
@@ -21,6 +22,7 @@ TAXA_MAX_HZ = 192_000
 TAXAS_ESCUTA = (16_000, 48_000, 44_100)
 PRAZO_CONSULTA_S = 1.0
 PRAZO_CONSULTAS_S = 8.0
+FILA_BLOCOS = 50
 APIS_PADRAO_WINDOWS = ("Windows WASAPI", "Windows DirectSound", "MME")
 
 
@@ -56,12 +58,13 @@ class FonteSounddevice:
             return False
         return True
 
-    def abrir(self, *, indice, asio_canais, canais_abertos, taxa, representacao, quadros):
+    def abrir(self, *, indice, asio_canais, canais_abertos, taxa, representacao, quadros, ao_receber, ao_terminar):
         sd = self.diagnostico.sd
         extras = None if asio_canais is None else sd.AsioSettings(channel_selectors=asio_canais)
         return sd.RawInputStream(
             device=indice, samplerate=taxa, blocksize=quadros, channels=canais_abertos,
             dtype=representacao, extra_settings=extras,
+            callback=ao_receber, finished_callback=ao_terminar,
         )
 
 
@@ -158,9 +161,24 @@ def capturar(fonte, texto_pedido, comandos, saida):
     total = len(canais) if asio else entrada["canais"]
     posicoes = list(range(total)) if asio else [via - 1 for via in canais]
     largura = BYTES_POR_AMOSTRA[representacao]
+    fila = queue.Queue(maxsize=FILA_BLOCOS)
+    terminado = threading.Event()
+    perdido = False
+
+    def receber(dados, _quadros, _tempo, estado):
+        # Thread de áudio: só copia, sem escrever nem esperar.
+        nonlocal perdido
+        perda = perdido or bool(estado.input_overflow)
+        try:
+            fila.put_nowait((bytes(dados), perda))
+            perdido = False
+        except queue.Full:
+            perdido = True
+
     fluxo = fonte.abrir(
         indice=entrada["indice"], asio_canais=[via - 1 for via in canais] if asio else None,
         canais_abertos=total, taxa=taxa, representacao=representacao, quadros=quadros,
+        ao_receber=receber, ao_terminar=terminado.set,
     )
     try:
         negociada = float(fluxo.samplerate)
@@ -182,7 +200,14 @@ def capturar(fonte, texto_pedido, comandos, saida):
         threading.Thread(target=vigiar, daemon=True).start()
         sequencia = 0
         while not encerrar.is_set():
-            dados, perda = fluxo.read(quadros)
+            # Lido antes da fila: o que chegou antes do fim ainda é entregue.
+            acabou = terminado.is_set()
+            try:
+                dados, perda = fila.get(timeout=0.05)
+            except queue.Empty:
+                if acabou and not encerrar.is_set():
+                    raise Recusa("falha_dispositivo_audio") from None
+                continue
             sequencia += 1
             cabecalho = struct.pack("<IB", sequencia, bool(perda))
             escrever(saida, b"B", cabecalho + extrair_vias(dados, total, posicoes, largura))

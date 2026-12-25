@@ -21,6 +21,7 @@ export function escutarPalavraDeAviso(
   {
     vinculos, descoberta, criarCapturador, criarDetector, declarado, palavra, eventoAtual, transcrever,
     interpretar, executar, conferirConexao, abrirHistorico, marcarPedido, novoId, agora, antesDeAbrir, aoEvento = () => {},
+    aoDescarte = () => {},
   },
 ) {
   const controle = new AbortController();
@@ -34,7 +35,14 @@ export function escutarPalavraDeAviso(
   let consumindo = false;
   let iniciado = false;
 
-  const contar = (motivo) => { contadores[motivo] += 1; };
+  const anunciados = new Set();
+  /** O primeiro descarte de cada motivo é avisado só pelo nome, sem nada do trecho. */
+  const contar = (motivo) => {
+    contadores[motivo] += 1;
+    if (motivo === "pedidos" || anunciados.has(motivo)) return;
+    anunciados.add(motivo);
+    try { aoDescarte(motivo); } catch { /* só observação */ }
+  };
   /** O observador não pode derrubar a captura nem a fila. */
   const avisar = (evento) => { try { aoEvento(evento); } catch { /* só observação */ } };
 

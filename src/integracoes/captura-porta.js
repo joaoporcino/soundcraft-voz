@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 const BYTES_POR_AMOSTRA = Object.freeze({ int16: 2, float32: 4 });
 const MOTIVOS_DO_BACKEND = new Set([
   "backend_indisponivel", "dispositivo_ausente", "permissao_negada", "sobrecarga_de_captura",
-  "desconexao", "captura_interrompida", "falha_dispositivo_audio",
+  "desconexao", "captura_interrompida", "audio_acima_do_tempo_real", "falha_dispositivo_audio",
 ]);
 const inteiroEntre = (valor, minimo, maximo) => Number.isSafeInteger(valor) && valor >= minimo && valor <= maximo;
 const texto = (valor) => typeof valor === "string" && valor.trim() !== "";

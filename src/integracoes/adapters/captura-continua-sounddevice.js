@@ -7,6 +7,8 @@ const CABECALHO = 5;
 const TIPO_CONTROLE = 0x4a;
 const TIPO_BLOCO = 0x42;
 const BYTES_POR_AMOSTRA = Object.freeze({ int16: 2, float32: 4 });
+/** Folga para a rajada da fila e do pipe; acima disso, o driver não está entregando áudio de verdade. */
+const MARGEM_DE_AUDIO_MS = 10_000;
 
 const erroDe = (motivo) => Object.assign(new Error("captura_continua"), { motivo });
 
@@ -43,6 +45,7 @@ function lerControle(conteudo) {
 export function criarBackendSounddevice({
   python, asio = false, script = PROCESSO, ambiente = process.env,
   prazoEncerramentoMs = 2000, prazoListagemMs = 15_000, spawn = iniciarProcesso,
+  relogio = () => performance.now(),
 } = {}) {
   if (typeof python !== "string" || !python.trim()) throw new TypeError("python_de_captura_invalido");
 
@@ -105,6 +108,8 @@ export function criarBackendSounddevice({
       let encerrando = false;
       let terminada = false;
       let motivo;
+      let inicio;
+      let audioMs = 0;
       const fechado = new Promise((concluir) => processo.once("close", () => concluir()));
 
       const cancelar = () => {
@@ -136,6 +141,7 @@ export function criarBackendSounddevice({
       function iniciar() {
         if (iniciada || encerrando || terminada) return;
         iniciada = true;
+        inicio = relogio();
         processo.stdin.write("iniciar\n");
       }
 
@@ -143,6 +149,11 @@ export function criarBackendSounddevice({
         if (encerrando || terminada) return true;
         if (tipo === TIPO_BLOCO) {
           if (!iniciada || conteudo.length < CABECALHO) return false;
+          audioMs += (formato.quadrosPorBloco * 1000) / formato.taxa;
+          if (audioMs > 1.5 * (relogio() - inicio) + MARGEM_DE_AUDIO_MS) {
+            terminar("audio_acima_do_tempo_real");
+            return true;
+          }
           aoQuadros({
             sequencia: conteudo.readUInt32LE(0), perda: conteudo[4] !== 0, dados: conteudo.subarray(CABECALHO),
           });

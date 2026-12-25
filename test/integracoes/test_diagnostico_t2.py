@@ -76,3 +76,16 @@ def test_seleciona_via_explicita_e_gera_pcm16_mono(diagnostico, api):
 def test_perda_ou_formato_invalido_impedem_publicar_wav(diagnostico, opcoes, motivo):
     with pytest.raises(ValueError, match=f"^{motivo}$"):
         executar(diagnostico, **opcoes)
+
+
+@pytest.mark.parametrize("api", ["Windows DirectSound", "Windows WDM-KS"])
+def test_recusa_api_sem_leitura_bloqueante_antes_de_abrir(diagnostico, api):
+    modulo, backend = diagnostico
+    with pytest.raises(ValueError, match="api_sem_leitura_bloqueante"):
+        executar(diagnostico, api=api)
+    args = SimpleNamespace(
+        dispositivo="0", api=api, canal=1, canais=None, amostragem=16000, duracao_ms=251, bloco_ms=100,
+    )
+    backend.RawInputStream = backend.InputStream = lambda **_: pytest.fail("abriu o dispositivo")
+    with pytest.raises(ValueError, match="api_sem_leitura_bloqueante"):
+        modulo.medir_niveis(args)

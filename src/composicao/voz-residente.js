@@ -246,6 +246,7 @@ async function rodarResidente({
   let residente;
   let encerrarSessao;
   let escutou = false;
+  let palavraAnunciada;
   const cancelado = Promise.withResolvers();
   let encerramento;
   const cancelar = () => {
@@ -284,10 +285,14 @@ async function rodarResidente({
         marcarPedido: () => banco.calendario?.iniciarPedido(),
         novoId: randomUUID,
         agora: () => performance.now(),
-        antesDeAbrir: real ? ({ vias, palavra }) => aoEvento?.({
-          tipo: "aviso", vias, palavra, endereco: mesa.endereco,
-          envio: "Só o texto depois da palavra de aviso vai ao intérprete.",
-        }) : undefined,
+        antesDeAbrir: real ? ({ vias, palavra }) => {
+          palavraAnunciada = palavra;
+          aoEvento?.({
+            tipo: "aviso", vias, palavra, endereco: mesa.endereco,
+            envio: "Só o texto depois da palavra de aviso vai ao intérprete.",
+          });
+        } : undefined,
+        aoDescarte: real ? (motivo) => aoEvento?.({ tipo: "descarte", motivo }) : undefined,
         aoEvento: real ? ({ tipo, pessoa, via, microfone, estado, motivo, registro: falha }) =>
           aoEvento?.({ tipo, pessoa, via, microfone, estado, motivo, registro: falha }) : aoEvento,
       },
@@ -302,8 +307,11 @@ async function rodarResidente({
     escutou = true;
     // O aviso lista o que se tenta abrir: a via recusada na abertura precisa aparecer antes de alguém falar nela.
     if (!real) aoEvento?.({ tipo: "escutando", vias: inicio.vias });
-    else for (const { estado, ...via } of inicio.vias) {
-      if (estado === "recusada") aoEvento?.({ tipo: "via_recusada", ...via });
+    else {
+      for (const { estado, ...via } of inicio.vias) {
+        if (estado === "recusada") aoEvento?.({ tipo: "via_recusada", ...via });
+      }
+      aoEvento?.({ tipo: "escutando", palavra: palavraAnunciada });
     }
     const interrompido = real ? await cancelado.promise : await Promise.race([
       backend.fim().then(() => residente.ocioso()).then(() => false), cancelado.promise,
