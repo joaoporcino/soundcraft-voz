@@ -13,9 +13,33 @@ const DESCARTES = Object.freeze({
   falha: "falha ao tratar o som",
 });
 
+const texto = (valor) => String(valor).replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, " ");
+const numero = (valor, casas) => valor.toFixed(casas).replace(".", ",");
+
+/** Uma linha por trecho do teste: o que foi entendido ou por que o trecho foi descartado. */
+function linhaDeTrecho({ pessoa, via, motivo, transcrito, reconhecida, depoisDaPalavra, pedido, duracaoMs, nivelDbfs }) {
+  if (motivo) return `Descartado: ${DESCARTES[motivo] ?? motivo}.`;
+  const partes = [`Entendi “${transcrito}”`,
+    depoisDaPalavra ? "depois da palavra" : reconhecida ? "palavra reconhecida" : "palavra não reconhecida"];
+  if (pedido !== undefined) partes.push(`pedido “${pedido}”`);
+  else if (reconhecida) partes.push("aguardando o pedido");
+  partes.push(`${numero(duracaoMs / 1000, 1)} s`, `${numero(nivelDbfs, 0)} dBFS`, `${pessoa}, via ${via}`);
+  return texto(partes.join(" · "));
+}
+
+function linhaDeTeste(evento) {
+  const { tipo, vias } = evento;
+  if (tipo === "trecho") return linhaDeTrecho(evento);
+  if (tipo === "aviso") {
+    const entradas = vias.map((via) =>
+      `${via.microfone ?? via.dispositivo} (${via.api}, via ${via.via}) · ${via.pessoa ?? "sem pessoa"}`);
+    return `Teste do microfone. Nada é gravado nem enviado. Fale; Ctrl+C encerra.\n${texto(`Escuta de ${entradas.join(", ")}.`)}`;
+  }
+  return linhaDeEscuta(evento);
+}
+
 function linhaDeEscuta(evento) {
   const { tipo, pessoa, estado, motivo, vias, palavra, endereco, envio, contadores } = evento;
-  const texto = (valor) => String(valor).replace(/[\p{Cc}\u2028\u2029]/gu, " ");
   if (tipo === "aviso") {
     const entradas = vias.map((via) =>
       `${via.microfone ?? via.dispositivo} (${via.api}, via ${via.via}) · ${via.pessoa ?? "sem pessoa"}`);
@@ -35,6 +59,16 @@ export async function executarCliEscuta({ mesa, cadastro }, {
   const anunciar = (evento) => publicar(evento, linhaDeEscuta(evento));
   const resultado = await escutarMicrofones({ mesa, cadastro, sinal: sinalAbortar }, {
     ...vozResidente, banco: cadastros, ambiente, fetchImpl: fetchJev, registro, aoEvento: anunciar, segredos, terminal, caminhoBanco: instalacao.caminhoPadrao,
+  });
+  anunciar(resultado);
+  return resultado.estado === "cancelado" ? 0 : 1;
+}
+
+export async function executarCliTesteEscuta(_, { publicar, ambiente, sinalAbortar, cadastros, vozResidente }) {
+  const { testarMicrofones } = await import("../composicao/voz-residente.js");
+  const anunciar = (evento) => publicar(evento, linhaDeTeste(evento));
+  const resultado = await testarMicrofones({ sinal: sinalAbortar }, {
+    ...vozResidente, banco: cadastros, ambiente, aoEvento: anunciar,
   });
   anunciar(resultado);
   return resultado.estado === "cancelado" ? 0 : 1;

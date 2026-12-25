@@ -1,6 +1,6 @@
 /**
  * Residente de voz: escuta as entradas com vínculo de pessoa ativa e entrega ao laço só o pedido dito depois
- * da palavra de aviso. Contrato: docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md.
+ * da palavra de aviso. Com `aoTrecho`, é o teste do microfone: só mostra o que entendeu. Contrato: docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md.
  */
 import {
   camposVinculoComputador, mesmoDispositivo, situacaoEntradaComputador, taxaDeEscuta,
@@ -23,7 +23,7 @@ export function escutarPalavraDeAviso(
   {
     vinculos, descoberta, criarCapturador, criarDetector, declarado, palavra, eventoAtual, transcrever,
     interpretar, executar, conferirConexao, abrirHistorico, marcarPedido, novoId, agora, antesDeAbrir, aoEvento = () => {},
-    aoDescarte = () => {},
+    aoDescarte = () => {}, aoTrecho,
   },
 ) {
   const controle = new AbortController();
@@ -41,12 +41,29 @@ export function escutarPalavraDeAviso(
   /** O primeiro descarte de cada motivo é avisado só pelo nome, sem nada do trecho. */
   const contar = (motivo) => {
     contadores[motivo] += 1;
+    // No teste cada descarte aparece; o trecho sem a palavra já sai com o texto.
+    if (aoTrecho && motivo !== "pedidos" && motivo !== "sem_palavra") observar({ motivo });
     if (motivo === "pedidos" || anunciados.has(motivo)) return;
     anunciados.add(motivo);
     try { aoDescarte(motivo); } catch { /* só observação */ }
   };
   /** O observador não pode derrubar a captura nem a fila. */
   const avisar = (evento) => { try { aoEvento(evento); } catch { /* só observação */ } };
+
+  const observar = (trecho) => { try { aoTrecho(trecho); } catch { /* só observação */ } };
+
+  /** Teste do microfone: o que seguiria para o intérprete só é mostrado. */
+  function mostrar(item, transcrito, pedido) {
+    const { pessoa, via } = item.vinculo;
+    const depoisDaPalavra = pedido !== undefined && pedido !== null
+      && pedidoDepoisDaPalavra(transcrito, item.palavra) === undefined;
+    if (pedido) contar("pedidos");
+    else if (pedido === undefined) contar("sem_palavra");
+    observar({
+      pessoa, via, transcrito, reconhecida: pedido !== undefined, depoisDaPalavra,
+      ...(pedido && { pedido }), duracaoMs: item.duracaoMs, nivelDbfs: item.nivelDbfs,
+    });
+  }
 
   function motivoDoPiloto(vinculo) {
     const informado = declarado(vinculo.pessoa);
@@ -186,6 +203,7 @@ export function escutarPalavraDeAviso(
     if (!vigente(item)) return contar("invalidado");
     if (!temPalavras(transcricao.texto)) return contar("sem_fala");
     const pedido = pedidoDe(item, transcricao.texto);
+    if (aoTrecho) return mostrar(item, transcricao.texto, pedido);
     if (pedido === null) return;
     if (pedido === undefined) return contar("sem_palavra");
     await atender(item, pedido);
@@ -227,7 +245,8 @@ export function escutarPalavraDeAviso(
         else if (via.aberto?.motivo) {
           contar("invalidado");
           avisar({ tipo: "via_recusada", microfone: via.microfone, via: via.vinculo.via, motivo: via.aberto.motivo });
-        } else if (via.aberto) enfileirar({ via, ...via.aberto, fimMs: evento.fimMs, pcm: evento.pcm, chegou: agora() });
+        } else if (via.aberto) enfileirar({ via, ...via.aberto, fimMs: evento.fimMs, nivelDbfs: evento.nivelDbfs,
+          duracaoMs: (evento.pcm.length / 2 / via.taxa) * 1000, pcm: evento.pcm, chegou: agora() });
         else contar("invalidado");
       }
       conferirEspera(via);
@@ -347,7 +366,7 @@ export function escutarPalavraDeAviso(
   return Object.freeze({
     async iniciar() {
       if (autorizarLocal !== true) return recusado("consentimento_local_obrigatorio");
-      if (autorizarJev !== true) return recusado("provedor_nao_autorizado");
+      if (!aoTrecho && autorizarJev !== true) return recusado("provedor_nao_autorizado");
       if (iniciado || controle.signal.aborted) return recusado("residente_ja_iniciado");
       iniciado = true;
       let resolvidas;

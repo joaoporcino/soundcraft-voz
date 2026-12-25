@@ -17469,6 +17469,26 @@
               "cenario": "PALAVRA-PAUSA: depois de ouvir só a palavra, o pedido seguinte ajusta o AUX da pessoa no simulador"
             }
           ]
+        },
+        {
+          "id": "VOZ-TESTE-MICROFONE",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js",
+            "src/composicao/voz-residente.js",
+            "src/interfaces/cli-voz-residente.js",
+            "src/aplicacao/operacoes/catalogo-voz-residente.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-TESTE-MICROFONE: mostra o que entendeu sem rede, mesa, credencial, histórico, calendário nem gravação"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-TESTE-MICROFONE: recusa --json, faltas orientadas e terminal que não é local"
+            }
+          ]
         }
       ]
     },

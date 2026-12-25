@@ -26,6 +26,7 @@ function potencia(quadro) {
 }
 
 /**
+ * `trecho.nivelDbfs` é o nível médio só dos quadros com fala.
  * `receber` devolve, na ordem, `inicio` quando a fala começa e `trecho` (com `pcm`) ou `descartado` (com
  * `motivo`) quando ela termina. `inicio.emMs` e `trecho.fimMs` são a posição, no áudio da via, do começo e do
  * fim da fala. Trecho acima do máximo é descartado inteiro, sem cortar o pedido ao meio.
@@ -40,7 +41,8 @@ export function criarDetectorDeFala({ taxa, ...ajustes }) {
   let posicaoMs = 0;
 
   function processar(quadro, eventos) {
-    const fala = potencia(quadro) >= limiar;
+    const nivel = potencia(quadro);
+    const fala = nivel >= limiar;
     posicaoMs += QUADRO_MS;
     if (!trecho) {
       if (!fala) {
@@ -48,13 +50,16 @@ export function criarDetectorDeFala({ taxa, ...ajustes }) {
         if (margem.length * QUADRO_MS > margemMs) margem.shift();
         return;
       }
-      trecho = { quadros: margem, falaMs: 0, silencioMs: 0, duracaoMs: margem.length * QUADRO_MS, longo: false };
+      trecho = { quadros: margem, falaMs: 0, soma: 0, silencioMs: 0, duracaoMs: margem.length * QUADRO_MS, longo: false };
       margem = [];
       eventos.push({ tipo: "inicio", emMs: posicaoMs - QUADRO_MS });
     }
     trecho.duracaoMs += QUADRO_MS;
     trecho.silencioMs = fala ? 0 : trecho.silencioMs + QUADRO_MS;
-    if (fala) trecho.falaMs += QUADRO_MS;
+    if (fala) {
+      trecho.falaMs += QUADRO_MS;
+      trecho.soma += nivel;
+    }
     if (!trecho.longo) trecho.quadros.push(quadro);
     if (!trecho.longo && trecho.duracaoMs > maximoMs) {
       trecho.longo = true;
@@ -64,7 +69,8 @@ export function criarDetectorDeFala({ taxa, ...ajustes }) {
     if (trecho.silencioMs < silencioMs) return;
     if (!trecho.longo) {
       eventos.push(trecho.falaMs < minimoFalaMs ? { tipo: "descartado", motivo: "trecho_curto" }
-        : { tipo: "trecho", pcm: juntar(trecho.quadros), fimMs: posicaoMs - trecho.silencioMs });
+        : { tipo: "trecho", pcm: juntar(trecho.quadros), fimMs: posicaoMs - trecho.silencioMs,
+          nivelDbfs: 10 * Math.log10(trecho.soma / (trecho.falaMs / QUADRO_MS)) });
     }
     trecho = null;
   }

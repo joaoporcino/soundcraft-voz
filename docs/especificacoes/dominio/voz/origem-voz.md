@@ -54,11 +54,13 @@ A [interface de captura](../../integracoes/capturador-audio.md) descreve como ob
 1. A captura abre as entradas do computador com [vínculo fixo](vinculo-entrada-computador.md) de pessoa ativa e, no USB da mesa, as vias dos [microfones do evento](origem-microfone-mesa.md#origens-do-momento). Via sem pessoa não é transcrita.
 2. O detector de voz separa os trechos de fala de cada via, sem misturar vias, e a transcrição ocorre neste computador.
 3. A palavra é procurada no início do trecho transcrito, sem diferenciar acento, caixa ou pontuação. Palavra parecida não vale.
-4. Sem a palavra, áudio e texto são descartados. Não vão ao provedor, ao histórico nem ao log. A única exceção é o trecho dentro da espera da regra 6.
+4. Sem a palavra, áudio e texto são descartados. Não vão ao provedor, ao histórico nem ao log. A exceção é o trecho dentro da espera da regra 6. A transcrição não é mostrada, salvo no [teste do microfone](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#teste-do-microfone).
 5. Com a palavra, só o que vem depois dela segue para o [laço do harness](../../harness-interpretacao.md#voz-e-texto-no-mesmo-loop), com a pessoa da origem como ator. A palavra ouvida não concede permissão, e a ACL é conferida como sempre.
 6. A palavra sozinha não gera comando e deixa aquela via à espera do pedido. Se a próxima fala transcrita da mesma via começar em até 5 s depois do fim da fala da palavra, o texto inteiro dela é o pedido e vai ao intérprete, sem repetir a palavra.
 
 **Decisão de 25/12/2026 (usuário):** à pergunta “Aceitar uma pausa curta entre “mesa de som” e o pedido?”, a resposta foi “Sim, até 5 segundos”.
+
+**Decisão de 25/12/2026 (usuário):** à pergunta “Crio um modo de teste que mostra na tela o que o programa entendeu da sua fala?”, a resposta foi “Pode criar”, sabendo que o modo só roda quando ligado, não grava nada e não chama o Jev. A exceção vale só para o comando `voz testar`.
 
 Sobre a espera da regra 6:
 

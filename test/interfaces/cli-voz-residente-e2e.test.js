@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { setTimeout as esperar } from "node:timers/promises";
@@ -841,7 +841,7 @@ const SERVICO = {
 const COFRE = { presente: () => true, ler: (nome) => nome === "jev" ? "chave-ficticia" : null };
 
 function escuta(t, c, { extras = [], ambiente = {}, segredos = COFRE, roteiro = [...AUMENTAR],
-  aoInterpretar, aoAbrir, carga = { estado: "pronto" }, falharAbertura = [], comHistorico = false, frases = FRASES, json = true, criarBackend, aoEscutar } = {}) {
+  aoInterpretar, aoAbrir, carga = { estado: "pronto" }, falharAbertura = [], comHistorico = false, frases = FRASES, json = true, criarBackend, aoEscutar, comando = "escutar" } = {}) {
   const controle = new AbortController();
   if (comHistorico) ambiente.SOUNDCRAFT_REGISTRO = c.arquivo("historico.jsonl");
   const linhas = [];
@@ -860,7 +860,7 @@ function escuta(t, c, { extras = [], ambiente = {}, segredos = COFRE, roteiro = 
   const pronto = Promise.withResolvers();
   const limite = setTimeout(terminar, 5000);
   t.after(() => clearTimeout(limite));
-  const execucao = executarCli(["voz", "escutar", ...extras, ...(json ? ["--json"] : [])], {
+  const execucao = executarCli(["voz", comando, ...extras, ...(json ? ["--json"] : [])], {
     terminal: TERMINAL, cadastros: c.banco, sinalAbortar: controle.signal,
     ambiente,
     instalacao: { caminhoPadrao: c.arquivo("cadastro.json") }, segredos,
@@ -994,6 +994,69 @@ test("PALAVRA-PAUSA: depois de ouvir só a palavra, o pedido seguinte ajusta o A
   assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
   assert.match(linhas.at(-1), /palavra_sem_pedido=0 /);
   assert.doesNotMatch(linhas.join("\n"), /aumenta meu retorno/);
+});
+
+test("VOZ-TESTE-MICROFONE: mostra o que entendeu sem rede, mesa, credencial, histórico, calendário nem gravação", async (t) => {
+  const c = await prepararEscuta(t);
+  const pasta = dirname(c.arquivo("cadastro.json"));
+  const retrato = async () => Promise.all((await readdir(pasta, { recursive: true, withFileTypes: true }))
+    .filter((item) => item.isFile()).map(async (item) => {
+      const caminho = join(item.parentPath, item.name);
+      return [caminho, await readFile(caminho, "latin1")];
+    }));
+  const antes = await retrato();
+  const consultas = [];
+  const proibido = () => { consultas.push(1); throw Error("não deveria consultar"); };
+  const e = escuta(t, c, {
+    comando: "testar", json: false, comHistorico: true, aoInterpretar: proibido,
+    segredos: { presente: proibido, ler: proibido },
+    ambiente: { get TYPESAFE_API_KEY() { return proibido(); }, get JEV_API_KEY() { return proibido(); } },
+    frases: { 1000: "mesa de som, silencia\u001b[2J o violão", 2000: "o violão está alto", 3000: "mesa de som", 4000: "aumenta" },
+  });
+  await e.pronto();
+  await esperar(0);
+  const linhas = () => e.linhas().join("\n").split("\n");
+  const ate = async (quantas) => {
+    for (let i = 0; i < 500 && linhas().filter((linha) => /^(Entendi|Descartado)/.test(linha)).length < quantas; i += 1) {
+      await esperar(2);
+    }
+  };
+  for (const [posicao, amplitude] of [1000, 2000, 3000, 4000].entries()) {
+    e.falar("usb", amplitude);
+    await ate(posicao + 1);
+  }
+  e.falar("usb", 2000, 100);
+  await ate(5);
+  const concorrente = escuta(t, c, { json: false });
+  assert.equal(await concorrente.execucao, 1);
+  assert.match(concorrente.linhas().join(), /residente_ja_iniciado/);
+  e.terminar();
+  assert.equal(await e.execucao, 0);
+  const saida = linhas();
+  assert.equal(saida[0], "Teste do microfone. Nada é gravado nem enviado. Fale; Ctrl+C encerra.");
+  assert.match(saida[1], /^Escuta de .*via 29.* · bia/);
+
+  assert.match(saida[2], /^Entendi “mesa de som, silencia \[2J o violão” · palavra reconhecida · pedido “silencia \[2J o violão” · 1,\d s · -30 dBFS · bia, via 29$/);
+  assert.match(saida[3], /^Entendi “o violão está alto” · palavra não reconhecida · 1,\d s · -24 dBFS/);
+  assert.match(saida[4], /^Entendi “mesa de som” · palavra reconhecida · aguardando o pedido · /);
+  assert.match(saida[5], /^Entendi “aumenta” · depois da palavra · pedido “aumenta” · /);
+  assert.equal(saida[6], "Descartado: som curto demais.");
+  assert.match(saida.at(-1), /^cancelado · .*sem_palavra=1 .*pedidos=2/);
+  assert.ok(!saida.join("").includes("\u001b"));
+  assert.deepEqual([e.pedidos, e.autorizacoes, c.simulador.conexoes, c.simulador.comandos], [[], [], 0, []]);
+  assert.deepEqual(await retrato(), antes);
+  assert.ok(!(await documento(c)).cadastros.sessaoServico);
+  assert.deepEqual(consultas, []);
+});
+
+test("VOZ-TESTE-MICROFONE: recusa --json, faltas orientadas e terminal que não é local", async (t) => {
+  const c = await comVinculos(t);
+  const comJson = escuta(t, c, { comando: "testar" });
+  assert.equal(await comJson.execucao, 2);
+  const semModelo = escuta(t, c, { comando: "testar", json: false });
+  assert.equal(await semModelo.execucao, 1);
+  assert.match(semModelo.linhas().join(), /configuracao_voz_incompleta/);
+  assert.deepEqual([comJson.chamadas, semModelo.chamadas], [[], []]);
 });
 
 test("VOZ-ESCUTA-RETORNO: anuncia a escuta aberta e cada motivo de descarte uma vez, sem o que foi dito", async (t) => {

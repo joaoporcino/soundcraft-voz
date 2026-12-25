@@ -11,7 +11,7 @@ links_referencia: ["../../../dominio/voz/origem-voz.md", "resolver-entrada-da-pe
 
 # Escutar os microfones até a palavra de aviso
 
-Código: [escutar-palavra-de-aviso.js](../../../../../src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js). Sem ID de catálogo: a CLI o alcança por `voz_residente_simular` e `voz_escutar`.
+Código: [escutar-palavra-de-aviso.js](../../../../../src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js). Sem ID de catálogo: a CLI o alcança por `voz_residente_simular`, `voz_escutar` e `voz_testar`.
 
 ## Objetivo
 
@@ -61,6 +61,14 @@ Com a captura aberta, a saída publica `escutando`, com a palavra cadastrada, e 
 
 A via recusada na abertura produz `via_recusada` com o motivo, e a queda de uma entrada produz `via_encerrada`; as duas preservam as demais. Cada pedido informa pessoa, estado e motivo quando houver. A saída e o histórico omitem áudio e transcrição. Ctrl+C cancela o trabalho em andamento e a fila, fecha capturas, transcrição e mesa, encerra a sessão do calendário e libera a exclusividade. O resultado `cancelado` traz os contadores. A limpeza também ocorre em falha após a abertura. A simulação não abre sessão do calendário, e a execução que não chegou a escutar conserva o evento escolhido à mão ([PU-44](../../../dominio/eventos/calendario.md#encerramento-do-serviço-pu-44)).
 
+## Teste do microfone
+
+`voz testar` (`voz_testar`) usa o mesmo caso de uso com a porta `aoTrecho`, só na CLI e no terminal local. Com ela, o caso de uso não chama `interpretar`, `executar`, `abrirHistorico` nem `marcarPedido` e não exige `autorizarJev`. A porta recebe, de cada trecho transcrito, o texto, se a palavra foi reconhecida, o pedido que seguiria, a duração do trecho e o nível médio da fala em dBFS, e de cada trecho descartado, o motivo. Vínculos, captura, detector, transcrição local, comparação da palavra, espera do pedido e exclusividade são os de `voz escutar`.
+
+A montagem não exige chave do Jev, conexão da mesa nem limites, e não consulta cofre ou credencial. Exige Python, modelo e entrada vinculada, com as mesmas recusas orientadas. Não inicia sessão do calendário, não grava histórico nem arquivo. O registro do catálogo leva `semEscritaLocal`, e a fachada não o conta como último pedido do evento nem leva ao histórico uma troca de evento pendente.
+
+A saída começa com “Teste do microfone. Nada é gravado nem enviado. Fale; Ctrl+C encerra.” e o dispositivo de cada via, traz uma linha por trecho e termina com os contadores. Caracteres de controle são removidos. O comando não tem `--json`, para não incentivar a gravação do texto, e não existe na TUI nem por voz.
+
 ## Simulação na CLI
 
 `voz residente simular [--config PILOTO | --mesa ID] --audios pessoa=arquivo.wav,... --prazo-ms N --autorizar-local true --autorizar-jev true [--cadastro true] [--passo N] [--maximo-na-fila 8] [--espera-maxima-ms 10000]` roda o caso de uso sobre arquivos WAV (PCM de 16 bits, mono, 16 kHz), em tempo real, com cada arquivo em uma única via. Vale a do microfone da mesa que a pessoa usa no evento, ou a do vínculo fixo na ausência desse microfone. As demais ficam em silêncio. Nenhum dispositivo é aberto. Com `--config`, vale a mesa do piloto e a conferência das vias e dos canais declarados, inclusive para o USB. A composição preserva a via declarada e descarta antes da transcrição a pessoa fora do piloto (`pessoa_fora_do_piloto`) ou a entrada divergente (`entrada_computador_divergente_do_piloto`). Usar `--config` e `--mesa` juntos retorna `escolha_config_ou_mesa`. Sem o arquivo, vale a [mesa cadastrada](../../piloto-voz-retorno.md#origem-da-mesa-e-dos-alvos-na-voz), com `--mesa ID` para escolher entre várias. Sem o arquivo, antes de interpretar cada pedido e antes de cada escrita, o serviço verifica se a mesa segue ativa com a conexão inicial. Uma mudança resulta em `conexao_alterada` sem envio ao endereço antigo ou ao novo. A nova conexão vale ao reiniciar. A falta de conexão (`mesa_sem_conexao`), a ambiguidade (`mesa_ambigua`) e o endereço fora de `127.0.0.1:porta` (`mesa_fora_da_simulacao`) recusam antes da captura. A transcrição usa o Parakeet local (`SOUNDCRAFT_PYTHON`, `SOUNDCRAFT_PARAKEET_MODELO`) e o intérprete exige a [credencial do Jev](../instalacao/credencial-jev.md), `SOUNDCRAFT_VOZ_MAXIMO_ACOES` e `SOUNDCRAFT_VOZ_CONFIANCA_MINIMA`, sem padrão. O comando publica uma linha por evento e conclui com `concluido` e os contadores; `cancelado` quando interrompido. O laço é o mesmo de `retorno testar-voz --laco true`: [níveis, mutes](executar-pedido-pelo-laco.md), [filtros](../../executor-operacoes.md#processamentos-de-canal) e [controles](../../../harness-interpretacao.md#controles-por-voz).
@@ -74,6 +82,7 @@ Com `--cadastro true`, desligado por padrão, o pedido também pode ser um [cada
 - `PALAVRA-RESIDENTE`: as vias são escutadas ao mesmo tempo sem se misturar, um pedido por vez, e a queda ou o encerramento não deixa captura aberta.
 - `PALAVRA-DESCARTE`: sem a palavra nada chega ao intérprete, ao histórico nem aos eventos, e a saída não traz o que foi dito.
 - `PALAVRA-PAUSA`: a palavra sozinha faz a próxima fala da mesma via, iniciada em até 5 s, valer como pedido uma única vez, com destino e parâmetros conferidos. Fora do prazo, em outra via ou depois de troca de origem, nenhuma chamada ao intérprete acontece.
+- `VOZ-TESTE-MICROFONE`: `voz testar` mostra o que entendeu sem rede, intérprete, mesa, cofre, credencial, histórico, sessão do calendário nem arquivo gravado, recusa `--json` e não abre junto com `voz escutar`.
 - `VOZ-ESCUTA-RETORNO`: a escuta pela CLI anuncia quando está aberta, depois das vias recusadas, e informa cada motivo de descarte uma só vez, sem transcrição nem medida do trecho.
 - `PALAVRA-INVALIDACAO`: origem mudada durante o trecho não é entregue nem produz efeito.
 - `PALAVRA-FILA`: fila cheia e espera excedida descartam, com contagem.

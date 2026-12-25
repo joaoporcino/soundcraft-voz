@@ -62,6 +62,7 @@ function analisarOpcoes(opcoes, comando) {
   const formatos = opcoes.filter((opcao) => FORMATO.has(opcao));
   const formato = FORMATO.get(formatos[0]);
   if (formatos.length > 1) return erroUso("Escolha um formato de saída.", comando, formato);
+  if (comando.somenteTexto && formato === "json") return erroUso("Este comando só tem saída legível.", comando);
   for (let i = 0; i < opcoes.length; i += 1) {
     const opcao = opcoes[i];
     if (FORMATO.has(opcao)) continue;
@@ -116,7 +117,7 @@ export function criarCliCatalogo(registros, { programa, rodape }) {
     ids.add(registro.id);
     const exposicao = registro.exposicao?.cli;
     if (exposicao === undefined) continue;
-    const { caminho, formatoPadrao = "texto", erroUsoLegado, apresentar } = exposicao ?? {};
+    const { caminho, formatoPadrao = "texto", erroUsoLegado, apresentar, somenteTexto = false } = exposicao ?? {};
     if (!Array.isArray(caminho) || !caminho.length || ![...caminho].every((item) =>
       texto(item) && NOME.test(item) && !RESERVADOS.has(item))
       || !["json", "texto"].includes(formatoPadrao) || !texto(registro.descricao)
@@ -141,7 +142,7 @@ export function criarCliCatalogo(registros, { programa, rodape }) {
       opcoes.set(opcao, parametro);
     }
     for (let i = 1; i < caminho.length; i += 1) grupos.add(caminho.slice(0, i).join(" "));
-    comandos.set(rota, { id: registro.id, rota, descricao: registro.descricao, formatoPadrao, opcoes });
+    comandos.set(rota, { id: registro.id, rota, descricao: registro.descricao, formatoPadrao, opcoes, somenteTexto });
   }
 
   function analisar(argv) {
@@ -184,7 +185,8 @@ export function criarCliCatalogo(registros, { programa, rodape }) {
       for (const [opcao, parametro] of comando.opcoes) {
         linhas.push("  " + opcao + " <valor>  " + parametro.descricao + " (" + descricaoParametro(parametro) + ")");
       }
-      linhas.push("  --json  Emite JSON para automação.", "  --texto  Emite saída legível.");
+      if (!comando.somenteTexto) linhas.push("  --json  Emite JSON para automação.");
+      linhas.push("  --texto  Emite saída legível.");
     }
     if (!rota && rodape) linhas.push("", rodape);
     return linhas.join("\n") + "\n";

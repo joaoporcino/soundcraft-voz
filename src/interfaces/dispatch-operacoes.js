@@ -120,8 +120,10 @@ export function criarFachadaOperacoes(registros) {
         const erros = errosDeParametros(registro.parametros, objeto(pedido.parametros, "parâmetros"));
         if (erros.length) return { estado: "invalido", erros };
       }
-      await registrarTrocas(contexto);
-      const marca = iniciarPedido(contexto);
+      // Operação que promete não gravar nada não conta como pedido nem leva troca de evento ao histórico.
+      const grava = registro.semEscritaLocal !== true;
+      if (grava) await registrarTrocas(contexto);
+      const marca = grava ? iniciarPedido(contexto) : undefined;
       const execucao = marca ? { ...contexto, pedidoEm: marca.instante } : contexto;
       const despachante = new DespachanteOperacoes([{
         id: registro.id,
@@ -130,7 +132,7 @@ export function criarFachadaOperacoes(registros) {
       }]);
       const resposta = await despachante.despachar(pedido);
       if (resposta.estado === "executado" && aceito(resposta.resultado)) confirmarPedido(marca, contexto);
-      await registrarTrocas(contexto);
+      if (grava) await registrarTrocas(contexto);
       return resposta;
     },
   });
