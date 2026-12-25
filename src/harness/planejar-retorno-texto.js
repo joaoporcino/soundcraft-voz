@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
+import { duvida } from "../dominio/voz/motivo-de-duvida.js";
 import { erroReferenciaDeAcao } from "./resolver-referencias-acoes.js";
 import { validarSemanticaLote } from "./validar-semantica-lote.js";
 
@@ -46,10 +47,10 @@ export async function planejarRetornoTexto({ catalogo, opcoes, trechos = [] }, {
     }
     // Homônimo: a opção escolhida não se distingue de outra pelas palavras ditas.
     if (operacao.parametros.some(({ nome, tipo }) => tipo === "referencia" && opcoes.get(parametros[nome])?.ambiguo)) {
-      return { estado: "duvida" };
+      return duvida("alvo_indefinido");
     }
     if (acoes.some((acao) => acao.operacao_id === operacao.id && isDeepStrictEqual(acao.parametros, parametros))) {
-      return { estado: "duvida" };
+      return duvida("pedido_ambiguo");
     }
     acoes.push({ posicao: acoes.length + 1, operacao_id: operacao.id, parametros: structuredClone(parametros) });
   }

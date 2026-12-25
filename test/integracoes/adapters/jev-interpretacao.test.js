@@ -65,7 +65,7 @@ test("lista acima de 255 opções recusa sem truncar e operação sem perguntas 
 
 test("fim, duvida e operação são traduzidos da escolha", () => {
   assert.deepEqual(traduzir(undefined, { operacao: "fim" }), { estado: "fim" });
-  assert.deepEqual(traduzir(undefined, { operacao: "duvida" }), { estado: "duvida" });
+  assert.deepEqual(traduzir(undefined, { operacao: "duvida" }), { estado: "duvida", motivo: "acao_indefinida" });
   assert.deepEqual(traduzir(undefined, { operacao: "definir_mute" }), { estado: "operacao", id: "definir_mute" });
 });
 
@@ -83,23 +83,23 @@ test("direção e quantidade viram variação ou valor", () => {
     { destino: "d2", canal: "c2", mute: false });
 });
 
-test("incerteza, falta de número e par não permitido viram duvida", () => {
+test("DUVIDA-MOTIVO: incerteza, falta de número e par não permitido viram duvida com o motivo", () => {
   const casos = [
-    ["ajustar_nivel", { ...AJUSTE, destino: "indefinido" }],
-    ["ajustar_nivel", { ...AJUSTE, canal: "indefinido" }],
-    ["ajustar_nivel", { ...AJUSTE, direcao: "indefinido" }],
-    ["ajustar_nivel", { ...AJUSTE, quantidade: "incerta" }],
-    ["ajustar_nivel", { ...AJUSTE, quantidade: "fora_do_dominio" }],
-    ["ajustar_nivel", { ...AJUSTE, quantidade: "0" }],
-    ["ajustar_nivel", { ...AJUSTE, quantidade: "nao_informada" }],
-    ["ajustar_nivel", { ...AJUSTE, direcao: "definir", quantidade: "nao_informada" }],
-    ["ajustar_nivel", { ...AJUSTE, destino: "d2" }],
-    ["definir_mute", { destino: "d1", canal: "c1", estado: "silenciar" }],
-    ["definir_mute", { destino: "d2", canal: "c1", estado: "silenciar" }],
-    ["definir_mute", { destino: "d2", canal: "c2", estado: "indefinido" }],
+    ["ajustar_nivel", { ...AJUSTE, destino: "indefinido" }, "alvo_indefinido"],
+    ["ajustar_nivel", { ...AJUSTE, canal: "indefinido" }, "alvo_indefinido"],
+    ["ajustar_nivel", { ...AJUSTE, direcao: "indefinido" }, "acao_indefinida"],
+    ["ajustar_nivel", { ...AJUSTE, quantidade: "incerta" }, "valor_indefinido"],
+    ["ajustar_nivel", { ...AJUSTE, quantidade: "fora_do_dominio" }, "valor_indefinido"],
+    ["ajustar_nivel", { ...AJUSTE, quantidade: "0" }, "valor_indefinido"],
+    ["ajustar_nivel", { ...AJUSTE, quantidade: "nao_informada" }, "valor_indefinido"],
+    ["ajustar_nivel", { ...AJUSTE, direcao: "definir", quantidade: "nao_informada" }, "valor_indefinido"],
+    ["ajustar_nivel", { ...AJUSTE, destino: "d2" }, "alvo_indefinido"],
+    ["definir_mute", { destino: "d1", canal: "c1", estado: "silenciar" }, "alvo_indefinido"],
+    ["definir_mute", { destino: "d2", canal: "c1", estado: "silenciar" }, "alvo_indefinido"],
+    ["definir_mute", { destino: "d2", canal: "c2", estado: "indefinido" }, "acao_indefinida"],
   ];
-  for (const [operacao, escolhas] of casos) {
-    assert.deepEqual(traduzir(operacao, escolhas), { estado: "duvida" }, JSON.stringify(escolhas));
+  for (const [operacao, escolhas, motivo] of casos) {
+    assert.deepEqual(traduzir(operacao, escolhas), { estado: "duvida", motivo }, JSON.stringify(escolhas));
   }
 });
 
@@ -107,8 +107,8 @@ test("confiança mínima só é avaliada quando informada", () => {
   const traduzirCom = (opcoes, extras) => adapter(opcoes).traduzir(rodada(), respostas({ operacao: "fim" }, extras));
   assert.deepEqual(traduzirCom({}, { confidence: 0.1 }), { estado: "fim" });
   assert.deepEqual(traduzirCom({ confiancaMinima: 0.5 }, { confidence: 0.5 }), { estado: "fim" });
-  assert.deepEqual(traduzirCom({ confiancaMinima: 0.5 }, { confidence: 0.4 }), { estado: "duvida" });
-  assert.deepEqual(traduzirCom({ confiancaMinima: 0.5 }, {}), { estado: "duvida" });
+  assert.deepEqual(traduzirCom({ confiancaMinima: 0.5 }, { confidence: 0.4 }), { estado: "duvida", motivo: "confianca_baixa" });
+  assert.deepEqual(traduzirCom({ confiancaMinima: 0.5 }, {}), { estado: "duvida", motivo: "confianca_baixa" });
 });
 
 test("valida a resposta contra as opções enviadas e mede só o que o provedor informa", async () => {

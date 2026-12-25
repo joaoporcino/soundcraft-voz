@@ -5,10 +5,12 @@
  */
 import { ALVOS_CONTROLE, CONTROLES_MESA, GRUPOS_MUTE } from "../../dominio/mesa/controle-mesa.js";
 import { FONTES_MATRIZ } from "../../dominio/mesa/controle-mesa-saidas.js";
+import { duvida } from "../../dominio/voz/motivo-de-duvida.js";
 
 const INDEFINIDO = "indefinido";
 const NAO_INFORMADO = "nao_informado";
-const DUVIDA = Object.freeze({ estado: "duvida" });
+const SEM_ALVO = duvida("alvo_indefinido");
+const SEM_VALOR = duvida("valor_indefinido");
 const EFEITOS = Object.freeze([1, 2, 3, 4].map((numero) => Object.freeze({ id: `fx-${numero}`, rotulo: `efeito ${numero}` })));
 const GRUPOS = Object.freeze(GRUPOS_MUTE.map((id) => Object.freeze({
   id, rotulo: { todos: "todos (MUTE ALL)", efeitos: "efeitos (MUTE FX)" }[id] ?? `grupo de mute ${id}`,
@@ -104,23 +106,23 @@ export function traduzirControle(operacao, projecao, escolhas) {
   const parametros = {};
   for (const parametro of ALVOS_CONTROLE[alvo].filter((chave) => chave !== "mesa")) {
     const escolhido = oferecidos[parametro].find((item) => chaveDe(item) === escolhas[parametro]);
-    if (!escolhido) return DUVIDA;
+    if (!escolhido) return SEM_ALVO;
     parametros[parametro] = escolhido.id;
   }
   // O envio AUX precisa ser um par concedido, não só um destino e um canal concedidos em separado.
   if (alvo === "envio" && !gruposDe(projecao, operacao, alvo)
-    .some((grupo) => grupo.destino === parametros.saida && grupo.canais.includes(parametros.canal))) return DUVIDA;
+    .some((grupo) => grupo.destino === parametros.saida && grupo.canais.includes(parametros.canal))) return SEM_ALVO;
   let valores = 0;
   for (const [campo, { opcional }] of Object.entries(campos)) {
     const escolha = escolhas[campo];
     if (escolha === undefined || escolha === NAO_INFORMADO) {
-      if (!opcional) return DUVIDA;
+      if (!opcional) return SEM_VALOR;
       continue;
     }
     const dito = ditosDoCampo(projecao, nome, campo).find(({ id }) => id === escolha);
-    if (!dito) return DUVIDA;
+    if (!dito) return SEM_VALOR;
     parametros[campo] = dito.opaco ? dito.id : dito.valor;
     valores += 1;
   }
-  return valores ? { estado: "argumentos", parametros } : DUVIDA;
+  return valores ? { estado: "argumentos", parametros } : SEM_VALOR;
 }

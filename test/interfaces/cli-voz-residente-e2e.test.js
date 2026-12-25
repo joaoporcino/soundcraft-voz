@@ -1015,6 +1015,47 @@ test("PALAVRA-PAUSA: depois de ouvir só a palavra, o pedido seguinte ajusta o A
   assert.doesNotMatch(linhas.join("\n"), /aumenta meu retorno/);
 });
 
+test("DUVIDA-MOTIVO: a escuta diz o motivo de cada dúvida, sem escrita nem transcrição", async (t) => {
+  const baixa = { ...ajuste(), answers: Object.fromEntries(Object.entries(ajuste().answers)
+    .map(([id, escolha]) => [id, { ...escolha, confidence: 0.1 }])) };
+  const casos = [
+    [[operacao("duvida")], "Não identifiquei o que fazer; diga a ação, por exemplo aumentar, diminuir ou silenciar."],
+    [[operacao("ajustar_nivel"), ajuste({ canal: "indefinido" })], "Não identifiquei o canal ou a saída; use o nome que está no cadastro."],
+    [[operacao("ajustar_nivel"), ajuste({ quantidade: "incerta" })], "Aumentar ou diminuir quanto? Diga o valor."],
+    [[operacao("ajustar_nivel"), baixa], "Não entendi com segurança; repita dizendo a ação, o canal e o valor."],
+    [[operacao("ajustar_nivel"), ajuste(), operacao("ajustar_nivel"), ajuste()], "O plano não bateu com o que foi dito; repita com uma ação por vez."],
+  ];
+  const c = await prepararEscuta(t);
+  const e = escuta(t, c, { json: false, comHistorico: true, roteiro: casos.flatMap(([roteiro]) => roteiro) });
+  await e.pronto();
+  await esperar(0);
+  const dos = () => e.linhas().filter((linha) => linha.startsWith("Pedido de "));
+  for (let posicao = 0; posicao < casos.length; posicao += 1) {
+    e.falar("usb", 1000);
+    for (let i = 0; i < 500 && dos().length <= posicao; i += 1) await esperar(2);
+  }
+  e.terminar();
+  assert.equal(await e.execucao, 0);
+  assert.deepEqual(dos(), casos.map(([, frase]) => `Pedido de bia: dúvida. ${frase}`));
+  assert.deepEqual(c.simulador.comandos, []);
+  const historico = await desfechos(c);
+  assert.deepEqual(historico.map(({ resultado, motivo }) => [resultado, motivo]), [
+    ["duvida", "acao_indefinida"], ["duvida", "alvo_indefinido"], ["duvida", "valor_indefinido"],
+    ["duvida", "confianca_baixa"], ["duvida", "pedido_ambiguo"],
+  ]);
+  assert.doesNotMatch(JSON.stringify(historico), /aumenta meu retorno/);
+
+  // Com --json o evento ganha só o motivo.
+  const outro = await prepararEscuta(t);
+  const json = escuta(t, outro, { roteiro: [operacao("duvida")] });
+  await json.pronto();
+  await esperar(0);
+  json.falar("usb", 1000);
+  assert.equal(await json.execucao, 0);
+  assert.deepEqual(json.linhas().find(({ tipo }) => tipo === "pedido"),
+    { tipo: "pedido", pessoa: "bia", via: 29, estado: "duvida", motivo: "acao_indefinida" });
+});
+
 test("VOZ-TESTE-MICROFONE: mostra o que entendeu sem rede, mesa, credencial, histórico, calendário nem gravação", async (t) => {
   const c = await prepararEscuta(t);
   const pasta = dirname(c.arquivo("cadastro.json"));

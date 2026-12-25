@@ -53,7 +53,7 @@ test("VOZ-CADASTROS C6: seleção ambígua, sem pedido explícito, negada ou sem
   const c = await preparado(t);
   const antes = await c.conteudo();
   for (const [roteiro, opcoes, esperado] of [
-    [SELECIONAR("culto de"), { frase: "seleciona o culto de" }, ["duvida", "duvida"]],
+    [SELECIONAR("culto de"), { frase: "seleciona o culto de" }, ["duvida", "alvo_indefinido"]],
     [SELECIONAR("culto de domingo"), { frase: "o culto de domingo foi bom" }, ["duvida", "pedido_sem_verbo_explicito"]],
     [[], { frase: "não seleciona o culto de domingo" }, ["duvida", "negacao_na_frase"]],
     [SELECIONAR("culto de domingo"), { frase: "seleciona o culto de domingo às 9" }, ["duvida", "numero_nao_usado"]],
@@ -76,7 +76,7 @@ test("VOZ-CADASTROS C6: encerrar o evento atual volta ao padrão, com o ID exato
   for (const [roteiro, opcoes, esperado] of [
     [ENCERRAR({ evento: "culto de domingo" }), { frase: "encerra o culto de domingo" },
       ["recusado", "evento_nao_e_o_atual"]],
-    [ENCERRAR({ evento: "culto de" }), { frase: "encerra o culto de" }, ["duvida", "duvida"]],
+    [ENCERRAR({ evento: "culto de" }), { frase: "encerra o culto de" }, ["duvida", "alvo_indefinido"]],
     [ENCERRAR(), { frase: "o evento acabou não" }, ["duvida", "negacao_na_frase"]],
     [[], { frase: "encerra o evento", pessoa: "musico" }, ["recusado", "nada_concedido"]],
   ]) {
@@ -305,16 +305,16 @@ test("VOZ-CADASTROS C6: operador de mesa, número sem uso, homônimo, evento exi
     [PLANO_CANTATA, { frase: `${CANTATA}, o operador da mesa vai usar o canal 20`, limites: PLANO_LONGO },
       ["duvida", "numero_nao_usado"]],
     [existente("evento_adicionar_participante", { pessoa: "Maria" }), { frase: "põe a Maria no culto de domingo" },
-      ["duvida", "duvida"]],
+      ["duvida", "alvo_indefinido"]],
     [existente("evento_adicionar_participante", { pessoa: "Operador" }), { frase: "põe o Operador no culto de domingo" },
       ["recusado", "participante_duplicado"]],
     [existente("evento_adicionar_equipamento", { equipamento: { chave: "nao_informado" } }),
-      { frase: "põe no culto de domingo" }, ["duvida", "duvida"]],
+      { frase: "põe no culto de domingo" }, ["duvida", "alvo_indefinido"]],
     [[...EVENTO, "evento_adicionar_equipamento", { id: { chave: "a1" }, equipamento: "microfone" }],
-      { frase: "cria a cantata de natal e usa o microfone" }, ["duvida", "duvida"]],
+      { frase: "cria a cantata de natal e usa o microfone" }, ["duvida", "alvo_indefinido"]],
     [["evento_criar", { nome: "Culto de quarta" }], { frase: "cria o evento Culto de quarta" },
       ["recusado", "nome_duplicado"]],
-    [["evento_criar", {}], { frase: "cria um evento novo" }, ["duvida", "duvida"]],
+    [["evento_criar", {}], { frase: "cria um evento novo" }, ["duvida", "valor_indefinido"]],
     [[], { frase: CANTATA, pessoa: "musico", limites: PLANO_LONGO }, ["recusado", "nada_concedido"]],
   ]) {
     const { resultado } = await c.falar(roteiro.length ? [...roteiro, "fim"] : roteiro, opcoes);

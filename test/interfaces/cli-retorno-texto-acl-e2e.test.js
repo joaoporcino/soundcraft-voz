@@ -231,20 +231,20 @@ test("recusa identidade, alvo, valor e texto fora do escopo antes de chamar Jev 
 
 test("dúvida, comentário, falha e escolhas incompatíveis nunca abrem sessão de mesa", async (t) => {
   const { rodar, escritas, ws } = await preparar(t);
-  for (const [entrada, estado, chamadas] of [
+  for (const [entrada, estado, chamadas, motivo] of [
     [{ texto: "O violão está bom assim.", operacao: "sem_comando" }, "sem_comando", 1],
     [{ texto: "O violão está bom assim." }, "interpretacao_invalida", 1],
-    [{ operacao: "duvida" }, "duvida", 1],
+    [{ operacao: "duvida" }, "duvida", 1, "acao_indefinida"],
     [{ operacao: "mutar_envio" }, "falha_provedor", 1],
     [{ operacao: "falha_http" }, "falha_provedor", 1],
     [{ fonte: "fora_do_catalogo" }, "falha_provedor", 2],
     [{ fonte: "fonte_2" }, "interpretacao_invalida", 2],
     [{ nivelPedido: "54" }, "falha_provedor", 2],
-    [{ nivelPedido: "indefinido" }, "duvida", 2],
+    [{ nivelPedido: "indefinido" }, "duvida", 2, "valor_indefinido"],
   ]) {
     const resultado = await rodar(entrada);
     assert.equal(resultado.codigo, estado === "sem_comando" ? 0 : 1, resultado.stdout);
-    assert.deepEqual(JSON.parse(resultado.stdout), { estado });
+    assert.deepEqual(JSON.parse(resultado.stdout), { estado, ...(motivo && { motivo }) });
     assert.equal(resultado.pedidos.length, chamadas);
   }
   assert.equal(ws.upgradeCount, 0);
@@ -442,22 +442,22 @@ test("loop pelo executável usa Choice por etapa e aplica dois ajustes em ordem 
 test("loop descarta todo o plano diante de dúvida, falha, limite, resposta inválida ou revogação", async (t) => {
   const cenarios = [
     { respostas: [FIM], estado: "sem_comando" },
-    { respostas: [ESCOLHER_NIVEL, AJUSTE_ANA, { operacao: choice("duvida") }], estado: "duvida" },
+    { respostas: [ESCOLHER_NIVEL, AJUSTE_ANA, { operacao: choice("duvida") }], estado: "duvida", motivo: "acao_indefinida" },
     { respostas: [ESCOLHER_NIVEL, AJUSTE_ANA, null], estado: "falha_provedor" },
-    { respostas: [ESCOLHER_NIVEL, AJUSTE_ANA, ESCOLHER_NIVEL, AJUSTE_ANA], estado: "duvida" },
+    { respostas: [ESCOLHER_NIVEL, AJUSTE_ANA, ESCOLHER_NIVEL, AJUSTE_ANA], estado: "duvida", motivo: "pedido_ambiguo" },
     { respostas: [...PLANO_ABSOLUTO.slice(0, -1), ESCOLHER_NIVEL], estado: "limite" },
     { respostas: [ESCOLHER_NIVEL, { ...AJUSTE_ANA, fonte: choice("fonte_3") }], estado: "falha_provedor" },
-    { respostas: [ESCOLHER_NIVEL, { ...AJUSTE_ANA, nivel: choice("ausente") }], estado: "duvida" },
+    { respostas: [ESCOLHER_NIVEL, { ...AJUSTE_ANA, nivel: choice("ausente") }], estado: "duvida", motivo: "valor_indefinido" },
     { respostas: PLANO_ABSOLUTO, estado: "contexto_obsoleto", async naConsulta(numero, ensaio) {
       if (numero === 5) await ensaio.salvarSessao(ensaio.gerarSessao({ outroPerfil: true }));
     } },
   ];
-  for (const [indice, { respostas, estado, naConsulta }] of cenarios.entries()) {
+  for (const [indice, { respostas, estado, motivo, naConsulta }] of cenarios.entries()) {
     await t.test(`${indice + 1}. ${estado}`, async (subteste) => {
       const { rodarLoop, pedidos, escritas, ws } = await prepararLoop(subteste, respostas, { naConsulta });
       const resultado = await rodarLoop();
       assert.equal(resultado.codigo, estado === "sem_comando" ? 0 : 1, resultado.stderr || resultado.stdout);
-      assert.deepEqual(JSON.parse(resultado.stdout), { estado });
+      assert.deepEqual(JSON.parse(resultado.stdout), { estado, ...(motivo && { motivo }) });
       assert.equal(pedidos.length, respostas.length);
       assert.deepEqual(escritas, []);
       assert.equal(ws.upgradeCount, 0);

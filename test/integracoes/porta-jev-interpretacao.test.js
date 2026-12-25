@@ -128,7 +128,7 @@ test("par não permitido descarta o plano inteiro em duvida", async (t) => {
   restrito.projecao.permitidos = [{ destino: "d1", canais: ["c1"], operacoes: ["ajustar_nivel"] }];
   const { corpos, interpretar } = preparar(restrito,
     [escolha("ajustar_nivel"), AJUSTE, escolha("definir_mute"), MUTE]);
-  assert.deepEqual(await interpretar(), { estado: "duvida" });
+  assert.deepEqual(await interpretar(), { estado: "duvida", motivo: "alvo_indefinido" });
   assert.equal(corpos.length, 4);
 });
 

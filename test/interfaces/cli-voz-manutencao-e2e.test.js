@@ -38,7 +38,7 @@ async function preparado(t) {
     assert.deepEqual(await conteudo(), antes);
   };
   const semAcesso = (frase) => [[], { frase, pessoa: "musico" }, ["recusado", "nada_concedido"]];
-  const duvida = (roteiro, frase) => [roteiro, { frase }, ["duvida", "duvida"]];
+  const duvida = (roteiro, frase) => [roteiro, { frase }, ["duvida", "alvo_indefinido"]];
   return { ...c, vinculos, feito, recusas, semAcesso, duvida };
 }
 

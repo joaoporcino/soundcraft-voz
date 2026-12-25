@@ -59,11 +59,11 @@ test("controle ou processamento que exige evento recusa o pedido antes da montag
 test("a playlist só é lida com permissão e duas coincidências impedem o plano", async () => {
   const fala = { ...pedido, texto: "carrega a playlist saida" };
   const negada = portas({ catalogo: [{ id: "faixa_player_mesa" }] });
-  assert.deepEqual(await interpretarPedidoPiloto(fala, negada), { estado: "duvida" });
+  assert.deepEqual(await interpretarPedidoPiloto(fala, negada), { estado: "duvida", motivo: "alvo_indefinido" });
   assert.deepEqual(negada.chamadas, ["montar"]);
 
   const permitida = portas({ catalogo: [{ id: "playlist_player_mesa" }] });
-  assert.deepEqual(await interpretarPedidoPiloto(fala, permitida), { estado: "duvida" });
+  assert.deepEqual(await interpretarPedidoPiloto(fala, permitida), { estado: "duvida", motivo: "alvo_indefinido" });
   assert.deepEqual(permitida.chamadas, ["montar", {
     itens: [{ nome: "carregar_playlist", controle: "carregar_playlist", alvo: { mesa: "mesa-1" } }],
   }]);
@@ -79,7 +79,7 @@ test("o plano misto confere o controle antes do processamento e recusa qualquer 
       deps.chamadas.push(dados.acoes);
       return conferir(dados);
     };
-    assert.deepEqual(await interpretarPedidoPiloto(fala, deps), { estado: "duvida" });
+    assert.deepEqual(await interpretarPedidoPiloto(fala, deps), { estado: "duvida", motivo: "pedido_ambiguo" });
     assert.deepEqual(deps.chamadas, indice === 0 ? ["montar", "planejar"] : ["montar", "planejar", [plano[1]]]);
   }
   const { comando } = await interpretarPedidoPiloto(fala, portas());

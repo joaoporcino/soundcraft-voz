@@ -13268,6 +13268,12 @@
           "data": "2026-12-25",
           "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
           "descricao": "Fonte em dois canais e AUX de mesmo nome na CLI com mesa simulada, transcrição e Jev falsos, em Node 24.21.0 no Windows. Canal e destino emitidos conferidos. Falharam com a numeração desligada e passaram após a restauração."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-25",
+          "ref": "test/integracoes/adapters/jev-interpretacao.test.js",
+          "descricao": "DUVIDA-MOTIVO no Windows com Jev, captura, transcrição e mesa simulados. O adapter anterior e o novo foram comparados em 3520000 respostas sorteadas: estado e argumentos iguais, com motivo só nas dúvidas. Nenhum provedor real foi chamado."
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
@@ -13940,6 +13946,36 @@
               "cenario": "VOZ-CADASTRO: dois retornos próprios seguem em dúvida, sem escolher AUX"
             }
           ]
+        },
+        {
+          "id": "DUVIDA-MOTIVO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#motivo-da-dúvida",
+          "codigo": [
+            "src/dominio/voz/motivo-de-duvida.js",
+            "src/integracoes/adapters/jev-interpretacao.js",
+            "src/integracoes/adapters/jev-controle.js",
+            "src/integracoes/adapters/jev-processamento.js",
+            "src/harness/porta-interpretacao-acl.js",
+            "src/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/adapters/jev-interpretacao.test.js",
+              "cenario": "DUVIDA-MOTIVO: incerteza, falta de número e par não permitido viram duvida com o motivo"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/jev-interpretacao.test.js",
+              "cenario": "confiança mínima só é avaliada quando informada"
+            },
+            {
+              "arquivo": "test/harness/planejar-acoes.test.js",
+              "cenario": "ação repetida encerra em dúvida, independentemente da ordem dos parâmetros"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.test.js",
+              "cenario": "o plano misto confere o controle antes do processamento e recusa qualquer divergência"
+            }
+          ]
         }
       ],
       "codigo": [
@@ -13959,7 +13995,8 @@
         "src/harness/formas-controle-saidas.js",
         "src/harness/formas-controle-transporte.js",
         "src/harness/nomes-ditos.js",
-        "src/dominio/voz/rotulo-comparavel.js"
+        "src/dominio/voz/rotulo-comparavel.js",
+        "src/dominio/voz/motivo-de-duvida.js"
       ]
     },
     {
@@ -16995,6 +17032,12 @@
           "data": "2026-12-25",
           "ref": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
           "descricao": "PALAVRA-CONTINUACAO no Windows, com captura, transcrição e intérprete simulados e mesa simulada em loopback no cenário da CLI. Os cenários falharam com envio a cada parte, falha de parte ignorada, prazo medido por relógio e silêncio antigo no fim do WAV, e passaram após a restauração. Nenhum microfone nem provedor foi usado."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-25",
+          "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
+          "descricao": "Uso real de voz escutar em 25/12/2026: 4 de 5 pedidos terminaram em dúvida sem dizer a causa. Relato da sessão do usuário, anterior aos motivos; a causa de cada uma não foi conferida."
         }
       ],
       "limitacoes": [
@@ -17566,6 +17609,19 @@
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
               "cenario": "PALAVRA-CONTINUACAO: na simulação, o pedido em partes que termina junto do arquivo vira um só envio"
+            }
+          ]
+        },
+        {
+          "id": "DUVIDA-ESCUTA",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#escuta-na-cli",
+          "codigo": [
+            "src/interfaces/cli-voz-residente.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "DUVIDA-MOTIVO: a escuta diz o motivo de cada dúvida, sem escrita nem transcrição"
             }
           ]
         }

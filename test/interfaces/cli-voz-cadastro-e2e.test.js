@@ -77,7 +77,7 @@ test("VOZ-CADASTROS C5: homônimo, entrada ocupada e frase sem o nome não grava
 
   assert.deepEqual(await c.cadastrado(), antes);
   assert.deepEqual((await c.linhas()).map(({ resultado, motivo }) => [resultado, motivo]),
-    [["duvida", "duvida"], ["recusado", "entrada_ocupada"], ["duvida", "duvida"]]);
+    [["duvida", "alvo_indefinido"], ["recusado", "entrada_ocupada"], ["duvida", "valor_indefinido"]]);
 });
 
 test("VOZ-CADASTROS C5: falha no meio do plano mantém o gravado e não tenta o resto", async (t) => {

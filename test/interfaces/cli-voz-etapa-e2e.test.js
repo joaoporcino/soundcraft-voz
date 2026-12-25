@@ -64,7 +64,7 @@ test("troca de etapa com dúvida, negação, sem verbo ou sem concessão não gr
   const c = await preparado(t);
   const antes = await c.conteudo();
   for (const [roteiro, opcoes, esperado] of [
-    [TROCAR("banda"), { frase: "troca para a banda" }, ["duvida", "duvida"]],
+    [TROCAR("banda"), { frase: "troca para a banda" }, ["duvida", "alvo_indefinido"]],
     [TROCAR("coral"), { frase: "o coral foi bem" }, ["duvida", "pedido_sem_verbo_explicito"]],
     [[], { frase: "não troca para o coral" }, ["duvida", "negacao_na_frase"]],
     [TROCAR("coral"), { frase: "troca para o coral 2" }, ["duvida", "numero_nao_usado"]],
