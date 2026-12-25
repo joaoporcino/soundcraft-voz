@@ -10,7 +10,7 @@ import { setTimeout as esperar } from "node:timers/promises";
 import { cadastrarPerfis, concederEnvios } from "../fixtures/perfis.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 import { criarBackendSounddevice } from "../../src/integracoes/adapters/captura-continua-sounddevice.js";
-import { amplitudeDe, fala, wav } from "../fixtures/audio-sintetico.js";
+import { amplitudeDe, fala, pcm, wav } from "../fixtures/audio-sintetico.js";
 import { criarBancoJsonTeste, descartarTrocasPreparo } from "../fixtures/banco-local-json.js";
 import { ajuste, operacao, resposta } from "../fixtures/fala-pelo-laco.js";
 import { criarMesaUiSimulada } from "../fixtures/mesa-ui-simulada.js";
@@ -157,6 +157,18 @@ test("PALAVRA-SIMULACAO: o pedido com a palavra altera só o retorno da pessoa d
   for (const onde of [saida.stdout, saida.stderr, historico, JSON.stringify(corpos)]) {
     assert.doesNotMatch(onde, /alto demais|do caio/);
   }
+});
+
+test("PALAVRA-CONTINUACAO: na simulação, o pedido em partes que termina junto do arquivo vira um só envio", async (t) => {
+  const c = await preparar(t);
+  // A segunda parte acaba no último byte: o silêncio depois do arquivo precisa fechar o trecho e o pedido.
+  await writeFile(c.arquivo("bia.wav"), wav(Buffer.concat([fala(1000), pcm(500, 3000)])));
+  const { linhas, corpos, saida } = await c.rodar({
+    audios: `bia=${c.arquivo("bia.wav")}`, frases: { 1000: "Mesa de som, aumenta", 3000: "meu retorno" },
+  });
+  assert.deepEqual(corpos.map(({ state }) => state.pedido), Array(3).fill("aumenta meu retorno"), saida.stdout);
+  assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
+  assert.equal(linhas.at(-1).contadores.pedidos, 1);
 });
 
 test("PALAVRA-SIMULACAO: os filtros e os controles do laço também valem, e o perfil da etapa não limita o operador", async (t) => {
@@ -448,9 +460,12 @@ test("VOZ-CADASTRO: duas vias do notebook ajustam cada uma o próprio AUX sem pi
   assert.doesNotMatch(JSON.stringify(corpos), /mesa-topologia|instrumento|canal-4|aux-\d|127\.0\.0\.1|"bia"|"caio"/);
 });
 
+/** Dois pedidos além do prazo da continuação: o primeiro é enviado antes de o segundo ser transcrito. */
+const entreOsDois = () => Buffer.concat([fala(1000), pcm(1000), fala(1000)]);
+
 test("VOZ-CADASTRO: trocar o fone muda o AUX do pedido seguinte na mesma escuta", async (t) => {
   const c = await comVinculos(t, { sobrescritas: { "i.3.aux.7.value": 0.5 } });
-  await writeFile(c.arquivo("bia.wav"), wav(Buffer.concat([fala(1000), fala(1000)])));
+  await writeFile(c.arquivo("bia.wav"), wav(entreOsDois()));
   const trocar = (n) => {
     if (n !== 2) return;
     c.banco.eventos.removerUsoEquipamento("ev", "uso-verde");
@@ -460,7 +475,10 @@ test("VOZ-CADASTRO: trocar o fone muda o AUX do pedido seguinte na mesma escuta"
     });
     c.usar("novo", "bia");
   };
-  const { linhas, cargas, saida } = await c.rodar({ roteiro: [...AUMENTAR, ...AUMENTAR], aoTranscrever: trocar });
+  // Só o áudio da Bia: a segunda transcrição é a do segundo pedido.
+  const { linhas, cargas, saida } = await c.rodar({
+    audios: `bia=${c.arquivo("bia.wav")}`, roteiro: [...AUMENTAR, ...AUMENTAR], aoTranscrever: trocar,
+  });
   assert.equal(cargas, 1);
   assert.deepEqual(linhas.slice(1, -1).map(({ estado }) => estado), ["aplicado_simulado", "aplicado_simulado"], saida.stdout);
   assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`, "3:::SETD^i.3.aux.7.value^0.55"]);
@@ -589,7 +607,7 @@ test("VOZ-CADASTRO: sem piloto o cadastro dito grava com a pessoa da via", async
 
 test("ACL-VOZ: acl revogar nega o próximo pedido sem reiniciar o residente", async (t) => {
   const c = await comVinculos(t, { papelBia: "administrador" });
-  await writeFile(c.arquivo("bia.wav"), wav(Buffer.concat([fala(1000), fala(1000)])));
+  await writeFile(c.arquivo("bia.wav"), wav(entreOsDois()));
   let revogacao;
   const revogar = async () => {
     const revisao = String(c.banco.acesso.revisaoAtual());
@@ -599,7 +617,7 @@ test("ACL-VOZ: acl revogar nega o próximo pedido sem reiniciar o residente", as
     });
   };
   const { linhas, corpos, cargas, saida } = await c.rodar({
-    roteiro: [...AUMENTAR, ...AUMENTAR], aoTranscrever: (n) => n === 2 && revogar(),
+    audios: `bia=${c.arquivo("bia.wav")}`, roteiro: [...AUMENTAR, ...AUMENTAR], aoTranscrever: (n) => n === 2 && revogar(),
   });
   assert.equal(revogacao, 0);
   assert.equal(cargas, 1);
@@ -722,7 +740,7 @@ test("PALAVRA-CADASTRO: evento ou pessoa mudados por voz invalidam o trecho que 
     assert.deepEqual(linhas.map(({ tipo, estado, pessoa }) => [tipo, estado, pessoa]), [
       ["escutando", undefined, undefined], ["pedido", "concluido", "bia"], [undefined, "concluido", undefined],
     ], saida.stdout);
-    assert.deepEqual([linhas.at(-1).contadores.invalidado, linhas.at(-1).contadores.pedidos, transcritos.length], [1, 1, 1]);
+    assert.deepEqual([linhas.at(-1).contadores.invalidado, linhas.at(-1).contadores.pedidos, transcritos.length], [1, 1, 2]);
     confere(await documento(c));
     assert.deepEqual((await desfechos(c)).map(({ tipo, pessoa_id, resultado }) => [tipo, pessoa_id, resultado]),
       [["cadastro_voz", "bia", "concluido"]]);
@@ -916,10 +934,11 @@ function escuta(t, c, { extras = [], ambiente = {}, segredos = COFRE, roteiro = 
   const sequencias = new Map();
   function falar(entrada, amplitude, ms) {
     const { aoQuadros } = abertos.get(entrada);
-    const pcm = fala(amplitude, ms);
-    for (let i = 0; i < pcm.length; i += 3200) {
+    // O silêncio depois da fala passa do prazo da continuação e fecha o pedido.
+    const audio = Buffer.concat([fala(amplitude, ms), pcm(900)]);
+    for (let i = 0; i < audio.length; i += 3200) {
       sequencias.set(entrada, (sequencias.get(entrada) ?? 0) + 1);
-      aoQuadros({ sequencia: sequencias.get(entrada), dados: pcm.subarray(i, i + 3200) });
+      aoQuadros({ sequencia: sequencias.get(entrada), dados: audio.subarray(i, i + 3200) });
     }
   }
   return {
@@ -1036,11 +1055,13 @@ test("VOZ-TESTE-MICROFONE: mostra o que entendeu sem rede, mesa, credencial, his
   assert.equal(saida[0], "Teste do microfone. Nada é gravado nem enviado. Fale; Ctrl+C encerra.");
   assert.match(saida[1], /^Escuta de .*via 29.* · bia/);
 
-  assert.match(saida[2], /^Entendi “mesa de som, silencia \[2J o violão” · palavra reconhecida · pedido “silencia \[2J o violão” · 1,\d s · -30 dBFS · bia, via 29$/);
-  assert.match(saida[3], /^Entendi “o violão está alto” · palavra não reconhecida · 1,\d s · -24 dBFS/);
-  assert.match(saida[4], /^Entendi “mesa de som” · palavra reconhecida · aguardando o pedido · /);
-  assert.match(saida[5], /^Entendi “aumenta” · depois da palavra · pedido “aumenta” · /);
-  assert.equal(saida[6], "Descartado: som curto demais.");
+  assert.match(saida[2], /^Entendi “mesa de som, silencia \[2J o violão” · palavra reconhecida · pedido “silencia \[2J o violão” · parte do pedido · 1,\d s · -30 dBFS · bia, via 29$/);
+  assert.equal(saida[3], "Pedido completo: “silencia [2J o violão”");
+  assert.match(saida[4], /^Entendi “o violão está alto” · palavra não reconhecida · 1,\d s · -24 dBFS/);
+  assert.match(saida[5], /^Entendi “mesa de som” · palavra reconhecida · aguardando o pedido · /);
+  assert.match(saida[6], /^Entendi “aumenta” · depois da palavra · pedido “aumenta” · parte do pedido · /);
+  assert.equal(saida[7], "Pedido completo: “aumenta”");
+  assert.equal(saida[8], "Descartado: som curto demais.");
   assert.match(saida.at(-1), /^cancelado · .*sem_palavra=1 .*pedidos=2/);
   assert.ok(!saida.join("").includes("\u001b"));
   assert.deepEqual([e.pedidos, e.autorizacoes, c.simulador.conexoes, c.simulador.comandos], [[], [], 0, []]);

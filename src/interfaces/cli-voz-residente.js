@@ -6,6 +6,7 @@ const DESCARTES = Object.freeze({
   trecho_curto: "som curto demais",
   trecho_longo: "fala longa demais",
   falha_transcricao: "a transcrição falhou",
+  pedido_incompleto: "não entendi uma parte do pedido; diga de novo",
   fila_cheia: "há falas demais na fila",
   espera_excedida: "demorou demais na fila",
   sem_pessoa: "o microfone está sem pessoa",
@@ -16,13 +17,17 @@ const DESCARTES = Object.freeze({
 const texto = (valor) => String(valor).replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, " ");
 const numero = (valor, casas) => valor.toFixed(casas).replace(".", ",");
 
-/** Uma linha por trecho do teste: o que foi entendido ou por que o trecho foi descartado. */
-function linhaDeTrecho({ pessoa, via, motivo, transcrito, reconhecida, depoisDaPalavra, pedido, duracaoMs, nivelDbfs }) {
+/** Uma linha por trecho do teste, por que foi descartado ou o pedido que se fechou. */
+function linhaDeTrecho({
+  pessoa, via, motivo, completo, transcrito, reconhecida, depoisDaPalavra, continuacao, pedido, duracaoMs, nivelDbfs,
+}) {
   if (motivo) return `Descartado: ${DESCARTES[motivo] ?? motivo}.`;
-  const partes = [`Entendi “${transcrito}”`,
-    depoisDaPalavra ? "depois da palavra" : reconhecida ? "palavra reconhecida" : "palavra não reconhecida"];
+  if (completo !== undefined) return texto(`Pedido completo: “${completo}”`);
+  const partes = [`Entendi “${transcrito}”`, continuacao ? "continuação"
+    : depoisDaPalavra ? "depois da palavra" : reconhecida ? "palavra reconhecida" : "palavra não reconhecida"];
   if (pedido !== undefined) partes.push(`pedido “${pedido}”`);
-  else if (reconhecida) partes.push("aguardando o pedido");
+  else if (reconhecida && !continuacao) partes.push("aguardando o pedido");
+  if (pedido !== undefined || continuacao) partes.push("parte do pedido");
   partes.push(`${numero(duracaoMs / 1000, 1)} s`, `${numero(nivelDbfs, 0)} dBFS`, `${pessoa}, via ${via}`);
   return texto(partes.join(" · "));
 }

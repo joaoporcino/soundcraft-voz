@@ -5,8 +5,8 @@
 import { readFile } from "node:fs/promises";
 
 const LIMITE_ARQUIVO = 20 * 1024 * 1024;
-/** Silêncio depois do último arquivo, para o detector fechar o trecho em andamento. */
-const CAUDA_MS = 1500;
+/** Silêncio depois do último arquivo, para o detector fechar o trecho e vencer a espera pela continuação. */
+const CAUDA_MS = 2000;
 
 /** PCM de um WAV mono de 16 bits na taxa pedida; não converte nem reamostra. */
 export async function lerPcmWav(caminho, taxa) {

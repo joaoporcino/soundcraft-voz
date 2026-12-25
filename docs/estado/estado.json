@@ -16983,6 +16983,18 @@
           "data": "2026-12-25",
           "ref": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md",
           "descricao": "Uso real na main 051d432a, com microfone por MME, Parakeet e Jev reais e mesa simulada em 127.0.0.1:8080: um pedido terminou em aplicado_simulado e a leitura do simulador mostrou só i.4.mute de 0 para 1; um pedido terminou em duvida; pelo DirectSound nenhum trecho foi detectado. Relato da sessão do usuário, sem prova sobre a mesa física nem o USB dela."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-25",
+          "ref": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md",
+          "descricao": "Uso real de voz testar com microfone real por MME, em captura por callback: palavra reconhecida em 6 de 7 tentativas, 4 pausas entre a palavra e o pedido aceitas e um pedido cortado por pausa no meio da frase, com só a primeira parte tratada como pedido. Relato da sessão do usuário, anterior à junção das partes, sem prova sobre a mesa física nem o USB dela."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-25",
+          "ref": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+          "descricao": "PALAVRA-CONTINUACAO no Windows, com captura, transcrição e intérprete simulados e mesa simulada em loopback no cenário da CLI. Os cenários falharam com envio a cada parte, falha de parte ignorada, prazo medido por relógio e silêncio antigo no fim do WAV, e passaram após a restauração. Nenhum microfone nem provedor foi usado."
         }
       ],
       "limitacoes": [
@@ -16997,7 +17009,9 @@
         "Com --cadastro true, o texto do pedido de quem pode cadastrar vai ao Jev uma vez a mais, na pergunta do tipo; sem concessão, com negação ou em etapa restrita a pergunta não é feita",
         "O cadastro pelo residente grava no banco local mesmo na simulação; uma pessoa criada ou um vínculo novo só é escutado ao reiniciar o residente",
         "Nenhum microfone real foi aberto pelos testes. A descoberta, a captura e a transcrição usam portas simuladas. A escrita exige mesa em loopback.",
-        "A captura na taxa do dispositivo não foi conferida em microfone, WASAPI nem ASIO reais, nem a reação do driver à consulta de formato"
+        "A captura na taxa do dispositivo não foi conferida em microfone, WASAPI nem ASIO reais, nem a reação do driver à consulta de formato",
+        "A junção do pedido em partes não foi conferida com microfone real; o prazo de 1,5 s não foi medido no local e atrasa o envio em pelo menos esse tempo",
+        "Na espera depois da palavra sozinha, a primeira parte perdida por falha ainda não abre montagem: a fala seguinte, dentro dos 5 s, vale como o pedido"
       ],
       "criterio_promocao": "CI verde em Windows e Linux. Para uso, executar com autorização o roteiro T9 com dispositivo real.",
       "proximo_passo": "Medir detector e transcrição com vários microfones, com autorização e efeitos desligados, no roteiro T9. Alteração da palavra por voz e palavra no meio da frase (PU-50) dependem de decisão.",
@@ -17488,6 +17502,70 @@
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
               "cenario": "VOZ-TESTE-MICROFONE: recusa --json, faltas orientadas e terminal que não é local"
+            }
+          ]
+        },
+        {
+          "id": "PALAVRA-CONTINUACAO",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js",
+            "src/dominio/voz/palavra-de-aviso.js",
+            "src/interfaces/cli-voz-residente.js",
+            "src/integracoes/captura-arquivos-wav.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-CONTINUACAO: o pedido dito com pausas vai ao intérprete uma vez, com o texto completo"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-CONTINUACAO: a pausa de até 1,5 s no áudio junta e a maior separa"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-CONTINUACAO: sem continuação o pedido sai uma vez, quando o áudio passa do prazo"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-CONTINUACAO: a parte com a palavra fecha o pedido anterior e segue a regra normal"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-CONTINUACAO: som curto e sem fala não prolongam o prazo"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-CONTINUACAO: a falha de uma parte descarta o pedido inteiro sem chamar o intérprete"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-CONTINUACAO: o pedido em partes não passa de 15 s"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-CONTINUACAO: troca de origem ou de conexão entre as partes cancela o pedido"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-CONTINUACAO: queda da via e encerramento descartam a montagem sem enviar"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-CONTINUACAO: a transcrição lenta não perde a continuação"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-CONTINUACAO: a montagem de uma via não bloqueia a outra e o intérprete é chamado em série"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-CONTINUACAO: o teste do microfone marca as partes e mostra o pedido completo uma vez"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-CONTINUACAO: na simulação, o pedido em partes que termina junto do arquivo vira um só envio"
             }
           ]
         }
