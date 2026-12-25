@@ -1,6 +1,6 @@
 {
   "formato": "soundcraft.estado.v1",
-  "atualizado_em": "2026-12-24",
+  "atualizado_em": "2026-12-25",
   "limite_em_andamento": 3,
   "marcos": [
     {
@@ -7024,7 +7024,7 @@
       "id": "VOZ-ORIGEM",
       "titulo": "Voz pelo USB da mesa segue quem usa o microfone no evento",
       "area": "voz",
-      "nivel": "contrato",
+      "nivel": "simulado",
       "andamento": "proximo",
       "depende_de": [
         "CAPTURA-AUDIO",
@@ -7038,39 +7038,345 @@
         "docs/especificacoes/dominio/voz/origem-microfone-mesa.md",
         "docs/avaliacoes.md",
         "docs/especificacoes/dominio/voz/entrada-usb-mesa.md",
-        "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md"
+        "docs/especificacoes/aplicacao/casos/voz/consultar-entrada-usb-mesa.md"
       ],
       "limitacoes": [
         "A atribuição do microfone não autentica quem fala",
         "Só as entradas 19 e 20 tiveram a via USB medida (T2); as demais seguem o manual",
         "A mesma fala captada por dois microfones vizinhos pode gerar dois pedidos, um por pessoa; a medição e a regra ficam para o ensaio"
       ],
-      "proximo_passo": "Implementar depois da ACL na voz e dos canais vindos dos cadastros: USB da mesa, via pela entrada física e pessoa pelo uso no evento atual",
+      "proximo_passo": "Conferir o dispositivo e as vias da Ui24R no ensaio autorizado, incluindo a troca de uso durante a escuta.",
       "pendencias_usuario": [
         "PU-21",
         "PU-35"
+      ],
+      "codigo": [
+        "src/dominio/voz/entrada-usb-mesa.js",
+        "src/aplicacao/casos-de-uso/voz/consultar-entrada-usb-mesa.js"
+      ],
+      "testes": [
+        "test/dominio/voz/entrada-usb-mesa.test.js",
+        "test/aplicacao/casos-de-uso/voz/consultar-entrada-usb-mesa.test.js"
+      ],
+      "criterio_promocao": "Executar os critérios do USB da mesa e das origens no CI da revisão e medir o comportamento na instalação.",
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "descricao": "Com captura e interpretação simuladas, a troca de usuário durante o pedido descartou o efeito antigo. Na mesma captura a mesa simulada recebeu apenas a escrita no AUX da pessoa nova.",
+          "ref": "test/interfaces/cli-voz-residente-e2e.test.js"
+        }
+      ],
+      "rastreabilidade": [
+        {
+          "id": "USB-MESA-CADASTRO",
+          "secao": "docs/especificacoes/dominio/voz/entrada-usb-mesa.md#critérios-de-aceite",
+          "codigo": [
+            "src/dominio/voz/entrada-usb-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/voz/entrada-usb-mesa.test.js",
+              "cenario": "USB-MESA-CADASTRO: exige mesa, dispositivo e API sem índice persistido"
+            }
+          ]
+        },
+        {
+          "id": "USB-MESA-VIA",
+          "secao": "docs/especificacoes/dominio/voz/entrada-usb-mesa.md#critérios-de-aceite",
+          "codigo": [
+            "src/dominio/voz/entrada-usb-mesa.js",
+            "src/aplicacao/casos-de-uso/voz/consultar-entrada-usb-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/voz/entrada-usb-mesa.test.js",
+              "cenario": "USB-MESA-VIA: entrada física ou rota única confirmada, nunca o canal"
+            }
+          ]
+        },
+        {
+          "id": "ORIGEM-SEM-PESSOA",
+          "secao": "docs/especificacoes/dominio/voz/origem-microfone-mesa.md#critérios-de-aceite",
+          "codigo": [
+            "src/dominio/voz/entrada-usb-mesa.js",
+            "src/aplicacao/casos-de-uso/voz/consultar-entrada-usb-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/voz/entrada-usb-mesa.test.js",
+              "cenario": "ORIGEM-SEM-PESSOA: só uso individual de pessoa ativa e microfone ativo"
+            }
+          ]
+        },
+        {
+          "id": "ORIGEM-SEGUE-MICROFONE",
+          "secao": "docs/especificacoes/dominio/voz/origem-microfone-mesa.md#critérios-de-aceite",
+          "codigo": [
+            "src/dominio/voz/entrada-usb-mesa.js",
+            "src/aplicacao/casos-de-uso/voz/consultar-entrada-usb-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/consultar-entrada-usb-mesa.test.js",
+              "cenario": "ORIGEM-SEGUE-MICROFONE: a consulta lê um documento e segue o uso do evento padrão e do selecionado"
+            }
+          ]
+        },
+        {
+          "id": "ORIGEM-FIXA",
+          "secao": "docs/especificacoes/dominio/voz/origem-microfone-mesa.md#critérios-de-aceite",
+          "codigo": [
+            "src/dominio/voz/entrada-usb-mesa.js",
+            "src/aplicacao/casos-de-uso/voz/consultar-entrada-usb-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/consultar-entrada-usb-mesa.test.js",
+              "cenario": "ORIGEM-FIXA: a entrada substituída é recusada antes da descoberta e volta após a remoção"
+            }
+          ]
+        }
       ]
     },
     {
       "id": "INSTALADOR",
-      "titulo": "Instalador e banco inicial vazio",
+      "titulo": "Instalador no terminal",
       "area": "instalacao",
-      "nivel": "proposto",
+      "nivel": "simulado",
       "andamento": "pausado",
       "depende_de": [
-        "BANCO-LOCAL-ARQUIVO"
+        "CADASTRO-INSTALACAO-JSON"
       ],
       "spec": [
-        "docs/arquitetura.md"
+        "docs/arquitetura.md",
+        "docs/especificacoes/interfaces/instalador.md",
+        "docs/especificacoes/aplicacao/casos/instalacao/credencial-jev.md",
+        "docs/especificacoes/dominio/voz/configuracao-servico-voz.md",
+        "docs/especificacoes/interfaces/tui/especificacao.md",
+        "docs/especificacoes/aplicacao/casos/instalacao/passos-instalacao.md",
+        "docs/especificacoes/integracoes/adapters/parakeet.md"
       ],
       "limitacoes": [
-        "Banco novo vazio; sem migração nem remoção do banco anterior"
+        "O início por instalar.cmd e o comando local ainda precisam de validação interativa no Windows. O comando fica na pasta do projeto.",
+        "A escuta, a simulação e o teste de voz usam a porta de segredos. A variável serve de alternativa na ausência da entrada. O cofre real não foi exercitado."
       ],
-      "proximo_passo": "Definir o contrato de entradas, segredos e recuperação",
+      "proximo_passo": "Conferir com autorização o início por duplo clique, a retomada, o download do modelo e a gravação da chave no cofre do Windows.",
       "pendencias_usuario": [
         "PU-06",
         "PU-07"
-      ]
+      ],
+      "codigo": [
+        "src/aplicacao/casos-de-uso/instalacao/credencial-jev.js",
+        "src/composicao/segredos.js",
+        "src/integracoes/adapters/cofre-windows.js",
+        "src/aplicacao/casos-de-uso/instalacao/passos-instalacao.js",
+        "src/composicao/instalador.js",
+        "src/integracoes/adapters/instalacao-fichas.js",
+        "src/integracoes/adapters/instalacao-programas.js",
+        "src/integracoes/adapters/instalacao-modelo.js",
+        "instalar.cmd",
+        "src/interfaces/instalar.js",
+        "src/composicao/inicio-instalador.js",
+        "src/interfaces/tui/assistente.js"
+      ],
+      "testes": [
+        "test/composicao/segredos.test.js",
+        "test/composicao/instalador.test.js",
+        "test/interfaces/assistente.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "SEGREDO-NO-COFRE",
+          "secao": "docs/especificacoes/aplicacao/casos/instalacao/credencial-jev.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/instalacao/credencial-jev.js",
+            "src/composicao/segredos.js",
+            "src/integracoes/adapters/cofre-windows.js",
+            "src/interfaces/tui/assistente.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/composicao/segredos.test.js",
+              "cenario": "a composição de teste não abre o cofre sem injeção e recusa identidade copiada"
+            },
+            {
+              "arquivo": "test/composicao/segredos.test.js",
+              "cenario": "o adapter isola entradas por provedor e o cofre prevalece até a remoção"
+            },
+            {
+              "arquivo": "test/composicao/segredos.test.js",
+              "cenario": "cofre inacessível impede fallback e oculta a mensagem do driver"
+            },
+            {
+              "arquivo": "test/interfaces/assistente.test.js",
+              "cenario": "o assistente oferece migrar a variável mesmo com limites prontos e só copia por Enter"
+            },
+            {
+              "arquivo": "test/interfaces/assistente.test.js",
+              "cenario": "o assistente sai do campo após confirmação incerta e mostra a situação relida"
+            }
+          ]
+        },
+        {
+          "id": "INSTALADOR-FICHAS",
+          "secao": "docs/especificacoes/aplicacao/casos/instalacao/passos-instalacao.md#critérios-de-aceite",
+          "codigo": [
+            "src/composicao/instalador.js",
+            "src/integracoes/adapters/instalacao-fichas.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/composicao/instalador.test.js",
+              "cenario": "as três fichas apontam para campos reais e arquivos da revisão fixada"
+            }
+          ]
+        },
+        {
+          "id": "INSTALADOR-PASSOS",
+          "secao": "docs/especificacoes/aplicacao/casos/instalacao/passos-instalacao.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/instalacao/passos-instalacao.js",
+            "src/composicao/instalador.js",
+            "src/integracoes/adapters/instalacao-programas.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/composicao/instalador.test.js",
+              "cenario": "programas e bibliotecas conferem versões, lockfile e a venv antes de repetir"
+            },
+            {
+              "arquivo": "test/composicao/instalador.test.js",
+              "cenario": "mesa, provedor e microfones preservam o cadastro e só testam por pedido"
+            },
+            {
+              "arquivo": "test/composicao/instalador.test.js",
+              "cenario": "provedor valida os limites na operação e consulta a presença sem ler a chave"
+            },
+            {
+              "arquivo": "test/composicao/instalador.test.js",
+              "cenario": "cada passo recusa identidade copiada antes de consultar ou agir"
+            },
+            {
+              "arquivo": "test/interfaces/assistente.test.js",
+              "cenario": "o assistente recusa testar a mesa alterada desde a exibição e relê o endereço"
+            },
+            {
+              "arquivo": "test/composicao/instalador.test.js",
+              "cenario": "sem mesa ativa, consultar e executar orientam o cadastro sem ler a rede"
+            }
+          ]
+        },
+        {
+          "id": "INSTALADOR-MODELO",
+          "secao": "docs/especificacoes/aplicacao/casos/instalacao/passos-instalacao.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/instalacao/passos-instalacao.js",
+            "src/composicao/instalador.js",
+            "src/integracoes/adapters/instalacao-fichas.js",
+            "src/integracoes/adapters/instalacao-modelo.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/composicao/instalador.test.js",
+              "cenario": "a retomada pede os bytes restantes e só publica o modelo conferido"
+            },
+            {
+              "arquivo": "test/composicao/instalador.test.js",
+              "cenario": "hash errado impede publicação e gravação dos caminhos até a nova tentativa"
+            },
+            {
+              "arquivo": "test/composicao/instalador.test.js",
+              "cenario": "faixa divergente preserva o parcial e resposta integral reinicia a transferência"
+            },
+            {
+              "arquivo": "test/composicao/instalador.test.js",
+              "cenario": "conflito durante o download mantém a edição e retoma sem baixar de novo"
+            },
+            {
+              "arquivo": "test/composicao/instalador.test.js",
+              "cenario": "vocabulário e configuração exigem o tamanho declarado antes de publicar"
+            },
+            {
+              "arquivo": "test/composicao/instalador.test.js",
+              "cenario": "o modelo reaproveita a pasta existente e só troca caminhos divergentes na revisão confirmada"
+            },
+            {
+              "arquivo": "test/interfaces/assistente.test.js",
+              "cenario": "o assistente mantém os caminhos com P e autoriza a troca com Enter"
+            }
+          ]
+        },
+        {
+          "id": "INSTALADOR-ASSISTENTE",
+          "secao": "docs/especificacoes/interfaces/instalador.md#critério-de-aceite",
+          "codigo": [
+            "instalar.cmd",
+            "src/interfaces/instalar.js",
+            "src/composicao/inicio-instalador.js",
+            "src/interfaces/tui/assistente.js",
+            "src/composicao/instalador.js",
+            "src/integracoes/adapters/instalacao-programas.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/composicao/instalador.test.js",
+              "cenario": "o início exige Node compatível e aceite para npm ci, repetindo só com lockfile diferente"
+            },
+            {
+              "arquivo": "test/composicao/instalador.test.js",
+              "cenario": "o comando local encaminha argumentos e preserva arquivo existente"
+            },
+            {
+              "arquivo": "test/interfaces/assistente.test.js",
+              "cenario": "o assistente retoma, mostra o download, repete só por Enter e pula sem efeitos"
+            },
+            {
+              "arquivo": "test/interfaces/assistente.test.js",
+              "cenario": "o assistente salva a conexão e os limites pelos formulários sem expor a chave"
+            },
+            {
+              "arquivo": "test/interfaces/assistente.test.js",
+              "cenario": "o assistente oferece migrar a variável mesmo com limites prontos e só copia por Enter"
+            },
+            {
+              "arquivo": "test/interfaces/assistente.test.js",
+              "cenario": "abrir e reler os passos do assistente preserva o último pedido do evento"
+            },
+            {
+              "arquivo": "test/interfaces/assistente.test.js",
+              "cenario": "abrir o assistente só consulta programas, bibliotecas, modelo e cadastro"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/composicao/segredos.test.js",
+          "descricao": "Node 24.21.0 no Windows. Entrada simulada e porta em memória. Os testes detectaram abertura automática, identidade copiada, provedor errado, precedência invertida, fallback em falha, erro exposto, chave visível e gravação vazia. Após restaurar o código, passaram 3 testes de composição e 13 da TUI."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/composicao/instalador.test.js",
+          "descricao": "Node 24.21.0 no Windows. Nove cenários com JSON temporário, processos, dispositivos e respostas HTTP simulados. Falharam os nove ao trocar o segredo, exigir Node 22.14, repetir leitura e gravação, omitir Range, aceitar hash, faixa e tamanho errados e substituir a revisão durante o download. Após restaurar, passaram 9 de 9."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-25",
+          "ref": "test/interfaces/assistente.test.js",
+          "descricao": "Node 24.21.0 no Windows. Processos, cofre, leitura da mesa, microfones e download simulados. Os 11 cenários novos ou reforçados falharam ao omitir o aceite, sobrescrever o comando, alterar a chave, aceitar controle interno, ignorar o cofre, executar ao pular, trocar o destino e ocultar a migração. Após restaurar, passaram 11 testes do instalador, 3 de segredos, 3 do assistente e 14 da ficha."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-25",
+          "ref": "test/composicao/instalador.test.js",
+          "descricao": "Node no Windows, com processos, cofre, mesa, download e arquivos simulados. Correções da revisão: falharam os cenários ao usar o ID como pasta do modelo, mudar o tamanho do encoder, ignorar a .venv, retirar a autorização, não comparar ou não enviar a conexão exibida, trocar caminhos sem consentimento ou revisão, contar consultas como pedido, confundir confirmação incerta e executar na abertura. Após restaurar, passaram 16 testes de composição e segredos, 8 do assistente, 14 da ficha e 2 da composição do terminal."
+        }
+      ],
+      "criterio_promocao": "CI verde em Windows e Linux com portas simuladas. Para uso, verificar com autorização o início por duplo clique, o comando local e a gravação e leitura no cofre do usuário do Windows."
     },
     {
       "id": "INFRA-GOVERNANCA",
@@ -10242,6 +10548,10 @@
             {
               "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
               "cenario": "CLI encerra a sessão quando a pré-carga falha, antes da captura e do Jev"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-piloto-e2e.test.js",
+              "cenario": "VOZ-CLI-CAPTURA-AJUSTE: o teste de voz lê a chave do cofre e, com o cofre em falha, recusa sem abrir o microfone"
             }
           ]
         },
@@ -11420,7 +11730,10 @@
         "docs/especificacoes/aplicacao/cadastro-instalacao.md",
         "docs/especificacoes/dominio/analise/registro-operacional.md",
         "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md",
-        "docs/especificacoes/aplicacao/executor-operacoes.md"
+        "docs/especificacoes/aplicacao/executor-operacoes.md",
+        "docs/especificacoes/dominio/instalacao/configuracoes-instalacao.md",
+        "docs/especificacoes/interfaces/instalador.md",
+        "docs/especificacoes/aplicacao/casos/instalacao/credencial-jev.md"
       ],
       "codigo": [
         "src/composicao/terminal.js",
@@ -12473,6 +12786,81 @@
               "cenario": "TUI-PERFIL-ALCANCE: a cópia preserva regras gerais e de evento e o conflito interrompe a segunda cópia"
             }
           ]
+        },
+        {
+          "id": "TUI-CONFIGURACOES-INSTALACAO",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#configurações-da-instalação",
+          "codigo": [
+            "src/interfaces/tui/instalacao.js",
+            "src/interfaces/tui/inicio.js",
+            "src/interfaces/tui/navegacao.js",
+            "src/interfaces/tui/audio-voz.js",
+            "src/interfaces/tui/formulario.js",
+            "src/interfaces/tui/desfechos.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-instalacao.test.js",
+              "cenario": "a ficha da instalação consulta os quatro valores e abre as edições correspondentes"
+            },
+            {
+              "arquivo": "test/interfaces/tui-audio-voz.test.js",
+              "cenario": "Áudio e voz mostra as faltas e envia a limpeza e os limites pela ficha do serviço"
+            }
+          ]
+        },
+        {
+          "id": "TUI-SEGREDO-NO-COFRE",
+          "secao": "docs/especificacoes/interfaces/instalador.md#credencial-do-jev",
+          "codigo": [
+            "src/composicao/terminal.js",
+            "src/interfaces/tui-entrada.js",
+            "src/interfaces/tui/fronteira.js",
+            "src/interfaces/tui/instalacao.js",
+            "src/interfaces/tui/navegacao.js",
+            "src/interfaces/tui/audio-voz.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-instalacao.test.js",
+              "cenario": "a ficha guarda a chave oculta no Jev e mantém a variável e o cadastro"
+            },
+            {
+              "arquivo": "test/interfaces/tui-instalacao.test.js",
+              "cenario": "a ficha mostra ausência e limpa a chave após falha do cofre"
+            },
+            {
+              "arquivo": "test/interfaces/tui-instalacao.test.js",
+              "cenario": "a ficha copia a variável com Enter sem expor a chave nem alterar o cadastro"
+            }
+          ]
+        },
+        {
+          "id": "USB-MESA-CADASTRO",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#tui-07-áudio-e-voz",
+          "codigo": [
+            "src/interfaces/tui/audio-voz.js",
+            "src/interfaces/tui/navegacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-audio-voz.test.js",
+              "cenario": "USB-MESA-CADASTRO: a TUI define, consulta as origens e remove o USB pela fronteira real"
+            }
+          ]
+        },
+        {
+          "id": "ORIGEM-SEM-PESSOA",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#tui-07-áudio-e-voz",
+          "codigo": [
+            "src/interfaces/tui/audio-voz.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-audio-voz.test.js",
+              "cenario": "ORIGEM-SEM-PESSOA: a TUI mostra a via repetida para cada microfone"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -12610,6 +12998,12 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/tui.test.js",
           "descricao": "TUI-PERFIL-ALCANCE em Ink com fachada real e JSON temporário reaberto, Windows, Node 24.21.0. Alcances comuns, concessão e retirada múltiplas, cópia de regras gerais e por evento e conflito após a primeira concessão."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/tui-instalacao.test.js",
+          "descricao": "TUI-CONFIGURACOES-INSTALACAO em Ink com fachada real e JSON temporário, Windows, Node 24.21.0. Consulta conjunta, abertura das quatro edições e gravação da configuração de voz. A ficha de Áudio e voz mostra as faltas e envia a limpeza."
         }
       ],
       "limitacoes": [
@@ -12745,6 +13139,12 @@
           "data": "2026-12-24",
           "ref": "test/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.test.js",
           "descricao": "Portas falsas no caso de uso conferiram a leitura autorizada de listas, a ordem das conferências do plano, a recusa por etapa e os alvos do perfil padrão."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
+          "descricao": "Residente sem piloto com captura e intérprete simulados. A mesa Ui recebeu os AUX das duas vias e o novo AUX após trocar o fone. Os testes conferiram patch, rótulos, recusa antes da captura e cadastro pela pessoa da via."
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
@@ -12797,7 +13197,7 @@
         "O passo sem quantidade (PU-28) e a confiança mínima (PU-30) são parâmetros do adapter sem valor padrão; prazo por rodada, limite de bytes e máximo de ações são injetados",
         "A porta de mesa em pontos sobre o simulador existe só em test/fixtures; nenhum executável a compõe",
         "A projeção não filtra capacidade da mesa nem sessão e não há envio ao provedor real; no teste de voz os canais em uso são as fontes da configuração (PU-31)",
-        "Na CLI o laço só vale com `retorno testar-voz --laco true` e mesa em loopback; não é o padrão (a E7 não foi feita) e a TUI não o oferece; o registro de uso do provedor não entra no histórico",
+        "Na CLI o laço vale no residente e com `retorno testar-voz --laco true`, com mesa em loopback; não é o padrão (a E7 não foi feita) e a TUI não o oferece; o registro de uso do provedor não entra no histórico",
         "O caminho da voz pelo laço não aplica passo máximo, teto nem cota e o histórico não guarda o plano nem o resultado por ação",
         "A composição do laço da voz fica em src/composicao/voz-piloto.js, rastreada na entrega PILOTO-VOZ-CLI",
         "Processamentos por voz só com a porta composta, em loopback",
@@ -13363,6 +13763,45 @@
             {
               "arquivo": "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
               "cenario": "no evento padrão cada uma dessas operações chega à mesa para quem tem o perfil habitual"
+            }
+          ]
+        },
+        {
+          "id": "VOZ-CANDIDATOS-DO-CADASTRO",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md#candidatos-do-cadastro",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.js",
+            "src/aplicacao/operacoes/contexto-acl.js",
+            "src/composicao/voz-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-CADASTRO: duas vias do notebook ajustam cada uma o próprio AUX sem piloto nem canal de origem"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-CADASTRO: trocar o fone muda o AUX do pedido seguinte na mesma escuta"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-CADASTRO: sem fone próprio, meu retorno não escolhe outro AUX mesmo com acesso a todos"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-CADASTRO: canais com o mesmo nome dão dúvida antes do intérprete"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-CADASTRO: mesa ausente, ambígua ou fora do loopback recusa antes da captura e --mesa escolhe a conexão"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-CADASTRO: --mesa usa o patch confirmado e descarta a entrada divergente"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-CADASTRO: sem piloto o cadastro dito grava com a pessoa da via"
             }
           ]
         }
@@ -14296,7 +14735,7 @@
         "PU-37",
         "PU-42"
       ],
-      "proximo_passo": "(1) Voz: exposição das operações e permissões gestao_<id> (src/aplicacao/operacoes/perfis-iniciais.js e atualização das concessões já semeadas), depois de VOZ-EVENTO-PADRAO e VOZ-LOOP-HARNESS; marcador do serviço na composição residente; aceite: CAL-09, CAL-11 e CAL-13. Decisões em aberto que seguram partes: proteção de encerrar (PU-37); trava de acesso ao agendar (PU-35); equipe por ocorrência (PU-42).",
+      "proximo_passo": "(1) Voz: exposição das operações e permissões gestao_<id> (src/aplicacao/operacoes/perfis-iniciais.js e atualização das concessões já semeadas), depois de VOZ-EVENTO-PADRAO e VOZ-LOOP-HARNESS; aceite: CAL-09, CAL-11 e CAL-13. Decisões em aberto que seguram partes: proteção de encerrar (PU-37); trava de acesso ao agendar (PU-35); equipe por ocorrência (PU-42).",
       "evidencias": [
         {
           "tipo": "documental",
@@ -14584,11 +15023,9 @@
       ],
       "limitacoes": [
         "A voz não expõe ocorrências, encerrar nem o limite; a CLI e a TUI expõem.",
-        "O marcador de sessão do serviço existe só como regra de domínio; nenhum residente o grava, e a seleção termina por pedido, fim da ocorrência, nova ocorrência ou inatividade (CAL-09 parcial).",
         "A marca do pedido só é gravada quando a operação conclui com sucesso; um pedido aceito pela ACL e recusado pelo domínio não renova a seleção.",
         "O SQLite experimental não tem calendário; com ele a resolução usa a seleção registrada.",
         "A troca é percebida no despacho e nas escritas do calendário; uma sessão longa que só resolve o evento pela ACL grava a linha no despacho seguinte",
-        "A causa encerramento_servico existe na porta de sessão do adapter, sem executável que a componha",
         "A TUI não exibe a falha ao gravar a troca; a pendência fica para o pedido seguinte",
         "Guardam-se no máximo 200 trocas pendentes; sem SOUNDCRAFT_REGISTRO as mais antigas se perdem",
         "Fora dos marcos em 23/12/2026: a tela depende de INTERFACE-TUI (M5), e o que falta é a voz, que está no M4 em VOZ-CADASTROS.",
@@ -15451,6 +15888,40 @@
               "cenario": "ENTRADA-COMPUTADOR-VOZ: no cadastro por voz o ator é a pessoa do vínculo, não o operador do terminal"
             }
           ]
+        },
+        {
+          "id": "USB-MESA-CADASTRO",
+          "secao": "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md#operações",
+          "codigo": [
+            "src/integracoes/entradas-computador-json.js",
+            "src/aplicacao/operacoes/catalogo-entradas-computador.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-entrada-computador-e2e.test.js",
+              "cenario": "USB-MESA-CADASTRO: CLI preserva o documento antigo, valida a mesa e compartilha a revisão"
+            },
+            {
+              "arquivo": "test/interfaces/cli-entrada-computador-e2e.test.js",
+              "cenario": "USB-MESA-CADASTRO: outra mesa ativa é recusada e o USB antigo dela não resolve origem"
+            }
+          ]
+        },
+        {
+          "id": "ORIGEM-FIXA",
+          "secao": "docs/especificacoes/dominio/voz/vinculo-entrada-computador.md#operações",
+          "codigo": [
+            "src/integracoes/entradas-computador-json.js",
+            "src/aplicacao/casos-de-uso/voz/consultar-entradas-computador.js",
+            "src/aplicacao/casos-de-uso/voz/resolver-entrada-da-pessoa.js",
+            "src/aplicacao/operacoes/catalogo-entradas-computador.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-entrada-computador-e2e.test.js",
+              "cenario": "ORIGEM-FIXA: USB substitui o vínculo sem apagá-lo e recusa outra via do mesmo dispositivo"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -15956,6 +16427,12 @@
           "data": "2026-12-24",
           "ref": "test/integracoes/voz-acl-unica-e2e.test.js",
           "descricao": "Voz pelo laço com Jev falso e mesa Ui simulada: dirigente prepara a pessoa no evento padrão, ela ajusta só o próprio retorno, a troca do vínculo muda o AUX, master, administrador e phantom ficam fora, a retirada do uso vale no efeito seguinte e outra mesa não concede. Sem fala real, provedor nem mesa física."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
+          "descricao": "Na mesma escuta, acl revogar retirou a regra todas do administrador. O pedido seguinte foi recusado antes do intérprete e a mesa simulada recebeu apenas o primeiro ajuste."
         }
       ],
       "limitacoes": [
@@ -15994,7 +16471,7 @@
             },
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
-              "cenario": "ACL-VOZ: o residente esvazia o evento padrão ao iniciar o serviço"
+              "cenario": "ACL-VOZ: o serviço esvazia o evento padrão ao iniciar, e a simulação não"
             }
           ]
         },
@@ -16012,6 +16489,10 @@
             {
               "arquivo": "test/integracoes/voz-acl-unica-e2e.test.js",
               "cenario": "ACL-VOZ: músico e dirigente não alcançam a master, o perfil de administrador nem o phantom"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "ACL-VOZ: acl revogar nega o próximo pedido sem reiniciar o residente"
             }
           ]
         },
@@ -16303,7 +16784,11 @@
         "docs/avaliacoes.md",
         "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md",
         "docs/especificacoes/aplicacao/casos/voz/rotear-pedido-por-tipo.md",
-        "docs/especificacoes/integracoes/adapters/jev.md"
+        "docs/especificacoes/integracoes/adapters/jev.md",
+        "docs/especificacoes/dominio/voz/configuracao-servico-voz.md",
+        "docs/especificacoes/dominio/instalacao/configuracoes-instalacao.md",
+        "docs/especificacoes/interfaces/cli/especificacao.md",
+        "docs/especificacoes/interfaces/tui/especificacao.md"
       ],
       "evidencias": [
         {
@@ -16323,24 +16808,35 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
           "descricao": "Residente pela CLI com --cadastro true sobre arquivos WAV, motor e Jev falsos, JSON temporário e mesa simulada: cadastro gravado com o ator da via, recusa sem concessão, dúvida, confiança baixa e resposta inválida sem efeito, pedido de som na mesa e trecho na fila invalidado por troca de evento ou inativação; Windows"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-24",
+          "ref": "test/interfaces/cli-servico-voz.test.js",
+          "descricao": "VOZ-CONFIGURACAO-SALVA em Node 24.21.0, Windows. CLI e JSON temporário com gravação parcial, limpeza, conflitos, recusas de acesso, limites e SQLite. Composição com ambiente fictício e getter que falha se a chave for lida."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-25",
+          "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
+          "descricao": "VOZ-ESCUTA-REAL em Node 24.21.0 no Windows. CLI, JSON temporário, mesa simulada em loopback, captura, transcrição, cofre e Jev simulados. Aviso antes da abertura, ASIO, Python de captura, descarte, AUX, cadastro, recusas, falha na abertura, queda de entrada, exclusividade, encerramento e cofre na simulação e no teste de voz. Os cenários falharam com defeitos deliberados e passaram após a restauração."
         }
       ],
       "limitacoes": [
         "A palavra não é alterada por voz",
         "Persistência só no documento JSON; o SQLite não tem o campo, como o limite de horas do calendário",
-        "Nenhum dispositivo real é aberto: não há composição do residente com o backend do sounddevice",
         "O detector separa trechos só pelo nível do sinal, com valores não medidos; música conta como fala e trecho acima de 15 s é descartado",
         "Entrada que cai não é reaberta, e vínculo criado ou alterado só passa a ser escutado ao reiniciar o residente",
         "A capacidade do computador para transcrever vários microfones ao mesmo tempo não foi medida; fila de 8 trechos e espera de 10 s são valores provisórios",
-        "O residente só é composto pela simulação: não inicia nem encerra a sessão de serviço do calendário (PU-44) e exige a pessoa e o AUX no arquivo do piloto",
         "O laço recebe 65536 bytes por chamada e não aplica passo máximo, teto nem cota, como no teste de voz",
         "A transposição do vínculo para a configuração do piloto repete, na composição do residente, a do teste de voz",
         "Parakeet e Jev reais não foram executados pelo residente",
         "Com --cadastro true, o texto do pedido de quem pode cadastrar vai ao Jev uma vez a mais, na pergunta do tipo; sem concessão, com negação ou em etapa restrita a pergunta não é feita",
-        "O cadastro pelo residente grava no banco local mesmo na simulação; uma pessoa criada ou um vínculo novo só é escutado ao reiniciar o residente"
+        "O cadastro pelo residente grava no banco local mesmo na simulação; uma pessoa criada ou um vínculo novo só é escutado ao reiniciar o residente",
+        "Nenhum microfone real foi aberto pelos testes. A descoberta, a captura e a transcrição usam portas simuladas. A escrita exige mesa em loopback."
       ],
-      "criterio_promocao": "CI verde em Windows e Linux; para uso, com autorização, compor o residente com o dispositivo real e executar o roteiro T9.",
-      "proximo_passo": "Medir o detector e a transcrição com vários microfones e, com autorização, compor o residente com o backend contínuo do sounddevice, com os efeitos desligados, para o roteiro T9. Alteração da palavra por voz e posição da palavra (PU-50) dependem de decisão.",
+      "criterio_promocao": "CI verde em Windows e Linux. Para uso, executar com autorização o roteiro T9 com dispositivo real.",
+      "proximo_passo": "Medir detector e transcrição com vários microfones, com autorização e efeitos desligados, no roteiro T9. Alteração da palavra por voz e posição da palavra (PU-50) dependem de decisão.",
       "pendencias_usuario": [
         "PU-50",
         "PU-61"
@@ -16355,7 +16851,11 @@
         "src/aplicacao/operacoes/catalogo-voz-residente.js",
         "src/interfaces/cli-voz-residente.js",
         "src/aplicacao/casos-de-uso/voz/rotear-pedido-por-tipo.js",
-        "src/integracoes/adapters/jev-tipo-pedido.js"
+        "src/integracoes/adapters/jev-tipo-pedido.js",
+        "src/dominio/voz/configuracao-servico-voz.js",
+        "src/composicao/configuracao-servico-voz.js",
+        "src/dominio/instalacao/configuracoes-instalacao.js",
+        "src/integracoes/adapters/exclusividade-voz.js"
       ],
       "testes": [
         "test/dominio/voz/palavra-de-aviso.test.js",
@@ -16363,7 +16863,12 @@
         "test/interfaces/tui-audio-voz.test.js",
         "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
         "test/dominio/voz/detector-de-fala.test.js",
-        "test/interfaces/cli-voz-residente-e2e.test.js"
+        "test/interfaces/cli-voz-residente-e2e.test.js",
+        "test/dominio/voz/configuracao-servico-voz.test.js",
+        "test/integracoes/servico-voz-json.test.js",
+        "test/composicao/configuracao-servico-voz.test.js",
+        "test/interfaces/cli-servico-voz.test.js",
+        "test/interfaces/tui-instalacao.test.js"
       ],
       "rastreabilidade": [
         {
@@ -16457,6 +16962,10 @@
             {
               "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
               "cenario": "PALAVRA-INVALIDACAO: mudança durante a transcrição ou a interpretação impede a entrega e o efeito"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-INVALIDACAO: só a escrita do próprio pedido renova a origem conferida entre as ações"
             }
           ]
         },
@@ -16497,7 +17006,8 @@
             "src/composicao/voz-residente.js",
             "src/integracoes/captura-arquivos-wav.js",
             "src/aplicacao/operacoes/catalogo-voz-residente.js",
-            "src/interfaces/cli-voz-residente.js"
+            "src/interfaces/cli-voz-residente.js",
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js"
           ],
           "testes": [
             {
@@ -16511,6 +17021,18 @@
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
               "cenario": "PALAVRA-SIMULACAO: os filtros e os controles do laço também valem, e o perfil da etapa não limita o operador"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-SIMULACAO: o piloto confere pessoa, via e canal do USB antes de transcrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-SIMULACAO: o WAV da pessoa com duas entradas chega só ao microfone do evento"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-SIMULACAO: a conexão alterada antes da interpretação ou da escrita recusa o pedido nas duas mesas"
             }
           ]
         },
@@ -16562,11 +17084,167 @@
             },
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-CADASTRO: o pedido que troca o evento segue com a ação seguinte, pela mesma pessoa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
               "cenario": "PALAVRA-CADASTRO: sem os limites do cadastro a opção é recusada antes de capturar e do Jev"
             },
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
               "cenario": "PALAVRA-CADASTRO: a troca de etapa dita carrega cue e snapshot pela mesma conexão do pedido de som"
+            }
+          ]
+        },
+        {
+          "id": "ORIGEM-SEGUE-MICROFONE",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js",
+            "src/composicao/voz-residente.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "ORIGEM-SEGUE-MICROFONE: a troca durante a interpretação cancela o efeito e o próximo trecho usa o novo AUX"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "ORIGEM-SEGUE-MICROFONE: a via aberta não muda de microfone nem reaproveita um pedido antigo"
+            }
+          ]
+        },
+        {
+          "id": "ORIGEM-SEM-PESSOA",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "ORIGEM-SEM-PESSOA: vias ociosas e ambíguas são descartadas antes da transcrição"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "ORIGEM-SEM-PESSOA: a captura exclui todas as identidades da via repetida mesmo sem marcação prévia"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "ORIGEM-SEM-PESSOA: duas origens na mesma via bloqueiam a fala, o cadastro e o envio"
+            }
+          ]
+        },
+        {
+          "id": "ORIGEM-FIXA",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js",
+            "src/composicao/voz-residente.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "ORIGEM-FIXA: microfone do evento, notebook e headset coexistem e a troca de evento vale no trecho seguinte"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "ORIGEM-FIXA: a colisão com vínculo fixo fecha a via para as duas pessoas"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "ORIGEM-FIXA: o USB antigo da segunda mesa não toma a via do vínculo fixo"
+            }
+          ]
+        },
+        {
+          "id": "VOZ-CONFIGURACAO-SALVA",
+          "secao": "docs/especificacoes/dominio/voz/configuracao-servico-voz.md#registro-e-operações",
+          "codigo": [
+            "src/dominio/voz/configuracao-servico-voz.js",
+            "src/dominio/instalacao/configuracoes-instalacao.js",
+            "src/composicao/configuracao-servico-voz.js",
+            "src/integracoes/palavra-aviso-json.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/voz/configuracao-servico-voz.test.js",
+              "cenario": "o serviço de voz valida os caminhos, adapters e limites da configuração parcial"
+            },
+            {
+              "arquivo": "test/integracoes/servico-voz-json.test.js",
+              "cenario": "o JSON antigo aceita alterações parciais, limpeza e conflito sem perder a revisão"
+            },
+            {
+              "arquivo": "test/composicao/configuracao-servico-voz.test.js",
+              "cenario": "o ambiente prevalece por campo e a presença do Jev não lê a chave"
+            },
+            {
+              "arquivo": "test/interfaces/cli-servico-voz.test.js",
+              "cenario": "a CLI consulta a instalação, define e limpa o serviço de voz e recusa quem não administra"
+            },
+            {
+              "arquivo": "test/interfaces/tui-audio-voz.test.js",
+              "cenario": "Áudio e voz mostra as faltas e envia a limpeza e os limites pela ficha do serviço"
+            },
+            {
+              "arquivo": "test/interfaces/tui-instalacao.test.js",
+              "cenario": "a ficha da instalação consulta os quatro valores e abre as edições correspondentes"
+            },
+            {
+              "arquivo": "test/interfaces/cli-servico-voz.test.js",
+              "cenario": "a ACL recusa as três operações da instalação e o cadastro reabre com uma concessão antiga"
+            },
+            {
+              "arquivo": "test/interfaces/tui-instalacao.test.js",
+              "cenario": "a ficha distingue mesas homônimas e grava a conexão da segunda pelo ID"
+            },
+            {
+              "arquivo": "test/interfaces/tui-instalacao.test.js",
+              "cenario": "a ficha permite editar só o modelo com confiança mínima de 1e-7 salva pela CLI"
+            }
+          ]
+        },
+        {
+          "id": "VOZ-ESCUTA-REAL",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js",
+            "src/aplicacao/operacoes/catalogo-voz-residente.js",
+            "src/composicao/configuracao-servico-voz.js",
+            "src/composicao/voz-residente.js",
+            "src/dominio/voz/configuracao-servico-voz.js",
+            "src/integracoes/adapters/exclusividade-voz.js",
+            "src/interfaces/cli-voz-residente.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-ESCUTA-REAL: anuncia antes de abrir, descarta sem palavra e ajusta só o AUX da pessoa após uma queda"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-ESCUTA-REAL: faltas, limites misturados e falha do cofre recusam antes de descobrir ou capturar"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-ESCUTA-REAL: sem mesa, com duas ou fora do loopback recusa antes da captura e --mesa escolhe pelo ID"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-ESCUTA-REAL: recusa a segunda instância e cancela a interpretação antes do efeito"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-ESCUTA-REAL: cadastro opt-in usa o histórico local e a credencial do ambiente só sem entrada no cofre"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-ESCUTA-REAL: falha no meio da abertura mostra a via recusada e não deixa nada aberto"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-ESCUTA-REAL: a simulação usa a chave do cofre e recusa quando o cofre falha"
             }
           ]
         }

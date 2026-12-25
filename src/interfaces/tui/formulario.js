@@ -51,9 +51,10 @@ export function FormularioOperacao({
 
   async function salvar() {
     setDesfecho(undefined);
-    // Inteiro segue como número; outro texto segue como foi digitado, para a fachada apontar o campo.
+    // A fachada aponta o campo quando o texto digitado não representa um número.
     const digitados = campos.filter(({ nome }) => valores[nome] !== "").map(({ nome, tipo }) => [nome,
-      tipo === "inteiro" && /^\d+$/.test(valores[nome]) ? Number(valores[nome]) : valores[nome]]);
+      (tipo === "inteiro" && /^\d+$/.test(valores[nome])) || (tipo === "numero" && /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(valores[nome]))
+        ? Number(valores[nome]) : valores[nome]]);
     const resposta = await enviar(id, { ...fixos, ...Object.fromEntries(digitados) });
     const recebido = classificar(resposta, { mutacao: true });
     if (recebido.tipo === "persistido") return concluir(resposta, Object.fromEntries(digitados));

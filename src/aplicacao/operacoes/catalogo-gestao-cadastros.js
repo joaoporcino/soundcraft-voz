@@ -9,6 +9,9 @@ import {
 } from '../casos-de-uso/pessoas/index.js';
 import { consultarVinculos } from '../casos-de-uso/instalacao/index.js';
 import { conectarPortas, consultarConexoesPortas, desconectarPortas } from '../casos-de-uso/equipamentos/index.js';
+import { CONFIGURACOES_INSTALACAO } from '../../dominio/instalacao/configuracoes-instalacao.js';
+import { ehEquipamentoMesa } from '../../dominio/instalacao/conexao-mesa.js';
+import { descreverServicoVoz } from '../../dominio/voz/configuracao-servico-voz.js';
 import { idDoCadastro } from '../../dominio/instalacao/identificador-cadastro.js';
 import { linkDoCadastro } from '../../dominio/instalacao/relacoes-cadastro.js';
 import { usoARemover } from '../../dominio/eventos/uso-equipamento-evento.js';
@@ -83,6 +86,10 @@ function recusa(erro) {
  * operações expostas a ela, a composição entrega em `permitirCadastro` a concessão já conferida da pessoa.
  * O resultado `nao_encontrado` e as recusas do domínio concluem com 1; sucesso conclui com 0.
  */
+function autorizarGestao({ operacao }, contexto) {
+  return ehTerminalLocal(contexto?.terminal) || contexto?.permitirCadastro?.(operacao) === true;
+}
+
 function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
   const estados = [].concat(estadoSucesso);
   return {
@@ -90,8 +97,7 @@ function operacao(id, caminho, descricao, parametros, estadoSucesso, executar) {
     descricao,
     parametros,
     exposicao: { cli: { caminho } },
-    autorizar: (_solicitacao, contexto) => ehTerminalLocal(contexto?.terminal)
-      || contexto?.permitirCadastro?.(id) === true,
+    autorizar: autorizarGestao,
     async executar(valores, contexto) {
       const banco = contexto.cadastros;
       if (!banco) {
@@ -148,6 +154,13 @@ export const criarConsultaTopologiaInstalacao = ({ modoLocal }) => ({
 });
 
 /** Casos de uso de gestão de papéis, pessoas, equipes, equipamentos e eventos expostos na CLI. */
+function listarEquipamentos(banco, incluirInativos = false) {
+  // O mesmo rótulo de identidade das fichas, comparado entre todos, inclusive os inativos.
+  const retrato = banco.relacoesCadastro.ler();
+  return banco.equipamentos.listarEquipamentos({ incluirInativos })
+    .map((item) => ({ ...item, rotulo: linkDoCadastro(retrato, 'equipamento', item.id).rotulo }));
+}
+
 export function criarCatalogoGestaoCadastros() {
   const mesa = parametro('mesa', 'texto', 'Identificador da mesa cadastrada.');
   const papel = parametro('papel', 'texto', 'Identificador do papel alvo.');
@@ -343,12 +356,7 @@ export function criarCatalogoGestaoCadastros() {
       }))),
     naTui(operacao('equipamento_listar', ['equipamento', 'listar'], 'Lista os equipamentos ativos; com --inativos inclui os inativos.',
       [opcional(parametro('inativos', 'booleano', 'true para incluir os equipamentos inativos.'))],
-      'lido', (b, v) => {
-        // O mesmo rótulo de identidade das fichas, comparado entre todos, inclusive os inativos.
-        const retrato = b.relacoesCadastro.ler();
-        return { equipamentos: b.equipamentos.listarEquipamentos({ incluirInativos: v.inativos === true })
-          .map((item) => ({ ...item, rotulo: linkDoCadastro(retrato, 'equipamento', item.id).rotulo })) };
-      })),
+      'lido', (b, v) => ({ equipamentos: listarEquipamentos(b, v.inativos === true) }))),
     naVoz(naTui(operacao('equipamento_inativar', ['equipamento', 'inativar'], 'Inativa o equipamento: deixa de ser oferecido em novos eventos e associações; eventos existentes não mudam.',
       [ID('Identificador do equipamento.')],
       'equipamento_inativado', (b, v) => b.equipamentos.inativarEquipamento(v.id))),
@@ -465,11 +473,12 @@ export function criarCatalogoGestaoCadastros() {
     ...catalogoOcorrenciasEvento().map(naTui),
     ...catalogoLimiteEvento().map(naTui),
     ...catalogoPalavraAviso().map(naTui),
+    ...catalogoConfiguracoes().map(naTui),
     naTui(operacao('evento_excluir', ['evento', 'excluir'], 'Exclui o evento com seus participantes e usos.',
       [ID('Identificador do evento.')],
       'evento_excluido', (b, v) => (b.eventos.excluirEvento(v.id) ? { id: v.id } : undefined))),
   ];
-  const permissoes = permissoesDaAcl(registros);
+  const permissoes = permissoesDaAcl(registros.filter(({ autorizar }) => autorizar === autorizarGestao));
   const alvoAcl = [
     papel, parametro('permissao', 'enum', 'Permissão da ACL.', { valores: permissoes.map(item => item.permissao) }),
     parametro('alcance', 'texto', 'proprio_retorno, proprio_canal, qualquer ou fixo.'),
@@ -664,6 +673,67 @@ function catalogoPalavraAviso() {
         return { estado, aviso };
       }),
   ];
+}
+
+const camposServico = {
+  python: 'python', modelo: 'modelo', 'confianca-minima': 'confiancaMinima', 'maximo-acoes': 'maximoAcoes',
+  'limiar-sim': 'limiarSim', 'limiar-nao': 'limiarNao', passo: 'passo',
+};
+
+function descreverServico(servico, contexto) {
+  if (contexto.descreverServicoVoz) return contexto.descreverServicoVoz(servico);
+  const { credencialJev, origemCredencialJev } = contexto.consultarCredencialJev?.()
+    ?? { credencialJev: contexto.credencialJev ?? 'ausente', origemCredencialJev: null };
+  return { ...descreverServicoVoz(servico, credencialJev), origemCredencialJev };
+}
+
+function consultarServico(banco, contexto) {
+  if (!banco.servicoVoz) throw new RangeError('armazenamento_sem_suporte');
+  return descreverServico(banco.servicoVoz.consultar(), contexto);
+}
+
+function consultarConfiguracoes(banco, contexto) {
+  const servico = consultarServico(banco, contexto);
+  const consultas = {
+    conexoes: () => listarEquipamentos(banco).filter(ehEquipamentoMesa)
+      .map(({ id, nome, rotulo }) => ({ mesa: id, nome, rotulo, conexao: banco.conexaoMesa.consultar(id) ?? null })),
+    aviso: () => banco.palavraDeAviso.consultar(),
+    limite: () => banco.calendario.consultarLimite(),
+    servico: () => servico,
+  };
+  return { configuracoes: Object.fromEntries(CONFIGURACOES_INSTALACAO.map((nome) => [nome, consultas[nome]()])) };
+}
+
+function definirServico(banco, { revisao, limpar = [], ...valores }, contexto) {
+  if (!banco.servicoVoz) throw new RangeError('armazenamento_sem_suporte');
+  const nomeDe = (nome) => Object.hasOwn(camposServico, nome) ? camposServico[nome] : undefined;
+  const campos = Object.fromEntries(Object.entries(valores).map(([nome, valor]) => [nomeDe(nome), valor]));
+  const { estado, servico } = banco.servicoVoz.definir({ revisao, limpar: limpar.map(nomeDe), ...campos });
+  return { estado, servico: descreverServico(servico, contexto) };
+}
+
+function catalogoConfiguracoes() {
+  const fracao = (nome, descricao) => parametro(nome, 'numero', descricao, { minimo: 0, maximo: 1 });
+  const campos = [
+    parametro('python', 'texto', 'Caminho do executável Python.'),
+    parametro('modelo', 'texto', 'Pasta do modelo de transcrição.'),
+    fracao('confianca-minima', 'Confiança mínima de 0 a 1.'),
+    parametro('maximo-acoes', 'inteiro', 'Máximo de ações por pedido.', { minimo: 1 }),
+    fracao('limiar-sim', 'Limiar de sim, maior que o de não.'),
+    fracao('limiar-nao', 'Limiar de não, menor que o de sim.'),
+    parametro('passo', 'inteiro', 'Passo em pontos.', { minimo: 1, maximo: 100 }),
+    parametro('limpar', 'lista', 'Campos a limpar, separados por vírgula.'),
+  ];
+  return [
+    operacao('instalacao_configuracoes_consultar', ['instalacao', 'configuracoes', 'consultar'],
+      'Consulta as configurações da instalação.', [], 'lido', (b, _v, c) => consultarConfiguracoes(b, c)),
+    operacao('instalacao_servico_voz_consultar', ['instalacao', 'servico-voz', 'consultar'],
+      'Consulta os caminhos e limites do serviço de voz.', [], 'lido', (b, _v, c) => ({ servico: consultarServico(b, c) })),
+    operacao('instalacao_servico_voz_definir', ['instalacao', 'servico-voz', 'definir'],
+      'Altera os campos informados do serviço de voz.',
+      [parametro('revisao', 'inteiro', 'Revisão atual ou zero para criar.', { minimo: 0 }), ...campos.map(opcional)],
+      ['servico_salvo', 'inalterado'], definirServico),
+  ].map((registro) => ({ ...registro, autorizar: (_pedido, contexto) => ehTerminalLocal(contexto?.terminal) }));
 }
 
 function catalogoEtapasEvento() {

@@ -8,7 +8,7 @@ const PERSISTIDOS = new Set(["pessoa_cadastrada", "pessoa_atualizada", "pessoa_i
   "equipamento_adicionado", "equipamento_removido", "evento_selecionado", "etapa_trocada", "evento_excluido", "evento_atualizado",
   "papel_cadastrado", "papel_atualizado", "papel_excluido", "papel_associado", "papel_removido",
   "vinculo_salvo", "vinculo_removido", "portas_conectadas", "portas_desconectadas",
-  "ocorrencia_criada", "ocorrencia_alterada", "ocorrencia_removida", "evento_encerrado", "limite_salvo", "palavra_salva",
+  "ocorrencia_criada", "ocorrencia_alterada", "ocorrencia_removida", "evento_encerrado", "limite_salvo", "palavra_salva", "servico_salvo",
   // Etapas, ACL e vínculo: repetir o que já vale responde `inalterada` ou `inalterado`.
   "alterada", "inalterada", "inalterado",
   // Vínculos em lote e papéis no evento.
@@ -72,7 +72,7 @@ const RECUSAS_ETAPA = {
   mesa_nao_encontrada_ou_inativa: "mesa não encontrada ou inativa. Escolha uma mesa ativa.",
   posicao_ocupada: "já há uma configuração nesta posição. Desvincule-a antes ou escolha outra posição.",
   configuracao_nao_encontrada: "não há configuração nesta posição. Recarregue a etapa.",
-  armazenamento_sem_suporte: "este armazenamento não aceita perfis ou configurações por etapa.",
+  armazenamento_sem_suporte: "este armazenamento não aceita esta configuração.",
   mesa_indisponivel: "a mesa simulada está indisponível para a troca de etapa.",
   mesa_fora_da_simulacao: "a carga só é permitida no simulador em loopback.",
   falha_persistencia: "falha ao gravar a etapa.",

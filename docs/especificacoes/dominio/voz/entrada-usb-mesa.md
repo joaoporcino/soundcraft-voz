@@ -22,13 +22,15 @@ A Ui24R envia cada entrada física por uma via USB fixa. Basta dizer uma vez qua
   "estado": "proposto",
   "fonte": "docs/especificacoes/dominio/voz/entrada-usb-mesa.md",
   "campos": [
-    {"nome": "mesa", "tipo": "referencia a modelo.equipamento", "restricoes": "obrigatoria; mesa cadastrada e ativa; no maximo um registro por mesa"},
+    {"nome": "mesa", "tipo": "referencia a modelo.equipamento", "restricoes": "obrigatoria; mesa ativa do documento da instalacao; um unico registro"},
     {"nome": "dispositivo", "tipo": "texto", "restricoes": "obrigatorio; nome observado na descoberta, sem o indice"},
     {"nome": "api", "tipo": "texto", "restricoes": "obrigatoria; API de audio observada, como ASIO"}
   ],
   "referencias_entidades": ["modelo.equipamento", "modelo.entrada_audio_sistema"]
 }
 ```
+
+Os vínculos de `fontesNoMixer` pertencem à mesa do documento da instalação. Definir o USB de outra mesa ativa retorna `mesa_sem_vinculos` sem gravar. Um registro antigo de outra mesa fica disponível para remoção e não resolve origens.
 
 O registro fica no documento da instalação, em `entradaUsbMesa`, sob a mesma `revisaoEntradasComputador` dos [vínculos de pessoa](vinculo-entrada-computador.md). É opcional: documento anterior continua válido. A identidade do dispositivo e a `situacao` seguem as [mesmas regras](vinculo-entrada-computador.md#identidade-do-dispositivo).
 
@@ -50,5 +52,5 @@ Mesmo acesso, recusas e trava dos [vínculos de pessoa](vinculo-entrada-computad
 
 ## Critérios de aceite
 
-- `USB-MESA-CADASTRO`: definir, consultar em novo processo e remover pela CLI e pela TUI; recusar mesa ausente, inativa ou equipamento que não é mesa e revisão vencida, sem gravar; documento anterior abre sem alteração.
+- `USB-MESA-CADASTRO`: definir, consultar em novo processo e remover pela CLI e pela TUI; recusar mesa ausente, inativa ou equipamento que não é mesa e revisão vencida, sem gravar; documento anterior abre sem alteração. Outra mesa ativa recebe `mesa_sem_vinculos` sem gravação e o USB antigo dessa mesa não resolve origem.
 - `USB-MESA-VIA`: a via sai da entrada física ou da rota única do patch confirmado; canal sem entrada conhecida, rota ambígua e modelo sem capacidade não resolvem via.

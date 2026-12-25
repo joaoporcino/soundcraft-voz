@@ -3,10 +3,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { criarCapturadorAudio } from "../integracoes/captura-porta.js";
 import { criarBackendSounddevice } from "../integracoes/adapters/captura-continua-sounddevice.js";
-import { criarIdentidadeTerminal } from "../aplicacao/casos-de-uso/acesso/index.js";
+import { criarIdentidadeTerminal, ehTerminalLocal } from "../aplicacao/casos-de-uso/acesso/index.js";
 import { criarCatalogoGestaoCadastros, criarConsultaTopologiaInstalacao } from "../aplicacao/operacoes/catalogo-gestao-cadastros.js";
 import { criarCatalogoOperacoesMesa } from "../aplicacao/operacoes/catalogo-operacoes-mesa.js";
 import { contextoOperadorPiloto } from "../aplicacao/operacoes/catalogo-operacoes-piloto.js";
+import { consultarServicoEfetivo } from "./configuracao-servico-voz.js";
+import { comporCredencialJev } from "./segredos.js";
 import { criarComposicaoInstalacao } from "./instalacao.js";
 import { criarComposicaoOperacoesMesa } from "../aplicacao/operacoes/acesso-operacoes-mesa.js";
 import { criarComposicaoRegistroPiloto } from "./registro-piloto.js";
@@ -65,7 +67,7 @@ export function criarRegistroDoAmbiente({ ambiente, banco, terminal }) {
  * Composição comum da CLI e do terminal: só aqui o ambiente escolhe o armazenamento.
  * Quem usa o terminal é administrador, com a mesma identidade nas duas interfaces; o ambiente não a escolhe.
  */
-export function criarComposicaoTerminal({ ambiente }) {
+export function criarComposicaoTerminal({ ambiente, segredos }) {
   const instalacao = criarComposicaoInstalacao({ caminhoPadrao: ambiente.SOUNDCRAFT_BANCO || undefined });
   const banco = instalacao.banco;
   const terminal = criarIdentidadeTerminal();
@@ -80,6 +82,9 @@ export function criarComposicaoTerminal({ ambiente }) {
     ator: contextoOperadorPiloto,
     registros: criarOperacoesComuns(),
     contexto: Object.freeze({
+      autorizarInstalacao: ehTerminalLocal,
+      ...comporCredencialJev({ ambiente, segredos }),
+      descreverServicoVoz: (servico) => consultarServicoEfetivo({ servico, ambiente, segredos }).descricao,
       instalacao, cadastros: banco, terminal, entradasComputador, ator: contextoOperadorPiloto, ...(registro ? { registro } : {}),
     }),
   });

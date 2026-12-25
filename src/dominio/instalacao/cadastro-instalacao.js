@@ -36,7 +36,7 @@ function indexarEquipamentos(mesa, equipamentos) {
         vias.add(via.numero);
       }
     }
-    indice.set(equipamento.id, { portas, vias });
+    indice.set(equipamento.id, { tipo: equipamento.tipo, portas, vias });
   }
   return indice;
 }

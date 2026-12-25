@@ -60,6 +60,7 @@ export function criarLacoVozPiloto({
     const { fetchImpl, obterCredencial } = transporte;
     const { operacoesMesa, acl } = comporAcessoPessoa({
       banco, mesa, operador, historico, processamentos: processamentos !== undefined, controles,
+      conferirOrigem: pedido.conferirOrigem,
     });
     const porta = criarPortaInterpretacaoAcl({
       provedores: { jev: criarAdapterJevInterpretacao({
@@ -86,7 +87,7 @@ export function criarLacoVozPiloto({
   return Object.freeze({
     interpretar(pedido, transporte) {
       return interpretarPedidoPiloto({ ...pedido, mesaId }, {
-        processamentos, harness,
+        banco, processamentos, harness,
         montarContexto: (opcoes) => montarContexto(opcoes, pedido, transporte),
       });
     },

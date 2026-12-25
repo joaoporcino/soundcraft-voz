@@ -115,7 +115,7 @@ Os blocos estruturados seguem o [formato único do projeto](../dominio/formato.m
 
 ## Índice das telas propostas
 
-Os nomes e a organização abaixo descrevem navegação proposta, não contratos executáveis completos nem funcionalidades já disponíveis. TUI-01 a TUI-05 e o vínculo de entrada do computador de TUI-07 têm [contrato detalhado](tui/especificacao.md). TUI-06, TUI-08 e o restante de TUI-07 dependem de mesa física, voz e identidade.
+Os nomes e a organização abaixo descrevem navegação proposta, não contratos executáveis completos nem funcionalidades já disponíveis. TUI-01 a TUI-05 e o vínculo de entrada do computador de TUI-07 têm [contrato detalhado](tui/especificacao.md). A [ficha de configurações da instalação](tui/especificacao.md#configurações-da-instalação) está disponível no terminal administrativo.
 
 | Tela | Finalidade e ações propostas | Fontes e limites |
 | --- | --- | --- |
@@ -126,7 +126,7 @@ Os nomes e a organização abaixo descrevem navegação proposta, não contratos
 | [TUI-05 Perfis e acessos](tui/especificacao.md#tui-05-perfis-e-acessos) (especificada) | Consultar e ajustar perfis, perfis das pessoas e concessões operacionais por operação e escopo, quando autorizados. Concessões por campo e catálogo de permissões aparecem como indisponíveis. | [Gestão de acesso](../dominio/acesso/gestao-acesso.md); identidade, hierarquia e recuperação pendentes. |
 | TUI-06 Mesa | Consultar canais, saídas e controles e solicitar operações disponíveis para a mesa. | [Casos de uso da mesa](../aplicacao/casos-uso-mesa.md); capacidade e efeitos dependem de adapter e estado observado. |
 | [TUI-07 Áudio e voz](tui/especificacao.md#tui-07-áudio-e-voz) (especificada em parte) | Ver, definir, trocar e remover de qual entrada do computador vem a voz de cada pessoa. Origem de voz por evento e disponibilidade do serviço continuam propostas; a tela não infere a identidade do falante. | [Captura](../integracoes/capturador-audio.md) e [origem](../dominio/voz/origem-voz.md); mapeamento USB e identidade dependem de verificação. |
-| TUI-08 Configuração e recuperação | Consultar e corrigir configurações e acessos administrativos; outras funções administrativas somente com contrato. | Identidade, segurança, recuperação, backup e restauração ainda dependem de contratos próprios. |
+| TUI-08 Configurações da instalação | Consultar e alterar rede da mesa, palavra de aviso, limite sem pedido e serviço de voz. | Identidade, segurança, recuperação, backup e restauração ainda dependem de contratos próprios. |
 
 Exemplo de detalhamento: em TUI-03, a consulta de equipamentos referencia `EQ-02`; o resultado é filtrado pela ACL e falha não vira lista vazia. Abrir um item leva ao detalhe; criação e alteração referenciam `EQ-01` e `EQ-03`, com tipos, campos, permissões e revisões definidos nos respectivos contratos antes de liberar. O acionamento explícito de salvar solicita a operação, sem confirmação adicional. `EQ-04` remove o equipamento e desvincula referências conforme seu contrato; remoção de porta ou conexão tem regras próprias. As operações disponíveis no terminal são as da [TUI-03](tui/especificacao.md#tui-03-equipamentos-e-conexões); este índice não implementa nenhuma.
 

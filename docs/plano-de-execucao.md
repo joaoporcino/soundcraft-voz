@@ -2,7 +2,7 @@
 nome: "Plano de execução"
 resumo: "Marcos, frentes em andamento, bloqueios e próximos passos da reconstrução, gerados a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-24"
+ultima_alteracao: "2026-12-25"
 links_referencia: ["estado/estado.json","estado/README.md","estado/entregas.md","suas-pendencias.md","arquitetura.md","historico/README.md"]
 ---
 
@@ -17,7 +17,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 | M1 | 27 | 25 | 4 | 0 | 25 | 1 | 0/6 |
 | M2 | 13 | 13 | 2 | 0 | 10 | 6 | 4/5 |
 | M3 | 10 | 10 | 0 | 0 | 10 | 0 | 1/5 |
-| M4 | 9 | 6 | 0 | 0 | 8 | 0 | 0/4 |
+| M4 | 9 | 7 | 0 | 0 | 9 | 0 | 0/4 |
 | M5 | 1 | 1 | 0 | 0 | 1 | 0 | 0/4 |
 | M6 | 8 | 2 | 0 | 0 | 2 | 0 | 0/7 |
 
@@ -166,7 +166,7 @@ Estender o piloto aos músicos do evento com captura pela porta comum, origem de
 | [EVENTO-ETAPA-ATUAL](estado/entregas.md#evento-etapa-atual) | Etapa atual do evento, com início em passagem de som e acesso por etapa | simulado | proximo |
 | [ACL-UNICA](estado/entregas.md#acl-unica) | ACL como única regra de acesso, com alcance resolvido pelos cadastros | simulado | proximo |
 | [VOZ-PALAVRA-DE-AVISO](estado/entregas.md#voz-palavra-de-aviso) | Escuta contínua dos microfones com palavra de aviso configurável | simulado | proximo |
-| [VOZ-ORIGEM](estado/entregas.md#voz-origem) | Voz pelo USB da mesa segue quem usa o microfone no evento | contrato | proximo |
+| [VOZ-ORIGEM](estado/entregas.md#voz-origem) | Voz pelo USB da mesa segue quem usa o microfone no evento | simulado | proximo |
 
 ### M5 — Terminal administrativo em Ink (proximo)
 

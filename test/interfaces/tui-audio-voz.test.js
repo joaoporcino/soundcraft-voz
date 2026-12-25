@@ -238,6 +238,44 @@ test('com a fronteira real, a tela define e remove sobre o JSON sem enumerar dis
     { revisao: 1, vinculos: [{ pessoa: 'ana', dispositivo: 'Interface Fictícia', api: 'ASIO', via: 1, pessoaAtiva: true }] });
 });
 
+test('ORIGEM-SEM-PESSOA: a TUI mostra a via repetida para cada microfone', async (t) => {
+  const c = await abrir(t, porta({
+    entrada_usb_mesa_consultar: { estado: 'lido', revisao: 1, situacao: 'disponivel',
+      entradaUsbMesa: { mesa: 'ui', dispositivo: 'Mesa', api: 'ASIO' },
+      origens: ['verde', 'azul'].map(microfone => ({ microfone, via: 29, situacao: 'via_repetida' })) },
+  }));
+  await c.ir(/> Ana Souza/);
+  await c.ir(/> USB da mesa/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO);
+  await c.ir(/verde\s+via 29 · — · via repetida[\s\S]*azul\s+via 29 · — · via repetida/, ENTER);
+});
+
+test('USB-MESA-CADASTRO: a TUI define, consulta as origens e remove o USB pela fronteira real', async (t) => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'soundcraft-tui-usb-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const banco = criarBancoJsonTeste(path.join(dir, 'banco.json'));
+  banco.equipamentos.cadastrarEquipamento({
+    id: 'mic', nome: 'Mic', tipo: 'microfone', portas: [{ codigo: 'p', nome: 'p', funcaoAudio: 'saida' }],
+  });
+  const fronteira = criarFronteiraTui({
+    fachada: criarFachadaOperacoes(criarOperacoesComuns()), ator: contextoOperadorPiloto,
+    contexto: { cadastros: banco, terminal: TERMINAL, ator: contextoOperadorPiloto,
+      entradasComputador: { listar: async () => ({ estado: 'ok', entradas: ENTRADAS }) } },
+  });
+  const c = await abrir(t, fronteira);
+  await c.ir(/> Pedidos de voz/);
+  await c.ir(/> USB da mesa/, SETA_BAIXO, SETA_BAIXO);
+  await c.ir(/sem vínculo[\s\S]*> Definir USB da mesa/, ENTER);
+  await c.ir(/DEFINIR USB DA MESA/, ENTER);
+  await c.ir(/> Mesa base/, ENTER);
+  await c.ir(/> Dispositivo/, ENTER);
+  await c.ir(/USB da mesa salvo/, 'Interface Fictícia', ENTER, 'ASIO', ENTER, ENTER);
+  await c.ir(/mesa-topologia · Interface Fictícia \(ASIO\) · disponível[\s\S]*mic\s+sem via · — · entrada física não definida/);
+  assert.equal(banco.entradasComputador.consultar().revisao, 1);
+  await c.ir(/> Remover USB da mesa/, SETA_BAIXO);
+  await c.ir(/USB da mesa removido/, ENTER);
+  assert.deepEqual(banco.entradasComputador.consultar(), { revisao: 2, vinculos: [] });
+});
+
 test('a palavra de aviso mostra o padrão e é alterada com a revisão consultada', async (t) => {
   const c = await abrir(t, porta({
     instalacao_palavra_aviso_consultar: { estado: 'lido', aviso: { palavra: 'mesa de som', revisao: 0, origem: 'padrao' } },
@@ -250,4 +288,25 @@ test('a palavra de aviso mostra o padrão e é alterada com a revisão consultad
   await c.ir(/Palavra salva\./, ' aí', ENTER, ENTER);
   assert.deepEqual(c.fronteira.escritas(),
     [['instalacao_palavra_aviso_definir', { revisao: 0, palavra: 'mesa de som aí' }]]);
+});
+
+test('Áudio e voz mostra as faltas e envia a limpeza e os limites pela ficha do serviço', async (t) => {
+  const servico = {
+    revisao: 2, transcricao: { adapter: 'parakeet-local', python: 'p' },
+    interpretacao: { adapter: 'jev', maximoAcoes: 3 }, credencialJev: 'ausente',
+    efetiva: { transcricao: { python: 'python-efetivo' }, interpretacao: { maximoAcoes: 3 } },
+    faltam: { escutar: ['modelo', 'confiancaMinima', 'credencialJev', 'passo'],
+      cadastrar: ['modelo', 'confiancaMinima', 'credencialJev', 'limiarSim', 'limiarNao'] },
+  };
+  const c = await abrir(t, porta({
+    instalacao_servico_voz_consultar: { estado: 'lido', servico },
+    instalacao_servico_voz_definir: { estado: 'servico_salvo' },
+  }));
+  await c.ir(/> Serviço de voz/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO);
+  await c.ir(/python-efetivo[\s\S]*Credencial Jev\s+ausente[\s\S]*Faltam para escutar.*Passo[\s\S]*Faltam para cadastrar.*Limiar de não[\s\S]*Para escutar, rode voz escutar/, ENTER);
+  await c.ir(/ALTERAR SERVIÇO DE VOZ/, ENTER);
+  await c.ir(/Serviço de voz salvo/, APAGAR, ENTER, 'modelo-ficticio', ENTER, '0.5', ENTER, ENTER, ENTER, ENTER, ENTER, ENTER);
+  assert.deepEqual(c.fronteira.escritas(), [['instalacao_servico_voz_definir', {
+    revisao: 2, limpar: ['python'], modelo: 'modelo-ficticio', 'confianca-minima': 0.5, 'maximo-acoes': 3,
+  }]]);
 });

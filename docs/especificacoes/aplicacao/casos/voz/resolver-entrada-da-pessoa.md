@@ -27,6 +27,8 @@ Dizer, na hora de capturar, por qual dispositivo, API e via a voz de uma pessoa 
 2. Confere o declarado contra o vínculo, antes de listar dispositivos.
 3. Lista as entradas e classifica a [situação](../../../dominio/voz/vinculo-entrada-computador.md#identidade-do-dispositivo).
 
+Sem arquivo do piloto, o residente omite `declarado`. Basta o vínculo da via com a pessoa ativa e a entrada disponível. O `canalMesa` é opcional e não limita os alvos da ACL. Uma pessoa pode falar pelo microfone do notebook e comandar os equipamentos que usa. Com arquivo, continuam as verificações de pessoa, via e canal declarados.
+
 ## Autorização
 
 Nenhuma própria: só lê, e o vínculo não concede permissão. Quem chama confere o acesso da pessoa no efeito.

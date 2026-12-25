@@ -42,6 +42,9 @@ function documento() {
     patchesMesa: [{ mesa: "#mesa", revisao: 1, rotas: [{ tipo: "entrada", destino: 1, origem: 1 }] }],
     revisaoEntradasComputador: 1,
     vinculosEntradaComputador: [{ pessoa: "#pessoa", dispositivo: "Interface", api: "ASIO", via: 1, canalMesa: 2 }],
+    entradaUsbMesa: { mesa: "#mesa", dispositivo: "USB da mesa", api: "ASIO" },
+    servicoVoz: { revisao: 1, transcricao: { adapter: "parakeet-local", python: "python", modelo: "modelo" },
+      interpretacao: { adapter: "jev", confiancaMinima: 0.5, maximoAcoes: 3, limiarSim: 0.8, limiarNao: 0.2, passo: 5 } },
   };
   return {
     formato: "soundcraft.cadastro_instalacao.v1", estado: "levantamento", revisaoVinculos: 1,
@@ -84,6 +87,8 @@ const AUSENTES_SEM_ID = {
   "cadastros.ocorrencias[].encerradaEm": "data e hora de encerramento",
   "cadastros.acl.inicializada": "marca de que as regras iniciais já foram gravadas",
   "cadastros.revisaoEventoPadrao": "contadores de revisão do evento padrão vazio",
+  "cadastros.servicoVoz.interpretacao.python": "programa da transcrição, guardado na outra parte da configuração",
+  "cadastros.servicoVoz.interpretacao.modelo": "pasta do modelo da transcrição, guardada na outra parte da configuração",
 };
 
 /** Cada perfil da etapa é de um papel ou de uma pessoa: o outro campo fica ausente no item. */
