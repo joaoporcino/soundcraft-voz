@@ -13895,7 +13895,8 @@
           "codigo": [
             "src/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.js",
             "src/aplicacao/operacoes/contexto-acl.js",
-            "src/composicao/voz-mesa.js"
+            "src/composicao/voz-mesa.js",
+            "src/dominio/voz/rotulo-comparavel.js"
           ],
           "testes": [
             {
