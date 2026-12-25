@@ -297,9 +297,20 @@ test('início mostra estado desconhecido sem afirmar conexão e recusa áreas in
   assert.doesNotMatch(c.tela(), /Áudio e voz \(indisponível\)/);
   assert.doesNotMatch(c.tela(), /Mesa \(indisponível\)/);
   assert.match(c.tela(), /Configurações da instalação \(indisponível\)/);
-  await c.teclas(SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
+  await c.teclas(SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
   await c.ver(/Configurações da instalação: ainda não está disponível/);
   assert.deepEqual(fronteira.pedidos, [['pessoa_listar', {}], ['evento_atual', {}]]);
+});
+
+test('o início agrupa os cadastros uma só vez e não emite aviso no console', async (t) => {
+  const avisos = [];
+  t.mock.method(console, 'error', (...partes) => avisos.push(partes.join(' ')));
+  t.mock.method(console, 'warn', (...partes) => avisos.push(partes.join(' ')));
+  const c = await abrir(t, fronteiraSimulada());
+  await c.ver(/Cadastros\s+OK: disponível/);
+  assert.equal(c.tela().match(/^\W*CADASTROS\W*$/gm)?.length, 1, c.tela());
+  assert.match(c.tela(), /7\. Configurações da instalação[\s\S]*MESA[\s\S]*8\. Mesa/);
+  assert.deepEqual(avisos, []);
 });
 
 test('consulta negada no início não chama os cadastros de disponíveis', async (t) => {

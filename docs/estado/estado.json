@@ -6990,6 +6990,31 @@
               "executor": "pytest"
             }
           ]
+        },
+        {
+          "id": "CAPTURA-TAXA-DESCOBERTA",
+          "secao": "docs/especificacoes/integracoes/capturador-audio.md#backend-contínuo-sobre-sounddevice",
+          "codigo": [
+            "scripts/captura-continua.py",
+            "src/integracoes/captura-porta.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_listagem_informa_taxas_aceitas_e_o_padrao_do_windows_sem_abrir_fluxo",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_driver_sem_resposta_nao_trava_a_listagem",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_fonte_real_consulta_o_formato_sem_criar_fluxo",
+              "executor": "pytest"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -10300,6 +10325,11 @@
               "arquivo": "test/integracoes/test_parakeet_worker.py",
               "cenario": "test_inferencia_converte_pcm16_e_retorna_texto[16000]",
               "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_parakeet_worker.py",
+              "cenario": "test_inferencia_converte_pcm16_e_retorna_texto[44100]",
+              "executor": "pytest"
             }
           ]
         },
@@ -11884,7 +11914,8 @@
           "secao": "docs/especificacoes/interfaces/tui/especificacao.md#tui-01-início-e-diagnóstico",
           "codigo": [
             "src/interfaces/tui/inicio.js",
-            "src/interfaces/tui/aplicativo.js"
+            "src/interfaces/tui/aplicativo.js",
+            "src/interfaces/tui/componentes.js"
           ],
           "testes": [
             {
@@ -11906,6 +11937,10 @@
             {
               "arquivo": "test/interfaces/tui.test.js",
               "cenario": "o terminal encerra com Esc no início e devolve o modo de entrada"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "o início agrupa os cadastros uma só vez e não emite aviso no console"
             }
           ]
         },
@@ -12456,6 +12491,10 @@
             {
               "arquivo": "test/interfaces/tui-audio-voz.test.js",
               "cenario": "com a fronteira real, a tela define e remove sobre o JSON sem enumerar dispositivo real"
+            },
+            {
+              "arquivo": "test/interfaces/tui-audio-voz.test.js",
+              "cenario": "CAPTURA-TAXA: a escolha do dispositivo marca o padrão do Windows e não escolhe a entrada indisponível"
             }
           ]
         },
@@ -15922,6 +15961,20 @@
               "cenario": "ORIGEM-FIXA: USB substitui o vínculo sem apagá-lo e recusa outra via do mesmo dispositivo"
             }
           ]
+        },
+        {
+          "id": "CAPTURA-TAXA",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/listar-entradas-computador.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/listar-entradas-computador.js",
+            "src/dominio/voz/vinculo-entrada-computador.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-entrada-computador-e2e.test.js",
+              "cenario": "listar omite o índice, marca repetidos e orienta quando o backend está indisponível"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -16820,6 +16873,12 @@
           "data": "2026-12-25",
           "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
           "descricao": "VOZ-ESCUTA-REAL em Node 24.21.0 no Windows. CLI, JSON temporário, mesa simulada em loopback, captura, transcrição, cofre e Jev simulados. Aviso antes da abertura, ASIO, Python de captura, descarte, AUX, cadastro, recusas, falha na abertura, queda de entrada, exclusividade, encerramento e cofre na simulação e no teste de voz. Os cenários falharam com defeitos deliberados e passaram após a restauração."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-25",
+          "ref": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+          "descricao": "CAPTURA-TAXA em Node 24.21.0 e Python 3.14 no Windows, com backend, driver e transcrição simulados. Abertura em 16000, 48000 e 44100 Hz, recusa sem abrir e listagem com driver sem resposta. A reamostragem de 44100 e 48000 para 16000 Hz foi executada no onnx-asr 0.13.0 instalado sobre um tom sintético. Nenhum microfone foi aberto."
         }
       ],
       "limitacoes": [
@@ -16833,7 +16892,8 @@
         "Parakeet e Jev reais não foram executados pelo residente",
         "Com --cadastro true, o texto do pedido de quem pode cadastrar vai ao Jev uma vez a mais, na pergunta do tipo; sem concessão, com negação ou em etapa restrita a pergunta não é feita",
         "O cadastro pelo residente grava no banco local mesmo na simulação; uma pessoa criada ou um vínculo novo só é escutado ao reiniciar o residente",
-        "Nenhum microfone real foi aberto pelos testes. A descoberta, a captura e a transcrição usam portas simuladas. A escrita exige mesa em loopback."
+        "Nenhum microfone real foi aberto pelos testes. A descoberta, a captura e a transcrição usam portas simuladas. A escrita exige mesa em loopback.",
+        "A captura na taxa do dispositivo não foi conferida em microfone, WASAPI nem ASIO reais, nem a reação do driver à consulta de formato"
       ],
       "criterio_promocao": "CI verde em Windows e Linux. Para uso, executar com autorização o roteiro T9 com dispositivo real.",
       "proximo_passo": "Medir detector e transcrição com vários microfones, com autorização e efeitos desligados, no roteiro T9. Alteração da palavra por voz e posição da palavra (PU-50) dependem de decisão.",
@@ -17245,6 +17305,23 @@
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
               "cenario": "VOZ-ESCUTA-REAL: a simulação usa a chave do cofre e recusa quando o cofre falha"
+            }
+          ]
+        },
+        {
+          "id": "CAPTURA-TAXA",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "CAPTURA-TAXA: cada via abre na primeira taxa aceita e a transcrição recebe essa taxa"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "CAPTURA-TAXA: dispositivo sem taxa aceita é recusado sem abrir e os demais seguem"
             }
           ]
         }

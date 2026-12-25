@@ -88,7 +88,7 @@ async function abrir(porta, { colunas = 100, linhas = 40 } = {}) {
 
 /** Início > Mesa > operação, achada pela busca. */
 async function operacao(c, nome, padrao) {
-  await c.ir(/NÍVEL E MUTE/, '7');
+  await c.ir(/NÍVEL E MUTE/, '8');
   await c.ir(new RegExp(`Buscar: ${nome}_`), '/', nome);
   await c.ir(padrao, ENTER);
 }
@@ -108,7 +108,7 @@ async function escolherCanal1(c) {
 test('a tela Mesa lista as operações do catálogo agrupadas por assunto', async (t) => {
   const c = await preparar(t);
   const app = await abrir(c.porta);
-  await app.ir(/NÍVEL E MUTE/, '7');
+  await app.ir(/NÍVEL E MUTE/, '8');
   const quadro = app.tela();
   assert.match(quadro, /Início > Mesa/);
   assert.match(quadro, /NÍVEL E MUTE[\s\S]*ajustar-nivel[\s\S]*definir-mute[\s\S]*desfazer[\s\S]*PROCESSAMENTOS[\s\S]*canal processamentos[\s\S]*canal gate[\s\S]*canal compressor[\s\S]*canal de-esser[\s\S]*canal eq/);
@@ -218,7 +218,7 @@ test('uma operação nova do catálogo aparece com o formulário certo sem mudan
   };
   const c = await preparar(t, { registrosAdicionais: [ficticia] });
   const app = await abrir(c.porta);
-  await app.ir(/NÍVEL E MUTE/, '7');
+  await app.ir(/NÍVEL E MUTE/, '8');
   await app.ir(/Buscar: panorama_[\s\S]*DEMAIS[\s\S]*canal panorama/, '/', 'panorama');
   await app.ir(/CANAL PANORAMA[\s\S]*Operação fictícia de panorama\./, ENTER);
   await escolherCanal1(app);
@@ -294,7 +294,7 @@ test('o ganho de entrada compartilhada escreve uma vez e a tela diz os canais qu
 test('o aviso do phantom aparece antes do envio, também em tela baixa, sem confirmação extra', async (t) => {
   const c = await preparar(t);
   const app = await abrir(c.porta, { linhas: 24 });
-  await app.ir(/Início > Mesa/, '7');
+  await app.ir(/Início > Mesa/, '8');
   await app.ir(/Buscar: canal phantom_/, '/', 'canal phantom');
   await app.ir(/CANAL PHANTOM[\s\S]*Atenção: 48 V na entrada física/, ENTER);
   await escolherCanal1(app);

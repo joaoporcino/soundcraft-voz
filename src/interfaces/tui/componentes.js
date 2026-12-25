@@ -134,7 +134,7 @@ export function Menu({ itens, cursor, linhas = itens.length, numerado = false })
     itens.slice(inicio, inicio + linhas).flatMap((item, i) => {
       const indice = inicio + i;
       const abreGrupo = !compacto && item.grupo && item.grupo !== itens[indice - 1]?.grupo;
-      return [abreGrupo ? h(Text, { key: `grupo:${item.grupo}`, bold: true }, item.grupo) : null, linha(item, indice)];
+      return [abreGrupo ? h(Text, { key: `grupo:${indice}`, bold: true }, item.grupo) : null, linha(item, indice)];
     }),
     inicio + linhas < itens.length ? h(Text, null, `  … ${itens.length - inicio - linhas} abaixo`) : null,
     descricao ? h(Text, null, `  ${descricao}`) : null);
