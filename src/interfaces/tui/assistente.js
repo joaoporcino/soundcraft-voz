@@ -57,7 +57,7 @@ function Passos({ porta, instalador: { fichas, passos }, comando }) {
     let resultado;
     try {
       if (chave) resultado = await passos[chave].executar({ ...dados, progresso: setProgresso });
-      const resposta = await porta.despachar("instalacao_configuracoes_consultar");
+      const resposta = await porta.despachar("instalacao_configuracoes_consultar", {}, { carregamentoDeTela: true });
       setConfiguracoes(resposta.configuracoes);
       const situacoes = await Promise.all(Object.entries(passos).map(async ([nome, passo]) => {
         const situacao = nome === chave ? resultado : await passo.consultar(nome === "mesa" ? { mesa: mesa?.mesa } : {});
@@ -88,7 +88,11 @@ function Passos({ porta, instalador: { fichas, passos }, comando }) {
     }
     if (credencial || (provedor && servico && atual.estado === "falta")
       || (atual.chave === "mesa" && mesa && !mesa.conexao)) return setFormulario(true);
-    return atualizar(atual.chave, atual.chave === "mesa" ? { mesa: mesa?.mesa } : {});
+    if (atual.chave === "mesa") return atualizar("mesa", mesa?.conexao);
+    if (atual.chave === "modelo" && atual.revisao !== undefined) {
+      return atualizar("modelo", { trocarCaminhos: true, revisao: atual.revisao });
+    }
+    return atualizar(atual.chave);
   }
 
   useInput((entrada, tecla) => {
@@ -121,7 +125,7 @@ function Passos({ porta, instalador: { fichas, passos }, comando }) {
   if (formulario) {
     return h(Formulario, {
       ficha, servico, mesa: provedor ? undefined : mesa, cancelar: () => setFormulario(false),
-      concluir: () => atualizar(atual.chave, provedor ? {} : { mesa: mesa.mesa }),
+      concluir: (resposta) => atualizar(atual.chave, resposta.conexao),
     });
   }
 

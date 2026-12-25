@@ -51,9 +51,10 @@ test("o adapter isola entradas por provedor e o cofre prevalece até a remoção
 });
 
 test("cofre inacessível impede fallback e oculta a mensagem do driver", () => {
+  const chamadas = [];
   class Entry {
     getPassword() { throw new Error("ficticia"); }
-    setPassword() { throw new Error("ficticia"); }
+    setPassword() { chamadas.push("gravar"); throw new Error("ficticia"); }
   }
   const segredos = criarCofreWindows({ plataforma: "win32", Entry });
   const { contexto } = criarComposicaoTerminal({ ambiente: { TYPESAFE_API_KEY: "ficticia" }, segredos });
@@ -61,6 +62,12 @@ test("cofre inacessível impede fallback e oculta a mensagem do driver", () => {
   assert.throws(() => segredos.ler("jev"), { message: "cofre_indisponivel" });
   assert.deepEqual(contexto.consultarCredencialJev(), { credencialJev: "indisponivel", origemCredencialJev: null });
   assert.equal(contexto.guardarCredencialJev(contexto.terminal, "ficticia"), "cofre_indisponivel");
-  const semConfirmacao = criarComposicaoTerminal({ ambiente: {}, segredos: { gravar() {}, presente: () => false } });
-  assert.equal(semConfirmacao.contexto.guardarCredencialJev(semConfirmacao.terminal, "ficticia"), "cofre_indisponivel");
+  assert.deepEqual(chamadas, ["gravar"]);
+  for (const presente of [() => false, () => { throw new Error("ficticia"); }]) {
+    const gravacoes = [];
+    const segredos = { gravar: (...args) => gravacoes.push(args), presente };
+    const { contexto } = criarComposicaoTerminal({ ambiente: {}, segredos });
+    assert.equal(contexto.guardarCredencialJev(contexto.terminal, "ficticia"), "confirmacao_incerta");
+    assert.deepEqual(gravacoes, [["jev", "ficticia"]]);
+  }
 });

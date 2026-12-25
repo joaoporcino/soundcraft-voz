@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { criarCapturadorAudio } from "../integracoes/captura-porta.js";
 import { criarBackendSounddevice } from "../integracoes/adapters/captura-continua-sounddevice.js";
-import { criarIdentidadeTerminal } from "../aplicacao/casos-de-uso/acesso/index.js";
+import { criarIdentidadeTerminal, ehTerminalLocal } from "../aplicacao/casos-de-uso/acesso/index.js";
 import { criarCatalogoGestaoCadastros, criarConsultaTopologiaInstalacao } from "../aplicacao/operacoes/catalogo-gestao-cadastros.js";
 import { criarCatalogoOperacoesMesa } from "../aplicacao/operacoes/catalogo-operacoes-mesa.js";
 import { contextoOperadorPiloto } from "../aplicacao/operacoes/catalogo-operacoes-piloto.js";
@@ -81,6 +81,7 @@ export function criarComposicaoTerminal({ ambiente, segredos }) {
     ator: contextoOperadorPiloto,
     registros: criarOperacoesComuns(),
     contexto: Object.freeze({
+      autorizarInstalacao: ehTerminalLocal,
       ...comporCredencialJev({ ambiente, segredos }),
       instalacao, cadastros: banco, terminal, entradasComputador, ator: contextoOperadorPiloto, ...(registro ? { registro } : {}),
     }),

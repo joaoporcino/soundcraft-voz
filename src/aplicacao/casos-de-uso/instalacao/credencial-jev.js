@@ -19,8 +19,12 @@ export function guardarCredencialJev(segredos, valor, lerAmbiente) {
     const chave = typeof valor === 'string' ? valor.trim() : '';
     if (!chave || /\p{Cc}/u.test(chave)) return 'chave_invalida';
     segredos.gravar(NOME, chave);
-    return segredos.presente(NOME) ? 'salvo' : 'cofre_indisponivel';
   } catch {
     return 'cofre_indisponivel';
+  }
+  try {
+    return segredos.presente(NOME) ? 'salvo' : 'confirmacao_incerta';
+  } catch {
+    return 'confirmacao_incerta';
   }
 }

@@ -33,7 +33,7 @@ O catálogo exige administrador local na consulta. A composição confere a iden
 
 ## Resultado e falhas
 
-A consulta informa credencialJev presente ou ausente e origemCredencialJev cofre, ambiente ou null. Em falha, informa indisponivel com origem null e mantém a credencial entre as faltas. Acesso negado ou erro do cofre impede o uso do ambiente. A gravação retorna salvo, chave_invalida, origem_alterada, acesso_negado ou cofre_indisponivel. Falha de confirmação exige consulta antes de nova tentativa. Mensagens do driver ficam restritas ao adapter.
+A consulta informa credencialJev presente ou ausente e origemCredencialJev cofre, ambiente ou null. Em falha, informa indisponivel com origem null e mantém a credencial entre as faltas. Acesso negado ou erro do cofre impede o uso do ambiente. A gravação retorna salvo, chave_invalida, origem_alterada, acesso_negado ou cofre_indisponivel. `cofre_indisponivel` indica falha antes da gravação ou rejeição de `gravar`. Se `gravar` concluir e `presente` retornar falso ou lançar erro, o resultado é `confirmacao_incerta`. A tela consulta a situação antes de nova tentativa. Mensagens do driver ficam restritas ao adapter.
 
 ## Casos de uso usados
 
@@ -41,4 +41,4 @@ Nenhum.
 
 ## Critérios de aceite
 
-- SEGREDO-NO-COFRE. O cofre prevalece, a variável só vale na ausência, e a ficha e o assistente copiam a variável com Enter ou gravam a chave oculta na entrada do Jev. A colagem com quebra de linha nas pontas grava apenas a chave. A quebra interna impede a escrita. Recusa, cancelamento e falha preservam o cadastro. A composição de teste não abre o cofre real.
+- SEGREDO-NO-COFRE. O cofre prevalece, a variável só vale na ausência, e a ficha e o assistente copiam a variável com Enter ou gravam a chave oculta na entrada do Jev. A colagem com quebra de linha nas pontas grava apenas a chave. A quebra interna impede a escrita. Recusa, cancelamento e falha preservam o cadastro. A confirmação incerta exige uma única chamada a `gravar`, saída do campo e exibição da situação relida. A composição de teste não abre o cofre real.

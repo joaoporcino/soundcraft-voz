@@ -14,8 +14,8 @@ async function tamanho(caminho) {
 
 async function valido(caminho, arquivo) {
   const bytes = await tamanho(caminho);
-  if (!bytes || (arquivo.tamanho !== null && bytes !== arquivo.tamanho)) return false;
-  if (!arquivo.sha256) return arquivo.tamanho !== null;
+  if (bytes !== arquivo.tamanho) return false;
+  if (!arquivo.sha256) return true;
   const hash = createHash("sha256");
   for await (const bloco of createReadStream(caminho)) hash.update(bloco);
   return hash.digest("hex") === arquivo.sha256;
@@ -29,7 +29,7 @@ function transferencia(resposta, offset, arquivo) {
   if (resposta.status !== 206 || !offset || !faixa) throw new Error("faixa_invalida");
   const [inicio, fim, total] = faixa.slice(1).map(Number);
   if (inicio !== offset || fim !== total - 1 || total !== inicio + comprimento
-    || !Number.isSafeInteger(total) || (arquivo.tamanho !== null && total !== arquivo.tamanho)) {
+    || !Number.isSafeInteger(total) || (total !== arquivo.tamanho)) {
     throw new Error("faixa_invalida");
   }
   return { inicio, total };
@@ -46,7 +46,7 @@ async function baixar(arquivo, parcial, buscar, progresso) {
       throw new Error("parcial_invalido");
     }
     const { inicio, total } = transferencia(resposta, offset, arquivo);
-    if (arquivo.tamanho !== null && total !== arquivo.tamanho) throw new Error("tamanho_invalido");
+    if (total !== arquivo.tamanho) throw new Error("tamanho_invalido");
     const disco = await open(parcial, inicio ? "a" : "w");
     let bytes = inicio;
     try {
@@ -89,7 +89,7 @@ export function criarModeloInstalacao({ localAppData, ficha, buscar = fetch }) {
           if (await valido(destino, arquivo)) continue;
           const parcial = destino + ".part";
           if (!await valido(parcial, arquivo)) {
-            if (arquivo.tamanho !== null && await tamanho(parcial) >= arquivo.tamanho) await unlink(parcial);
+            if (await tamanho(parcial) >= arquivo.tamanho) await unlink(parcial);
             await baixar(arquivo, parcial, buscar, progresso);
             if (!await valido(parcial, arquivo)) {
               await unlink(parcial);

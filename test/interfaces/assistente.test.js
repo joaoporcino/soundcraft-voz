@@ -18,18 +18,18 @@ const ENTER = "\r";
 const ESC = "\x1b";
 const pronto = { estado: "pronto", motivo: "Conferido." };
 
-function preparar(t, ambiente = {}) {
+function preparar(t, ambiente = {}, relogio) {
   const raiz = mkdtempSync(resolve("assistente-"));
   t.after(() => rmSync(raiz, { recursive: true, force: true }));
   const arquivo = join(raiz, "cadastro.json");
-  const banco = criarBancoJsonTeste(arquivo);
+  const banco = criarBancoJsonTeste(arquivo, { relogio });
   const cofre = new Map();
   const segredos = { presente: (nome) => cofre.has(nome), gravar: (nome, valor) => cofre.set(nome, valor) };
   const { registros, ator, contexto } = criarComposicaoTerminal({ ambiente: { SOUNDCRAFT_BANCO: arquivo, ...ambiente }, segredos });
   const chamadas = [];
   const porta = criarFronteiraTui({
     fachada: criarFachadaOperacoes(registros), ator, contexto: {
-      ...contexto, entradasComputador: { listar: () => {
+      ...contexto, cadastros: banco, entradasComputador: { listar: () => {
         chamadas.push("microfones");
         return { estado: "ok", entradas: [{ nome: "Mic", api: "ASIO", canais: 2 }] };
       } },
@@ -62,8 +62,84 @@ function preparar(t, ambiente = {}) {
     }
     return { app, ir, tela };
   }
-  return { abrir, banco, arquivo, chamadas, comando, cofre, passos: instalador.passos };
+  return { abrir, banco, arquivo, chamadas, comando, cofre, segredos, passos: instalador.passos };
 }
+
+test("abrir e reler os passos do assistente preserva o último pedido do evento", async (t) => {
+  let agora = Date.parse("2026-12-25T10:00:00Z");
+  const { abrir, banco, arquivo, passos } = preparar(t, {}, { agora: () => agora, fuso: () => "UTC" });
+  banco.eventos.criarEvento({ id: "culto", nome: "Culto" });
+  banco.calendario.selecionar("culto");
+  const marca = () => JSON.parse(readFileSync(arquivo, "utf8")).cadastros.selecaoEvento.ultimoPedidoEm;
+  const antes = marca();
+  assert.equal(antes, new Date(agora).toISOString());
+  agora += 60000;
+  passos.modelo = {
+    consultar: () => ({ estado: "falta", motivo: "Baixe o modelo." }),
+    executar: () => { agora += 60000; return pronto; },
+  };
+  const c = abrir();
+  await c.ir(/> Modelo de transcrição\s+falta/);
+  assert.equal(marca(), antes);
+  await c.ir(/> Conexão da mesa\s+falta/, ENTER);
+  assert.equal(marca(), antes);
+});
+
+test("o assistente recusa testar a mesa alterada desde a exibição e relê o endereço", async (t) => {
+  const { abrir, banco, chamadas } = preparar(t);
+  const conexao = banco.conexaoMesa.salvar({
+    mesa: "mesa-topologia", endereco: "mesa.local", adapter: "fork-fixado", revisao: 0,
+  });
+  const c = abrir();
+  await c.ir(/mesa.local · E: editar/);
+  banco.conexaoMesa.salvar({ ...conexao, endereco: "nova.local" });
+  await c.ir(/A conexão mudou\. Confira o endereço e tente de novo\.[\s\S]*nova.local/, ENTER);
+  assert.deepEqual(chamadas, []);
+  await c.ir(/> Provedor\s+falta/, ENTER);
+  assert.deepEqual(chamadas, [{ mesa: "mesa-topologia", endereco: "nova.local" }]);
+});
+
+test("o assistente mantém os caminhos com P e autoriza a troca com Enter", async (t) => {
+  const { abrir, passos, chamadas } = preparar(t);
+  passos.modelo = {
+    consultar: () => ({ estado: "falta", motivo: "O serviço de voz usa outros caminhos. Enter troca pelos do instalador; P mantém.", revisao: 3 }),
+    executar: ({ trocarCaminhos, revisao }) => { chamadas.push({ trocarCaminhos, revisao }); return pronto; },
+  };
+  const c = abrir();
+  await c.ir(/Enter troca pelos do instalador; P mantém\./);
+  await c.ir(/> Conexão da mesa/, "p");
+  assert.deepEqual(chamadas, []);
+  c.app.unmount();
+  const outra = abrir();
+  await outra.ir(/Enter troca pelos do instalador; P mantém\./);
+  await outra.ir(/> Conexão da mesa/, ENTER);
+  assert.deepEqual(chamadas, [{ trocarCaminhos: true, revisao: 3 }]);
+});
+
+test("o assistente sai do campo após confirmação incerta e mostra a situação relida", async (t) => {
+  const { abrir, segredos, cofre, chamadas } = preparar(t);
+  let falhar = false;
+  segredos.gravar = (nome, valor) => {
+    chamadas.push([nome, valor]);
+    cofre.set(nome, valor);
+    falhar = true;
+  };
+  segredos.presente = (nome) => {
+    if (falhar) {
+      falhar = false;
+      throw new Error("falha simulada");
+    }
+    return cofre.has(nome);
+  };
+  const c = abrir();
+  await c.ir(/> Conexão da mesa/);
+  await c.ir(/CHAVE DO JEV/, "p", ENTER);
+  await c.ir(/Chave: \*+_/, "ficticia");
+  await c.ir(/Jev · presente · cofre/, ENTER);
+  assert.match(c.tela(), /Não foi possível confirmar a gravação\. Confira a situação da chave antes de repetir\./);
+  assert.doesNotMatch(c.tela(), /CHAVE DO JEV/);
+  assert.deepEqual(chamadas, [["jev", "ficticia"]]);
+});
 
 test("o assistente retoma, mostra o download, repete só por Enter e pula sem efeitos", async (t) => {
   const { abrir, arquivo, chamadas, passos, comando } = preparar(t);

@@ -5,6 +5,7 @@
  */
 export function criarFronteiraTui({ fachada, ator, contexto }) {
   return Object.freeze({
+    autorizarInstalacao: () => contexto.autorizarInstalacao?.(contexto.terminal),
     migrarCredencialJev() {
       return contexto.migrarCredencialJev?.(contexto.terminal) ?? "cofre_indisponivel";
     },

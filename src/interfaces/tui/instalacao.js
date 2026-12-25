@@ -108,6 +108,9 @@ export function CredencialJev({ ativo, voltar, params }) {
           : "Chave guardada no cofre do Windows.";
         return voltar({ aviso });
       }
+      if (estado === "confirmacao_incerta") {
+        return voltar({ aviso: "Não foi possível confirmar a gravação. Confira a situação da chave antes de repetir." });
+      }
       if (estado === "origem_alterada") return voltar({ aviso: "A origem da chave mudou. Confira a situação atual." });
       setErro(estado === "chave_invalida" ? "Digite uma chave válida."
         : estado === "acesso_negado" ? "Acesso negado."

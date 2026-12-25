@@ -45,6 +45,7 @@ export function criarProgramasInstalacao({
     python,
     async verificarProgramas() {
       if (!nodeCompativel(versaoNode)) return "Instale o Node 22.13 ou posterior.";
+      if (existsSync(python) && await versao(python, [])) return null;
       if (!await versao("py", ["-3.12"])) return "Instale o Python 3.12.";
       return null;
     },
