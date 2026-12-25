@@ -4,6 +4,7 @@
  */
 import { CONTROLES_MESA } from "../../../dominio/mesa/controle-mesa.js";
 import { alvoRestauracaoPiloto } from "../../../dominio/mesa/restauracao-retorno.js";
+import { rotuloComparavel } from "../../../dominio/voz/rotulo-comparavel.js";
 import { canaisDoVinculo } from "../acesso/index.js";
 import { montarLoteDoLaco } from "./apoio/lote-do-laco.js";
 
@@ -26,6 +27,16 @@ function candidatosDoPiloto({ mesa, pessoas, fontes }, vinculo, mesaId = mesa.en
       id: alvoRestauracaoPiloto(mesa.endereco, { canal }).canal, rotulo: nomes.join(" ou "), numero: canal,
     })),
   };
+}
+
+/** Rótulo repetido ganha o número do alvo em cada nome: o intérprete os distingue sem que ninguém escolha. */
+function numerarRepetidos(lista, tipo) {
+  const chave = ({ nomes }) => rotuloComparavel(nomes.join(" ou "));
+  return lista.map((item) => {
+    const repetido = !item.fixo && lista.some((outro) => outro !== item && chave(outro) === chave(item));
+    const nomes = repetido ? item.nomes.map((nome) => `${nome} (${tipo} ${item.numero})`) : item.nomes;
+    return { ...item, rotulo: nomes.join(" ou ") };
+  });
 }
 
 /** Um alvo por canal ou AUX, mesmo quando o equipamento ou a saída é compartilhado. */
@@ -55,16 +66,17 @@ function candidatosDoCadastro(banco, mesa, evento, proprios) {
     const nome = equipamentos.get(equipamento);
     if (!nome) continue;
     const partes = [...usuarios(equipamento), nome];
-    for (const aux of auxiliares) incluir(destinos, `aux-${aux}`, partes);
+    for (const aux of auxiliares) incluir(destinos, `aux-${aux}`, partes, aux);
   }
+  const listar = (mapa) => [...mapa].map(([id, { nomes: rotulos, numero }]) => ({ id, numero, nomes: [...rotulos] }));
+  const retornos = listar(destinos).map((item) => (propriosDaMesa.has(item.id)
+    ? { ...item, nomes: ["meu retorno"], fixo: true } : item));
   return {
     mesa,
     proprio: propriosDaMesa.values().next().value,
-    canais: [...canais].map(([id, { nomes: rotulos, numero }]) => ({ id, numero, rotulo: [...rotulos].join(" ou ") })),
+    canais: numerarRepetidos(listar(canais), "canal").map(({ id, numero, rotulo }) => ({ id, numero, rotulo })),
     destinos: [
-      ...[...destinos].map(([id, { nomes: rotulos }]) => ({
-        id, rotulo: propriosDaMesa.has(id) ? "meu retorno" : [...rotulos].join(" ou "),
-      })),
+      ...numerarRepetidos(retornos, "auxiliar").map(({ id, rotulo }) => ({ id, rotulo })),
       { id: SAIDA_CANAL, rotulo: "master" },
     ],
   };

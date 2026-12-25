@@ -13184,6 +13184,12 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
           "descricao": "Residente sem piloto com captura e intérprete simulados. A mesa Ui recebeu os AUX das duas vias e o novo AUX após trocar o fone. Os testes conferiram patch, rótulos, recusa antes da captura e cadastro pela pessoa da via."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-25",
+          "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
+          "descricao": "Fonte em dois canais e AUX de mesmo nome na CLI com mesa simulada, transcrição e Jev falsos, em Node 24.21.0 no Windows. Canal e destino emitidos conferidos. Falharam com a numeração desligada e passaram após a restauração."
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
@@ -13828,10 +13834,6 @@
             },
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
-              "cenario": "VOZ-CADASTRO: canais com o mesmo nome dão dúvida antes do intérprete"
-            },
-            {
-              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
               "cenario": "VOZ-CADASTRO: mesa ausente, ambígua ou fora do loopback recusa antes da captura e --mesa escolhe a conexão"
             },
             {
@@ -13841,6 +13843,22 @@
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
               "cenario": "VOZ-CADASTRO: sem piloto o cadastro dito grava com a pessoa da via"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-CADASTRO: fonte em dois canais ganha o número e não impede pedido sobre outro canal"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-CADASTRO: pedido sobre um dos dois canais da fonte emite no canal e no destino ditos"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-CADASTRO: AUX com o mesmo nome ganham o número do auxiliar"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-CADASTRO: dois retornos próprios seguem em dúvida, sem escolher AUX"
             }
           ]
         }
@@ -13861,7 +13879,8 @@
         "src/harness/formas-controle.js",
         "src/harness/formas-controle-saidas.js",
         "src/harness/formas-controle-transporte.js",
-        "src/harness/nomes-ditos.js"
+        "src/harness/nomes-ditos.js",
+        "src/dominio/voz/rotulo-comparavel.js"
       ]
     },
     {

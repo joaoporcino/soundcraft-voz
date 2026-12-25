@@ -3,6 +3,8 @@
  * ACL concede ao autor do pedido, com IDs opacos por pedido. Quem decide o que é concedido é o
  * `permite` injetado; aqui não há perfil, papel nem regra sobre a master.
  */
+import { rotuloComparavel } from '../dominio/voz/rotulo-comparavel.js';
+
 const texto = (valor) => typeof valor === 'string' && valor.trim() !== '';
 const textos = (valor) => Array.isArray(valor) && valor.every(texto) && new Set(valor).size === valor.length;
 const recusado = (erro) => ({ valido: false, erro });
@@ -16,8 +18,7 @@ function itens(valor) {
   return new Set(copia.map(({ id }) => id)).size === copia.length ? copia : null;
 }
 
-const comparavel = (rotulo) => rotulo.normalize('NFD').replace(/\p{M}/gu, '').trim().replace(/\s+/g, ' ').toLowerCase();
-const repetido = (lista) => new Set(lista.map(({ rotulo }) => comparavel(rotulo))).size !== lista.length;
+const repetido = (lista) => new Set(lista.map(({ rotulo }) => rotuloComparavel(rotulo))).size !== lista.length;
 
 async function revisoes(lerRevisoes) {
   const lidas = await lerRevisoes();

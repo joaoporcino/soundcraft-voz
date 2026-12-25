@@ -471,14 +471,58 @@ test("VOZ-CADASTRO: sem fone próprio, meu retorno não escolhe outro AUX mesmo 
   assert.deepEqual([corpos, c.simulador.comandos], [[], []]);
 });
 
-test("VOZ-CADASTRO: canais com o mesmo nome dão dúvida antes do intérprete", async (t) => {
-  const c = await comVinculos(t);
-  c.equipamento("outro", "Violão", "saida");
-  c.usar("outro", "caio");
-  c.banco.vinculosEntrada.definir({
-    mesa: MESA, equipamento: "outro", porta: "p", canal: 3, revisao: c.banco.vinculosEntrada.consultar(MESA).revisao,
+/** Uma fonte em dois canais, como um computador em estéreo, e um AUX a mais no fone de quem toca. */
+async function comFonteRepetida(t) {
+  const c = await comVinculos(t, { papelBia: "administrador", sobrescritas: { "i.21.aux.9.value": 0.5 } });
+  const revisao = () => c.banco.vinculosEntrada.consultar(MESA).revisao;
+  for (const [id, canal] of [["pc-esquerdo", 21], ["pc-direito", 22]]) {
+    c.equipamento(id, "Computador", "saida");
+    c.banco.vinculosEntrada.definir({ mesa: MESA, equipamento: id, porta: "p", entrada: canal - 4, canal, revisao: revisao() });
+  }
+  return c;
+}
+
+test("VOZ-CADASTRO: fonte em dois canais ganha o número e não impede pedido sobre outro canal", async (t) => {
+  const c = await comFonteRepetida(t);
+  const { linhas, corpos, saida } = await c.rodar({ audios: "bia=" + c.arquivo("bia.wav"), roteiro: AUMENTAR });
+  assert.equal(linhas[1].estado, "aplicado_simulado", saida.stdout);
+  assert.deepEqual(corpos[0].state.canais.map(({ rotulo }) => rotulo),
+    ["Violão ou Caio Fictício", "Computador (canal 21)", "Computador (canal 22)"]);
+  assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
+});
+
+test("VOZ-CADASTRO: pedido sobre um dos dois canais da fonte emite no canal e no destino ditos", async (t) => {
+  const c = await comFonteRepetida(t);
+  const { linhas, saida } = await c.rodar({
+    audios: "bia=" + c.arquivo("bia.wav"),
+    frases: { ...FRASES, 1000: "Mesa de som, aumenta o computador canal 22 no meu retorno" },
+    roteiro: [operacao("ajustar_nivel"), ajuste({ canal: "c3" }), operacao("fim")],
   });
-  const { linhas, corpos } = await c.rodar({ roteiro: AUMENTAR });
+  assert.equal(linhas[1].estado, "aplicado_simulado", saida.stdout);
+  assert.deepEqual(c.simulador.comandos, ["3:::SETD^i.21.aux.9.value^0.55"]);
+});
+
+test("VOZ-CADASTRO: AUX com o mesmo nome ganham o número do auxiliar", async (t) => {
+  const c = await comVinculos(t, { papelBia: "administrador" });
+  c.equipamento("par", "Fone par", "entrada");
+  c.banco.vinculosRetorno.definir({
+    mesa: MESA, equipamento: "par", auxiliares: [3, 4], revisao: c.banco.vinculosRetorno.consultar(MESA).revisao,
+  });
+  const { linhas, corpos, saida } = await c.rodar({ audios: "bia=" + c.arquivo("bia.wav"), roteiro: AUMENTAR });
+  assert.equal(linhas[1].estado, "aplicado_simulado", saida.stdout);
+  const rotulos = corpos[0].state.destinos.map(({ rotulo }) => rotulo);
+  assert.deepEqual(rotulos.filter((rotulo) => rotulo.startsWith("Fone par")),
+    ["Fone par (auxiliar 3)", "Fone par (auxiliar 4)"]);
+});
+
+test("VOZ-CADASTRO: dois retornos próprios seguem em dúvida, sem escolher AUX", async (t) => {
+  const c = await comVinculos(t);
+  c.equipamento("extra", "Fone extra", "entrada");
+  c.banco.vinculosRetorno.definir({
+    mesa: MESA, equipamento: "extra", auxiliares: [7], revisao: c.banco.vinculosRetorno.consultar(MESA).revisao,
+  });
+  c.usar("extra", "bia");
+  const { linhas, corpos } = await c.rodar({ audios: "bia=" + c.arquivo("bia.wav"), roteiro: AUMENTAR });
   assert.deepEqual([linhas[1].estado, linhas[1].motivo], ["duvida", "rotulo_ambiguo"]);
   assert.deepEqual([corpos, c.simulador.comandos], [[], []]);
 });
