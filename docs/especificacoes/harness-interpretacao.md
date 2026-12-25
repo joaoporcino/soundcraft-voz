@@ -2,7 +2,7 @@
 nome: "Harness comum de interpretação"
 resumo: "Contratos propostos de contexto, interpretação e propostas independentes de provedor."
 status: "em_construcao"
-ultima_alteracao: "2026-12-24"
+ultima_alteracao: "2026-12-25"
 links_referencia: ["../arquitetura.md", "../plano-de-execucao.md", "dominio/eventos/evento.md", "dominio/mesa/envio.md", "aplicacao/executor-operacoes.md", "integracoes/adapters/jev.md", "https://json-schema.org/specification"]
 ---
 ## Situação atual
@@ -27,6 +27,22 @@ O catálogo `harness.v1` é a projeção dos registros da aplicação expostos a
 4. **Executar a proposta validada.** Depois do preflight, o executor revalida permissões, alvos e revisões aplicáveis antes de cada efeito. Executa na ordem do plano. Recusa, cancelamento, falha ou entrega desconhecida interrompem a fila. Na mesa, entrega desconhecida exige nova leitura e não é reenviada automaticamente. Efeitos já observados permanecem registrados.
 
 O encerramento do loop depende do julgamento semântico do Jev sobre o plano atual. A checagem local de progresso usa ações tipadas e as posições aceitas. Uma proposta idêntica a ação já planejada, sem evidência que permita distinguir nova ocorrência, encerra por dúvida. A verificação de argumentos e autorização pertence ao contrato da operação e continua obrigatória. No recorte de ajuste absoluto, obter a observação da mesa na sessão de controle antes do efeito.
+
+### Motivo da dúvida
+
+Todo desfecho `duvida` do laço da mesa sai com `motivo`, um código deste conjunto fechado. O motivo informa por que houve dúvida e não muda quando ela ocorre. Ele nunca carrega texto falado, nome de canal nem resposta do provedor.
+
+| Motivo | Quando |
+| --- | --- |
+| `acao_indefinida` | O provedor não escolheu a operação, o sentido do ajuste ou entre silenciar e liberar. |
+| `alvo_indefinido` | Canal, saída, efeito, grupo ou fonte não identificados ou fora dos oferecidos, inclusive homônimo e nome de lista sem coincidência única. |
+| `valor_indefinido` | Ajuste sem quantidade e sem passo, valor não dito, incerto ou fora do domínio. |
+| `confianca_baixa` | Resposta abaixo da confiança mínima configurada. |
+| `pedido_ambiguo` | A conferência local do plano não bateu com o texto, ou o provedor repetiu uma ação. É também o motivo de uma dúvida sem causa declarada. |
+| `rotulo_ambiguo` | Dois alvos visíveis com o mesmo rótulo. |
+| `tipo_do_pedido_indefinido` | Com cadastro ligado, não ficou claro se o pedido é de som ou de cadastro. |
+
+O [cadastro por voz](#cadastros-por-voz) usa os mesmos códigos para a dúvida do intérprete e mantém os [motivos da guarda da frase](#guarda-da-frase-do-cadastro) dele.
 
 ### Ações do plano
 
