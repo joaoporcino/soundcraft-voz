@@ -2,7 +2,7 @@
 nome: "Vínculo de pessoa com a entrada de áudio do computador"
 resumo: "Contrato para guardar de qual dispositivo, API e via do computador vem a voz de cada pessoa."
 status: "em_construcao"
-ultima_alteracao: "2026-12-24"
+ultima_alteracao: "2026-12-25"
 links_referencia: ["entrada-audio.md", "canal-captura.md", "origem-voz.md", "origem-microfone-mesa.md", "../instalacao/vinculo-entrada.md", "../../integracoes/capturador-audio.md", "../../aplicacao/cadastro-instalacao.md"]
 ---
 ## Situação atual
@@ -69,7 +69,7 @@ Entram no [catálogo comum](../../interfaces/indice.md#catálogo-comum-e-exposi�
 
 | Operação | CLI | Parâmetros | Sucesso |
 | --- | --- | --- | --- |
-| `entrada_computador_listar` | `audio entrada-computador listar` | nenhum | `lido`, com `entradas` (`nome`, `api`, `canais`, `ambigua`) |
+| `entrada_computador_listar` | `audio entrada-computador listar` | nenhum | `lido`, com `entradas` (`nome`, `api`, `canais`, `ambigua` e, quando valem, `padrao` e `indisponivel`) |
 | `entrada_computador_consultar` | `audio entrada-computador consultar` | nenhum | `lido`, com `revisao` e `vinculos`; `descoberta` quando não verificado |
 | `entrada_computador_definir` | `audio entrada-computador definir` | `pessoa`, `dispositivo`, `api`, `via`, `canal-mesa` opcional, `revisao` | `vinculo_salvo` ou `inalterado` |
 | `entrada_computador_remover` | `audio entrada-computador remover` | `pessoa`, `revisao` | `vinculo_removido` |
@@ -78,7 +78,7 @@ Entram no [catálogo comum](../../interfaces/indice.md#catálogo-comum-e-exposi�
 - `definir` grava a declaração sem exigir que o dispositivo esteja ligado. A consulta mostra a situação.
 - Recusas, sem escrita: `pessoa_nao_encontrada_ou_inativa`, `alteracao_invalida`, `via_ocupada` (informa a `pessoa` que a ocupa e não a desloca), `conflito_revisao`, `repositorio_ocupado` e `falha_gravacao`. Vínculo ausente na remoção retorna `nao_encontrado`.
 - A validação e a escrita ocorrem sob a mesma trava do documento.
-- A listagem só enumera, sem abrir fluxo. O [backend de captura](../../integracoes/capturador-audio.md#backend-contínuo-sobre-sounddevice) é composto com ASIO. Falha retorna `falha`, com `motivo` e `orientacao`.
+- A listagem só enumera e consulta formatos, sem abrir fluxo. A entrada padrão do Windows vem primeiro e `indisponivel` traz o motivo pelo qual a escuta não abre a entrada. O [backend de captura](../../integracoes/capturador-audio.md#backend-contínuo-sobre-sounddevice) é composto com ASIO. Falha retorna `falha`, com `motivo` e `orientacao`.
 - O Python é o de `SOUNDCRAFT_PYTHON_CAPTURA` ou, sem ele, o de `SOUNDCRAFT_PYTHON`. Sem nenhuma das duas variáveis definidas, usa o do `.venv` na raiz do projeto (`.venv/Scripts/python.exe` no Windows, `.venv/bin/python` nos demais), se o arquivo existir, sem exigir reiniciar o terminal. Variável definida, mesmo vazia, dispensa a busca no `.venv`. A `orientacao` de Python ausente ou sem biblioteca traz, em linhas próprias, os comandos de instalação para rodar na pasta do projeto.
 
 ## Uso pela voz

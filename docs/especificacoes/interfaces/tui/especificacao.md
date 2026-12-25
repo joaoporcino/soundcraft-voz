@@ -2,7 +2,7 @@
 nome: "Terminal administrativo em Ink"
 resumo: "Decisões técnicas, telas TUI-01 (início e diagnóstico), TUI-02 (pessoas), TUI-03 (equipamentos e conexões), TUI-04 (equipes e eventos), TUI-05 (perfis e acessos), TUI-06 (mesa), TUI-07 (áudio e voz) e a tela Instalação e testes do terminal administrativo."
 status: "em_construcao"
-ultima_alteracao: "2026-12-24"
+ultima_alteracao: "2026-12-25"
 links_referencia: ["../indice.md", "../cli/especificacao.md", "../../aplicacao/executor-operacoes.md", "../../aplicacao/casos-uso-pessoas-eventos.md", "../../aplicacao/casos-uso-equipamentos.md", "../../dominio/instalacao/conexao-mesa.md", "../../dominio/eventos/evento.md", "../../dominio/eventos/etapa.md", "../../dominio/eventos/calendario.md", "../../dominio/eventos/participante-evento.md", "../../dominio/eventos/uso-equipamento-evento.md", "../../dominio/acesso/gestao-acesso.md", "../../dominio/pessoas/papel.md", "../../../arquitetura.md", "https://github.com/vadimdemedes/ink", "https://github.com/vadimdemedes/ink-testing-library", "https://react.dev/learn/synchronizing-with-effects", "https://react.dev/learn/extracting-state-logic-into-a-reducer"]
 ---
 
@@ -200,7 +200,7 @@ Fontes indicadas no contrato (não relidas nesta revisão): [DWP, Add another th
 
 - **Estado do contrato:** especificado.
 - **Finalidade:** escolher a área e ver a disponibilidade conhecida.
-- **Navegação:** é a tela de entrada. Enter em Pessoas abre TUI-02, em Equipamentos e conexões, TUI-03, em Equipes e eventos, TUI-04, em Perfis e acessos, TUI-05, em Mesa, [TUI-06](#tui-06-mesa), em Áudio e voz, [TUI-07](#tui-07-áudio-e-voz) e, em Instalação, o [levantamento cadastrado](#instalação-levantamento-cadastrado). `a` abre o [evento atual](#tui-04-equipes-e-eventos), onde se encerra o evento; a volta mostra o aviso e consulta de novo. `Sair`, Esc ou `q` encerram.
+- **Navegação:** é a tela de entrada. Enter em Pessoas abre TUI-02, em Equipamentos e conexões, TUI-03, em Equipes e eventos, TUI-04, em Perfis e acessos, TUI-05, em Mesa, [TUI-06](#tui-06-mesa), em Áudio e voz, [TUI-07](#tui-07-áudio-e-voz) e, em Instalação, o [levantamento cadastrado](#instalação-levantamento-cadastrado). `a` abre o [evento atual](#tui-04-equipes-e-eventos), onde se encerra o evento; a volta mostra o aviso e consulta de novo. `Sair`, Esc ou `q` encerram. As áreas de cadastro ficam juntas sob `CADASTROS`, com Configurações da instalação em 7 e Mesa, no grupo próprio, em 8.
 - **Dados:** situação dos cadastros, pela consulta `pessoa_listar` feita ao entrar. Mesa e áudio e voz não têm fonte e aparecem como `desconhecido`. Evento atual e [origem](../../dominio/eventos/calendario.md#resolução-do-evento-atual), pela consulta `evento_atual` feita ao entrar: `ocorrência:` ou `seleção manual:` seguido do nome (ou do identificador) do evento, ou `nenhum (padrão)`. A origem vem antes para não ser cortada em tela estreita. Negação, falha e referência inválida têm texto próprio e não aparecem como padrão.
 - **Estados dos cadastros:** `consultando…`; `OK: disponível`, quando a consulta respondeu; `ERRO: indisponível` com o motivo; `AVISO: desconhecido` quando a consulta é negada ou falha. Nada aparece como conectado.
 - **Áreas:** Pessoas, Equipamentos e conexões, Equipes e eventos, Perfis e acessos, Instalação, Áudio e voz, Mesa, Configurações da instalação. A área Mesa exige ao menos uma operação de mesa no catálogo. As que não têm tela aparecem como `(indisponível)`, e Enter explica o motivo sem sair do início.
@@ -431,7 +431,7 @@ O envio é a própria solicitação, um por vez, sem confirmação e sem reenvio
 | Lista | nome, entrada (dispositivo, API e via), situação, canal da mesa e marca `[inativa]` | abrir ou `r`: `pessoa_listar` e `entrada_computador_consultar` | `inativas: true`; nenhum |
 | Entrada da pessoa | pessoa, dispositivo, API, via, canal da mesa e situação | abrir ou `r`: `entrada_computador_consultar` | nenhum |
 | Entrada da pessoa | | Remover vínculo: `entrada_computador_remover` | `pessoa`, `revisao` |
-| Escolha do dispositivo | nome, API, número de vias e marca `[nome repetido]` | abrir ou `r`: `entrada_computador_listar` | nenhum |
+| Escolha do dispositivo | nome, API, número de vias e marcas `[padrão do Windows]`, `[nome repetido]` e `[indisponível: taxa não aceita]` | abrir ou `r`: `entrada_computador_listar` | nenhum |
 | Via e canal | pessoa, dispositivo, API e revisão fixos; via e canal da mesa opcional | Salvar: `entrada_computador_definir` | `pessoa`, `dispositivo`, `api`, `via`, `canal-mesa`, `revisao` |
 | Serviço de voz | caminhos, limites, passo, presença da credencial e campos faltantes | abrir ou `r`: `instalacao_servico_voz_consultar` | nenhum |
 | Palavra de aviso | palavra, origem (padrão ou configurada) | abrir ou `r`: `instalacao_palavra_aviso_consultar` | nenhum |
@@ -441,7 +441,7 @@ O envio é a própria solicitação, um por vez, sem confirmação e sem reenvio
 - **Situação:** `disponível`, `dispositivo ausente` (`ausente`), `nome repetido` (`ambiguo`), `via indisponível` (`via_indisponivel`) e `não verificado` (`nao_verificado`). Nenhuma comprova microfone ligado ou sinal.
 - **Espera:** a descoberta leva segundos. A lista mostra as pessoas assim que as recebe, com `procurando dispositivos…` no lugar da entrada; as vistas que dependem da descoberta mostram o mesmo texto. Setas, Enter e Esc continuam valendo, e a resposta que chega depois de a pessoa sair da vista é descartada.
 - **Descoberta com falha:** a lista e a entrada da pessoa mostram `não verificado`, o motivo e a `orientacao` devolvida pela operação, linha a linha, e a remoção continua disponível. A escolha do dispositivo mostra o motivo, a orientação e `r: tentar de novo`, sem campo para digitar nome de dispositivo.
-- **Escolha:** o dispositivo vem só da descoberta. Nome repetido aparece e não pode ser escolhido; o mesmo vale para dispositivo sem vias de entrada. A via é escolhida com ←, → ou espaço entre 1 e o número de vias do dispositivo (até 64); quando a descoberta não informa a quantidade, é digitada. O canal da mesa é opcional; o formulário parte da via e do canal já declarados, e apagar o canal o retira.
+- **Escolha:** o dispositivo vem só da descoberta. A entrada padrão do Windows vem primeiro. Nome repetido aparece e não pode ser escolhido. O mesmo vale para dispositivo sem vias de entrada e para o que recusou as taxas da escuta, com o motivo ao abrir. A via é escolhida com ←, → ou espaço entre 1 e o número de vias do dispositivo (até 64); quando a descoberta não informa a quantidade, é digitada. O canal da mesa é opcional; o formulário parte da via e do canal já declarados, e apagar o canal o retira.
 - **Recusas:** `via_ocupada` diz o nome de quem ocupa e não desloca ninguém. `conflito_revisao`, `pessoa_nao_encontrada_ou_inativa`, `alteracao_invalida`, `repositorio_ocupado` e `falha_gravacao` mantêm a vista, sem reenvio. Pessoa inativa não oferece definir.
 - **Exclusões:** remover é a própria solicitação, sem confirmação adicional.
 - **Autorização:** terminal local, como na CLI.

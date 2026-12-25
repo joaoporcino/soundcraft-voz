@@ -23,7 +23,7 @@ Escutar ao mesmo tempo as entradas com vínculo de pessoa ativa e tratar como pe
 
 ## Fluxo
 
-1. Resolve a [entrada de cada pessoa](resolver-entrada-da-pessoa.md) ativa e abre uma captura por dispositivo, em 16 kHz, com as vias dos vínculos e dos microfones da mesa. A montagem exclui todas as identidades de uma via repetida e anuncia `via_repetida` para cada uma, inclusive o vínculo fixo. A conferência do piloto vale na abertura e a cada trecho do USB, mesmo após troca de usuário. Se a pessoa mudar durante a escuta e a nova origem divergir do piloto, o residente publica `via_recusada` com o motivo e conta o trecho como `invalidado`.
+1. Resolve a [entrada de cada pessoa](resolver-entrada-da-pessoa.md) ativa e abre uma captura por dispositivo, com as vias dos vínculos e dos microfones da mesa. A taxa é a primeira que o dispositivo aceita entre 16000, 48000 e 44100 Hz, conforme a [descoberta](../../../integracoes/capturador-audio.md#backend-contínuo-sobre-sounddevice). Sem essa informação, vale 16000 Hz. O detector e a transcrição recebem o áudio na taxa aberta. Se o dispositivo recusar as três, cada via dele fica `recusada` com `taxa_nao_suportada`, sem abrir fluxo. A montagem exclui todas as identidades de uma via repetida e anuncia `via_repetida` para cada uma, inclusive o vínculo fixo. A conferência do piloto vale na abertura e a cada trecho do USB, mesmo após troca de usuário. Se a pessoa mudar durante a escuta e a nova origem divergir do piloto, o residente publica `via_recusada` com o motivo e conta o trecho como `invalidado`.
 2. O detector separa os trechos de cada via pelo nível do sinal. No início da fala, anota o vínculo, o evento e a palavra vigentes.
 3. Os trechos entram numa fila única e limitada. Um por vez é transcrito neste computador; o que esperou além do limite é descartado.
 4. Antes e depois da transcrição, confere que vínculo, pessoa, evento e palavra são os do início do trecho.
@@ -64,6 +64,7 @@ Com `--cadastro true`, desligado por padrão, o pedido também pode ser um [cada
 ## Critérios de aceite
 
 - `VOZ-ESCUTA-REAL` verifica a escuta pela CLI com backend, transcrição e intérprete simulados. O pedido após a palavra ajusta só o AUX da pessoa. Sem palavra, o intérprete fica sem chamada. Configuração, cofre, conexão e exclusividade são conferidos antes da captura. A queda preserva as demais vias e o cancelamento libera os recursos.
+- `CAPTURA-TAXA`: a via abre na primeira taxa aceita, a transcrição recebe essa taxa e o dispositivo sem taxa aceita é recusado sem abrir.
 - `PALAVRA-RESIDENTE`: as vias são escutadas ao mesmo tempo sem se misturar, um pedido por vez, e a queda ou o encerramento não deixa captura aberta.
 - `PALAVRA-DESCARTE`: sem a palavra nada chega ao intérprete, ao histórico, à saída nem aos eventos.
 - `PALAVRA-INVALIDACAO`: origem mudada durante o trecho não é entregue nem produz efeito.

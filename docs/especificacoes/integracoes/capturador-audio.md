@@ -2,7 +2,7 @@
 nome: "Interface de captura de áudio"
 resumo: "Contrato proposto de captura local multicanal e roteiro de validação USB."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-25"
 links_referencia: ["../dominio/voz/entrada-audio.md", "../dominio/voz/canal-captura.md", "../dominio/voz/origem-voz.md", "../../referencias/Manual.pdf", "https://help.harmanpro.com/en_US/ui24r-multitrack-recording-with-a-daw", "https://help.harmanpro.com/ui-video-manual-series/how-to-set-up-the-ui24r-for-first-recording-with-a-daw-reaper-edition", "https://learn.microsoft.com/en-us/windows/win32/coreaudio/recovering-from-an-invalid-device-error"]
 ---
 ## Situação atual
@@ -67,7 +67,7 @@ Após interrupção ou reinício, redescobrir entrada, formato e vias; a configu
 | `formato.representacao` | `int16` ou `float32`, little-endian, como entregues pelo backend |
 | `formato.quadrosPorBloco` | inteiro de 1 até um segundo de quadros na taxa pedida |
 
-`listarEntradas` responde `ok` com `identificador`, `nome`, `api`, `canais` (quantidade) e `taxas`; os quatro últimos são `null` quando desconhecidos. Lista vazia é resposta válida. Falhas: `descoberta_nao_suportada`, `descoberta_invalida`, `falha_descoberta` ou o motivo declarado pelo backend. Cada início refaz a descoberta.
+`listarEntradas` responde `ok` com `identificador`, `nome`, `api`, `canais` (quantidade) e `taxas`, além de `padrao` quando verdadeiro. `nome`, `api`, `canais` e `taxas` são `null` quando desconhecidos. Lista vazia é resposta válida. Falhas: `descoberta_nao_suportada`, `descoberta_invalida`, `falha_descoberta` ou o motivo declarado pelo backend. Cada início refaz a descoberta.
 
 `iniciarCaptura` responde um destes estados:
 
@@ -94,7 +94,11 @@ A sequência começa em 1 e é contígua. Perda sinalizada, salto ou repetição
 
 `src/integracoes/adapters/captura-continua-sounddevice.js` implementa o backend da porta com um processo de `scripts/captura-continua.py` por descoberta e por fluxo. O caminho do Python é injetado por quem compõe, com a mesma origem do trecho delimitado (`SOUNDCRAFT_PYTHON_CAPTURA` ou `SOUNDCRAFT_PYTHON`); o adapter não lê o ambiente para escolhê-lo. A opção `asio` habilita a biblioteca ASIO e vale para a descoberta e para a abertura, porque ela altera os índices enumerados.
 
-O identificador de entrada reúne índice, API e nome observados na descoberta. A abertura confere os três e responde `dispositivo_ausente` se algum mudou, sem escolher substituto. As taxas ficam desconhecidas na descoberta; a abertura negocia. No ASIO, somente as vias pedidas vão ao driver. Nas outras APIs, o processo abre todos os canais da entrada e extrai as posições pedidas.
+O identificador de entrada reúne índice, API e nome observados na descoberta. A abertura confere os três e responde `dispositivo_ausente` se algum mudou, sem escolher substituto. No ASIO, somente as vias pedidas vão ao driver. Nas outras APIs, o processo abre todos os canais da entrada e extrai as posições pedidas.
+
+Na descoberta, o processo pergunta ao driver, com `check_input_settings` e sem abrir fluxo, quais de 16000, 48000 e 44100 Hz cada entrada aceita em PCM16, e informa a lista em `taxas`. Lista vazia quer dizer que o driver recusou as três. A consulta tem prazo de 1 s por entrada e 8 s no total. Sem resposta, `taxas` fica `null` e a abertura negocia, de modo que um driver preso não trava a listagem. A entrada que o driver aponta como padrão nas APIs Windows WASAPI, Windows DirectSound e MME leva `padrao: true`, que a porta repassa. A abertura não refaz essas consultas.
+
+Quem consome a descoberta escolhe a taxa. A [escuta](../aplicacao/casos/voz/escutar-palavra-de-aviso.md) usa a primeira aceita entre 16000, 48000 e 44100 Hz, e o áudio segue nessa taxa até o detector e o [Parakeet](adapters/parakeet.md), que reamostra para 16 kHz. A captura não reamostra.
 
 O processo recebe `--listar` ou `--abrir` com o pedido em JSON. A saída padrão transporta somente quadros binários: 1 byte de tipo, comprimento do conteúdo em 4 bytes (uint32 little-endian) e o conteúdo.
 
