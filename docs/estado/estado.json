@@ -1,6 +1,6 @@
 {
   "formato": "soundcraft.estado.v1",
-  "atualizado_em": "2026-12-24",
+  "atualizado_em": "2026-12-25",
   "limite_em_andamento": 3,
   "marcos": [
     {
@@ -7071,10 +7071,10 @@
       ],
       "limitacoes": [
         "A voz ainda usa a variável de ambiente. A ligação à porta de segredos fica para a frente de voz.",
-        "A tela e o início por instalar.cmd ficam para a próxima fatia.",
+        "O início por instalar.cmd e o comando local ainda precisam de validação interativa no Windows. O comando fica na pasta do projeto.",
         "Os tamanhos fixos dos três pesos ONNX faltam na referência local. A transferência confere o tamanho informado e exige SHA-256."
       ],
-      "proximo_passo": "Ligar os passos ao assistente e ao início por instalar.cmd. Integrar a porta de segredos à voz na frente própria.",
+      "proximo_passo": "Conferir o início e a retomada em Windows com autorização. Integrar a porta de segredos à voz na frente própria.",
       "pendencias_usuario": [
         "PU-06",
         "PU-07"
@@ -7087,11 +7087,16 @@
         "src/composicao/instalador.js",
         "src/integracoes/adapters/instalacao-fichas.js",
         "src/integracoes/adapters/instalacao-programas.js",
-        "src/integracoes/adapters/instalacao-modelo.js"
+        "src/integracoes/adapters/instalacao-modelo.js",
+        "instalar.cmd",
+        "src/interfaces/instalar.js",
+        "src/composicao/inicio-instalador.js",
+        "src/interfaces/tui/assistente.js"
       ],
       "testes": [
         "test/composicao/segredos.test.js",
-        "test/composicao/instalador.test.js"
+        "test/composicao/instalador.test.js",
+        "test/interfaces/assistente.test.js"
       ],
       "rastreabilidade": [
         {
@@ -7100,7 +7105,8 @@
           "codigo": [
             "src/aplicacao/casos-de-uso/instalacao/credencial-jev.js",
             "src/composicao/segredos.js",
-            "src/integracoes/adapters/cofre-windows.js"
+            "src/integracoes/adapters/cofre-windows.js",
+            "src/interfaces/tui/assistente.js"
           ],
           "testes": [
             {
@@ -7114,6 +7120,10 @@
             {
               "arquivo": "test/composicao/segredos.test.js",
               "cenario": "cofre inacessível impede fallback e oculta a mensagem do driver"
+            },
+            {
+              "arquivo": "test/interfaces/assistente.test.js",
+              "cenario": "o assistente oferece migrar a variável mesmo com limites prontos e só copia por Enter"
             }
           ]
         },
@@ -7185,6 +7195,40 @@
               "cenario": "vocabulário e configuração exigem o tamanho declarado antes de publicar"
             }
           ]
+        },
+        {
+          "id": "INSTALADOR-ASSISTENTE",
+          "secao": "docs/especificacoes/interfaces/instalador.md#critério-de-aceite",
+          "codigo": [
+            "instalar.cmd",
+            "src/interfaces/instalar.js",
+            "src/composicao/inicio-instalador.js",
+            "src/interfaces/tui/assistente.js",
+            "src/composicao/instalador.js",
+            "src/integracoes/adapters/instalacao-programas.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/composicao/instalador.test.js",
+              "cenario": "o início exige Node compatível e aceite para npm ci, repetindo só com lockfile diferente"
+            },
+            {
+              "arquivo": "test/composicao/instalador.test.js",
+              "cenario": "o comando local encaminha argumentos e preserva arquivo existente"
+            },
+            {
+              "arquivo": "test/interfaces/assistente.test.js",
+              "cenario": "o assistente retoma, mostra o download, repete só por Enter e pula sem efeitos"
+            },
+            {
+              "arquivo": "test/interfaces/assistente.test.js",
+              "cenario": "o assistente salva a conexão e os limites pelos formulários sem expor a chave"
+            },
+            {
+              "arquivo": "test/interfaces/assistente.test.js",
+              "cenario": "o assistente oferece migrar a variável mesmo com limites prontos e só copia por Enter"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -7199,9 +7243,15 @@
           "data": "2026-12-24",
           "ref": "test/composicao/instalador.test.js",
           "descricao": "Node 24.21.0 no Windows. Nove cenários com JSON temporário, processos, dispositivos e respostas HTTP simulados. Falharam os nove ao trocar o segredo, exigir Node 22.14, repetir leitura e gravação, omitir Range, aceitar hash, faixa e tamanho errados e substituir a revisão durante o download. Após restaurar, passaram 9 de 9."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-25",
+          "ref": "test/interfaces/assistente.test.js",
+          "descricao": "Node 24.21.0 no Windows. Processos, cofre, leitura da mesa, microfones e download simulados. Os 11 cenários novos ou reforçados falharam ao omitir o aceite, sobrescrever o comando, alterar a chave, aceitar controle interno, ignorar o cofre, executar ao pular, trocar o destino e ocultar a migração. Após restaurar, passaram 11 testes do instalador, 3 de segredos, 3 do assistente e 14 da ficha."
         }
       ],
-      "criterio_promocao": "CI verde em Windows e Linux com portas simuladas. Para uso, verificar com autorização a gravação e a leitura no cofre do usuário do Windows."
+      "criterio_promocao": "CI verde em Windows e Linux com portas simuladas. Para uso, verificar com autorização o início por duplo clique, o comando local e a gravação e leitura no cofre do usuário do Windows."
     },
     {
       "id": "INFRA-GOVERNANCA",
@@ -12649,6 +12699,10 @@
             {
               "arquivo": "test/interfaces/tui-instalacao.test.js",
               "cenario": "a ficha mostra ausência e limpa a chave após falha do cofre"
+            },
+            {
+              "arquivo": "test/interfaces/tui-instalacao.test.js",
+              "cenario": "a ficha copia a variável com Enter sem expor a chave nem alterar o cadastro"
             }
           ]
         }

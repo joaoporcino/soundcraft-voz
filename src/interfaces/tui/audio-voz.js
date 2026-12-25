@@ -174,12 +174,12 @@ function AlteracaoPalavra({ ativo, voltar, params: { palavra, revisao } }) {
   });
 }
 
-const ROTULOS_SERVICO = {
+export const ROTULOS_SERVICO = {
   python: "Python", modelo: "Modelo", "confianca-minima": "Confiança mínima", "maximo-acoes": "Máximo de ações",
   "limiar-sim": "Limiar de sim", "limiar-nao": "Limiar de não", passo: "Passo (pontos)",
 };
 
-function valoresServico({ transcricao, interpretacao }) {
+export function valoresServico({ transcricao, interpretacao }) {
   return {
     python: transcricao.python, modelo: transcricao.modelo, "confianca-minima": interpretacao.confiancaMinima,
     "maximo-acoes": interpretacao.maximoAcoes, "limiar-sim": interpretacao.limiarSim,
@@ -215,7 +215,7 @@ const ServicoVoz = (props) => h(DetalheAcoes, {
   }),
 });
 
-function valorInicial(valor) {
+export function valorInicial(valor) {
   if (typeof valor !== "number") return limpar(valor ?? "");
   return String(valor).replace(/^(\d)(?:\.(\d+))?e-(\d+)$/, (_, inteiro, fracao = "", expoente) =>
     "0." + "0".repeat(Number(expoente) - 1) + inteiro + fracao);

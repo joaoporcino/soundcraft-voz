@@ -13,6 +13,8 @@ export const lerCredencialJevDoAmbiente = (ambiente) => ambiente.TYPESAFE_API_KE
 export function comporCredencialJev({ ambiente, segredos }) {
   return {
     consultarCredencialJev: () => consultarCredencialJev(segredos, temCredencialJevNoAmbiente(ambiente)),
+    migrarCredencialJev: (terminal) => ehTerminalLocal(terminal)
+      ? guardarCredencialJev(segredos, undefined, () => lerCredencialJevDoAmbiente(ambiente)) : "acesso_negado",
     guardarCredencialJev: (terminal, valor) => ehTerminalLocal(terminal)
       ? guardarCredencialJev(segredos, valor) : "acesso_negado",
   };

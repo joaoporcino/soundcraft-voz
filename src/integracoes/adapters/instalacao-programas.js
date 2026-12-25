@@ -8,6 +8,11 @@ const executar = promisify(execFile);
 const ler = (arquivo) => readFileSync(arquivo, "utf8");
 const python312 = (saida) => /^Python 3\.12\.\d+\s*$/.test(saida);
 
+export function nodeCompativel(versao) {
+  const [maior, menor] = versao.split(".").map(Number);
+  return maior > 22 || (maior === 22 && menor >= 13);
+}
+
 export function criarProgramasInstalacao({
   raiz, requirements, versaoNode = process.versions.node, processo = executar,
 }) {
@@ -39,8 +44,7 @@ export function criarProgramasInstalacao({
   return {
     python,
     async verificarProgramas() {
-      const [maior, menor] = versaoNode.split(".").map(Number);
-      if (!(maior > 22 || (maior === 22 && menor >= 13))) return "Instale o Node 22.13 ou posterior.";
+      if (!nodeCompativel(versaoNode)) return "Instale o Node 22.13 ou posterior.";
       if (!await versao("py", ["-3.12"])) return "Instale o Python 3.12.";
       return null;
     },

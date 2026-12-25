@@ -1,5 +1,5 @@
 import { createElement as h, useRef, useState } from "react";
-import { Text, useInput } from "ink";
+import { Text, useInput, usePaste } from "ink";
 import { Dados, DetalheAcoes, ListaCadastro, Mensagem, Quadro, Tela } from "./componentes.js";
 import { dadosServico, situacaoCredencialJev } from "./audio-voz.js";
 import { useOperacoes } from "./contexto.js";
@@ -82,16 +82,24 @@ function Item({ params, ativo, voltar }) {
   return h(Tela, { teclas: "Esc: voltar" }, h(Quadro, { titulo: params.titulo }, h(Dados, { linhas: params.campos })));
 }
 
-function CredencialJev({ ativo, voltar, params }) {
+export function CredencialJev({ ativo, voltar, params }) {
   const { porta } = useOperacoes();
   const chave = useRef("");
   const [mascara, setMascara] = useState("");
   const [erro, setErro] = useState();
 
+  function digitar(entrada) {
+    chave.current += entrada;
+    setErro(undefined);
+    setMascara("*".repeat(chave.current.length));
+  }
+
+  usePaste(digitar, { isActive: ativo });
   useInput((entrada, tecla) => {
     if (tecla.escape) return voltar();
     if (tecla.return) {
-      const estado = porta.guardarCredencialJev(chave.current);
+      const estado = params.migrar && !chave.current
+        ? porta.migrarCredencialJev() : porta.guardarCredencialJev(chave.current);
       chave.current = "";
       setMascara("");
       if (estado === "salvo") {
@@ -100,6 +108,7 @@ function CredencialJev({ ativo, voltar, params }) {
           : "Chave guardada no cofre do Windows.";
         return voltar({ aviso });
       }
+      if (estado === "origem_alterada") return voltar({ aviso: "A origem da chave mudou. Confira a situação atual." });
       setErro(estado === "chave_invalida" ? "Digite uma chave válida."
         : estado === "acesso_negado" ? "Acesso negado."
           : "Cofre indisponível. Confira o acesso ao cofre do Windows.");
@@ -107,14 +116,14 @@ function CredencialJev({ ativo, voltar, params }) {
     }
     if (tecla.ctrl || tecla.meta) return;
     if (tecla.backspace || tecla.delete) chave.current = chave.current.slice(0, -1);
-    else chave.current += entrada;
-    setErro(undefined);
-    setMascara("*".repeat(chave.current.length));
+    digitar(tecla.backspace || tecla.delete ? "" : entrada);
   }, { isActive: ativo });
 
   return h(Tela, { teclas: "Enter: guardar · Esc: descartar" },
     h(Quadro, { titulo: "CHAVE DO JEV" },
-      h(Text, null, "Digite a chave para guardar no cofre do Windows."),
+      h(Text, null, params.migrar
+        ? "Enter copia a chave do ambiente. Para usar outra chave, digite-a antes de confirmar."
+        : "Digite a chave para guardar no cofre do Windows."),
       h(Text, null, `Chave: ${mascara}_`),
       erro ? h(Mensagem, { tipo: "erro", texto: erro }) : null));
 }

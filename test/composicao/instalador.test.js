@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { prepararNode, comandoLocal } from "../../src/composicao/inicio-instalador.js";
 import { criarInstalador } from "../../src/composicao/instalador.js";
 import { criarComposicaoTerminal } from "../../src/composicao/terminal.js";
 import { criarFachadaOperacoes } from "../../src/interfaces/dispatch-operacoes.js";
@@ -46,6 +47,45 @@ function terminal(t, segredos) {
   };
   return { raiz, arquivo, porta, chamadas, banco: contexto.cadastros };
 }
+
+test("o início exige Node compatível e aceite para npm ci, repetindo só com lockfile diferente", async (t) => {
+  const raiz = pasta(t);
+  const lock = join(raiz, "package-lock.json");
+  writeFileSync(lock, "primeiro");
+  const chamadas = [];
+  let aceito = false;
+  const opcoes = {
+    raiz, versaoNode: "22.13.0",
+    confirmar: () => { chamadas.push("pergunta"); return aceito; },
+    processo: async (_exe, args) => {
+      chamadas.push(args[1]);
+      if (args[1] === "ci") mkdirSync(join(raiz, "node_modules"), { recursive: true });
+    },
+  };
+  assert.match(await prepararNode({ ...opcoes, versaoNode: "22.12.0" }), /nodejs.org/);
+  assert.deepEqual(chamadas, []);
+  assert.match(await prepararNode(opcoes), /cancelada/);
+  assert.deepEqual(chamadas, ["pergunta"]);
+  aceito = true;
+  assert.equal(await prepararNode(opcoes), undefined);
+  assert.equal(await prepararNode(opcoes), undefined);
+  writeFileSync(lock, "novo");
+  assert.equal(await prepararNode(opcoes), undefined);
+  assert.deepEqual(chamadas, ["pergunta", "pergunta", "ci", "ls", "ls", "pergunta", "ci", "ls"]);
+});
+
+test("o comando local encaminha argumentos e preserva arquivo existente", (t) => {
+  const raiz = pasta(t);
+  const comando = comandoLocal(raiz);
+  const caminho = join(raiz, "soundcraft.cmd");
+  assert.equal(comando.existe(), false);
+  comando.criar();
+  assert.equal(comando.existe(), true);
+  assert.match(readFileSync(caminho, "utf8"), /node "%~dp0src\\interfaces\\soundcraft.js" %\*/);
+  writeFileSync(caminho, "existente");
+  assert.throws(() => comando.criar(), { code: "EEXIST" });
+  assert.equal(readFileSync(caminho, "utf8"), "existente");
+});
 
 test("as três fichas apontam para campos reais e arquivos da revisão fixada", (t) => {
   const { porta } = terminal(t);

@@ -2,7 +2,7 @@
 nome: "Entregas"
 resumo: "Todas as entregas com nível, evidências, limitações e próximos passos, geradas a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-24"
+ultima_alteracao: "2026-12-25"
 links_referencia: ["estado.json","README.md","../plano-de-execucao.md"]
 ---
 
@@ -2307,18 +2307,19 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 - **Nível/andamento:** simulado / pausado
 - **Depende de:** CADASTRO-INSTALACAO-JSON
 - **Especificação:** [docs/arquitetura.md](../arquitetura.md), [docs/especificacoes/interfaces/instalador.md](../especificacoes/interfaces/instalador.md), [docs/especificacoes/aplicacao/casos/instalacao/credencial-jev.md](../especificacoes/aplicacao/casos/instalacao/credencial-jev.md), [docs/especificacoes/dominio/voz/configuracao-servico-voz.md](../especificacoes/dominio/voz/configuracao-servico-voz.md), [docs/especificacoes/interfaces/tui/especificacao.md](../especificacoes/interfaces/tui/especificacao.md), [docs/especificacoes/aplicacao/casos/instalacao/passos-instalacao.md](../especificacoes/aplicacao/casos/instalacao/passos-instalacao.md), [docs/especificacoes/integracoes/adapters/parakeet.md](../especificacoes/integracoes/adapters/parakeet.md)
-- **Código:** [src/aplicacao/casos-de-uso/instalacao/credencial-jev.js](../../src/aplicacao/casos-de-uso/instalacao/credencial-jev.js), [src/composicao/segredos.js](../../src/composicao/segredos.js), [src/integracoes/adapters/cofre-windows.js](../../src/integracoes/adapters/cofre-windows.js), [src/aplicacao/casos-de-uso/instalacao/passos-instalacao.js](../../src/aplicacao/casos-de-uso/instalacao/passos-instalacao.js), [src/composicao/instalador.js](../../src/composicao/instalador.js), [src/integracoes/adapters/instalacao-fichas.js](../../src/integracoes/adapters/instalacao-fichas.js), [src/integracoes/adapters/instalacao-programas.js](../../src/integracoes/adapters/instalacao-programas.js), [src/integracoes/adapters/instalacao-modelo.js](../../src/integracoes/adapters/instalacao-modelo.js)
-- **Testes:** [test/composicao/segredos.test.js](../../test/composicao/segredos.test.js), [test/composicao/instalador.test.js](../../test/composicao/instalador.test.js)
-- **Critérios rastreados:** [SEGREDO-NO-COFRE](../especificacoes/aplicacao/casos/instalacao/credencial-jev.md#crit%C3%A9rios-de-aceite), [INSTALADOR-FICHAS](../especificacoes/aplicacao/casos/instalacao/passos-instalacao.md#crit%C3%A9rios-de-aceite), [INSTALADOR-PASSOS](../especificacoes/aplicacao/casos/instalacao/passos-instalacao.md#crit%C3%A9rios-de-aceite), [INSTALADOR-MODELO](../especificacoes/aplicacao/casos/instalacao/passos-instalacao.md#crit%C3%A9rios-de-aceite)
+- **Código:** [src/aplicacao/casos-de-uso/instalacao/credencial-jev.js](../../src/aplicacao/casos-de-uso/instalacao/credencial-jev.js), [src/composicao/segredos.js](../../src/composicao/segredos.js), [src/integracoes/adapters/cofre-windows.js](../../src/integracoes/adapters/cofre-windows.js), [src/aplicacao/casos-de-uso/instalacao/passos-instalacao.js](../../src/aplicacao/casos-de-uso/instalacao/passos-instalacao.js), [src/composicao/instalador.js](../../src/composicao/instalador.js), [src/integracoes/adapters/instalacao-fichas.js](../../src/integracoes/adapters/instalacao-fichas.js), [src/integracoes/adapters/instalacao-programas.js](../../src/integracoes/adapters/instalacao-programas.js), [src/integracoes/adapters/instalacao-modelo.js](../../src/integracoes/adapters/instalacao-modelo.js), [instalar.cmd](../../instalar.cmd), [src/interfaces/instalar.js](../../src/interfaces/instalar.js), [src/composicao/inicio-instalador.js](../../src/composicao/inicio-instalador.js), [src/interfaces/tui/assistente.js](../../src/interfaces/tui/assistente.js)
+- **Testes:** [test/composicao/segredos.test.js](../../test/composicao/segredos.test.js), [test/composicao/instalador.test.js](../../test/composicao/instalador.test.js), [test/interfaces/assistente.test.js](../../test/interfaces/assistente.test.js)
+- **Critérios rastreados:** [SEGREDO-NO-COFRE](../especificacoes/aplicacao/casos/instalacao/credencial-jev.md#crit%C3%A9rios-de-aceite), [INSTALADOR-FICHAS](../especificacoes/aplicacao/casos/instalacao/passos-instalacao.md#crit%C3%A9rios-de-aceite), [INSTALADOR-PASSOS](../especificacoes/aplicacao/casos/instalacao/passos-instalacao.md#crit%C3%A9rios-de-aceite), [INSTALADOR-MODELO](../especificacoes/aplicacao/casos/instalacao/passos-instalacao.md#crit%C3%A9rios-de-aceite), [INSTALADOR-ASSISTENTE](../especificacoes/interfaces/instalador.md#crit%C3%A9rio-de-aceite)
 - **Evidências:**
   - 2026-12-24 — teste_local: Node 24.21.0 no Windows. Entrada simulada e porta em memória. Os testes detectaram abertura automática, identidade copiada, provedor errado, precedência invertida, fallback em falha, erro exposto, chave visível e gravação vazia. Após restaurar o código, passaram 3 testes de composição e 13 da TUI. (`test/composicao/segredos.test.js`)
   - 2026-12-24 — teste_local: Node 24.21.0 no Windows. Nove cenários com JSON temporário, processos, dispositivos e respostas HTTP simulados. Falharam os nove ao trocar o segredo, exigir Node 22.14, repetir leitura e gravação, omitir Range, aceitar hash, faixa e tamanho errados e substituir a revisão durante o download. Após restaurar, passaram 9 de 9. (`test/composicao/instalador.test.js`)
+  - 2026-12-25 — teste_local: Node 24.21.0 no Windows. Processos, cofre, leitura da mesa, microfones e download simulados. Os 11 cenários novos ou reforçados falharam ao omitir o aceite, sobrescrever o comando, alterar a chave, aceitar controle interno, ignorar o cofre, executar ao pular, trocar o destino e ocultar a migração. Após restaurar, passaram 11 testes do instalador, 3 de segredos, 3 do assistente e 14 da ficha. (`test/interfaces/assistente.test.js`)
 - **Limitações:**
   - A voz ainda usa a variável de ambiente. A ligação à porta de segredos fica para a frente de voz.
-  - A tela e o início por instalar.cmd ficam para a próxima fatia.
+  - O início por instalar.cmd e o comando local ainda precisam de validação interativa no Windows. O comando fica na pasta do projeto.
   - Os tamanhos fixos dos três pesos ONNX faltam na referência local. A transferência confere o tamanho informado e exige SHA-256.
-- **Critério de promoção:** CI verde em Windows e Linux com portas simuladas. Para uso, verificar com autorização a gravação e a leitura no cofre do usuário do Windows.
-- **Próximo passo:** Ligar os passos ao assistente e ao início por instalar.cmd. Integrar a porta de segredos à voz na frente própria.
+- **Critério de promoção:** CI verde em Windows e Linux com portas simuladas. Para uso, verificar com autorização o início por duplo clique, o comando local e a gravação e leitura no cofre do usuário do Windows.
+- **Próximo passo:** Conferir o início e a retomada em Windows com autorização. Integrar a porta de segredos à voz na frente própria.
 
 ### MESA-CONEXAO-CADASTRO
 

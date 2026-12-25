@@ -19,16 +19,30 @@ O assistente recebe as fichas estáticas de [instalacao-fichas.js](../../../src/
 - Interpretação `jev`. A operação `instalacao_servico_voz_definir` recebe os limites da interpretação. O teste consulta a presença da credencial `jev` e os limites locais.
 - Transcrição `parakeet-local`. A mesma operação recebe os caminhos calculados de Python e modelo. O teste verifica os arquivos e a configuração. Os requisitos de captura e transcrição vêm dos dois arquivos do projeto.
 
-O [caso de uso](../aplicacao/casos/instalacao/passos-instalacao.md) fornece a ordem, a consulta e a execução explícita. A tela pode pular um passo e consultar novamente ao reabrir. O início por duplo clique e a tela ficam para a próxima fatia.
+O [caso de uso](../aplicacao/casos/instalacao/passos-instalacao.md) fornece a ordem, a consulta e a execução explícita. A tela pode pular um passo e consultar novamente ao reabrir.
+
+## Início e assistente
+
+O duplo clique em `instalar.cmd` usa a raiz do projeto. Sem Node 22.13 ou posterior, indica nodejs.org e encerra. A entrada `src/interfaces/instalar.js` usa a preparação de `src/composicao/inicio-instalador.js` antes de importar Ink. Se faltarem bibliotecas ou a marca do lockfile estiver ausente ou divergente, pede Enter para executar npm ci. Esc cancela. Falha interrompe a abertura e permite repetir pelo mesmo arquivo.
+
+O assistente em `src/interfaces/tui/assistente.js` usa a fronteira administrativa do terminal. Consulta os sete passos e destaca o primeiro pendente. Enter inicia o passo destacado ou tenta de novo. P pula na sessão. Esc sai ou descarta o formulário aberto. Durante uma execução, a saída aguarda o resultado. A reabertura consulta o estado atual. O modelo mostra arquivo e bytes recebidos sobre o total. A tela informa o motivo de uma falha e permite repetir ou pular.
+
+A mesa usa o endereço cadastrado ou pede o endereço pelo formulário de conexão. Havendo várias mesas, a pessoa escolhe pelo rótulo. O provedor oferece a chave e os limites do serviço de voz. Os formulários usam a revisão consultada e os campos do catálogo. A ficha Configurações da instalação permite editar os mesmos valores. O teste de mesa apenas lê e a listagem de microfones dispensa captura. A preparação dispensa chamadas ao provedor.
+
+Ao final, se faltar o comando, Enter cria `soundcraft.cmd` na raiz para chamar o executável do projeto com os argumentos recebidos. P ou Esc dispensa a criação. A criação é exclusiva e conserva arquivos existentes. O comando fica disponível nessa pasta, sem alteração do PATH.
+
+## Critério de aceite
+
+INSTALADOR-ASSISTENTE exige início sem dependências prévias, consentimento para instalação e comando, retomada, progresso, recusa, repetição e preservação do cadastro. Os testes usam processos simulados, arquivos temporários e Ink, com portas em memória.
 
 ## Credencial do Jev
 
-Em 24/12/2026 o usuário escolheu o Gerenciador de Credenciais do Windows. A ficha Configurações da instalação e o passo do provedor no futuro assistente usam o [caso de uso](../aplicacao/casos/instalacao/credencial-jev.md). O assistente ainda depende de implementação.
+Em 24/12/2026 o usuário escolheu o Gerenciador de Credenciais do Windows. A ficha Configurações da instalação e o passo do provedor no assistente usam o [caso de uso](../aplicacao/casos/instalacao/credencial-jev.md).
 
-A ficha mostra a situação e a origem. Com a chave apenas no ambiente, Guardar no cofre pede que a pessoa digite a chave. Depois da gravação confirmada, avisa que pode retirar a variável do Windows. Com a chave ausente, a mesma ação permite cadastrá-la. Com chave no cofre, a ação permite substituí-la. A variável permanece intacta.
+A ficha mostra a situação e a origem. Com a chave apenas no ambiente, Guardar no cofre copia a chave com Enter. A pessoa também pode digitar outra chave antes de confirmar. Depois da gravação confirmada, avisa que pode retirar a variável do Windows. Com a chave ausente, a mesma ação permite cadastrá-la. Com chave no cofre, a ação permite substituí-la. A variável permanece intacta.
 
 O campo mostra apenas a máscara. Enter grava, Esc descarta e a ficha consulta de novo ao voltar. Falha limpa a entrada e permite nova tentativa explícita. A chave segue por chamada privada da fronteira da TUI, fora dos argumentos, parâmetros do catálogo, navegação, cadastro, histórico, mensagens, logs, arquivos e contexto do provedor. A CLI só consulta a situação.
 
 ## Validação
 
-O critério SEGREDO-NO-COFRE exige porta em memória, entrada nativa simulada e teste da ficha em Ink. Conferir a origem, o alvo e o valor gravado, o cancelamento, a recusa e a ausência de exposição. A voz ainda usa o ambiente até receber a porta.
+O critério SEGREDO-NO-COFRE exige porta em memória, entrada nativa simulada e teste da ficha em Ink. Conferir a origem, o alvo e o valor gravado, o cancelamento, a recusa e a ausência de exposição. A voz ainda usa o ambiente até receber a porta. Mantenha a variável enquanto a voz depender dela.

@@ -12,11 +12,13 @@ test("a composição de teste não abre o cofre sem injeção e recusa identidad
   const { contexto } = criarComposicaoTerminal({ ambiente });
   assert.deepEqual(contexto.consultarCredencialJev(), { credencialJev: "presente", origemCredencialJev: "ambiente" });
   assert.equal(contexto.guardarCredencialJev(contexto.terminal, "ficticia"), "cofre_indisponivel");
+  assert.equal(contexto.migrarCredencialJev(contexto.terminal), "cofre_indisponivel");
 
   const porta = criarFronteiraTui({ contexto: {
     ...contexto, terminal: { ...contexto.terminal },
   } });
   assert.equal(porta.guardarCredencialJev("ficticia"), "acesso_negado");
+  assert.equal(porta.migrarCredencialJev(), "acesso_negado");
 });
 
 test("o adapter isola entradas por provedor e o cofre prevalece até a remoção", () => {
@@ -39,6 +41,7 @@ test("o adapter isola entradas por provedor e o cofre prevalece até a remoção
   assert.equal(contexto.guardarCredencialJev(contexto.terminal, "  "), "chave_invalida");
   assert.equal(segredos.presente("jev"), false);
   assert.equal(contexto.guardarCredencialJev(contexto.terminal, "ficticia"), "salvo");
+  assert.equal(contexto.migrarCredencialJev(contexto.terminal), "origem_alterada");
   assert.deepEqual(contexto.consultarCredencialJev(), { credencialJev: "presente", origemCredencialJev: "cofre" });
   assert.equal(segredos.ler("jev"), "ficticia");
   assert.equal(segredos.remover("jev"), true);
@@ -54,6 +57,7 @@ test("cofre inacessível impede fallback e oculta a mensagem do driver", () => {
   }
   const segredos = criarCofreWindows({ plataforma: "win32", Entry });
   const { contexto } = criarComposicaoTerminal({ ambiente: { TYPESAFE_API_KEY: "ficticia" }, segredos });
+  assert.equal(contexto.migrarCredencialJev(contexto.terminal), "cofre_indisponivel");
   assert.throws(() => segredos.ler("jev"), { message: "cofre_indisponivel" });
   assert.deepEqual(contexto.consultarCredencialJev(), { credencialJev: "indisponivel", origemCredencialJev: null });
   assert.equal(contexto.guardarCredencialJev(contexto.terminal, "ficticia"), "cofre_indisponivel");

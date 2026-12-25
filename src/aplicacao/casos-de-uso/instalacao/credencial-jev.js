@@ -9,10 +9,16 @@ export function consultarCredencialJev(segredos, presenteNoAmbiente) {
   }
 }
 
-export function guardarCredencialJev(segredos, valor) {
-  if (typeof valor !== 'string' || !valor.trim() || /\p{Cc}/u.test(valor)) return 'chave_invalida';
+export function guardarCredencialJev(segredos, valor, lerAmbiente) {
   try {
-    segredos.gravar(NOME, valor);
+    if (lerAmbiente) {
+      if (segredos.presente(NOME)) return 'origem_alterada';
+      valor = lerAmbiente();
+      if (valor === undefined) return 'origem_alterada';
+    }
+    const chave = typeof valor === 'string' ? valor.trim() : '';
+    if (!chave || /\p{Cc}/u.test(chave)) return 'chave_invalida';
+    segredos.gravar(NOME, chave);
     return segredos.presente(NOME) ? 'salvo' : 'cofre_indisponivel';
   } catch {
     return 'cofre_indisponivel';
