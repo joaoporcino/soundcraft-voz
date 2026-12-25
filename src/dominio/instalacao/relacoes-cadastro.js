@@ -183,6 +183,7 @@ export const EXCECOES_RELACAO = Object.freeze({
   "cadastros.acl.regras[].escopo.mesa": "concessão de acesso, gerida na área de acessos",
   "cadastros.conexoesMesa[].mesa": "configuração de rede da própria mesa",
   "cadastros.patchesMesa[].mesa": "patch da própria mesa",
+  "cadastros.entradaUsbMesa.mesa": "dispositivo USB da própria mesa neste computador",
   "musicos[].papeis[]": "músico local do levantamento, separado do cadastro de pessoas",
   "musicos[].equipamentos[]": "músico local do levantamento, separado do cadastro de pessoas",
   "escolhasRetorno[].equipamento": "escolha de retorno do levantamento, feita por músico local e não por pessoa",
