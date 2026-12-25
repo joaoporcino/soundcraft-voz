@@ -2324,7 +2324,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - O início por instalar.cmd e o comando local ainda precisam de validação interativa no Windows. O comando fica na pasta do projeto.
   - A escuta, a simulação e o teste de voz usam a porta de segredos. A variável serve de alternativa na ausência da entrada. O cofre real não foi exercitado.
 - **Critério de promoção:** CI verde em Windows e Linux com portas simuladas. Para uso, verificar com autorização o início por duplo clique, o comando local e a gravação e leitura no cofre do usuário do Windows.
-- **Próximo passo:** Conferir o início e a retomada em Windows com autorização. Integrar a porta de segredos à voz na frente própria.
+- **Próximo passo:** Conferir com autorização o início por duplo clique, a retomada, o download do modelo e a gravação da chave no cofre do Windows.
 
 ### MESA-CONEXAO-CADASTRO
 

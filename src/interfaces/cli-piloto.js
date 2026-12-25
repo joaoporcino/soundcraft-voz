@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
 import { once } from "node:events";
-import { lerCredencialJevDoAmbiente, obterCredencialJev } from "../composicao/segredos.js";
+import { obterCredencialJev } from "../composicao/segredos.js";
 import { criarAcessoRestauracaoPiloto } from "../composicao/acesso-restauracao-piloto.js";
 import { registrarDesfechoPiloto } from "../aplicacao/casos-de-uso/voz/index.js";
 import { ajustarRetornoSimulado, criarSessaoRetornoSimulado } from "../composicao/retorno-simulado.js";
@@ -109,9 +109,9 @@ async function testarComLaco(args, contexto, cadastro, lacoDaMesa) {
 
 export async function executarCliRetornoTexto({
   "texto-pedido": texto, "prazo-ms": prazoMs, "autorizar-jev": autorizarJev,
-}, { publicar, ambiente, fetchJev, sinalAbortar, solicitarSaidaAposPublicar, fachada, ator }) {
+}, { publicar, ambiente, segredos, fetchJev, sinalAbortar, solicitarSaidaAposPublicar, fachada, ator }) {
   const interpretar = criarInterpretadorRetornoTexto({
-    ambiente, fetchImpl: fetchJev, obterCredencial: () => lerCredencialJevDoAmbiente(ambiente),
+    ambiente, fetchImpl: fetchJev, obterCredencial: () => obterCredencialJev({ ambiente, segredos }),
     aoPossuirTransporte: solicitarSaidaAposPublicar, fachada, ator,
   });
   const resultado = await interpretar({

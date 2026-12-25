@@ -45,4 +45,4 @@ O campo mostra apenas a máscara. Enter grava, Esc descarta e a ficha consulta d
 
 ## Validação
 
-O critério SEGREDO-NO-COFRE exige porta em memória, entrada nativa simulada e teste da ficha em Ink. Conferir a origem, o alvo e o valor gravado, o cancelamento, a recusa e a ausência de exposição. A voz ainda usa o ambiente até receber a porta. Mantenha a variável enquanto a voz depender dela.
+O critério SEGREDO-NO-COFRE exige porta em memória, entrada nativa simulada e teste da ficha em Ink. Conferir a origem, o alvo e o valor gravado, o cancelamento, a recusa e a ausência de exposição. A escuta, a simulação e os testes de voz leem a chave pela mesma porta: com a entrada no cofre, a variável do Windows deixa de ser necessária.

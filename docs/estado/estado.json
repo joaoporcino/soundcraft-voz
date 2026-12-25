@@ -7161,7 +7161,7 @@
         "O início por instalar.cmd e o comando local ainda precisam de validação interativa no Windows. O comando fica na pasta do projeto.",
         "A escuta, a simulação e o teste de voz usam a porta de segredos. A variável serve de alternativa na ausência da entrada. O cofre real não foi exercitado."
       ],
-      "proximo_passo": "Conferir o início e a retomada em Windows com autorização. Integrar a porta de segredos à voz na frente própria.",
+      "proximo_passo": "Conferir com autorização o início por duplo clique, a retomada, o download do modelo e a gravação da chave no cofre do Windows.",
       "pendencias_usuario": [
         "PU-06",
         "PU-07"
