@@ -8,7 +8,7 @@ links_referencia: ["evento.md", "../acesso/gestao-acesso.md", "../../aplicacao/c
 ## Situação atual
 
 - Entregas: DOMINIO-CALENDARIO, INTERFACE-TUI
-- Implementados o domínio, o adapter JSON, a CLI e a [TUI](../../interfaces/tui/especificacao.md#tui-04-equipes-e-eventos). A troca de evento entra no registro operacional. O pedido de voz pelo laço já usa a resolução única. Faltam os demais usos na voz e a composição do marcador de sessão no residente.
+- Implementados o domínio, o adapter JSON, a CLI e a [TUI](../../interfaces/tui/especificacao.md#tui-04-equipes-e-eventos). A troca de evento entra no registro operacional. O pedido de voz pelo laço já usa a resolução única. O comando `voz escutar` inicia e encerra a sessão do serviço.
 
 # Calendário de eventos
 

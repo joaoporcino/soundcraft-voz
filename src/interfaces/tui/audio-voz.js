@@ -226,7 +226,7 @@ function valoresServico({ transcricao, interpretacao }) {
   };
 }
 
-export const dadosServico = (servico) => Object.entries(valoresServico(servico))
+export const dadosServico = (servico) => Object.entries(valoresServico(servico.efetiva ?? servico))
   .map(([nome, valor]) => [ROTULOS_SERVICO[nome], limpar(valor ?? "ausente")]);
 
 const faltantes = (campos) => campos.map((nome) => {
@@ -248,6 +248,8 @@ const ServicoVoz = (props) => h(DetalheAcoes, {
       ...dadosServico(servico),
       ["Credencial Jev", situacaoCredencialJev(servico)], ["Faltam para escutar", faltantes(servico.faltam.escutar)],
       ["Faltam para cadastrar", faltantes(servico.faltam.cadastrar)],
+      ...(servico.invalidos?.length ? [["Inválidos", faltantes(servico.invalidos)]] : []),
+      ["Escuta", "Para escutar, rode voz escutar"],
     ],
     itens: [{ chave: "alterar", rotulo: "Alterar serviço", operacao: "instalacao_servico_voz_definir",
       tela: "servico-voz-alteracao", params: { servico } }],

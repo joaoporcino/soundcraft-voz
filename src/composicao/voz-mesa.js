@@ -7,17 +7,10 @@ import { lerConfigPiloto } from "../integracoes/configuracao-piloto.js";
 import { enderecoSimulado } from "./mesa-operacoes.js";
 import { criarComposicaoPortasMesa } from "./portas-mesa.js";
 import { limitesDeVozDoAmbiente } from "./voz-cadastro.js";
+import { motivoDosLimitesDeVoz } from "../dominio/voz/configuracao-servico-voz.js";
 
 const LIMITE_BYTES = 65536;
 const recusa = (motivo) => ({ falha: { estado: "recusado", motivo } });
-
-/** Máximo de ações e confiança mínima (PU-30) não têm padrão. Os limiares Noul são só do cadastro. */
-function motivoDosLimites({ confiancaMinima, maximoAcoes }) {
-  if (confiancaMinima === undefined || maximoAcoes === undefined) return "limites_de_voz_ausentes";
-  const validos = confiancaMinima >= 0 && confiancaMinima <= 1
-    && Number.isSafeInteger(maximoAcoes) && maximoAcoes >= 1;
-  return validos ? null : "limites_de_voz_invalidos";
-}
 
 /** A mesa cadastrada com a conexão no endereço do piloto dá o ID; sem nenhuma, vale o próprio endereço. */
 function mesaDoEndereco(banco, endereco) {
@@ -52,10 +45,11 @@ async function origemDaMesa(banco, arquivo, escolhida) {
  * Devolve `{ laco, config, portas, historico, encerrar }` ou `{ falha }`, que é o resultado a publicar. Nenhuma porta conecta antes
  * de uma operação a usar.
  */
-export async function criarLacoVozMesa({ arquivo, mesa: escolhida, banco, ambiente, passo, registrarUso = () => {} } = {}) {
+export async function criarLacoVozMesa({
+  arquivo, mesa: escolhida, banco, ambiente, limites = limitesDeVozDoAmbiente(ambiente), passo, registrarUso = () => {},
+} = {}) {
   if (!banco) return recusa("cadastros_indisponiveis");
-  const limites = limitesDeVozDoAmbiente(ambiente);
-  const motivo = motivoDosLimites(limites);
+  const motivo = motivoDosLimitesDeVoz(limites, false);
   if (motivo) return recusa(motivo);
   const { config, mesa: cadastrada, endereco, revisao, adapter, falha } = await origemDaMesa(banco, arquivo, escolhida);
   if (falha) return { falha };
@@ -105,7 +99,7 @@ export async function criarLacoVozMesa({ arquivo, mesa: escolhida, banco, ambien
           ? { ...resultado, estado: "recusado", motivo: "conexao_alterada" } : resultado;
       },
     }),
-    portas, historico, conferirConexao,
+    portas, historico, conferirConexao, endereco,
     encerrar: portas.encerrar,
   };
 }

@@ -17,7 +17,7 @@ export function escutarPalavraDeAviso(
   { autorizarLocal, autorizarJev, maximoNaFila, esperaMaximaMs, origem },
   {
     vinculos, descoberta, criarCapturador, criarDetector, declarado, palavra, eventoAtual, transcrever,
-    interpretar, executar, conferirConexao, abrirHistorico, marcarPedido, novoId, agora, aoEvento = () => {},
+    interpretar, executar, conferirConexao, abrirHistorico, marcarPedido, novoId, agora, antesDeAbrir, aoEvento = () => {},
   },
 ) {
   const controle = new AbortController();
@@ -175,7 +175,8 @@ export function escutarPalavraDeAviso(
     if (controle.signal.aborted) return;
     for (const via of vias) {
       via.caida = true;
-      avisar({ tipo: "via_encerrada", pessoa: via.pessoa, via: via.vinculo.via, motivo });
+      avisar({ tipo: "via_encerrada", pessoa: via.pessoa, via: via.vinculo.via, motivo,
+        ...(via.microfone && { microfone: via.microfone }) });
     }
   }
 
@@ -185,7 +186,7 @@ export function escutarPalavraDeAviso(
     const situacoes = [];
     const salvos = vinculos.consultar();
     let listagem;
-    const descobertaUnica = { listar: () => (listagem ??= descoberta.listar()) };
+    const descobertaUnica = { listar: () => (listagem ??= descoberta.listar({ sinal: controle.signal })) };
     function incluir(entrada, vinculo, microfone) {
       const via = {
         pessoa: vinculo.pessoa, vinculo, microfone, assinatura: assinaturaDe(vinculo),
@@ -231,10 +232,10 @@ export function escutarPalavraDeAviso(
         incluir(entradas.find((entrada) => mesmoDispositivo(vinculo, entrada)), vinculo, microfone);
       }
     }
-    return { grupos, situacoes };
+    return { grupos, situacoes, palavra: salvos.palavra };
   }
 
-  async function abrir(entrada, vias, situacoes) {
+  function separarVias(vias, situacoes) {
     const porNumero = new Map();
     for (const via of vias) {
       const numero = via.vinculo.via;
@@ -245,8 +246,11 @@ export function escutarPalavraDeAviso(
         porNumero.set(numero, via);
       }
     }
-    if (!porNumero.size) return;
-    vias = [...porNumero.values()];
+    return porNumero;
+  }
+
+  async function abrir(entrada, porNumero, situacoes) {
+    const vias = [...porNumero.values()];
     const capturador = criarCapturador();
     const resposta = await capturador.iniciarCaptura({ entrada, canais: [...porNumero.keys()], formato: FORMATO }, {
       sinal: controle.signal,
@@ -275,8 +279,22 @@ export function escutarPalavraDeAviso(
       } catch {
         return recusado("cadastros_indisponiveis");
       }
-      const { grupos, situacoes } = resolvidas;
-      for (const [entrada, vias] of grupos) await abrir(entrada, vias, situacoes);
+      const { grupos, situacoes, palavra: aviso } = resolvidas;
+      const disponiveis = [...grupos].map(([entrada, vias]) => [entrada, separarVias(vias, situacoes)])
+        .filter(([, vias]) => vias.size);
+      if (disponiveis.length && !controle.signal.aborted) {
+        antesDeAbrir?.({
+          palavra: aviso,
+          vias: disponiveis.flatMap(([, vias]) => [...vias.values()].map(({ vinculo, microfone }) => ({
+            dispositivo: vinculo.dispositivo, api: vinculo.api, via: vinculo.via, pessoa: vinculo.pessoa ?? null,
+            ...(microfone && { microfone }),
+          }))),
+        });
+      }
+      for (const [entrada, vias] of disponiveis) {
+        if (controle.signal.aborted) break;
+        await abrir(entrada, vias, situacoes);
+      }
       return capturas.length ? { estado: "escutando", vias: situacoes }
         : recusado("nenhuma_via_escutada", { vias: situacoes });
     },

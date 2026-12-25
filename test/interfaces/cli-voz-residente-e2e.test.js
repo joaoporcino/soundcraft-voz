@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { setTimeout as esperar } from "node:timers/promises";
@@ -27,7 +26,7 @@ const comConfianca = (resposta) => resposta && {
 async function preparar(t, {
   semArquivo = false, endereco, papelBia = "musico", perfilRestrito = false, sobrescritas = {}, listas, mesaCadastrada = false,
 } = {}) {
-  const pasta = await mkdtemp(join(tmpdir(), "soundcraft-residente-"));
+  const pasta = await mkdtemp(join(process.cwd(), "soundcraft-residente-"));
   t.after(() => rm(pasta, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
   const arquivo = (nome) => join(pasta, nome);
   const simulador = criarMesaUiSimulada({
@@ -763,4 +762,224 @@ test("PALAVRA-SIMULACAO: um pedido dos controles de mesa passa pelo laço do res
     [["aplicado_simulado", "bia"]]);
   assert.deepEqual(c.simulador.comandos, ["3:::MEDIA_PLAY"]);
   assert.equal(corpos.length, 3);
+});
+
+const SERVICO = {
+  revisao: 0, python: "python-salvo", modelo: "modelo-salvo", confiancaMinima: 0.5, maximoAcoes: 3,
+  passo: 5, limiarSim: 0.8, limiarNao: 0.2,
+};
+const COFRE = { presente: () => true, ler: (nome) => nome === "jev" ? "chave-ficticia" : null };
+
+function escuta(t, c, { extras = [], ambiente = {}, segredos = COFRE, roteiro = [...AUMENTAR],
+  aoInterpretar, aoAbrir, comHistorico = false, frases = FRASES, json = true } = {}) {
+  const controle = new AbortController();
+  if (comHistorico) ambiente.SOUNDCRAFT_REGISTRO = c.arquivo("historico.jsonl");
+  const linhas = [];
+  const chamadas = [];
+  const abertos = new Map();
+  const transcritos = [];
+  const pedidos = [];
+  const autorizacoes = [];
+  const sessoes = new Set();
+  const entradas = [
+    { identificador: "usb", nome: "USB Fictício", api: "ASIO", canais: 32 },
+    { identificador: "mic", nome: "Microfone do notebook", api: "ASIO", canais: 2 },
+  ];
+  const terminar = () => controle.abort();
+  t.after(terminar);
+  const pronto = Promise.withResolvers();
+  const limite = setTimeout(terminar, 5000);
+  t.after(() => clearTimeout(limite));
+  const execucao = executarCli(["voz", "escutar", ...extras, ...(json ? ["--json"] : [])], {
+    terminal: TERMINAL, cadastros: c.banco, sinalAbortar: controle.signal,
+    ambiente,
+    instalacao: { caminhoPadrao: c.arquivo("cadastro.json") }, segredos,
+    stdout: { write(parte) {
+      linhas.push(parte);
+      if (parte.includes('"tipo":"aviso"')) chamadas.push("aviso");
+      if (parte.includes('"tipo":"pedido"')) terminar();
+    } },
+    stderr: { write(parte) { linhas.push(parte); } },
+    async fetchJev(_url, { body, headers, signal }) {
+      autorizacoes.push(headers.Authorization);
+      const corpo = JSON.parse(body);
+      pedidos.push(corpo.state.pedido);
+      await aoInterpretar?.(signal);
+      const rodada = roteiro.shift();
+      return Response.json(rodada.answers ? comConfianca(rodada) : responder(corpo, rodada));
+    },
+    vozResidente: {
+      criarSessao(opcoes) {
+        chamadas.push(opcoes);
+        const sessao = {
+          async iniciar() { sessoes.add(sessao); return { estado: "pronto" }; },
+          async encerrar() { sessoes.delete(sessao); },
+          async motor({ audio }) {
+            const texto = frases[amplitudeDe(audio.subarray(44))];
+            transcritos.push(texto);
+            return { estado: "transcrito", texto };
+          },
+        };
+        return sessao;
+      },
+      criarBackend(opcoes) {
+        return {
+          async listar() { chamadas.push(["listar", opcoes]); return entradas; },
+          async abrir({ entrada, canais, formato }, { aoQuadros, aoFalha }) {
+            chamadas.push(["abrir", opcoes, entrada, canais]);
+            return {
+              formato: { ...formato, canais: canais.length },
+              iniciar() {
+                abertos.set(entrada, { aoQuadros, aoFalha });
+                if (abertos.size === 2) pronto.resolve();
+                aoAbrir?.(terminar);
+              },
+              async fechar() { abertos.delete(entrada); },
+            };
+          },
+        };
+      },
+    },
+  });
+  function falar(entrada, amplitude) {
+    const { aoQuadros } = abertos.get(entrada);
+    const pcm = fala(amplitude);
+    for (let i = 0; i < pcm.length; i += 3200) {
+      aoQuadros({ sequencia: i / 3200 + 1, dados: pcm.subarray(i, i + 3200) });
+    }
+  }
+  return {
+    pronto: () => Promise.race([pronto.promise, execucao.then(() => assert.fail(linhas.join("")))]), execucao, chamadas, pedidos, transcritos, autorizacoes, abertos, sessoes, terminar, falar,
+    linhas: () => linhas.map((parte) => json ? JSON.parse(parte) : parte.trim()),
+  };
+}
+
+async function prepararEscuta(t, opcoes) {
+  const c = await comVinculos(t, opcoes);
+  await instalarMicrofone(c);
+  c.banco.entradasComputador.remover({ pessoa: "bia", revisao: c.banco.entradasComputador.consultar().revisao });
+  c.banco.servicoVoz.definir(SERVICO);
+  return c;
+}
+
+test("VOZ-ESCUTA-REAL: anuncia antes de abrir, descarta sem palavra e ajusta só o AUX da pessoa após uma queda", async (t) => {
+  const c = await prepararEscuta(t);
+  const e = escuta(t, c, { comHistorico: true, ambiente: {
+    SOUNDCRAFT_PYTHON: "python-efetivo", get TYPESAFE_API_KEY() { throw Error("leu o ambiente"); },
+  } });
+  await e.pronto();
+  const opcoes = { python: "python-efetivo", asio: true };
+  assert.deepEqual(e.chamadas, [
+    { python: "python-efetivo", modelo: "modelo-salvo" }, ["listar", opcoes], "aviso",
+    ["listar", opcoes], ["abrir", opcoes, "mic", [2]], ["listar", opcoes], ["abrir", opcoes, "usb", [29]],
+  ]);
+  assert.deepEqual(e.linhas()[0], {
+    tipo: "aviso", palavra: "mesa de som", endereco: c.conexao, envio: "Só o texto depois da palavra de aviso vai ao intérprete.",
+    vias: [
+      { dispositivo: "Microfone do notebook", api: "ASIO", via: 2, pessoa: "caio" },
+      { dispositivo: "USB Fictício", api: "ASIO", via: 29, pessoa: "bia", microfone: "mic" },
+    ],
+  });
+  assert.ok((await documento(c)).cadastros.sessaoServico);
+  e.falar("mic", 2000);
+  await esperar(0);
+  assert.deepEqual([e.transcritos, e.pedidos], [[FRASES[2000]], []]);
+  e.abertos.get("mic").aoFalha("desconexao");
+  e.falar("usb", 1000);
+  assert.equal(await e.execucao, 0);
+  assert.deepEqual(e.pedidos, Array(3).fill("aumenta meu retorno"));
+  assert.deepEqual(e.autorizacoes, Array(3).fill("Bearer chave-ficticia"));
+  assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
+  const [, queda, pedido, fim] = e.linhas();
+  assert.deepEqual(queda, { tipo: "via_encerrada", pessoa: "caio", via: 2, motivo: "desconexao" });
+  assert.deepEqual(pedido, { tipo: "pedido", pessoa: "bia", via: 29, estado: "aplicado_simulado" });
+  assert.deepEqual([fim.estado, fim.contadores.pedidos, fim.contadores.sem_palavra], ["cancelado", 1, 1]);
+  assert.deepEqual([e.abertos.size, e.sessoes.size, c.simulador.clientes], [0, 0, 0]);
+  assert.equal((await documento(c)).cadastros.sessaoServico, null);
+  const historico = await desfechos(c);
+  assert.deepEqual(historico.map(({ pessoa_id, origem }) => [pessoa_id, origem]), [["bia", "cli"]]);
+  assert.doesNotMatch(JSON.stringify([historico, e.linhas()]), /aumenta meu retorno|alto demais|chave-ficticia/);
+});
+
+test("VOZ-ESCUTA-REAL: faltas, limites misturados e falha do cofre recusam antes de descobrir ou capturar", async (t) => {
+  const c = await comVinculos(t);
+  const recusar = async (opcoes, motivo, campos) => {
+    const e = escuta(t, c, opcoes);
+    assert.equal(await e.execucao, 1);
+    assert.deepEqual(e.linhas(), [{ estado: "recusado", motivo, ...campos, preencherEm: "Configurações da instalação" }]);
+    assert.deepEqual([e.chamadas, e.pedidos, e.abertos.size, e.sessoes.size, c.simulador.conexoes], [[], [], 0, 0, 0]);
+  };
+  await recusar({}, "configuracao_voz_incompleta", { faltam: ["python", "modelo", "confiancaMinima", "maximoAcoes", "passo"] });
+  c.banco.servicoVoz.definir(SERVICO);
+  await recusar({ ambiente: { SOUNDCRAFT_VOZ_NOUL_SIM: "0.1" } }, "configuracao_voz_invalida", { invalidos: ["limiarSim", "limiarNao"] });
+  await recusar({ ambiente: { SOUNDCRAFT_VOZ_MAXIMO_ACOES: "0" } }, "configuracao_voz_invalida", { invalidos: ["maximoAcoes"] });
+  await recusar({ segredos: null }, "credencial_jev_ausente", { faltam: ["credencialJev"] });
+  await recusar({ segredos: { ...COFRE, ler() { throw Error("segredo"); } },
+    ambiente: { TYPESAFE_API_KEY: "ficticia" } }, "cofre_indisponivel");
+  await recusar({ segredos: { presente() { throw Error("segredo"); } },
+    ambiente: { TYPESAFE_API_KEY: "ficticia" } }, "cofre_indisponivel");
+});
+
+test("VOZ-ESCUTA-REAL: sem mesa, com duas ou fora do loopback recusa antes da captura e --mesa escolhe pelo ID", async (t) => {
+  const c = await preparar(t, { semArquivo: true });
+  c.banco.servicoVoz.definir(SERVICO);
+  const recusar = async (motivo, extras) => {
+    const e = escuta(t, c, { extras });
+    assert.equal(await e.execucao, 1);
+    assert.deepEqual(e.linhas(), [{ estado: "recusado", motivo }]);
+    assert.deepEqual([e.chamadas, e.pedidos, c.simulador.conexoes], [[], [], 0]);
+  };
+  await recusar("mesa_sem_conexao");
+  conectar(c.banco, c.conexao);
+  c.banco.equipamentos.cadastrarEquipamento({
+    id: "outra", tipo: "mesa_digital", nome: "Outra", portas: [{ codigo: "p", nome: "p", funcaoAudio: "saida" }],
+  });
+  conectar(c.banco, "192.168.0.10", "outra");
+  await recusar("mesa_ambigua");
+  await recusar("mesa_fora_da_simulacao", ["--mesa", "outra"]);
+  const e = escuta(t, c, { extras: ["--mesa", MESA], aoAbrir: (parar) => parar(), json: false });
+  assert.equal(await e.execucao, 0);
+  assert.ok(e.linhas()[0].includes(c.conexao));
+  assert.match(e.linhas()[0], /Palavra de aviso.*mesa de som.*Só o texto/);
+  assert.deepEqual([e.abertos.size, e.sessoes.size, (await documento(c)).cadastros.sessaoServico], [0, 0, null]);
+});
+
+test("VOZ-ESCUTA-REAL: recusa a segunda instância e cancela a interpretação antes do efeito", async (t) => {
+  const c = await prepararEscuta(t);
+  const iniciou = Promise.withResolvers();
+  const e = escuta(t, c, { aoInterpretar: (signal) => new Promise((resolver) => {
+    iniciou.resolve(signal);
+    signal.addEventListener("abort", resolver, { once: true });
+  }) });
+  await e.pronto();
+  const outra = escuta(t, c);
+  assert.equal(await outra.execucao, 1);
+  assert.deepEqual(outra.linhas(), [{ estado: "recusado", motivo: "residente_ja_iniciado" }]);
+  assert.deepEqual(outra.chamadas, []);
+  e.falar("usb", 1000);
+  const sinal = await iniciou.promise;
+  e.terminar();
+  assert.equal(await e.execucao, 0);
+  assert.equal(sinal.aborted, true);
+  assert.deepEqual([c.simulador.comandos, e.abertos.size, e.sessoes.size, (await documento(c)).cadastros.sessaoServico],
+    [[], 0, 0, null]);
+  const seguinte = escuta(t, c, { aoAbrir: (parar) => parar() });
+  assert.equal(await seguinte.execucao, 0);
+});
+
+test("VOZ-ESCUTA-REAL: cadastro opt-in usa o histórico local e a credencial do ambiente só sem entrada no cofre", async (t) => {
+  const c = await prepararEscuta(t, { papelBia: "administrador" });
+  const e = escuta(t, c, { extras: COM_CADASTRO, frases: frases("cadastra a Maria Souza"),
+    roteiro: ["cadastro", ...PESSOA, "fim"], segredos: { presente: () => false, ler: () => null },
+    ambiente: { TYPESAFE_API_KEY: "ficticia" },
+  });
+  await e.pronto();
+  e.falar("usb", 1000);
+  assert.equal(await e.execucao, 0);
+  assert.equal(e.linhas()[1].estado, "concluido");
+  assert.ok((await documento(c)).cadastros.pessoas.some(({ nome }) => nome === "Maria Souza"));
+  assert.equal(e.autorizacoes[0], "Bearer ficticia");
+  const historico = await readFile(c.arquivo("cadastro.json.registro.jsonl"), "utf8");
+  assert.match(historico, /"cadastro_voz"/);
+  assert.doesNotMatch(historico, /cadastra a Maria Souza|ficticia/);
 });

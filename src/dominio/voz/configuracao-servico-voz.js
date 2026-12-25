@@ -18,13 +18,27 @@ function parteValida(parte, adapter, campos) {
     nome === "adapter" || (Object.hasOwn(campos, nome) && campos[nome](valor)));
 }
 
+export function camposInvalidosVoz(valores) {
+  const campos = { ...transcricao, ...interpretacao };
+  const invalidos = Object.keys(campos).filter((nome) => valores[nome] !== undefined && !campos[nome](valores[nome]));
+  const { limiarSim, limiarNao } = valores;
+  if (fracao(limiarSim) && fracao(limiarNao) && limiarSim <= limiarNao) invalidos.push("limiarSim", "limiarNao");
+  return invalidos;
+}
+
+export function motivoDosLimitesDeVoz({ limiaresNoul, confiancaMinima, maximoAcoes } = {}, cadastro = true) {
+  const valores = { confiancaMinima, maximoAcoes };
+  if (cadastro) Object.assign(valores, { limiarSim: limiaresNoul?.sim, limiarNao: limiaresNoul?.nao });
+  if (Object.values(valores).includes(undefined)) return "limites_de_voz_ausentes";
+  return camposInvalidosVoz(valores).length ? "limites_de_voz_invalidos" : null;
+}
+
 function partesValidas(servico) {
   const vazio = servicoVozVazio();
   if (!Object.keys(servico).every((nome) => Object.hasOwn(vazio, nome))
     || !parteValida(servico.transcricao, vazio.transcricao.adapter, transcricao)
     || !parteValida(servico.interpretacao, vazio.interpretacao.adapter, interpretacao)) return false;
-  const { limiarSim, limiarNao } = servico.interpretacao;
-  return limiarSim === undefined || limiarNao === undefined || limiarSim > limiarNao;
+  return !camposInvalidosVoz(servico.interpretacao).length;
 }
 
 export function servicoVozValido(servico) {
@@ -51,10 +65,11 @@ export function alterarServicoVoz(atual, { revisao, limpar = [], ...valores }) {
   return mudou ? proximo : atual;
 }
 
-export function descreverServicoVoz(servico, credencialJev) {
-  const valores = { ...servico.transcricao, ...servico.interpretacao };
+export function descreverServicoVoz(servico, credencialJev, efetiva = servico) {
+  const valores = { ...efetiva.transcricao, ...efetiva.interpretacao };
+  const invalidos = camposInvalidosVoz(valores);
   const comuns = ["python", "modelo", "confiancaMinima", "maximoAcoes"].filter((nome) => valores[nome] === undefined);
   if (credencialJev !== "presente") comuns.push("credencialJev");
   const faltam = (campos) => [...comuns, ...campos.filter((nome) => valores[nome] === undefined)];
-  return { ...servico, credencialJev, faltam: { escutar: faltam(["passo"]), cadastrar: faltam(["limiarSim", "limiarNao"]) } };
+  return { ...servico, credencialJev, invalidos, faltam: { escutar: faltam(["passo"]), cadastrar: faltam(["limiarSim", "limiarNao"]) } };
 }

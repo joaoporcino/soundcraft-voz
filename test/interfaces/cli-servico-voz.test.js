@@ -21,11 +21,11 @@ function preparar(t) {
     });
     return { codigo, resposta: saida && JSON.parse(saida) };
   }
-  return { pasta, arquivo, banco, rodar };
+  return { pasta, arquivo, banco, rodar, ambiente };
 }
 
 test("a CLI consulta a instalação, define e limpa o serviço de voz e recusa quem não administra", async (t) => {
-  const { pasta, arquivo, banco, rodar: executar } = preparar(t);
+  const { pasta, arquivo, banco, rodar: executar, ambiente } = preparar(t);
   const rodar = (args, ...opcoes) => executar(["instalacao", ...args], ...opcoes);
   const definir = ["servico-voz", "definir", "--revisao", "0", "--python", "python-ficticio",
     "--confianca-minima", "0.3", "--maximo-acoes", "4", "--passo", "1"];
@@ -70,6 +70,7 @@ test("a CLI consulta a instalação, define e limpa o serviço de voz e recusa q
   const { servico } = (await rodar(consultar)).resposta;
   assert.deepEqual(servico.faltam, { escutar: ["modelo"], cadastrar: ["modelo", "limiarSim", "limiarNao"] });
   assert.equal(servico.credencialJev, "presente");
+  assert.deepEqual(servico.efetiva, { transcricao: servico.transcricao, interpretacao: servico.interpretacao });
   assert.equal((await rodar(definir)).resposta.motivo, "conflito_revisao");
   const { configuracoes } = (await rodar(conjunto)).resposta;
   assert.deepEqual(configuracoes.servico, servico);
@@ -77,6 +78,15 @@ test("a CLI consulta a instalação, define e limpa o serviço de voz e recusa q
   assert.equal(configuracoes.limite.revisao, 0);
   assert.equal(configuracoes.conexoes[0].mesa, "mesa-topologia");
   assert.equal(configuracoes.conexoes[0].rotulo, "Mesa base");
+  ambiente.SOUNDCRAFT_PARAKEET_MODELO = "modelo-efetivo";
+  ambiente.SOUNDCRAFT_VOZ_NOUL_SIM = "0.1";
+  ambiente.SOUNDCRAFT_VOZ_NOUL_NAO = "0.2";
+  const efetiva = (await rodar(consultar)).resposta.servico;
+  assert.equal(efetiva.efetiva.transcricao.modelo, "modelo-efetivo");
+  assert.equal(efetiva.transcricao.modelo, undefined);
+  assert.deepEqual(efetiva.faltam, { escutar: [], cadastrar: [] });
+  assert.deepEqual(efetiva.invalidos, ["limiarSim", "limiarNao"]);
+  assert.deepEqual((await rodar(conjunto)).resposta.configuracoes.servico, efetiva);
   const limpar = ["servico-voz", "definir", "--revisao", "1", "--limpar", "python,confianca-minima"];
   assert.equal((await rodar(limpar)).codigo, 0);
   assert.deepEqual(banco.servicoVoz.consultar().interpretacao, { adapter: "jev", maximoAcoes: 4, passo: 1 });

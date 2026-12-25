@@ -2,7 +2,7 @@
 nome: "Interface de linha de comando"
 resumo: "Especificação proposta da CLI por catálogo de operações, com descoberta, execução e saída para automação."
 status: "em_construcao"
-ultima_alteracao: "2026-12-24"
+ultima_alteracao: "2026-12-25"
 links_referencia: ["../indice.md", "../../aplicacao/piloto-voz-retorno.md", "../../aplicacao/executor-operacoes.md", "../../../arquitetura.md", "https://clig.dev/", "https://azure.github.io/aaz-dev-tools/pages/usage/cli-generator/", "https://github.com/tj/commander.js/blob/master/docs/help-in-depth.md"]
 ---
 
@@ -111,6 +111,16 @@ Nas sessões `simular-sessao` e `controlar-retorno`, a entrada JSONL `restaurar`
 
 `mesa acompanhar --mesa ID --json` abre uma [sessão contínua](../../aplicacao/piloto-voz-retorno.md#sessão-contínua-de-observação) que recebe comandos JSONL em stdin para consultar estado, revisar e confirmar patch ou encerrar. `instalacao patch consultar --mesa ID` consulta o [cadastro do patch](../../dominio/mesa/roteamento-mesa.md#cadastro-do-patch-observado) por uma invocação separada.
 
+### Escuta dos microfones
+
+`soundcraft voz escutar [--mesa ID] [--cadastro true] [--json]` inicia a [escuta contínua](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#escuta-na-cli). A invocação autoriza a captura local e o envio dos pedidos ao Jev. Com `--cadastro true`, também permite alterações reais no cadastro pela ACL da pessoa. O histórico usa `SOUNDCRAFT_REGISTRO` quando informado. Para cadastro sem essa variável, usa o arquivo do banco com o sufixo `.registro.jsonl`.
+
+A mesa ativa com conexão `fork-fixado` vem do cadastro. Sem conexão, `mesa_sem_conexao`. Com várias, `mesa_ambigua` até escolher por ID. A escrita exige `127.0.0.1:porta`, sob pena de `mesa_fora_da_simulacao`. Outra instância em execução resulta em `residente_ja_iniciado`.
+
+A consulta e a ficha mostram o cadastro e os valores efetivos. Confira Configurações da instalação para `configuracao_voz_incompleta` (lista `faltam`) ou `configuracao_voz_invalida` (lista `invalidos`). A credencial vem do cofre, com a variável como alternativa só na ausência da entrada. A falta retorna `credencial_jev_ausente` e a falha do cofre retorna `cofre_indisponivel`.
+
+A saída traz uma linha por aviso, pedido, queda e resultado, em JSON por linha com `--json`. Ctrl+C termina com `cancelado`, contadores e código 0. Recusa ou falha retorna 1.
+
 ### Processamentos de canal
 
 Os [processamentos de um canal de entrada](../../aplicacao/executor-operacoes.md#processamentos-de-canal) usam o grupo `mesa canal`, com `--mesa ID --canal canal-N` em todos:
@@ -169,7 +179,7 @@ O comando `retorno comissionar-envio` exige o terminal local e uma autorização
 
 ### Teste de voz do piloto
 
-`retorno testar-voz --config ARQUIVO --pessoa ID [--dispositivo NOME_OU_INDICE --api API] --duracao-ms N --nivel-simulado N --autorizar-local true --autorizar-jev true [--taxa N] [--prazo-ms N] [--cadastro true] [--laco true] [--json]` executa o [teste supervisionado](../../aplicacao/piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli). Com `--cadastro true`, a frase pede um cadastro, gravado no cadastro em uso e não em simulação, conforme a [execução do cadastro por voz](../../harness-interpretacao.md#execução-do-cadastro-por-voz): exige os limites do ambiente e `SOUNDCRAFT_REGISTRO`, vale também sem evento atual, ignora `--nivel-simulado` e retorna código 0 também em `concluido`. `--dispositivo` e `--api` são informados juntos ou omitidos juntos; omitidos, o comando usa o [vínculo da pessoa com a entrada do computador](../../dominio/voz/vinculo-entrada-computador.md#uso-pela-voz), com as recusas descritas lá. A taxa padrão é 48000 Hz e a alternativa é 16000 Hz. O prazo padrão da chamada Jev é 5000 ms. O Parakeet usa `SOUNDCRAFT_PYTHON` e `SOUNDCRAFT_PARAKEET_MODELO`. A captura usa o mesmo Python ou o executável indicado em `SOUNDCRAFT_PYTHON_CAPTURA`. A credencial do Jev vem de `TYPESAFE_API_KEY`. Os resultados `aplicado_simulado`, `sem_fala` e `sem_comando` retornam código 0. Recusas, ambiguidades e falhas retornam código 1.
+`retorno testar-voz --config ARQUIVO --pessoa ID [--dispositivo NOME_OU_INDICE --api API] --duracao-ms N --nivel-simulado N --autorizar-local true --autorizar-jev true [--taxa N] [--prazo-ms N] [--cadastro true] [--laco true] [--json]` executa o [teste supervisionado](../../aplicacao/piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli). Com `--cadastro true`, a frase pede um cadastro, gravado no cadastro em uso e não em simulação, conforme a [execução do cadastro por voz](../../harness-interpretacao.md#execução-do-cadastro-por-voz): exige os limites do ambiente e `SOUNDCRAFT_REGISTRO`, vale também sem evento atual, ignora `--nivel-simulado` e retorna código 0 também em `concluido`. `--dispositivo` e `--api` são informados juntos ou omitidos juntos; omitidos, o comando usa o [vínculo da pessoa com a entrada do computador](../../dominio/voz/vinculo-entrada-computador.md#uso-pela-voz), com as recusas descritas lá. A taxa padrão é 48000 Hz e a alternativa é 16000 Hz. O prazo padrão da chamada Jev é 5000 ms. O Parakeet usa `SOUNDCRAFT_PYTHON` e `SOUNDCRAFT_PARAKEET_MODELO`. A captura usa o mesmo Python ou o executável indicado em `SOUNDCRAFT_PYTHON_CAPTURA`. A credencial do Jev vem do cofre e, na ausência da entrada, de `TYPESAFE_API_KEY`. Os resultados `aplicado_simulado`, `sem_fala` e `sem_comando` retornam código 0. Recusas, ambiguidades e falhas retornam código 1.
 
 Com `--laco true`, o pedido de som passa pelo [laço do harness](../../aplicacao/casos/voz/executar-pedido-pelo-laco.md) com o mesmo catálogo de operações da CLI e da tela Mesa, no lugar do catálogo do piloto, inclusive os [processamentos](../../harness-interpretacao.md#processamentos-de-canal-por-voz) e os [controles](../../harness-interpretacao.md#controles-por-voz). Vale somente para mesa simulada: o `mesa.endereco` do arquivo do piloto precisa ser `127.0.0.1:porta`, senão `recusado` com `mesa_fora_da_simulacao`, antes da captura e do provedor. O ID da mesa nas concessões é o da mesa cadastrada com conexão nesse endereço; sem nenhuma, o próprio endereço; com mais de uma, `mesa_ambigua`. Exige `SOUNDCRAFT_VOZ_MAXIMO_ACOES` e `SOUNDCRAFT_VOZ_CONFIANCA_MINIMA`, sem valor padrão (`limites_de_voz_ausentes` ou `limites_de_voz_invalidos`). `--nivel-simulado` segue obrigatório e é ignorado. Não combina com `--cadastro true` (`escolha_laco_ou_cadastro`). `sem_alteracao` também retorna código 0. Sem `--laco`, o comando não muda.
 

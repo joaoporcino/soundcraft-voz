@@ -294,6 +294,7 @@ test('Áudio e voz mostra as faltas e envia a limpeza e os limites pela ficha do
   const servico = {
     revisao: 2, transcricao: { adapter: 'parakeet-local', python: 'p' },
     interpretacao: { adapter: 'jev', maximoAcoes: 3 }, credencialJev: 'ausente',
+    efetiva: { transcricao: { python: 'python-efetivo' }, interpretacao: { maximoAcoes: 3 } },
     faltam: { escutar: ['modelo', 'confiancaMinima', 'credencialJev', 'passo'],
       cadastrar: ['modelo', 'confiancaMinima', 'credencialJev', 'limiarSim', 'limiarNao'] },
   };
@@ -302,7 +303,7 @@ test('Áudio e voz mostra as faltas e envia a limpeza e os limites pela ficha do
     instalacao_servico_voz_definir: { estado: 'servico_salvo' },
   }));
   await c.ir(/> Serviço de voz/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO);
-  await c.ir(/Credencial Jev\s+ausente[\s\S]*Faltam para escutar.*Passo[\s\S]*Faltam para cadastrar.*Limiar de não/, ENTER);
+  await c.ir(/python-efetivo[\s\S]*Credencial Jev\s+ausente[\s\S]*Faltam para escutar.*Passo[\s\S]*Faltam para cadastrar.*Limiar de não[\s\S]*Para escutar, rode voz escutar/, ENTER);
   await c.ir(/ALTERAR SERVIÇO DE VOZ/, ENTER);
   await c.ir(/Serviço de voz salvo/, APAGAR, ENTER, 'modelo-ficticio', ENTER, '0.5', ENTER, ENTER, ENTER, ENTER, ENTER, ENTER);
   assert.deepEqual(c.fronteira.escritas(), [['instalacao_servico_voz_definir', {

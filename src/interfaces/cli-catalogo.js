@@ -206,8 +206,8 @@ export function criarCliCatalogo(registros, { programa, rodape }) {
         } else stderr.write(mensagem + "\n");
         return legado?.codigo ?? 2;
       }
-      const publicar = (resultado) => {
-        const linha = analise.formato === "json" ? JSON.stringify(resultado) : textoResultado(resultado);
+      const publicar = (resultado, texto) => {
+        const linha = analise.formato === "json" ? JSON.stringify(resultado) : texto ?? textoResultado(resultado);
         stdout.write(linha + "\n");
       };
       try {

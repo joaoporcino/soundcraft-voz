@@ -1,6 +1,6 @@
 {
   "formato": "soundcraft.estado.v1",
-  "atualizado_em": "2026-12-24",
+  "atualizado_em": "2026-12-25",
   "limite_em_andamento": 3,
   "marcos": [
     {
@@ -7156,10 +7156,10 @@
         "docs/especificacoes/interfaces/tui/especificacao.md"
       ],
       "limitacoes": [
-        "A voz ainda usa a variável de ambiente. A ligação à porta de segredos fica para a frente de voz.",
+        "A escuta, a simulação e o teste de voz usam a porta de segredos. A variável serve de alternativa na ausência da entrada. O cofre real não foi exercitado.",
         "O assistente e os demais passos ficam para outras fatias."
       ],
-      "proximo_passo": "Reusar a consulta e a gravação no assistente. Ligar a porta à voz antes de retirar a variável do ambiente.",
+      "proximo_passo": "Reusar a consulta e a gravação no assistente.",
       "pendencias_usuario": [
         "PU-06",
         "PU-07"
@@ -13018,7 +13018,7 @@
         "O passo sem quantidade (PU-28) e a confiança mínima (PU-30) são parâmetros do adapter sem valor padrão; prazo por rodada, limite de bytes e máximo de ações são injetados",
         "A porta de mesa em pontos sobre o simulador existe só em test/fixtures; nenhum executável a compõe",
         "A projeção não filtra capacidade da mesa nem sessão e não há envio ao provedor real; no teste de voz os canais em uso são as fontes da configuração (PU-31)",
-        "Na CLI o laço só vale com `retorno testar-voz --laco true` e mesa em loopback; não é o padrão (a E7 não foi feita) e a TUI não o oferece; o registro de uso do provedor não entra no histórico",
+        "Na CLI o laço vale no residente e com `retorno testar-voz --laco true`, com mesa em loopback; não é o padrão (a E7 não foi feita) e a TUI não o oferece; o registro de uso do provedor não entra no histórico",
         "O caminho da voz pelo laço não aplica passo máximo, teto nem cota e o histórico não guarda o plano nem o resultado por ação",
         "A composição do laço da voz fica em src/composicao/voz-piloto.js, rastreada na entrega PILOTO-VOZ-CLI",
         "Processamentos por voz só com a porta composta, em loopback",
@@ -14556,7 +14556,7 @@
         "PU-37",
         "PU-42"
       ],
-      "proximo_passo": "(1) Voz: exposição das operações e permissões gestao_<id> (src/aplicacao/operacoes/perfis-iniciais.js e atualização das concessões já semeadas), depois de VOZ-EVENTO-PADRAO e VOZ-LOOP-HARNESS; marcador do serviço na composição residente; aceite: CAL-09, CAL-11 e CAL-13. Decisões em aberto que seguram partes: proteção de encerrar (PU-37); trava de acesso ao agendar (PU-35); equipe por ocorrência (PU-42).",
+      "proximo_passo": "(1) Voz: exposição das operações e permissões gestao_<id> (src/aplicacao/operacoes/perfis-iniciais.js e atualização das concessões já semeadas), depois de VOZ-EVENTO-PADRAO e VOZ-LOOP-HARNESS; aceite: CAL-09, CAL-11 e CAL-13. Decisões em aberto que seguram partes: proteção de encerrar (PU-37); trava de acesso ao agendar (PU-35); equipe por ocorrência (PU-42).",
       "evidencias": [
         {
           "tipo": "documental",
@@ -14844,11 +14844,9 @@
       ],
       "limitacoes": [
         "A voz não expõe ocorrências, encerrar nem o limite; a CLI e a TUI expõem.",
-        "O marcador de sessão do serviço existe só como regra de domínio; nenhum residente o grava, e a seleção termina por pedido, fim da ocorrência, nova ocorrência ou inatividade (CAL-09 parcial).",
         "A marca do pedido só é gravada quando a operação conclui com sucesso; um pedido aceito pela ACL e recusado pelo domínio não renova a seleção.",
         "O SQLite experimental não tem calendário; com ele a resolução usa a seleção registrada.",
         "A troca é percebida no despacho e nas escritas do calendário; uma sessão longa que só resolve o evento pela ACL grava a linha no despacho seguinte",
-        "A causa encerramento_servico existe na porta de sessão do adapter, sem executável que a componha",
         "A TUI não exibe a falha ao gravar a troca; a pendência fica para o pedido seguinte",
         "Guardam-se no máximo 200 trocas pendentes; sem SOUNDCRAFT_REGISTRO as mais antigas se perdem",
         "Fora dos marcos em 23/12/2026: a tela depende de INTERFACE-TUI (M5), e o que falta é a voz, que está no M4 em VOZ-CADASTROS.",
@@ -16601,25 +16599,29 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/cli-servico-voz.test.js",
           "descricao": "VOZ-CONFIGURACAO-SALVA em Node 24.21.0, Windows. CLI e JSON temporário com gravação parcial, limpeza, conflitos, recusas de acesso, limites e SQLite. Composição com ambiente fictício e getter que falha se a chave for lida."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-25",
+          "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
+          "descricao": "VOZ-ESCUTA-REAL em Node 24.21.0 no Windows. CLI, JSON temporário, mesa simulada em loopback, captura, transcrição, cofre e Jev simulados. Aviso antes da abertura, ASIO, descarte, AUX, cadastro, recusas, queda de entrada, exclusividade e encerramento. Os cinco cenários falharam com defeitos deliberados e passaram após a restauração."
         }
       ],
       "limitacoes": [
         "A palavra não é alterada por voz",
         "Persistência só no documento JSON; o SQLite não tem o campo, como o limite de horas do calendário",
-        "Nenhum dispositivo real é aberto: não há composição do residente com o backend do sounddevice",
         "O detector separa trechos só pelo nível do sinal, com valores não medidos; música conta como fala e trecho acima de 15 s é descartado",
         "Entrada que cai não é reaberta, e vínculo criado ou alterado só passa a ser escutado ao reiniciar o residente",
         "A capacidade do computador para transcrever vários microfones ao mesmo tempo não foi medida; fila de 8 trechos e espera de 10 s são valores provisórios",
-        "O residente só é composto pela simulação: não inicia nem encerra a sessão de serviço do calendário (PU-44) e exige a pessoa e o AUX no arquivo do piloto",
         "O laço recebe 65536 bytes por chamada e não aplica passo máximo, teto nem cota, como no teste de voz",
         "A transposição do vínculo para a configuração do piloto repete, na composição do residente, a do teste de voz",
         "Parakeet e Jev reais não foram executados pelo residente",
         "Com --cadastro true, o texto do pedido de quem pode cadastrar vai ao Jev uma vez a mais, na pergunta do tipo; sem concessão, com negação ou em etapa restrita a pergunta não é feita",
         "O cadastro pelo residente grava no banco local mesmo na simulação; uma pessoa criada ou um vínculo novo só é escutado ao reiniciar o residente",
-        "A configuração do serviço de voz é salva no JSON. A função de composição está disponível para a próxima fatia, que fará a ligação à escuta."
+        "Nenhum microfone real foi aberto pelos testes. A descoberta, a captura e a transcrição usam portas simuladas. A escrita exige mesa em loopback."
       ],
-      "criterio_promocao": "CI verde em Windows e Linux; para uso, com autorização, compor o residente com o dispositivo real e executar o roteiro T9.",
-      "proximo_passo": "Ligar a configuração efetiva ao comando de escuta. Medir o detector e a transcrição com vários microfones e, com autorização, compor o residente com o backend contínuo do sounddevice, com os efeitos desligados, para o roteiro T9. Alteração da palavra por voz e posição da palavra (PU-50) dependem de decisão.",
+      "criterio_promocao": "CI verde em Windows e Linux. Para uso, executar com autorização o roteiro T9 com dispositivo real.",
+      "proximo_passo": "Medir detector e transcrição com vários microfones, com autorização e efeitos desligados, no roteiro T9. Alteração da palavra por voz e posição da palavra (PU-50) dependem de decisão.",
       "pendencias_usuario": [
         "PU-50",
         "PU-61"
@@ -16637,7 +16639,8 @@
         "src/integracoes/adapters/jev-tipo-pedido.js",
         "src/dominio/voz/configuracao-servico-voz.js",
         "src/composicao/configuracao-servico-voz.js",
-        "src/dominio/instalacao/configuracoes-instalacao.js"
+        "src/dominio/instalacao/configuracoes-instalacao.js",
+        "src/integracoes/adapters/exclusividade-voz.js"
       ],
       "testes": [
         "test/dominio/voz/palavra-de-aviso.test.js",
@@ -16976,6 +16979,41 @@
             {
               "arquivo": "test/interfaces/tui-instalacao.test.js",
               "cenario": "a ficha permite editar só o modelo com confiança mínima de 1e-7 salva pela CLI"
+            }
+          ]
+        },
+        {
+          "id": "VOZ-ESCUTA-REAL",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js",
+            "src/aplicacao/operacoes/catalogo-voz-residente.js",
+            "src/composicao/configuracao-servico-voz.js",
+            "src/composicao/voz-residente.js",
+            "src/dominio/voz/configuracao-servico-voz.js",
+            "src/integracoes/adapters/exclusividade-voz.js",
+            "src/interfaces/cli-voz-residente.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-ESCUTA-REAL: anuncia antes de abrir, descarta sem palavra e ajusta só o AUX da pessoa após uma queda"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-ESCUTA-REAL: faltas, limites misturados e falha do cofre recusam antes de descobrir ou capturar"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-ESCUTA-REAL: sem mesa, com duas ou fora do loopback recusa antes da captura e --mesa escolhe pelo ID"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-ESCUTA-REAL: recusa a segunda instância e cancela a interpretação antes do efeito"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-ESCUTA-REAL: cadastro opt-in usa o histórico local e a credencial do ambiente só sem entrada no cofre"
             }
           ]
         }

@@ -22,6 +22,7 @@ export function criarComposicaoInstalacao({
   const repositorio = (caminho) => caminho === undefined ? padrao : criarRepositorio(caminho);
   return Object.freeze({
     banco: criarBancoLocalJson(padrao, { relogio }),
+    caminhoPadrao,
     registrar({ arquivo, destino }) {
       return registrarCadastroInstalacao({
         origem: criarRepositorioInstalacaoJson(arquivo),

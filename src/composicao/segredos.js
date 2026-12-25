@@ -10,6 +10,11 @@ export function segredosDoExecutavel(criarCofre = criarCofreWindows) {
 export const temCredencialJevNoAmbiente = (ambiente) => Object.hasOwn(ambiente, "TYPESAFE_API_KEY");
 export const lerCredencialJevDoAmbiente = (ambiente) => ambiente.TYPESAFE_API_KEY;
 
+export function obterCredencialJev({ ambiente, segredos }) {
+  const chave = segredos ? segredos.ler("jev") : null;
+  return chave === null ? lerCredencialJevDoAmbiente(ambiente) : chave;
+}
+
 export function comporCredencialJev({ ambiente, segredos }) {
   return {
     consultarCredencialJev: () => consultarCredencialJev(segredos, temCredencialJevNoAmbiente(ambiente)),

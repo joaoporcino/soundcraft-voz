@@ -3,6 +3,7 @@
  * `criarLacoCadastroVoz` tem a forma do laço que o teste de voz recebe.
  */
 import { comporAcessoPessoa } from "./acesso-pessoa.js";
+import { motivoDosLimitesDeVoz } from "../dominio/voz/configuracao-servico-voz.js";
 import { eventoEmUso } from "../aplicacao/casos-de-uso/eventos/index.js";
 import {
   executarAcaoCadastro, executarCadastroVoz, interpretarPedidoNoLaco, listarCandidatosCadastro,
@@ -48,16 +49,6 @@ export function criarPermissaoCadastroVoz({ banco, pessoa, conferirOrigem }) {
 /** Estados da interpretação que viram linha no histórico; os demais não chegaram a ser um pedido de cadastro. */
 const REGISTRADOS = new Set(["duvida", "limite", "falha", "interpretacao_invalida"]);
 const inteiro = (valor) => Number.isSafeInteger(valor) && valor >= 1;
-const fracao = (valor) => Number.isFinite(valor) && valor >= 0 && valor <= 1;
-
-/** Os limites da PU-30 não têm padrão: sem eles nenhum pedido é interpretado. */
-export function motivoDosLimitesDeVoz({ limiaresNoul, confiancaMinima, maximoAcoes } = {}) {
-  const informados = [limiaresNoul?.sim, limiaresNoul?.nao, confiancaMinima, maximoAcoes];
-  if (informados.some((valor) => valor === undefined)) return "limites_de_voz_ausentes";
-  const validos = fracao(limiaresNoul.sim) && fracao(limiaresNoul.nao) && limiaresNoul.nao < limiaresNoul.sim
-    && fracao(confiancaMinima) && inteiro(maximoAcoes);
-  return validos ? null : "limites_de_voz_invalidos";
-}
 
 const AMBIENTE_DOS_LIMITES = Object.freeze({
   sim: "SOUNDCRAFT_VOZ_NOUL_SIM", nao: "SOUNDCRAFT_VOZ_NOUL_NAO",
@@ -79,8 +70,7 @@ export function limitesDeVozDoAmbiente(ambiente) {
  * são as de mesa que o chamador já tem e encerra; sem elas, o laço monta as suas, que `encerrar` fecha.
  * Nenhuma conecta antes de uma troca de etapa com configurações. `historicoAjustes` é o do laço de som.
  */
-export function montarLacoCadastroVoz({ banco, ambiente, registro, portas, historicoAjustes }) {
-  const limites = limitesDeVozDoAmbiente(ambiente);
+export function montarLacoCadastroVoz({ banco, ambiente, limites = limitesDeVozDoAmbiente(ambiente), registro, portas, historicoAjustes }) {
   const motivo = banco ? motivoDosLimitesDeVoz(limites) : "cadastros_indisponiveis";
   if (motivo) return { falha: { estado: "recusado", motivo } };
   const usadas = portas
