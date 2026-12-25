@@ -17590,6 +17590,10 @@
             },
             {
               "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-CONTINUACAO: a primeira parte perdida encerra a espera, e o fim da frase não vira pedido"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
               "cenario": "PALAVRA-CONTINUACAO: o pedido em partes não passa de 15 s"
             },
             {

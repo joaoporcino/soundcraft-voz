@@ -75,7 +75,7 @@ Sobre a continuação da regra 7:
 - As partes são unidas por um espaço, sem a pontuação final (`. , ; : ! ? …`) da parte anterior.
 - O pedido fecha quando o áudio da via passa do prazo sem fala em andamento nem trecho por transcrever começados dentro dele.
 - Parte que comece com a palavra de aviso não é continuação: o pedido anterior fecha e é enviado, e ela segue a regra normal.
-- Pedido incompleto por falha não é enviado. Se uma parte começada no prazo ficar longa demais, falhar na transcrição, não couber na fila ou esperar além do limite, o pedido inteiro é descartado e contado em `pedido_incompleto`. Som curto e trecho sem fala são ignorados, sem prolongar o prazo.
+- Pedido incompleto por falha não é enviado. Se uma parte começada no prazo ficar longa demais, falhar na transcrição, não couber na fila ou esperar além do limite, o pedido inteiro é descartado e contado em `pedido_incompleto`. O mesmo vale para a primeira parte, dita depois da palavra sozinha: a falha dela encerra a espera de 5 s, e a fala seguinte não é tomada como o pedido. Som curto e trecho sem fala são ignorados, sem prolongar o prazo.
 - Do começo da primeira parte ao fim da última, o pedido não passa de 15 s, o mesmo máximo de um trecho. Acima disso, é descartado inteiro como `trecho_longo`.
 - Troca de vínculo, pessoa, evento, palavra ou conexão entre as partes cancela o pedido (`invalidado`). Queda da via e encerramento o descartam sem enviar.
 
@@ -84,7 +84,7 @@ Sobre a espera da regra 6:
 - A pausa é medida no áudio da via, do fim da fala da palavra ao começo da fala seguinte. Os 700 ms de silêncio que fecham o trecho fazem parte dela, e o tempo de transcrição não conta. O prazo de 5 s é constante do domínio.
 - Vale para um único trecho. Se ele começar com a palavra, vale a regra normal, e a palavra sozinha recomeça a espera.
 - Não passa para outra via nem para outra pessoa. Troca de vínculo, pessoa, evento, palavra ou conexão entre os dois trechos a cancela, pela mesma conferência de origem usada no pedido.
-- Trecho curto, longo demais ou sem fala transcrita não consome nem prolonga a espera. Queda da via e encerramento a descartam.
+- Trecho curto ou sem fala transcrita não consome nem prolonga a espera. Queda da via e encerramento a descartam.
 - Fala que começa depois do prazo segue a regra normal. A palavra que ficou sem pedido é contada como `palavra_sem_pedido`.
 
 A palavra é um texto de uma a cinco palavras; quanto mais curta ou comum, maior o risco de disparo em conversa. Fica com a configuração da instalação, ao lado do limite de horas do [calendário](../eventos/calendario.md), e muda pela CLI e pelo terminal por quem administra a instalação. Os caminhos e limites ficam na [configuração do serviço de voz](configuracao-servico-voz.md). As operações são `instalacao_palavra_aviso_consultar` e `instalacao_palavra_aviso_definir` (`palavra`, `revisao`), na CLI e no terminal; a alteração por voz ainda não existe. A palavra é gravada no documento JSON de cadastros; sem gravação, vale o padrão, e a consulta não reescreve o arquivo. O SQLite experimental não tem o campo.

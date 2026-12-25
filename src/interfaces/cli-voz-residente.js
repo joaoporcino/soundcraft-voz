@@ -20,7 +20,7 @@ const DUVIDAS = Object.freeze({
   alvo_indefinido: "Não identifiquei o canal ou a saída; use o nome que está no cadastro.",
   valor_indefinido: "Aumentar ou diminuir quanto? Diga o valor.",
   confianca_baixa: "Não entendi com segurança; repita dizendo a ação, o canal e o valor.",
-  pedido_ambiguo: "O plano não bateu com o que foi dito; repita com uma ação por vez.",
+  pedido_ambiguo: "O que entendi não bateu com o que foi dito; repita com uma ação por vez.",
   rotulo_ambiguo: "Há mais de um alvo com o mesmo nome; diferencie os nomes no cadastro.",
   tipo_do_pedido_indefinido: "Não sei se é pedido de som ou de cadastro; diga um de cada vez.",
 });

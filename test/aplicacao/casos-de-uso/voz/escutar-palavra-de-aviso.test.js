@@ -589,6 +589,28 @@ test("PALAVRA-CONTINUACAO: som curto e sem fala não prolongam o prazo", async (
   assert.deepEqual([textos(c), c.residente.contadores().trecho_curto], [["Aumentar o volume do meu auxiliar"], 1]);
 });
 
+test("PALAVRA-CONTINUACAO: a primeira parte perdida encerra a espera, e o fim da frase não vira pedido", async (t) => {
+  for (const [contador, falha] of [
+    ["trecho_longo", parte(6000, 1200, 16_000)], ["falha_transcricao", parte(8000)],
+  ]) {
+    const avisos = [];
+    const c = await escutando(t, { portas: { aoDescarte: (motivo) => avisos.push(motivo) } });
+    for (let vez = 1; vez <= 2; vez += 1) {
+      c.falar("d1", { 1: Buffer.concat([dito(CINCO), falha, parte(6100)]) });
+      await c.fechar("d1");
+      const contadores = c.residente.contadores();
+      assert.deepEqual([textos(c), contadores[contador], contadores.pedido_incompleto, contadores.sem_palavra],
+        [[], vez, vez, vez], contador);
+    }
+    // A perda do pedido é avisada todas as vezes; os outros descartes, só na primeira.
+    assert.deepEqual(avisos.toSorted(), [contador, "pedido_incompleto", "pedido_incompleto", "sem_palavra"].toSorted());
+    // Depois da perda, a palavra vale de novo.
+    c.falar("d1", { 1: Buffer.concat([dito(CINCO), parte(6100)]) });
+    await c.fechar("d1");
+    assert.equal(textos(c).length, 1);
+  }
+});
+
 test("PALAVRA-CONTINUACAO: a falha de uma parte descarta o pedido inteiro sem chamar o intérprete", async (t) => {
   for (const [contador, falha] of [
     ["trecho_longo", parte(6100, 1200, 16_000)], ["falha_transcricao", parte(8000)],

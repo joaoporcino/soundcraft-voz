@@ -16,6 +16,8 @@ import { iniciarCiclosDoPedido, registrarDesfechoPiloto } from "./registrar-desf
 const formatoDe = (taxa) => ({ taxa, representacao: "int16", quadrosPorBloco: taxa / 10 });
 /** Desfechos que renovam a seleção do evento: recusa e falha não contam como pedido. */
 const ACEITOS = new Set(["aplicado_simulado", "concluido", "sem_alteracao", "resultado_desconhecido", "duvida"]);
+/** Quem disse a palavra espera resposta: o pedido que se perdeu é avisado todas as vezes. */
+const AVISA_SEMPRE = new Set(["pedido_incompleto", "palavra_sem_pedido"]);
 const recusado = (motivo, dados) => ({ estado: "recusado", motivo, ...dados });
 const assinaturaDe = (vinculo) => JSON.stringify(camposVinculoComputador(vinculo));
 /** A fala começou no prazo contado do fim da anterior, na posição do áudio da via. */
@@ -43,12 +45,12 @@ export function escutarPalavraDeAviso(
   let iniciado = false;
 
   const anunciados = new Set();
-  /** O primeiro descarte de cada motivo é avisado só pelo nome, sem nada do trecho. */
+  /** O descarte é avisado só pelo nome, sem nada do trecho, e uma vez por motivo, salvo o de um pedido. */
   const contar = (motivo) => {
     contadores[motivo] += 1;
     // No teste cada descarte aparece; o trecho sem a palavra já sai com o texto.
     if (aoTrecho && motivo !== "pedidos" && motivo !== "sem_palavra") observar({ motivo });
-    if (motivo === "pedidos" || anunciados.has(motivo)) return;
+    if (motivo === "pedidos" || (anunciados.has(motivo) && !AVISA_SEMPRE.has(motivo))) return;
     anunciados.add(motivo);
     try { aoDescarte(motivo); } catch { /* só observação */ }
   };
@@ -110,10 +112,12 @@ export function escutarPalavraDeAviso(
 
   const vigente = ({ via, chave }) => !controle.signal.aborted && !via.caida && retrato(via)?.chave === chave;
 
-  function vencer(via) {
+  function desistir(via, motivo) {
     via.espera = undefined;
-    contar("palavra_sem_pedido");
+    contar(motivo);
   }
+
+  const vencer = (via) => desistir(via, "palavra_sem_pedido");
 
   const conexaoCaiu = () => Boolean(conferirConexao) && !conferirConexao();
 
@@ -129,8 +133,11 @@ export function escutarPalavraDeAviso(
     via.falhas.push({ inicioMs, motivo });
   }
 
-  const falhaNoPrazo = (via, fimMs, ateMs) => via.falhas.find(({ inicioMs }) =>
-    inicioMs > fimMs && inicioMs < ateMs && noPrazo(fimMs, ESPERA_DA_CONTINUACAO_MS, inicioMs));
+  const falhaNoPrazo = (via, fimMs, prazoMs, ateMs) => via.falhas.find(({ inicioMs }) =>
+    inicioMs > fimMs && inicioMs < ateMs && noPrazo(fimMs, prazoMs, inicioMs));
+
+  /** Uma parte ainda por transcrever veio antes da falha e decide primeiro. */
+  const haParteAntes = (via, falha) => [...via.pendentes].some((item) => item.inicioMs < falha.inicioMs);
 
   function descartar(via, motivo) {
     via.montagem = undefined;
@@ -154,15 +161,18 @@ export function escutarPalavraDeAviso(
 
   function conferir(via) {
     if (via.caida || controle.signal.aborted) return;
-    if (via.espera && !podeChegar(via, via.espera.fimMs, ESPERA_DO_PEDIDO_MS)) vencer(via);
-    const { montagem } = via;
+    const { espera, montagem } = via;
+    if (espera) {
+      const falha = falhaNoPrazo(via, espera.fimMs, ESPERA_DO_PEDIDO_MS, Infinity);
+      if (falha && !haParteAntes(via, falha)) desistir(via, falha.motivo);
+      else if (!falha && !podeChegar(via, espera.fimMs, ESPERA_DO_PEDIDO_MS)) vencer(via);
+    }
     if (montagem) {
-      // A parte ainda por transcrever que veio antes da falha decide primeiro.
-      const falha = falhaNoPrazo(via, montagem.fimMs, Infinity);
-      if (falha && ![...via.pendentes].some((item) => item.inicioMs < falha.inicioMs)) descartar(via, falha.motivo);
+      const falha = falhaNoPrazo(via, montagem.fimMs, ESPERA_DA_CONTINUACAO_MS, Infinity);
+      if (falha && !haParteAntes(via, falha)) descartar(via, falha.motivo);
       else if (!falha && !podeChegar(via, montagem.fimMs, ESPERA_DA_CONTINUACAO_MS)) fechar(via);
     }
-    if (!via.montagem && !via.pendentes.size) via.falhas.length = 0;
+    if (!via.espera && !via.montagem && !via.pendentes.size) via.falhas.length = 0;
   }
 
   /**
@@ -177,7 +187,7 @@ export function escutarPalavraDeAviso(
     const { montagem } = via;
     if (montagem) {
       const continua = noPrazo(montagem.fimMs, ESPERA_DA_CONTINUACAO_MS, item.inicioMs);
-      const falha = falhaNoPrazo(via, montagem.fimMs, item.inicioMs);
+      const falha = falhaNoPrazo(via, montagem.fimMs, ESPERA_DA_CONTINUACAO_MS, item.inicioMs);
       if (falha) {
         descartar(via, falha.motivo);
       } else if (continua && (montagem.item.chave !== item.chave || conexaoCaiu())) {
@@ -191,13 +201,13 @@ export function escutarPalavraDeAviso(
         return { continuacao: true, descartado: !via.montagem };
       }
     }
-    let { espera } = via;
-    if (espera && !noPrazo(espera.fimMs, ESPERA_DO_PEDIDO_MS, item.inicioMs)) {
-      vencer(via);
-      espera = undefined;
-    } else if (espera && (espera.chave !== item.chave || conexaoCaiu())) {
-      via.espera = espera = undefined;
-      contar("invalidado");
+    if (via.espera) {
+      const { fimMs, chave } = via.espera;
+      // O começo do pedido se perdeu: esta fala seria só o fim dele.
+      const falha = falhaNoPrazo(via, fimMs, ESPERA_DO_PEDIDO_MS, item.inicioMs);
+      if (falha) desistir(via, falha.motivo);
+      else if (!noPrazo(fimMs, ESPERA_DO_PEDIDO_MS, item.inicioMs)) vencer(via);
+      else if (chave !== item.chave || conexaoCaiu()) desistir(via, "invalidado");
     }
     if (sozinha) {
       via.espera = { fimMs: item.fimMs, chave: item.chave };
@@ -205,7 +215,7 @@ export function escutarPalavraDeAviso(
       avisar({ tipo: "palavra_ouvida", pessoa, via: numero, palavra: item.palavra });
       return { pedido: null };
     }
-    const pedido = depois ?? (espera ? texto.trim() : undefined);
+    const pedido = depois ?? (via.espera ? texto.trim() : undefined);
     if (pedido !== undefined) {
       via.espera = undefined;
       const { chave, vinculo, inicioMs, fimMs } = item;

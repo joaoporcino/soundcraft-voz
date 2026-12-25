@@ -21,7 +21,7 @@ const MOTIVOS = {
   via_ocupada: "a via já está ocupada", duvida: "faltou certeza sobre o pedido", incompleto: "faltou informação",
   acao_indefinida: "não identifiquei a ação", alvo_indefinido: "não identifiquei o canal ou a saída",
   valor_indefinido: "faltou o valor", confianca_baixa: "o pedido não foi entendido com segurança",
-  pedido_ambiguo: "o plano não bateu com o que foi dito", rotulo_ambiguo: "há dois alvos com o mesmo nome",
+  pedido_ambiguo: "o que foi entendido não bateu com o que foi dito", rotulo_ambiguo: "há dois alvos com o mesmo nome",
   tipo_do_pedido_indefinido: "não ficou claro se era som ou cadastro",
   referencia_ambigua: "o nome dito serve para mais de um cadastro",
   referencia_invalida: "o cadastro citado não foi encontrado",

@@ -1026,7 +1026,7 @@ test("DUVIDA-MOTIVO: a escuta diz o motivo de cada dúvida, sem escrita nem tran
     [[operacao("ajustar_nivel"), ajuste({ canal: "indefinido" })], "Não identifiquei o canal ou a saída; use o nome que está no cadastro."],
     [[operacao("ajustar_nivel"), ajuste({ quantidade: "incerta" })], "Aumentar ou diminuir quanto? Diga o valor."],
     [[operacao("ajustar_nivel"), baixa], "Não entendi com segurança; repita dizendo a ação, o canal e o valor."],
-    [[operacao("ajustar_nivel"), ajuste(), operacao("ajustar_nivel"), ajuste()], "O plano não bateu com o que foi dito; repita com uma ação por vez."],
+    [[operacao("ajustar_nivel"), ajuste(), operacao("ajustar_nivel"), ajuste()], "O que entendi não bateu com o que foi dito; repita com uma ação por vez."],
   ];
   const c = await prepararEscuta(t);
   const e = escuta(t, c, { json: false, comHistorico: true, roteiro: casos.flatMap(([roteiro]) => roteiro) });
