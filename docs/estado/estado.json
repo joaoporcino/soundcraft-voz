@@ -11892,7 +11892,9 @@
           "secao": "docs/especificacoes/interfaces/tui/especificacao.md#validação-e-erros-por-campo",
           "codigo": [
             "src/aplicacao/operacoes/validacao-parametros.js",
-            "src/interfaces/tui/componentes.js"
+            "src/interfaces/tui/componentes.js",
+            "src/interfaces/tui/formulario.js",
+            "src/interfaces/tui/equipamentos.js"
           ],
           "testes": [
             {
@@ -11906,6 +11908,10 @@
             {
               "arquivo": "test/interfaces/tui.test.js",
               "cenario": "recusa do cadastro aparece no campo e preserva o que foi digitado"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "conexão da mesa: texto em campo de escolha, obrigatório vazio e endereço recusado são explicados"
             }
           ]
         },
@@ -13043,6 +13049,12 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/tui-instalacao.test.js",
           "descricao": "TUI-CONFIGURACOES-INSTALACAO em Ink com fachada real e JSON temporário, Windows, Node 24.21.0. Consulta conjunta, abertura das quatro edições e gravação da configuração de voz. A ficha de Áudio e voz mostra as faltas e envia a limpeza."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-25",
+          "ref": "test/interfaces/tui.test.js",
+          "descricao": "Início sem aviso no console, avisos do formulário, endereço da mesa recusado e lista de dispositivos, em Node 24.21.0 no Windows com fronteira e descoberta simuladas. Os cenários novos falharam com defeitos deliberados e passaram após a restauração."
         }
       ],
       "limitacoes": [

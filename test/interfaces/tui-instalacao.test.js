@@ -108,7 +108,7 @@ test("a ficha guarda a chave oculta no Jev e mantém a variável e o cadastro", 
   };
   const c = await abrir(t, fronteira(arquivo, { ambiente, segredos }));
   const abrirCampo = () => c.ir(/CHAVE DO JEV/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
-  await c.ir(/presente · variável de ambiente[\s\S]*Guardar no cofre/, "8");
+  await c.ir(/presente · variável de ambiente[\s\S]*Guardar no cofre/, "7");
   await abrirCampo();
   await c.ir(/Chave: \*+_/, "descartada");
   await c.ir(/Guardar no cofre/, ESC);
@@ -133,7 +133,7 @@ test("a ficha copia a variável com Enter sem expor a chave nem alterar o cadast
     gravar: (nome, valor) => entradas.set(nome, valor),
   };
   const c = await abrir(t, fronteira(arquivo, { ambiente, segredos }));
-  await c.ir(/Guardar no cofre/, "8");
+  await c.ir(/Guardar no cofre/, "7");
   await c.ir(/Enter copia a chave/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
   assert.equal(entradas.size, 0);
   await c.ir(/retirar a variável TYPESAFE_API_KEY/, ENTER);
@@ -152,7 +152,7 @@ test("a ficha mostra ausência e limpa a chave após falha do cofre", async (t) 
     gravar: (nome, valor) => { chamadas.push([nome, valor]); throw new Error(valor); },
   };
   const c = await abrir(t, fronteira(arquivo, { segredos }));
-  await c.ir(/Credencial Jev\s+ausente[\s\S]*Guardar no cofre/, "8");
+  await c.ir(/Credencial Jev\s+ausente[\s\S]*Guardar no cofre/, "7");
   await c.ir(/CHAVE DO JEV/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
   await c.ir(/Digite uma chave válida/, ENTER);
   assert.deepEqual(chamadas, []);
@@ -174,7 +174,7 @@ test("a ficha da instalação consulta os quatro valores e abre as edições cor
   banco.calendario.definirLimite({ horas: 7, revisao: 0 });
   banco.servicoVoz.definir({ python: "python-ficticio", revisao: 0 });
   const c = await abrir(t, fronteira(arquivo));
-  await c.ir(/mesa\.local[\s\S]*atenção[\s\S]*7 h[\s\S]*python-ficticio/, "8");
+  await c.ir(/mesa\.local[\s\S]*atenção[\s\S]*7 h[\s\S]*python-ficticio/, "7");
   await c.ir(/SALVAR CONEXÃO DA MESA[\s\S]*mesa\.local/, ENTER);
   await c.ir(/Conexão salva/, ".br", ENTER, ENTER, ENTER);
   assert.deepEqual(banco.conexaoMesa.consultar("mesa-ficticia"), {
@@ -200,7 +200,7 @@ test("a ficha distingue mesas homônimas e grava a conexão da segunda pelo ID",
     portas: [{ codigo: "lan", nome: "LAN", funcaoAudio: "ambas" }],
   });
   const c = await abrir(t, fronteira(arquivo));
-  await c.ir(/CONFIGURAÇÕES DA INSTALAÇÃO/, "8");
+  await c.ir(/CONFIGURAÇÕES DA INSTALAÇÃO/, "7");
   await c.ver(/Rede de Console X \(Ui24R\)/);
   assert.match(c.tela(), /Rede de Console X \(Console X\)/);
   assert.match(c.tela(), /> Conexão de rede da mesa · Console X \(Ui24R\)/);
@@ -219,7 +219,7 @@ test("a ficha permite editar só o modelo com confiança mínima de 1e-7 salva p
     ambiente: {}, cadastros: banco, terminal, stdout: { write() {} }, stderr: { write() {} },
   }), 0);
   const c = await abrir(t, fronteira(arquivo));
-  await c.ir(/CONFIGURAÇÕES DA INSTALAÇÃO/, "8");
+  await c.ir(/CONFIGURAÇÕES DA INSTALAÇÃO/, "7");
   await c.ir(/ALTERAR SERVIÇO DE VOZ[\s\S]*0\.0000001/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
   await c.ir(/Serviço de voz salvo/, ENTER, "novo-modelo", ENTER, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER);
   const { transcricao, interpretacao } = banco.servicoVoz.consultar();

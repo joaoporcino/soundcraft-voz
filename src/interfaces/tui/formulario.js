@@ -14,7 +14,7 @@ import { useTema } from "./tema.js";
  */
 export function FormularioOperacao({
   titulo, id, fixos = {}, iniciais = {}, rotulos = {}, orientacao, ativo, concluir, cancelar, opcoes = {}, explicar,
-  somente, referencias = {}, fixosOcultos = [], executar,
+  somente, referencias = {}, fixosOcultos = [], executar, recusas = {},
 }) {
   const nomes = { ...ROTULOS, ...rotulos };
   const { operacao } = useOperacoes();
@@ -32,8 +32,12 @@ export function FormularioOperacao({
     if (tipo !== "texto") return undefined;
     return [referencias[nome], fonteDoCampo(nome)].find((fonte) => fonte && operacao(fonte.consulta));
   };
+  // A escolha obrigatória de um valor só não tem o que decidir.
   const [valores, setValores] = useState(() => Object.fromEntries(operacao(id).parametros
-    .map(({ nome }) => [nome, iniciais[nome] ?? ""])));
+    .map(({ nome, tipo, obrigatorio, valores: doCatalogo }) => [nome,
+      iniciais[nome] || (tipo === "enum" && obrigatorio && doCatalogo?.length === 1 ? doCatalogo[0] : "")])));
+  const [passados, setPassados] = useState([]);
+  const [digitouNaEscolha, setDigitouNaEscolha] = useState(false);
   const [foco, setFoco] = useState(0);
   const [desfecho, setDesfecho] = useState();
   const { enviando, emVoo, enviar } = useMutacao(executar);
@@ -58,6 +62,12 @@ export function FormularioOperacao({
     const resposta = await enviar(id, { ...fixos, ...Object.fromEntries(digitados) });
     const recebido = classificar(resposta, { mutacao: true });
     if (recebido.tipo === "persistido") return concluir(resposta, Object.fromEntries(digitados));
+    // A recusa que a tela liga a um campo é explicada junto dele.
+    const doCampo = Object.hasOwn(recusas, resposta?.motivo ?? "") ? recusas[resposta.motivo] : undefined;
+    if (doCampo) {
+      setDesfecho({ ...recebido, mensagem: "Recusado: confira o campo apontado.", campos: doCampo });
+      return apontar(Object.keys(doCampo));
+    }
     // A tela pode explicar uma recusa própria; o tipo do desfecho não muda.
     // O identificador derivado do nome já existe: só aí o operador precisa informar um.
     const repetido = resposta?.motivo === "id_duplicado";
@@ -68,22 +78,35 @@ export function FormularioOperacao({
     apontar(repetido || /^ID já cadastrado: /.test(resposta?.motivo ?? "") ? ["id"] : Object.keys(recebido.campos ?? {}));
   }
 
+  const deEscolha = ({ nome, tipo }) => tipo === "enum" || Object.hasOwn(opcoes, nome);
+  /** Quem avança sem preencher um campo obrigatório vê o aviso nele. */
+  const passar = () => {
+    const nome = campos[foco]?.obrigatorio && campos[foco].nome;
+    if (nome) setPassados((atual) => [...atual, nome]);
+  };
+
   useInput((entrada, tecla) => {
     if (emVoo.current) return;
     if (tecla.escape) return cancelar();
+    setDigitouNaEscolha(false);
     const passo = passoDeFoco(tecla);
-    if (passo) return setFoco((atual) => mover(atual, passo, campos.length + 1));
+    if (passo) {
+      if (tecla.tab && passo > 0) passar();
+      return setFoco((atual) => mover(atual, passo, campos.length + 1));
+    }
     if (tecla.return) {
       if (foco === campos.length) return salvar();
+      if (!referenciaDe(campos[foco])) passar();
       return referenciaDe(campos[foco]) ? setEscolhendo(campos[foco].nome) : setFoco(foco + 1);
     }
     if (foco === campos.length || tecla.ctrl || tecla.meta) return;
-    if (referenciaDe(campos[foco])) return;
+    const digitado = limpar(entrada).trim();
+    if (referenciaDe(campos[foco])) return setDigitouNaEscolha(Boolean(digitado));
     const { nome, tipo, valores: doCatalogo } = campos[foco];
     const lista = opcoes[nome] ?? (tipo === "enum" ? doCatalogo : undefined);
     if (lista) {
       const passoDeOpcao = tecla.leftArrow ? -1 : tecla.rightArrow || entrada === " " ? 1 : 0;
-      if (!passoDeOpcao) return;
+      if (!passoDeOpcao) return setDigitouNaEscolha(Boolean(digitado));
       return setValores((atual) => {
         const indice = lista.indexOf(atual[nome]);
         const proximo = indice < 0 ? (passoDeOpcao > 0 ? 0 : lista.length - 1) : mover(indice, passoDeOpcao, lista.length);
@@ -122,7 +145,18 @@ export function FormularioOperacao({
         "aria-label": focado ? `selecionado: ${rotulo}` : undefined }, `${focado ? ">" : " "} ${rotulo}`)),
     h(Text, { bold: focado }, valor));
 
-  const deEscolha = ({ nome, tipo }) => tipo === "enum" || Object.hasOwn(opcoes, nome);
+  /** Por que o texto não entrou e, se houver um campo de texto vazio antes, onde ele entra. */
+  function avisoDeEscolha(campo) {
+    const vazio = campos.slice(0, foco).find((item) => !valores[item.nome] && !deEscolha(item) && !referenciaDe(item));
+    const como = referenciaDe(campo) ? "Enter abre a lista." : "Use ←/→ para escolher.";
+    return `Este campo não recebe texto. ${como}${vazio ? ` O texto vai no campo ${nomes[vazio.nome] ?? vazio.nome}.` : ""}`;
+  }
+  const avisoDe = (nome, campo, focado) => {
+    if (errosDeCampo[nome]) return { tipo: "erro", texto: errosDeCampo[nome] };
+    if (focado && digitouNaEscolha) return { tipo: "aviso", texto: avisoDeEscolha(campo) };
+    return passados.includes(nome) && !valores[nome] && !focado
+      ? { tipo: "aviso", texto: "Obrigatório: preencha antes de salvar." } : undefined;
+  };
   const escolhe = campos.some(deEscolha) ? " · ←/→: escolher" : "";
   const abre = foco < campos.length && referenciaDe(campos[foco]) ? " · Enter: abrir a lista" : "";
   const salvando = foco === campos.length;
@@ -132,12 +166,13 @@ export function FormularioOperacao({
   }, h(Quadro, { titulo },
     orientacao ? h(Text, null, orientacao) : null,
     fixosVisiveis.map(([nome, valor]) => linha(nome, nomes[nome] ?? nome, limpar(valor), false)),
-    campos.map(({ nome, tipo, obrigatorio, descricao }, i) => h(Box, { key: nome, flexDirection: "column" },
+    campos.map((campo, i) => [campo, avisoDe(campo.nome, campo, foco === i)]).map(([
+      { nome, tipo, obrigatorio, descricao }, aviso], i) => h(Box, { key: nome, flexDirection: "column" },
       linha(nome, rotuloDe(nome, obrigatorio),
         referenciaDe({ nome, tipo })
           ? `[ ${limpar(escolhidos[nome] ?? (valores[nome] || "escolher"))} ]`
           : deEscolha({ nome, tipo }) ? `< ${valores[nome] || "escolha"} >` : `${valores[nome]}${foco === i ? "_" : ""}`, foco === i),
-      errosDeCampo[nome] ? h(Box, { paddingLeft: 2 }, h(Mensagem, { tipo: "erro", texto: errosDeCampo[nome] })) : null,
+      aviso ? h(Box, { paddingLeft: 2 }, h(Mensagem, aviso)) : null,
       foco === i && !compacto && !tema.linear && descricao ? h(Box, { paddingLeft: 2 }, h(Text, null, descricao)) : null)),
     desfecho ? h(Box, moldura ? {
       borderStyle: "single", borderColor: mensagemDoDesfecho(desfecho).tipo === "erro" ? tema.erro : tema.aviso, paddingX: 1,

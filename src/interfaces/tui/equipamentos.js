@@ -152,6 +152,12 @@ function Porta({ ativo, params, voltar }) {
   });
 }
 
+const RECUSAS_DE_CONEXAO = {
+  endereco_invalido: {
+    endereco: "Informe o IP ou o nome da mesa, sem ws:// nem barras, com porta opcional. Exemplo: 127.0.0.1:8080",
+  },
+};
+
 /** Configuração de rede cadastrada para a mesa. A ficha não traz a revisão: o formulário a consulta. */
 function AlteracaoConexao({ ativo, params, voltar }) {
   const { equipamento } = params;
@@ -173,7 +179,7 @@ function AlteracaoConexao({ ativo, params, voltar }) {
         : h(Text, null, "Carregando…")));
   }
   return h(FormularioOperacao, {
-    titulo: "SALVAR CONEXÃO DA MESA", id: "conexao_mesa_salvar", ativo,
+    titulo: "SALVAR CONEXÃO DA MESA", id: "conexao_mesa_salvar", ativo, recusas: RECUSAS_DE_CONEXAO,
     // A revisão é a da consulta: se o cadastro mudar nesse intervalo, a aplicação responde conflito.
     fixos: { mesa: equipamento.id, revisao: conexao?.revisao ?? 0 },
     iniciais: { endereco: limpar(conexao?.endereco ?? ""), adapter: conexao?.adapter ?? "" },

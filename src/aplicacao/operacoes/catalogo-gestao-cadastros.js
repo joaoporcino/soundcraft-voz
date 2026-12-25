@@ -180,7 +180,7 @@ export function criarCatalogoGestaoCadastros() {
         return conexao && { conexao };
       })),
     naTui(operacao('conexao_mesa_salvar', ['instalacao', 'conexao', 'salvar'], 'Salva a configuração de rede da mesa.',
-      [mesa, parametro('endereco', 'texto', 'IP ou nome de rede da mesa.'),
+      [mesa, parametro('endereco', 'texto', 'IP ou nome de rede da mesa, com porta opcional, como 127.0.0.1:8080.'),
         parametro('adapter', 'enum', 'Adapter de leitura da mesa.', { valores: ['fork-fixado'] }),
         parametro('revisao', 'inteiro', 'Revisão atual ou zero para criar.', { minimo: 0 })],
       'conexao_salva', salvarConexao)),

@@ -753,6 +753,25 @@ test('conexão da mesa: conflito de revisão e recusa preservam o digitado e vol
   assert.equal(consultas('conexao_mesa_consultar'), rede + 1);
 });
 
+test('conexão da mesa: texto em campo de escolha, obrigatório vazio e endereço recusado são explicados', async (t) => {
+  const fronteira = fronteiraSimulada({
+    conexao_mesa_consultar: { estado: 'nao_encontrado' },
+    conexao_mesa_salvar: { estado: 'recusado', motivo: 'endereco_invalido' },
+  });
+  const c = await abrirEquipamento(t, fronteira);
+  await escolher(c, /> Endereço|> Cadastrar conexão|> Salvar conexão/);
+  await c.ver(/SALVAR CONEXÃO DA MESA[\s\S]*Adapter \*\s+< fork-fixado >/);
+  await pausa(30);
+  await c.teclas(ENTER);
+  await c.ver(/Endereço \*[^\n]*\n[^\n]*AVISO: Obrigatório: preencha antes de salvar\./);
+  await c.teclas('127.0.0.1:8080');
+  await c.ver(/Adapter \*[\s\S]*AVISO: Este campo não recebe texto\. Use ←\/→ para escolher\. O texto vai no campo Endereço\./);
+  await c.teclas(SETA_CIMA, 'ws://127.0.0.1:8080', ENTER, ENTER, ENTER);
+  await c.ver(/> Endereço \*\s+ws:\/\/127\.0\.0\.1:8080_[\s\S]*ERRO: Informe o IP[\s\S]*Exemplo:[\s\S]*127\.0\.0\.1:8080/);
+  assert.deepEqual(fronteira.escritas(),
+    [['conexao_mesa_salvar', { mesa: 'ui24r', revisao: 0, endereco: 'ws://127.0.0.1:8080', adapter: 'fork-fixado' }]]);
+});
+
 const MIC = { id: 'mic', nome: 'Microfone', tipo: 'microfone', ativo: true };
 const XLR = { codigo: 'xlr', nome: 'Saída', funcaoAudio: 'saida' };
 const VINCULO = { equipamento: 'mic', porta: 'xlr', entradaFisica: 5, canaisMesaInformados: [7], canaisPatch: [8],
