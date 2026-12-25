@@ -77,13 +77,13 @@ function preparar({ ajustes, portas, vinculos = VINCULOS, entradas = ENTRADAS } 
   );
 
   /** `audios`: `{via: pcm}` do dispositivo; as vias são entregues intercaladas, ao mesmo tempo. */
-  function falar(entrada, audios) {
+  function falar(entrada, audios, bloco = BLOCO) {
     const fluxo = fluxos.get(entrada);
     const total = Math.max(...Object.values(audios).map((audio) => audio.length));
-    for (let inicio = 0; inicio < total; inicio += BLOCO) {
-      const dados = Buffer.alloc(BLOCO * fluxo.canais.length);
+    for (let inicio = 0; inicio < total; inicio += bloco) {
+      const dados = Buffer.alloc(bloco * fluxo.canais.length);
       fluxo.canais.forEach((via, posicao) => {
-        for (let i = 0; i < BLOCO; i += 2) {
+        for (let i = 0; i < bloco; i += 2) {
           const amostra = (audios[via]?.length ?? 0) > inicio + i ? audios[via].readInt16LE(inicio + i) : 0;
           dados.writeInt16LE(amostra, i * fluxo.canais.length + posicao * 2);
         }
@@ -92,7 +92,8 @@ function preparar({ ajustes, portas, vinculos = VINCULOS, entradas = ENTRADAS } 
     }
   }
 
-  return { estado, residente, falar, derrubar: (entrada) => fluxos.get(entrada).aoFalha("desconexao") };
+  const capturador = () => criarCapturadorAudio({ backend });
+  return { estado, residente, falar, capturador, derrubar: (entrada) => fluxos.get(entrada).aoFalha("desconexao") };
 }
 
 async function escutando(t, opcoes) {
@@ -371,4 +372,45 @@ test("PALAVRA-RESIDENTE: sem autorização ou sem via disponível nenhuma captur
     assert.equal((await c.residente.iniciar()).motivo, motivo);
     assert.deepEqual(c.estado.abertos, []);
   }
+});
+
+test("CAPTURA-TAXA: cada via abre na primeira taxa aceita e a transcrição recebe essa taxa", async (t) => {
+  for (const [taxas, taxa] of [[null, 16_000], [[16_000, 48_000], 16_000], [[48_000, 44_100], 48_000], [[44_100], 44_100]]) {
+    const pedidos = [];
+    const recebidas = [];
+    const c = preparar({
+      entradas: [{ ...ENTRADAS[1], taxas }],
+      portas: { async transcrever({ pcm: audio, taxa: informada }) {
+        recebidas.push([informada, audio.length]);
+        return { estado: "sem_fala" };
+      }, criarCapturador: () => {
+        const real = c.capturador();
+        return { ...real, iniciarCaptura: (pedido, opcoes) => {
+          pedidos.push(pedido.formato);
+          return real.iniciarCaptura(pedido, opcoes);
+        } };
+      } },
+    });
+    t.after(() => c.residente.encerrar());
+    assert.equal((await c.residente.iniciar()).estado, "escutando");
+    assert.deepEqual(pedidos, [{ taxa, representacao: "int16", quadrosPorBloco: taxa / 10 }]);
+    // Meio segundo de fala entre silêncios, em amostras da taxa aberta.
+    const audio = Buffer.alloc(taxa * 2 * 2);
+    for (let i = taxa * 0.6; i < taxa * 1.6; i += 2) audio.writeInt16LE(1000, i);
+    for (let i = 0; i < audio.length; i += taxa / 5) {
+      c.falar("d2", { 1: audio.subarray(i, i + taxa / 5) }, taxa / 5);
+    }
+    await c.residente.ocioso();
+    // Trecho: 300 ms de margem, 500 ms de fala e 700 ms de silêncio.
+    assert.deepEqual(recebidas, [[taxa, taxa * 1.5 * 2]], String(taxa));
+  }
+});
+
+test("CAPTURA-TAXA: dispositivo sem taxa aceita é recusado sem abrir e os demais seguem", async (t) => {
+  const c = preparar({ entradas: [ENTRADAS[0], { ...ENTRADAS[1], taxas: [] }] });
+  t.after(() => c.residente.encerrar());
+  const inicio = await c.residente.iniciar();
+  assert.deepEqual(inicio.vias.find(({ pessoa }) => pessoa === "duda"),
+    { pessoa: "duda", via: 1, estado: "recusada", motivo: "taxa_nao_suportada" });
+  assert.deepEqual(c.estado.abertos, [["d1", [1, 2]]]);
 });

@@ -2,12 +2,15 @@
  * Residente de voz: escuta as entradas com vínculo de pessoa ativa e entrega ao laço só o pedido dito depois
  * da palavra de aviso. Contrato: docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md.
  */
-import { camposVinculoComputador, mesmoDispositivo, situacaoEntradaComputador } from "../../../dominio/voz/vinculo-entrada-computador.js";
+import {
+  camposVinculoComputador, mesmoDispositivo, situacaoEntradaComputador, taxaDeEscuta,
+} from "../../../dominio/voz/vinculo-entrada-computador.js";
 import { pedidoDepoisDaPalavra } from "../../../dominio/voz/palavra-de-aviso.js";
 import { diverge, resolverEntradaDaPessoa } from "./resolver-entrada-da-pessoa.js";
 import { iniciarCiclosDoPedido, registrarDesfechoPiloto } from "./registrar-desfecho-piloto.js";
 
-const FORMATO = Object.freeze({ taxa: 16_000, representacao: "int16", quadrosPorBloco: 1600 });
+/** Blocos de 100 ms na taxa em que o dispositivo abre. */
+const formatoDe = (taxa) => ({ taxa, representacao: "int16", quadrosPorBloco: taxa / 10 });
 /** Desfechos que renovam a seleção do evento: recusa e falha não contam como pedido. */
 const ACEITOS = new Set(["aplicado_simulado", "concluido", "sem_alteracao", "resultado_desconhecido", "duvida"]);
 const recusado = (motivo, dados) => ({ estado: "recusado", motivo, ...dados });
@@ -127,7 +130,7 @@ export function escutarPalavraDeAviso(
     if (!vigente(item)) return contar("invalidado");
     const { pcm } = item;
     item.pcm = undefined;
-    const transcricao = await transcrever({ pcm, taxa: FORMATO.taxa, sinal: controle.signal });
+    const transcricao = await transcrever({ pcm, taxa: item.via.taxa, sinal: controle.signal });
     if (transcricao?.estado !== "transcrito") {
       return contar(transcricao?.estado === "sem_fala" ? "sem_fala" : "falha_transcricao");
     }
@@ -191,9 +194,17 @@ export function escutarPalavraDeAviso(
     let listagem;
     const descobertaUnica = { listar: () => (listagem ??= descoberta.listar({ sinal: controle.signal })) };
     function incluir(entrada, vinculo, microfone) {
+      const taxa = taxaDeEscuta(entrada.taxas);
+      if (taxa === undefined) {
+        const { pessoa, via: numero } = vinculo;
+        situacoes.push({
+          ...(microfone ? { microfone } : { pessoa }), via: numero, estado: "recusada", motivo: "taxa_nao_suportada",
+        });
+        return;
+      }
       const via = {
-        pessoa: vinculo.pessoa, vinculo, microfone, assinatura: assinaturaDe(vinculo),
-        detector: criarDetector({ taxa: FORMATO.taxa }),
+        pessoa: vinculo.pessoa, vinculo, microfone, assinatura: assinaturaDe(vinculo), taxa,
+        detector: criarDetector({ taxa }),
       };
       if (!grupos.has(entrada.identificador)) grupos.set(entrada.identificador, []);
       grupos.get(entrada.identificador).push(via);
@@ -255,7 +266,9 @@ export function escutarPalavraDeAviso(
   async function abrir(entrada, porNumero, situacoes) {
     const vias = [...porNumero.values()];
     const capturador = criarCapturador();
-    const resposta = await capturador.iniciarCaptura({ entrada, canais: [...porNumero.keys()], formato: FORMATO }, {
+    const resposta = await capturador.iniciarCaptura({
+      entrada, canais: [...porNumero.keys()], formato: formatoDe(vias[0].taxa),
+    }, {
       sinal: controle.signal,
       aoBloco: ({ canal, dados }) => receber(porNumero.get(canal), dados),
       aoEncerrar: ({ motivo }) => cair(vias, motivo),

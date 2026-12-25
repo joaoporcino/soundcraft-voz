@@ -7,15 +7,21 @@ atrás de uma fonte injetável com `listar()` e `abrir(...)`; o sounddevice só 
 import argparse
 import importlib.util
 import json
+import os
 import struct
 import sys
 import threading
+import time
 from pathlib import Path
 
 BYTES_POR_AMOSTRA = {"int16": 2, "float32": 4}
 CANAL_MAXIMO = 64
 TAXA_MIN_HZ = 8_000
 TAXA_MAX_HZ = 192_000
+TAXAS_ESCUTA = (16_000, 48_000, 44_100)
+PRAZO_CONSULTA_S = 1.0
+PRAZO_CONSULTAS_S = 8.0
+APIS_PADRAO_WINDOWS = ("Windows WASAPI", "Windows DirectSound", "MME")
 
 
 class Recusa(Exception):
@@ -39,6 +45,17 @@ class FonteSounddevice:
     def listar(self):
         return self.diagnostico.listar_entradas()["entradas"]
 
+    def aceita(self, entrada, taxa):
+        """Só consulta o formato ao driver, sem abrir fluxo."""
+        sd = self.diagnostico.sd
+        try:
+            sd.check_input_settings(
+                device=entrada["indice"], channels=entrada["canais"], dtype="int16", samplerate=taxa,
+            )
+        except (sd.PortAudioError, ValueError):
+            return False
+        return True
+
     def abrir(self, *, indice, asio_canais, canais_abertos, taxa, representacao, quadros):
         sd = self.diagnostico.sd
         extras = None if asio_canais is None else sd.AsioSettings(channel_selectors=asio_canais)
@@ -61,11 +78,35 @@ def identificar(entrada):
     return f"{entrada['indice']}|{entrada['api']}|{entrada['nome']}"
 
 
-def descrever(entrada):
-    return {
-        "identificador": identificar(entrada), "nome": entrada["nome"], "api": entrada["api"],
-        "canais": entrada["canais"], "taxas": None,
-    }
+def consultar_taxas(fonte, entrada, prazo):
+    """Taxas aceitas, ou None quando o driver não responde no prazo ou a consulta falha."""
+    resposta = []
+
+    def consultar():
+        try:
+            resposta.append([taxa for taxa in TAXAS_ESCUTA if fonte.aceita(entrada, taxa)])
+        except Exception:  # noqa: BLE001 - sem resposta, a capacidade fica desconhecida
+            pass
+
+    consulta = threading.Thread(target=consultar, daemon=True)
+    consulta.start()
+    consulta.join(prazo)
+    return resposta[0] if resposta else None
+
+
+def descrever(fonte):
+    limite = time.monotonic() + PRAZO_CONSULTAS_S
+    entradas = []
+    for entrada in fonte.listar():
+        prazo = min(PRAZO_CONSULTA_S, limite - time.monotonic())
+        descrita = {
+            "identificador": identificar(entrada), "nome": entrada["nome"], "api": entrada["api"],
+            "canais": entrada["canais"], "taxas": consultar_taxas(fonte, entrada, prazo) if prazo > 0 else None,
+        }
+        if entrada.get("padrao_api") and entrada["api"] in APIS_PADRAO_WINDOWS:
+            descrita["padrao"] = True
+        entradas.append(descrita)
+    return entradas
 
 
 def inteiro_entre(valor, minimo, maximo):
@@ -161,7 +202,7 @@ def main(argv=None, *, criar_fonte=FonteSounddevice, comandos=None, saida=None):
     try:
         fonte = criar_fonte()
         if args.listar:
-            controle(saida, {"tipo": "entradas", "entradas": [descrever(item) for item in fonte.listar()]})
+            controle(saida, {"tipo": "entradas", "entradas": descrever(fonte)})
         else:
             capturar(fonte, args.abrir, comandos, saida)
     except BrokenPipeError:
@@ -173,4 +214,8 @@ def main(argv=None, *, criar_fonte=FonteSounddevice, comandos=None, saida=None):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    codigo = main()
+    # Consulta presa no driver: sair sem esperar o encerramento da biblioteca.
+    if "--listar" in sys.argv and threading.active_count() > 1:
+        os._exit(codigo)
+    sys.exit(codigo)

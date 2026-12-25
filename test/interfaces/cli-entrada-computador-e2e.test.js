@@ -192,6 +192,16 @@ test("listar omite o índice, marca repetidos e orienta quando o backend está i
   const item = { nome: "Interface Fictícia", api: "Windows WASAPI", canais: 2, ambigua: true };
   assert.deepEqual([r.codigo, r.resultado], [0, { estado: "lido", entradas: [item, item] }]);
 
+  const [padrao, recusa] = [
+    { identificador: "1", nome: "Microfone", api: "MME", canais: 1, taxas: null, padrao: true },
+    { identificador: "2", nome: "Fixa", api: "ASIO", canais: 2, taxas: [] },
+  ];
+  r = await comDescoberta(c.banco, descoberta({ estado: "ok", entradas: [recusa, padrao] }), "listar");
+  assert.deepEqual(r.resultado.entradas, [
+    { nome: "Microfone", api: "MME", canais: 1, ambigua: false, padrao: true },
+    { nome: "Fixa", api: "ASIO", canais: 2, ambigua: false, indisponivel: "taxa_nao_suportada" },
+  ]);
+
   r = await comDescoberta(c.banco, descoberta({ estado: "falha", motivo: "backend_indisponivel" }), "listar");
   assert.deepEqual([r.codigo, r.resultado.motivo], [1, "backend_indisponivel"]);
   assert.match(r.resultado.orientacao, /requirements-captura\.txt/);

@@ -199,3 +199,65 @@ def test_fonte_real_indisponivel_e_informada_sem_texto_do_driver():
     saida = io.BytesIO()
     assert modulo.main(["--listar"], criar_fonte=falhar, comandos=Comandos(), saida=saida) == 1
     assert controle(quadros(saida.getvalue())[0]) == {"tipo": "falha", "motivo": "backend_indisponivel"}
+
+
+class FonteDeTaxas(Fonte):
+    def __init__(self, entradas, aceitas, presas=()):
+        super().__init__()
+        self.entradas, self.aceitas, self.presas = entradas, aceitas, presas
+        self.consultas = []
+        self.solta = threading.Event()
+
+    def listar(self):
+        return self.entradas
+
+    def aceita(self, entrada, taxa):
+        self.consultas.append((entrada["indice"], taxa))
+        if entrada["indice"] in self.presas:
+            self.solta.wait(30)
+        return taxa in self.aceitas.get(entrada["indice"], ())
+
+
+def entrada(indice, api="Windows WASAPI", padrao=False):
+    return {"indice": indice, "nome": f"Entrada {indice}", "api": api, "canais": 2, "padrao_api": padrao}
+
+
+def test_listagem_informa_taxas_aceitas_e_o_padrao_do_windows_sem_abrir_fluxo():
+    fonte = FonteDeTaxas(
+        [entrada(1, padrao=True), entrada(2, api="ASIO", padrao=True), entrada(3)],
+        {1: (48000,), 2: (44100, 48000)},
+    )
+    _, saida = executar(["--listar"], fonte, Comandos())
+    lidas = controle(saida[0])["entradas"]
+    assert [(item["taxas"], item.get("padrao")) for item in lidas] == [
+        ([48000], True), ([48000, 44100], None), ([], None),
+    ]
+    assert fonte.aberturas == []
+
+
+def test_driver_sem_resposta_nao_trava_a_listagem(monkeypatch):
+    monkeypatch.setattr(modulo, "PRAZO_CONSULTA_S", 0.05)
+    fonte = FonteDeTaxas([entrada(1), entrada(2)], {2: (16000,)}, presas=(1,))
+    inicio = time.monotonic()
+    _, saida = executar(["--listar"], fonte, Comandos())
+    fonte.solta.set()
+    assert time.monotonic() - inicio < 5
+    assert [item["taxas"] for item in controle(saida[0])["entradas"]] == [None, [16000]]
+
+
+def test_fonte_real_consulta_o_formato_sem_criar_fluxo():
+    class Erro(Exception):
+        pass
+
+    pedidos = []
+
+    def conferir(**kwargs):
+        pedidos.append(kwargs)
+        if kwargs["samplerate"] != 48000:
+            raise Erro("Invalid sample rate")
+
+    fonte = object.__new__(modulo.FonteSounddevice)
+    sd = type("Sd", (), {"PortAudioError": Erro, "check_input_settings": staticmethod(conferir)})
+    fonte.diagnostico = type("Diagnostico", (), {"sd": sd})
+    assert [fonte.aceita(entrada(7), taxa) for taxa in (16000, 48000)] == [False, True]
+    assert pedidos[0] == {"device": 7, "channels": 2, "dtype": "int16", "samplerate": 16000}

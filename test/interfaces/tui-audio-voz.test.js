@@ -310,3 +310,17 @@ test('Áudio e voz mostra as faltas e envia a limpeza e os limites pela ficha do
     revisao: 2, limpar: ['python'], modelo: 'modelo-ficticio', 'confianca-minima': 0.5, 'maximo-acoes': 3,
   }]]);
 });
+
+test('CAPTURA-TAXA: a escolha do dispositivo marca o padrão do Windows e não escolhe a entrada indisponível', async (t) => {
+  const entradas = [
+    { nome: 'Microfone do computador', api: 'MME', canais: 1, ambigua: false, padrao: true },
+    { nome: 'Interface Fixa', api: 'ASIO', canais: 2, ambigua: false, indisponivel: 'taxa_nao_suportada' },
+  ];
+  const c = await abrir(t, porta({ entrada_computador_listar: { estado: 'lido', entradas } }));
+  await c.ir(/> Ana Souza/);
+  await c.ir(/> Definir entrada|> Trocar entrada/, SETA_BAIXO, ENTER);
+  await c.ir(/> Microfone do computador\s+MME\s+1 via\s+\[padrão do Windows\][\s\S]*\[indisponível: taxa não aceita\]/, ENTER);
+  await c.ir(/AVISO: Indisponível: o dispositivo recusou 16000, 48000 e 44100 Hz/, SETA_BAIXO, ENTER);
+  assert.match(c.tela(), /ESCOLHER DISPOSITIVO/);
+  assert.deepEqual(c.fronteira.escritas(), []);
+});

@@ -108,13 +108,16 @@ function Pessoa(props) {
 
 /** Dispositivo observado como item escolhível; nome repetido e entrada sem vias só aparecem. */
 function dispositivo(entrada, indice) {
-  const { nome, api, canais, ambigua } = entrada;
-  const motivo = ambigua ? "Nome repetido: há mais de um dispositivo com este nome e API, e nenhum pode ser escolhido."
+  const { nome, api, canais, ambigua, padrao, indisponivel } = entrada;
+  const marcas = [padrao && "[padrão do Windows]", ambigua && "[nome repetido]",
+    indisponivel && "[indisponível: taxa não aceita]"].filter(Boolean);
+  const motivo = indisponivel
+    ? "Indisponível: o dispositivo recusou 16000, 48000 e 44100 Hz, e a escuta não consegue abri-lo." : ambigua ? "Nome repetido: há mais de um dispositivo com este nome e API, e nenhum pode ser escolhido."
     : canais === 0 ? "Este dispositivo não tem vias de entrada." : undefined;
   return {
     chave: `d:${indice}`, params: { entrada }, motivo,
     colunas: [nome, api, canais === null ? "vias ?" : `${canais} ${canais === 1 ? "via" : "vias"}`],
-    marca: ambigua ? "[nome repetido]" : undefined,
+    marca: marcas.join(" ") || undefined,
   };
 }
 

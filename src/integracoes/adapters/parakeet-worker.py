@@ -42,7 +42,7 @@ def abrir_audio(dados):
         if (
             wav.getnchannels() != 1
             or wav.getsampwidth() != 2
-            or taxa not in (16_000, 48_000)
+            or taxa not in (16_000, 44_100, 48_000)
             or not 0 < quadros <= 30 * taxa
         ):
             raise ValueError("audio_invalido")
