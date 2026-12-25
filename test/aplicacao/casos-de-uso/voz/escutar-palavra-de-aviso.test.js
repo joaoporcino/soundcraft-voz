@@ -106,6 +106,81 @@ async function escutando(t, opcoes) {
 /** Começo de uma fala sem o silêncio que a encerra, e o restante. */
 const partida = (amplitude) => [pcm(400, amplitude), pcm(800)];
 
+/** Silêncio, fala e o silêncio que fecha o trecho: a pausa até a próxima fala é 800 ms mais `antes`. */
+const dito = (amplitude, antes = 200) => Buffer.concat([pcm(antes), pcm(400, amplitude), pcm(800)]);
+const PEDIDO = 3000;
+const CINCO = 5000;
+
+test("PALAVRA-PAUSA: a fala seguinte da mesma via é o pedido, uma vez, se começar em até 5 s", async (t) => {
+  const c = await escutando(t);
+  const ouvir = async (amplitude, antes) => {
+    c.falar("d1", { 1: dito(amplitude, antes) });
+    await c.residente.ocioso();
+  };
+  await ouvir(CINCO);
+  assert.deepEqual(c.estado.eventos, [{ tipo: "palavra_ouvida", pessoa: "bia", via: 1, palavra: "mesa de som" }]);
+  c.estado.relogio += 900;
+  await ouvir(PEDIDO);
+  await ouvir(PEDIDO);
+  assert.deepEqual(c.estado.executados, [["bia", "o violão está alto demais"]]);
+  // 800 ms do trecho anterior mais 4200 é o limite; 20 ms além já está fora.
+  await ouvir(CINCO);
+  await ouvir(PEDIDO, 4200);
+  await ouvir(CINCO);
+  await ouvir(PEDIDO, 4220);
+  assert.equal(c.estado.interpretados.length, 2);
+  // Palavra repetida recomeça a espera; a palavra com pedido vale pela regra normal e a encerra.
+  await ouvir(CINCO);
+  await ouvir(CINCO, 3000);
+  await ouvir(PEDIDO, 3000);
+  await ouvir(CINCO);
+  await ouvir(1000);
+  await ouvir(PEDIDO);
+  assert.deepEqual(c.estado.interpretados.slice(2).map(([, texto]) => texto),
+    ["o violão está alto demais", "aumenta meu retorno"]);
+  const { contadores } = await c.residente.encerrar();
+  assert.deepEqual([contadores.pedidos, contadores.palavra_sem_pedido, contadores.sem_palavra], [4, 1, 3]);
+});
+
+test("PALAVRA-PAUSA: trecho curto e sem fala não consomem nem prolongam a espera, que vence sem outra fala", async (t) => {
+  const c = await escutando(t);
+  c.falar("d1", { 1: dito(CINCO) });
+  c.falar("d1", { 1: Buffer.concat([pcm(100, PEDIDO), pcm(800)]) });
+  c.falar("d1", { 1: dito(7000) });
+  await c.residente.ocioso();
+  c.falar("d1", { 1: dito(PEDIDO) });
+  await c.residente.ocioso();
+  assert.equal(c.estado.executados.length, 1);
+  c.falar("d1", { 1: dito(CINCO) });
+  await c.residente.ocioso();
+  c.falar("d1", { 1: pcm(4500) });
+  assert.equal(c.residente.contadores().palavra_sem_pedido, 1);
+  assert.equal(c.estado.interpretados.length, 1);
+});
+
+test("PALAVRA-PAUSA: a espera não passa de via e cai com troca de evento, vínculo, palavra ou conexão", async (t) => {
+  let conectado = true;
+  const c = await escutando(t, { portas: { conferirConexao: () => conectado } });
+  const ouvir = async (via, amplitude) => {
+    c.falar("d1", { [via]: dito(amplitude) });
+    await c.residente.ocioso();
+  };
+  await ouvir(1, CINCO);
+  await ouvir(2, PEDIDO);
+  for (const [trocar, desfazer] of [
+    [() => { c.estado.evento = "ensaio"; }, () => { c.estado.evento = "culto"; }],
+    [() => { c.estado.palavra = "atenção equipe"; }, () => { c.estado.palavra = "mesa de som"; }],
+    [() => { c.estado.vinculos[0].canalMesa = 9; }, () => { delete c.estado.vinculos[0].canalMesa; }],
+    [() => { conectado = false; }, () => { conectado = true; }],
+  ]) {
+    await ouvir(1, CINCO);
+    trocar();
+    await ouvir(1, PEDIDO);
+    desfazer();
+  }
+  assert.deepEqual([c.estado.interpretados, c.estado.historico], [[], []]);
+});
+
 test("ORIGEM-SEM-PESSOA: vias ociosas e ambíguas são descartadas antes da transcrição", async (t) => {
   const origens = [
     { microfone: "verde", via: 11, situacao: "sem_pessoa" },
@@ -246,9 +321,11 @@ test("PALAVRA-DESCARTE: sem a palavra nada chega ao intérprete, ao histórico n
   c.falar("d2", { 1: fala(4000) });
   await c.residente.ocioso();
   assert.equal(c.estado.transcricoes.length, 3);
-  assert.deepEqual([c.estado.interpretados, c.estado.historico, c.estado.eventos, c.estado.marcas], [[], [], [], 0]);
+  // A palavra sozinha só avisa que a via espera o pedido.
+  assert.deepEqual([c.estado.interpretados, c.estado.historico, c.estado.eventos.map(({ tipo }) => tipo), c.estado.marcas],
+    [[], [], ["palavra_ouvida"], 0]);
   const encerrado = await c.residente.encerrar();
-  assert.equal(encerrado.contadores.sem_palavra, 3);
+  assert.equal(encerrado.contadores.sem_palavra, 2);
   assert.doesNotMatch(JSON.stringify(encerrado), /violão|baixo/);
 });
 

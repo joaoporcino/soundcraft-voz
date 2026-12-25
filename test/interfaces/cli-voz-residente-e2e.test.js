@@ -977,6 +977,25 @@ test("VOZ-ESCUTA-REAL: anuncia antes de abrir, descarta sem palavra e ajusta só
   assert.doesNotMatch(JSON.stringify([historico, e.linhas()]), /aumenta meu retorno|alto demais|chave-ficticia/);
 });
 
+test("PALAVRA-PAUSA: depois de ouvir só a palavra, o pedido seguinte ajusta o AUX da pessoa no simulador", async (t) => {
+  const c = await prepararEscuta(t);
+  const e = escuta(t, c, { json: false, frases: { 1000: "mesa de som", 2000: "aumenta meu retorno" } });
+  await e.pronto();
+  await esperar(0);
+  e.falar("usb", 1000);
+  for (let i = 0; i < 500 && !e.linhas().some((linha) => linha.startsWith("Ouvi ")); i += 1) await esperar(2);
+  e.falar("usb", 2000, 500);
+  for (let i = 0; i < 500 && !e.linhas().some((linha) => linha.startsWith("pedido")); i += 1) await esperar(2);
+  e.terminar();
+  assert.equal(await e.execucao, 0);
+  const linhas = e.linhas();
+  assert.ok(linhas.includes("Ouvi “mesa de som”. Diga o pedido."));
+  assert.deepEqual(e.pedidos, Array(3).fill("aumenta meu retorno"));
+  assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
+  assert.match(linhas.at(-1), /palavra_sem_pedido=0 /);
+  assert.doesNotMatch(linhas.join("\n"), /aumenta meu retorno/);
+});
+
 test("VOZ-ESCUTA-RETORNO: anuncia a escuta aberta e cada motivo de descarte uma vez, sem o que foi dito", async (t) => {
   const c = await prepararEscuta(t);
   const e = escuta(t, c, { json: false });

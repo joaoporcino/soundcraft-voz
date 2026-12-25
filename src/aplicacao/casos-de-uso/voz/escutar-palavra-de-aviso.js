@@ -5,7 +5,9 @@
 import {
   camposVinculoComputador, mesmoDispositivo, situacaoEntradaComputador, taxaDeEscuta,
 } from "../../../dominio/voz/vinculo-entrada-computador.js";
-import { pedidoDepoisDaPalavra } from "../../../dominio/voz/palavra-de-aviso.js";
+import {
+  ESPERA_DO_PEDIDO_MS, pedidoDepoisDaPalavra, somenteAPalavra, temPalavras,
+} from "../../../dominio/voz/palavra-de-aviso.js";
 import { diverge, resolverEntradaDaPessoa } from "./resolver-entrada-da-pessoa.js";
 import { iniciarCiclosDoPedido, registrarDesfechoPiloto } from "./registrar-desfecho-piloto.js";
 
@@ -28,7 +30,7 @@ export function escutarPalavraDeAviso(
   const fila = [];
   const capturas = [];
   const contadores = {
-    sem_palavra: 0, sem_fala: 0, falha_transcricao: 0, fila_cheia: 0, espera_excedida: 0,
+    sem_palavra: 0, palavra_sem_pedido: 0, sem_fala: 0, falha_transcricao: 0, fila_cheia: 0, espera_excedida: 0,
     sem_pessoa: 0, invalidado: 0, trecho_longo: 0, trecho_curto: 0, falha: 0, pedidos: 0,
   };
   let consumo = Promise.resolve();
@@ -81,6 +83,45 @@ export function escutarPalavraDeAviso(
   }
 
   const vigente = ({ via, chave }) => !controle.signal.aborted && !via.caida && retrato(via)?.chave === chave;
+
+  const noPrazo = (espera, inicioMs) => inicioMs - espera.fimMs <= ESPERA_DO_PEDIDO_MS;
+
+  function vencer(via) {
+    via.espera = undefined;
+    contar("palavra_sem_pedido");
+  }
+
+  /** O prazo passou no áudio da via e nenhuma fala começada dentro dele ainda pode chegar. */
+  function conferirEspera(via) {
+    const { espera } = via;
+    if (!espera || via.caida || noPrazo(espera, via.posicaoMs)) return;
+    if (via.falando && noPrazo(espera, via.aberto?.inicioMs)) return;
+    if ([...via.pendentes].some((item) => noPrazo(espera, item.inicioMs))) return;
+    vencer(via);
+  }
+
+  /** O pedido do trecho: o que veio depois da palavra ou, na espera da via, o trecho inteiro. */
+  function pedidoDe(item, texto) {
+    const { via } = item;
+    let { espera } = via;
+    if (espera && !noPrazo(espera, item.inicioMs)) {
+      vencer(via);
+      espera = undefined;
+    } else if (espera && (espera.chave !== item.chave || (conferirConexao && !conferirConexao()))) {
+      via.espera = espera = undefined;
+      contar("invalidado");
+    }
+    if (somenteAPalavra(texto, item.palavra)) {
+      via.espera = { fimMs: item.fimMs, chave: item.chave };
+      const { pessoa, via: numero } = item.vinculo;
+      avisar({ tipo: "palavra_ouvida", pessoa, via: numero, palavra: item.palavra });
+      return null;
+    }
+    const depois = pedidoDepoisDaPalavra(texto, item.palavra);
+    const pedido = depois ?? (espera ? texto.trim() : undefined);
+    if (pedido !== undefined) via.espera = undefined;
+    return pedido;
+  }
 
   async function atender(item, pedido) {
     const { pessoa, via } = item.vinculo;
@@ -143,7 +184,9 @@ export function escutarPalavraDeAviso(
       return contar(transcricao?.estado === "sem_fala" ? "sem_fala" : "falha_transcricao");
     }
     if (!vigente(item)) return contar("invalidado");
-    const pedido = pedidoDepoisDaPalavra(transcricao.texto, item.palavra);
+    if (!temPalavras(transcricao.texto)) return contar("sem_fala");
+    const pedido = pedidoDe(item, transcricao.texto);
+    if (pedido === null) return;
     if (pedido === undefined) return contar("sem_palavra");
     await atender(item, pedido);
   }
@@ -153,7 +196,10 @@ export function escutarPalavraDeAviso(
     consumindo = true;
     try {
       while (fila.length && !controle.signal.aborted) {
-        await tratar(fila.shift()).catch(() => contar("falha"));
+        const item = fila.shift();
+        await tratar(item).catch(() => contar("falha"));
+        item.via.pendentes.delete(item);
+        conferirEspera(item.via);
       }
     } finally {
       consumindo = false;
@@ -163,22 +209,28 @@ export function escutarPalavraDeAviso(
   function enfileirar(item) {
     if (fila.length >= maximoNaFila) return contar("fila_cheia");
     fila.push(item);
+    item.via.pendentes.add(item);
     if (!consumindo) consumo = consumir();
   }
 
   function receber(via, dados) {
     if (via.caida || controle.signal.aborted) return;
     try {
+      via.posicaoMs += (dados.length / 2 / via.taxa) * 1000;
       for (const evento of via.detector.receber(dados)) {
-        if (evento.tipo === "inicio") via.aberto = retrato(via);
-        else if (evento.tipo === "descartado") contar(evento.motivo);
+        via.falando = evento.tipo === "inicio";
+        if (via.falando) {
+          const atual = retrato(via);
+          via.aberto = atual && { ...atual, inicioMs: evento.emMs };
+        } else if (evento.tipo === "descartado") contar(evento.motivo);
         else if (via.aberto?.semPessoa) contar("sem_pessoa");
         else if (via.aberto?.motivo) {
           contar("invalidado");
           avisar({ tipo: "via_recusada", microfone: via.microfone, via: via.vinculo.via, motivo: via.aberto.motivo });
-        } else if (via.aberto) enfileirar({ via, ...via.aberto, pcm: evento.pcm, chegou: agora() });
+        } else if (via.aberto) enfileirar({ via, ...via.aberto, fimMs: evento.fimMs, pcm: evento.pcm, chegou: agora() });
         else contar("invalidado");
       }
+      conferirEspera(via);
     } catch {
       // Falha no tratamento de uma via não pode encerrar a captura das outras.
       contar("falha");
@@ -189,6 +241,7 @@ export function escutarPalavraDeAviso(
     if (controle.signal.aborted) return;
     for (const via of vias) {
       via.caida = true;
+      via.espera = undefined;
       avisar({ tipo: "via_encerrada", pessoa: via.pessoa, via: via.vinculo.via, motivo,
         ...(via.microfone && { microfone: via.microfone }) });
     }
@@ -212,7 +265,7 @@ export function escutarPalavraDeAviso(
       }
       const via = {
         pessoa: vinculo.pessoa, vinculo, microfone, assinatura: assinaturaDe(vinculo), taxa,
-        detector: criarDetector({ taxa }),
+        detector: criarDetector({ taxa }), posicaoMs: 0, falando: false, pendentes: new Set(),
       };
       if (!grupos.has(entrada.identificador)) grupos.set(entrada.identificador, []);
       grupos.get(entrada.identificador).push(via);

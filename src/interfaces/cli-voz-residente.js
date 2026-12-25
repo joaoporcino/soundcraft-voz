@@ -1,6 +1,7 @@
 /** Entrada da CLI para o residente de voz. */
 const DESCARTES = Object.freeze({
   sem_palavra: "a frase não começou com a palavra de aviso",
+  palavra_sem_pedido: "ouvi só a palavra de aviso e o pedido não veio a tempo",
   sem_fala: "não reconheci fala no som",
   trecho_curto: "som curto demais",
   trecho_longo: "fala longa demais",
@@ -21,6 +22,7 @@ function linhaDeEscuta(evento) {
     return texto(`Escuta de ${entradas.join(", ")}. Palavra de aviso “${palavra}”. Mesa ${endereco}. ${envio}`);
   }
   if (tipo === "escutando") return texto(`Escutando. Diga “${palavra}” e o pedido na mesma frase, sem pausa.`);
+  if (tipo === "palavra_ouvida") return texto(`Ouvi “${palavra}”. Diga o pedido.`);
   if (tipo === "descarte") return `Descartado: ${DESCARTES[motivo] ?? motivo}.`;
   if (tipo) return texto([tipo, pessoa ?? evento.microfone, estado, motivo, evento.registro].filter(Boolean).join(" · "));
   if (contadores) return `${estado} · ${Object.entries(contadores).map(([nome, n]) => nome + "=" + n).join(" ")}`;

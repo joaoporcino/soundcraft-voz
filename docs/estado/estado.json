@@ -17442,6 +17442,33 @@
               "cenario": "VOZ-ESCUTA-RETORNO: anuncia a escuta aberta e cada motivo de descarte uma vez, sem o que foi dito"
             }
           ]
+        },
+        {
+          "id": "PALAVRA-PAUSA",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js",
+            "src/dominio/voz/palavra-de-aviso.js",
+            "src/dominio/voz/detector-de-fala.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-PAUSA: a fala seguinte da mesma via é o pedido, uma vez, se começar em até 5 s"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-PAUSA: trecho curto e sem fala não consomem nem prolongam a espera, que vence sem outra fala"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-PAUSA: a espera não passa de via e cai com troca de evento, vínculo, palavra ou conexão"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-PAUSA: depois de ouvir só a palavra, o pedido seguinte ajusta o AUX da pessoa no simulador"
+            }
+          ]
         }
       ]
     },

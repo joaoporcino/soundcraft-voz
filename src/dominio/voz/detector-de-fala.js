@@ -27,7 +27,8 @@ function potencia(quadro) {
 
 /**
  * `receber` devolve, na ordem, `inicio` quando a fala começa e `trecho` (com `pcm`) ou `descartado` (com
- * `motivo`) quando ela termina. Trecho acima do máximo é descartado inteiro, sem cortar o pedido ao meio.
+ * `motivo`) quando ela termina. `inicio.emMs` e `trecho.fimMs` são a posição, no áudio da via, do começo e do
+ * fim da fala. Trecho acima do máximo é descartado inteiro, sem cortar o pedido ao meio.
  */
 export function criarDetectorDeFala({ taxa, ...ajustes }) {
   const { limiarDbfs, minimoFalaMs, silencioMs, maximoMs, margemMs } = { ...AJUSTES_DETECTOR_DE_FALA, ...ajustes };
@@ -36,9 +37,11 @@ export function criarDetectorDeFala({ taxa, ...ajustes }) {
   let resto = new Uint8Array(0);
   let margem = [];
   let trecho = null;
+  let posicaoMs = 0;
 
   function processar(quadro, eventos) {
     const fala = potencia(quadro) >= limiar;
+    posicaoMs += QUADRO_MS;
     if (!trecho) {
       if (!fala) {
         margem.push(quadro);
@@ -47,7 +50,7 @@ export function criarDetectorDeFala({ taxa, ...ajustes }) {
       }
       trecho = { quadros: margem, falaMs: 0, silencioMs: 0, duracaoMs: margem.length * QUADRO_MS, longo: false };
       margem = [];
-      eventos.push({ tipo: "inicio" });
+      eventos.push({ tipo: "inicio", emMs: posicaoMs - QUADRO_MS });
     }
     trecho.duracaoMs += QUADRO_MS;
     trecho.silencioMs = fala ? 0 : trecho.silencioMs + QUADRO_MS;
@@ -61,7 +64,7 @@ export function criarDetectorDeFala({ taxa, ...ajustes }) {
     if (trecho.silencioMs < silencioMs) return;
     if (!trecho.longo) {
       eventos.push(trecho.falaMs < minimoFalaMs ? { tipo: "descartado", motivo: "trecho_curto" }
-        : { tipo: "trecho", pcm: juntar(trecho.quadros) });
+        : { tipo: "trecho", pcm: juntar(trecho.quadros), fimMs: posicaoMs - trecho.silencioMs });
     }
     trecho = null;
   }
