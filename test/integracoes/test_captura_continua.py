@@ -29,30 +29,37 @@ class Comandos:
         return b""
 
 
+class Estado:
+    def __init__(self, estouro=False):
+        self.input_overflow = estouro
+
+
 class Fluxo:
+    """Entrega os blocos pelo callback já no início. Com `acaba`, o driver encerra o fluxo sozinho."""
+
     samplerate = 48000.0
 
-    def __init__(self, blocos, perdas=(), comandos=None):
+    def __init__(self, blocos, perdas=(), acaba=True):
         self.blocos = list(blocos)
         self.perdas = perdas
-        self.comandos = comandos
+        self.acaba = acaba
         self.iniciado = self.fechado = self.lidos = 0
+        self.ao_receber = self.ao_terminar = None
+
+    def entregar(self, dados):
+        self.lidos += 1
+        self.ao_receber(dados, 2, None, Estado(self.lidos in self.perdas))
 
     def start(self):
         self.iniciado += 1
+        for bloco in self.blocos:
+            self.entregar(bloco)
+        if self.acaba:
+            self.ao_terminar()
 
     def close(self):
         self.fechado += 1
-
-    def read(self, _quadros):
-        self.lidos += 1
-        if self.comandos:
-            self.comandos.fim.set()
-            time.sleep(0.001)
-            return self.blocos[0], False
-        if not self.blocos:
-            raise OSError("texto bruto do driver")
-        return self.blocos.pop(0), self.lidos in self.perdas
+        self.ao_terminar()
 
 
 class Fonte:
@@ -66,6 +73,8 @@ class Fonte:
 
     def abrir(self, **kwargs):
         self.aberturas.append(kwargs)
+        if self.fluxo:
+            self.fluxo.ao_receber, self.fluxo.ao_terminar = kwargs["ao_receber"], kwargs["ao_terminar"]
         return self.fluxo
 
 
@@ -183,13 +192,78 @@ def test_fim_da_entrada_antes_de_iniciar_fecha_sem_capturar():
     assert (fluxo.iniciado, fluxo.lidos, fluxo.fechado) == (0, 0, 1)
 
 
-def test_fim_da_entrada_durante_a_captura_encerra_e_fecha_o_fluxo():
+def test_fim_da_entrada_durante_a_entrega_encerra_sem_falha_e_fecha_o_fluxo():
     comandos = Comandos(b"iniciar\n")
-    fluxo = Fluxo([array("h", [0] * 8).tobytes()], comandos=comandos)
+    bloco = array("h", [0] * 8).tobytes()
+
+    class Continuo(Fluxo):
+        def start(self):
+            self.iniciado += 1
+            self.parar = threading.Event()
+
+            def entregar():
+                while not self.parar.is_set():
+                    self.entregar(bloco)
+                    if self.lidos == 3:
+                        comandos.fim.set()
+                    time.sleep(0.001)
+
+            self.thread = threading.Thread(target=entregar)
+            self.thread.start()
+
+        def close(self):
+            self.parar.set()
+            self.thread.join()
+            super().close()
+
+    fluxo = Continuo([], acaba=False)
     codigo, saida = executar(["--abrir", pedido()], Fonte(fluxo), comandos)
     assert codigo == 0
-    assert len(saida) == fluxo.lidos + 1
+    assert [tipo for tipo, _ in saida[1:]] == [b"B"] * (len(saida) - 1)
     assert (fluxo.iniciado, fluxo.fechado) == (1, 1)
+
+
+def test_fim_do_fluxo_sem_pedido_entrega_a_fila_e_vira_falha():
+    fluxo = Fluxo([array("h", [0] * 8).tobytes()] * 3)
+    comandos = Comandos(b"iniciar\n")
+    codigo, saida = executar(["--abrir", pedido()], Fonte(fluxo), comandos)
+    comandos.fim.set()
+    assert codigo == 1
+    assert [tipo for tipo, _ in saida] == [b"J", b"B", b"B", b"B", b"J"]
+    assert controle(saida[-1]) == {"tipo": "falha", "motivo": "falha_dispositivo_audio"}
+
+
+def test_fila_cheia_descarta_sem_bloquear_o_callback_e_marca_perda_no_proximo(monkeypatch):
+    monkeypatch.setattr(modulo, "FILA_BLOCOS", 2)
+    bloco = array("h", [0] * 8).tobytes()
+    fluxo = Fluxo([bloco] * 4, acaba=False)
+
+    class Saida(io.BytesIO):
+        """Depois do primeiro bloco escrito há uma vaga: chega mais um e o driver encerra."""
+
+        def flush(self):
+            if self.getvalue().count(b"B\x0d\x00\x00\x00") == 1 and fluxo.lidos == 4:
+                fluxo.entregar(bloco)
+                fluxo.ao_terminar()
+
+    saida = Saida()
+    comandos = Comandos(b"iniciar\n")
+    modulo.main(["--abrir", pedido()], criar_fonte=lambda: Fonte(fluxo), comandos=comandos, saida=saida)
+    comandos.fim.set()
+    entregues = [struct.unpack("<IB", conteudo[:5]) for tipo, conteudo in quadros(saida.getvalue()) if tipo == b"B"]
+    assert entregues == [(1, 0), (2, 0), (3, 1)]
+
+
+def test_fonte_real_abre_com_callback_e_aviso_de_fim():
+    pedidos = []
+    fonte = object.__new__(modulo.FonteSounddevice)
+    sd = type("Sd", (), {"RawInputStream": staticmethod(lambda **kwargs: pedidos.append(kwargs))})
+    fonte.diagnostico = type("Diagnostico", (), {"sd": sd})
+    fonte.abrir(
+        indice=1, asio_canais=None, canais_abertos=2, taxa=16000, representacao="int16", quadros=1600,
+        ao_receber=print, ao_terminar=repr,
+    )
+    assert (pedidos[0]["callback"], pedidos[0]["finished_callback"]) == (print, repr)
 
 
 def test_fonte_real_indisponivel_e_informada_sem_texto_do_driver():
@@ -199,3 +273,65 @@ def test_fonte_real_indisponivel_e_informada_sem_texto_do_driver():
     saida = io.BytesIO()
     assert modulo.main(["--listar"], criar_fonte=falhar, comandos=Comandos(), saida=saida) == 1
     assert controle(quadros(saida.getvalue())[0]) == {"tipo": "falha", "motivo": "backend_indisponivel"}
+
+
+class FonteDeTaxas(Fonte):
+    def __init__(self, entradas, aceitas, presas=()):
+        super().__init__()
+        self.entradas, self.aceitas, self.presas = entradas, aceitas, presas
+        self.consultas = []
+        self.solta = threading.Event()
+
+    def listar(self):
+        return self.entradas
+
+    def aceita(self, entrada, taxa):
+        self.consultas.append((entrada["indice"], taxa))
+        if entrada["indice"] in self.presas:
+            self.solta.wait(30)
+        return taxa in self.aceitas.get(entrada["indice"], ())
+
+
+def entrada(indice, api="Windows WASAPI", padrao=False):
+    return {"indice": indice, "nome": f"Entrada {indice}", "api": api, "canais": 2, "padrao_api": padrao}
+
+
+def test_listagem_informa_taxas_aceitas_e_o_padrao_do_windows_sem_abrir_fluxo():
+    fonte = FonteDeTaxas(
+        [entrada(1, padrao=True), entrada(2, api="ASIO", padrao=True), entrada(3)],
+        {1: (48000,), 2: (44100, 48000)},
+    )
+    _, saida = executar(["--listar"], fonte, Comandos())
+    lidas = controle(saida[0])["entradas"]
+    assert [(item["taxas"], item.get("padrao")) for item in lidas] == [
+        ([48000], True), ([48000, 44100], None), ([], None),
+    ]
+    assert fonte.aberturas == []
+
+
+def test_driver_sem_resposta_nao_trava_a_listagem(monkeypatch):
+    monkeypatch.setattr(modulo, "PRAZO_CONSULTA_S", 0.05)
+    fonte = FonteDeTaxas([entrada(1), entrada(2)], {2: (16000,)}, presas=(1,))
+    inicio = time.monotonic()
+    _, saida = executar(["--listar"], fonte, Comandos())
+    fonte.solta.set()
+    assert time.monotonic() - inicio < 5
+    assert [item["taxas"] for item in controle(saida[0])["entradas"]] == [None, [16000]]
+
+
+def test_fonte_real_consulta_o_formato_sem_criar_fluxo():
+    class Erro(Exception):
+        pass
+
+    pedidos = []
+
+    def conferir(**kwargs):
+        pedidos.append(kwargs)
+        if kwargs["samplerate"] != 48000:
+            raise Erro("Invalid sample rate")
+
+    fonte = object.__new__(modulo.FonteSounddevice)
+    sd = type("Sd", (), {"PortAudioError": Erro, "check_input_settings": staticmethod(conferir)})
+    fonte.diagnostico = type("Diagnostico", (), {"sd": sd})
+    assert [fonte.aceita(entrada(7), taxa) for taxa in (16000, 48000)] == [False, True]
+    assert pedidos[0] == {"device": 7, "channels": 2, "dtype": "int16", "samplerate": 16000}

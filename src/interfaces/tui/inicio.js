@@ -22,9 +22,9 @@ const AREAS = [
     descricao: "Mesa, conexões entre portas, fontes, retornos e pendências do levantamento." },
   { chave: "voz", rotulo: "Áudio e voz", operacao: "entrada_computador_consultar", grupo: CADASTROS,
     descricao: "De qual entrada de áudio do computador vem a voz de cada pessoa." },
+  { chave: "configuracao", rotulo: "Configurações da instalação", operacao: "instalacao_configuracoes_consultar", grupo: CADASTROS },
   { chave: "mesa", rotulo: "Mesa", grupo: OPERACAO_DA_MESA,
     descricao: "Nível, mute e processamentos na mesa simulada." },
-  { chave: "configuracao", rotulo: "Configurações da instalação", operacao: "instalacao_configuracoes_consultar", grupo: CADASTROS },
 ];
 
 function situacaoCadastros(resposta) {

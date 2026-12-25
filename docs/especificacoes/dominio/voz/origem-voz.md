@@ -54,15 +54,27 @@ A [interface de captura](../../integracoes/capturador-audio.md) descreve como ob
 1. A captura abre as entradas do computador com [vínculo fixo](vinculo-entrada-computador.md) de pessoa ativa e, no USB da mesa, as vias dos [microfones do evento](origem-microfone-mesa.md#origens-do-momento). Via sem pessoa não é transcrita.
 2. O detector de voz separa os trechos de fala de cada via, sem misturar vias, e a transcrição ocorre neste computador.
 3. A palavra é procurada no início do trecho transcrito, sem diferenciar acento, caixa ou pontuação. Palavra parecida não vale.
-4. Sem a palavra, áudio e texto são descartados. Não vão ao provedor, ao histórico nem ao log.
-5. Com a palavra, só o que vem depois dela segue para o [laço do harness](../../harness-interpretacao.md#voz-e-texto-no-mesmo-loop), com a pessoa da origem como ator. A palavra ouvida não concede permissão.
-6. A palavra sozinha, sem pedido em seguida, não gera comando.
+4. Sem a palavra, áudio e texto são descartados. Não vão ao provedor, ao histórico nem ao log. A exceção é o trecho dentro da espera da regra 6. A transcrição não é mostrada, salvo no [teste do microfone](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#teste-do-microfone).
+5. Com a palavra, só o que vem depois dela segue para o [laço do harness](../../harness-interpretacao.md#voz-e-texto-no-mesmo-loop), com a pessoa da origem como ator. A palavra ouvida não concede permissão, e a ACL é conferida como sempre.
+6. A palavra sozinha não gera comando e deixa aquela via à espera do pedido. Se a próxima fala transcrita da mesma via começar em até 5 s depois do fim da fala da palavra, o texto inteiro dela é o pedido e vai ao intérprete, sem repetir a palavra.
+
+**Decisão de 25/12/2026 (usuário):** à pergunta “Aceitar uma pausa curta entre “mesa de som” e o pedido?”, a resposta foi “Sim, até 5 segundos”.
+
+**Decisão de 25/12/2026 (usuário):** à pergunta “Crio um modo de teste que mostra na tela o que o programa entendeu da sua fala?”, a resposta foi “Pode criar”, sabendo que o modo só roda quando ligado, não grava nada e não chama o Jev. A exceção vale só para o comando `voz testar`.
+
+Sobre a espera da regra 6:
+
+- A pausa é medida no áudio da via, do fim da fala da palavra ao começo da fala seguinte. Os 700 ms de silêncio que fecham o trecho fazem parte dela, e o tempo de transcrição não conta. O prazo de 5 s é constante do domínio.
+- Vale para um único trecho. Se ele começar com a palavra, vale a regra normal, e a palavra sozinha recomeça a espera.
+- Não passa para outra via nem para outra pessoa. Troca de vínculo, pessoa, evento, palavra ou conexão entre os dois trechos a cancela, pela mesma conferência de origem usada no pedido.
+- Trecho curto, longo demais ou sem fala transcrita não consome nem prolonga a espera. Queda da via e encerramento a descartam.
+- Fala que começa depois do prazo segue a regra normal. A palavra que ficou sem pedido é contada como `palavra_sem_pedido`.
 
 A palavra é um texto de uma a cinco palavras; quanto mais curta ou comum, maior o risco de disparo em conversa. Fica com a configuração da instalação, ao lado do limite de horas do [calendário](../eventos/calendario.md), e muda pela CLI e pelo terminal por quem administra a instalação. Os caminhos e limites ficam na [configuração do serviço de voz](configuracao-servico-voz.md). As operações são `instalacao_palavra_aviso_consultar` e `instalacao_palavra_aviso_definir` (`palavra`, `revisao`), na CLI e no terminal; a alteração por voz ainda não existe. A palavra é gravada no documento JSON de cadastros; sem gravação, vale o padrão, e a consulta não reescreve o arquivo. O SQLite experimental não tem o campo.
 
 O detector atual separa os trechos só pelo nível do sinal: fala acima de -45 dBFS, encerrada por 700 ms de silêncio, com no mínimo 200 ms e no máximo 15 s; o trecho maior é descartado inteiro. Música e ruído acima do limiar contam como fala. Esses valores não foram medidos no local.
 
-Está em aberto na PU-50 se a palavra pode aparecer no meio da frase e se o pedido pode vir num trecho seguinte, depois de uma pausa. A capacidade do computador para transcrever todos os microfones ao mesmo tempo ainda não foi medida: a fila é limitada, e um trecho que espere além do limite é descartado com registro da contagem, sem o conteúdo. O [roteiro T9](../../../avaliacoes.md#t9--palavra-de-aviso) mede os disparos falsos.
+Está em aberto na PU-50 se a palavra pode aparecer no meio da frase. A capacidade do computador para transcrever todos os microfones ao mesmo tempo ainda não foi medida: a fila é limitada, e um trecho que espere além do limite é descartado com registro da contagem, sem o conteúdo. O [roteiro T9](../../../avaliacoes.md#t9--palavra-de-aviso) mede os disparos falsos.
 
 ## Histórico da decisão
 

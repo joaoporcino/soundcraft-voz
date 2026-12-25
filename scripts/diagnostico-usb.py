@@ -18,6 +18,8 @@ BLOCO_MAX_MS = 1_000
 AMOSTRAGEM_MIN_HZ = 8_000
 AMOSTRAGEM_MAX_HZ = 192_000
 PISO_DBFS = -120.0
+# O PortAudio não implementa a leitura bloqueante nestas APIs: devolve sucesso sem áudio.
+APIS_SEM_LEITURA_BLOQUEANTE = ("Windows DirectSound", "Windows WDM-KS")
 
 
 def configurar_saida_utf8():
@@ -144,6 +146,11 @@ def imprimir_linha_ao_vivo(canais_indices, bloco):
     print(" | ".join(partes), file=sys.stderr, flush=True)
 
 
+def conferir_leitura(entrada):
+    if entrada["api"] in APIS_SEM_LEITURA_BLOQUEANTE:
+        raise ValueError("api_sem_leitura_bloqueante")
+
+
 def medir_niveis(args):
     if not (DURACAO_MIN_MS <= args.duracao_ms <= DURACAO_MAX_MS):
         raise ValueError("duracao_fora_da_faixa")
@@ -153,6 +160,7 @@ def medir_niveis(args):
         raise ValueError("amostragem_fora_da_faixa")
 
     entrada = resolver_entrada(args.dispositivo, args.api)
+    conferir_leitura(entrada)
     total_canais = entrada["canais"]
     if args.canais is not None:
         try:
@@ -260,6 +268,7 @@ def capturar_trecho(args):
     if not (BLOCO_MIN_MS <= args.bloco_ms <= BLOCO_MAX_MS):
         raise ValueError("bloco_fora_da_faixa")
     entrada = resolver_entrada(args.dispositivo, args.api)
+    conferir_leitura(entrada)
     total_canais = entrada["canais"]
     if not 1 <= args.canal <= total_canais:
         raise ValueError("canal_fora_da_faixa")

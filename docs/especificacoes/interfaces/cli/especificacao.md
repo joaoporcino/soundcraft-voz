@@ -121,6 +121,10 @@ A consulta e a ficha mostram o cadastro e os valores efetivos. Confira Configura
 
 A saída traz uma linha por aviso, via recusada na abertura, pedido, queda e resultado, em JSON por linha com `--json`. Ctrl+C termina com `cancelado`, contadores e código 0. Recusa ou falha retorna 1.
 
+### Teste do microfone
+
+`soundcraft voz testar` mostra o que a [escuta entendeu de cada trecho](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#teste-do-microfone), sem gravar nem enviar. Não tem opções e recusa `--json`. Ctrl+C termina com `cancelado`, contadores e código 0. Recusa ou falha retorna 1. Só no terminal local, como `voz escutar`.
+
 ### Processamentos de canal
 
 Os [processamentos de um canal de entrada](../../aplicacao/executor-operacoes.md#processamentos-de-canal) usam o grupo `mesa canal`, com `--mesa ID --canal canal-N` em todos:

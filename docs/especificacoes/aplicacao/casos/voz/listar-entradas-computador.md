@@ -2,7 +2,7 @@
 nome: "Listar entradas de áudio do computador"
 resumo: "Informa os dispositivos de entrada observados agora, sem abrir nenhum."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-25"
 links_referencia: ["../../../dominio/voz/vinculo-entrada-computador.md", "../../../integracoes/capturador-audio.md"]
 ---
 ## Situação atual
@@ -26,6 +26,8 @@ Nenhum parâmetro. Porta `descoberta`, com `listar()`, montada pela composição
 1. Pede a enumeração à porta, sem abrir fluxo.
 2. Retira o identificador, que contém o índice.
 3. Marca `ambigua` quando nome e API se repetem.
+4. Põe primeiro as entradas padrão do Windows, com `padrao: true`.
+5. Marca `indisponivel: "taxa_nao_suportada"` na entrada que recusou todas as taxas da [escuta](escutar-palavra-de-aviso.md#fluxo).
 
 ## Autorização
 
@@ -41,4 +43,5 @@ Nenhum.
 
 ## Critérios de aceite
 
+- `CAPTURA-TAXA`: a entrada padrão do Windows vem primeiro e marcada, a que a escuta não abre aparece como indisponível com o motivo e nenhum fluxo é aberto na consulta.
 - `ENTRADA-COMPUTADOR-DESCOBERTA`: lista sem índice, marca repetidos e orienta quando o backend não responde, com o comando de instalação pronto para copiar.

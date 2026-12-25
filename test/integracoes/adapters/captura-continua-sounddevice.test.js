@@ -32,11 +32,11 @@ function cenario(t, nome, opcoes = {}) {
   return { backend, processos, capturador: criarCapturadorAudio({ backend }) };
 }
 
-async function ateFim(capturador, opcoes = {}) {
+async function ateFim(capturador, opcoes = {}, formato = pedido.formato) {
   const blocos = [];
   let avisar;
   const fim = new Promise((resolver) => { avisar = resolver; });
-  const inicio = await capturador.iniciarCaptura(pedido, {
+  const inicio = await capturador.iniciarCaptura({ ...pedido, formato }, {
     aoBloco: (bloco) => blocos.push(bloco), aoEncerrar: avisar, ...opcoes,
   });
   assert.equal(inicio.estado, "capturando");
@@ -81,6 +81,16 @@ test("perda, bloco incompleto, saída do processo, quadro truncado e falha de le
     assert.deepEqual(await capturador.encerrarCaptura(inicio.execucao), { estado: "encerrada" }, nome);
     await processos.at(-1).saiu;
   }
+});
+
+test("CAPTURA-TEMPO-REAL: áudio muito acima do tempo decorrido encerra com motivo próprio", async (t) => {
+  // Relógio parado: só a margem separa a rajada aceita do excesso.
+  const { capturador, processos } = cenario(t, "normal", { relogio: () => 0 });
+  const { inicio, blocos, fim } = await ateFim(capturador, {}, { ...pedido.formato, quadrosPorBloco: 4800 });
+  assert.deepEqual(fim, { execucao: inicio.execucao, estado: "interrompida", motivo: "audio_acima_do_tempo_real" });
+  // Blocos de 100 ms em duas vias: a margem de 10 s são 100 blocos de cada.
+  assert.equal(blocos.length, 200);
+  await processos.at(-1).saiu;
 });
 
 test("processo que não atende ao encerramento é morto no prazo", async (t) => {

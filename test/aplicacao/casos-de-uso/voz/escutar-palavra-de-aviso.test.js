@@ -77,13 +77,13 @@ function preparar({ ajustes, portas, vinculos = VINCULOS, entradas = ENTRADAS } 
   );
 
   /** `audios`: `{via: pcm}` do dispositivo; as vias são entregues intercaladas, ao mesmo tempo. */
-  function falar(entrada, audios) {
+  function falar(entrada, audios, bloco = BLOCO) {
     const fluxo = fluxos.get(entrada);
     const total = Math.max(...Object.values(audios).map((audio) => audio.length));
-    for (let inicio = 0; inicio < total; inicio += BLOCO) {
-      const dados = Buffer.alloc(BLOCO * fluxo.canais.length);
+    for (let inicio = 0; inicio < total; inicio += bloco) {
+      const dados = Buffer.alloc(bloco * fluxo.canais.length);
       fluxo.canais.forEach((via, posicao) => {
-        for (let i = 0; i < BLOCO; i += 2) {
+        for (let i = 0; i < bloco; i += 2) {
           const amostra = (audios[via]?.length ?? 0) > inicio + i ? audios[via].readInt16LE(inicio + i) : 0;
           dados.writeInt16LE(amostra, i * fluxo.canais.length + posicao * 2);
         }
@@ -92,7 +92,8 @@ function preparar({ ajustes, portas, vinculos = VINCULOS, entradas = ENTRADAS } 
     }
   }
 
-  return { estado, residente, falar, derrubar: (entrada) => fluxos.get(entrada).aoFalha("desconexao") };
+  const capturador = () => criarCapturadorAudio({ backend });
+  return { estado, residente, falar, capturador, derrubar: (entrada) => fluxos.get(entrada).aoFalha("desconexao") };
 }
 
 async function escutando(t, opcoes) {
@@ -104,6 +105,81 @@ async function escutando(t, opcoes) {
 
 /** Começo de uma fala sem o silêncio que a encerra, e o restante. */
 const partida = (amplitude) => [pcm(400, amplitude), pcm(800)];
+
+/** Silêncio, fala e o silêncio que fecha o trecho: a pausa até a próxima fala é 800 ms mais `antes`. */
+const dito = (amplitude, antes = 200) => Buffer.concat([pcm(antes), pcm(400, amplitude), pcm(800)]);
+const PEDIDO = 3000;
+const CINCO = 5000;
+
+test("PALAVRA-PAUSA: a fala seguinte da mesma via é o pedido, uma vez, se começar em até 5 s", async (t) => {
+  const c = await escutando(t);
+  const ouvir = async (amplitude, antes) => {
+    c.falar("d1", { 1: dito(amplitude, antes) });
+    await c.residente.ocioso();
+  };
+  await ouvir(CINCO);
+  assert.deepEqual(c.estado.eventos, [{ tipo: "palavra_ouvida", pessoa: "bia", via: 1, palavra: "mesa de som" }]);
+  c.estado.relogio += 900;
+  await ouvir(PEDIDO);
+  await ouvir(PEDIDO);
+  assert.deepEqual(c.estado.executados, [["bia", "o violão está alto demais"]]);
+  // 800 ms do trecho anterior mais 4200 é o limite; 20 ms além já está fora.
+  await ouvir(CINCO);
+  await ouvir(PEDIDO, 4200);
+  await ouvir(CINCO);
+  await ouvir(PEDIDO, 4220);
+  assert.equal(c.estado.interpretados.length, 2);
+  // Palavra repetida recomeça a espera; a palavra com pedido vale pela regra normal e a encerra.
+  await ouvir(CINCO);
+  await ouvir(CINCO, 3000);
+  await ouvir(PEDIDO, 3000);
+  await ouvir(CINCO);
+  await ouvir(1000);
+  await ouvir(PEDIDO);
+  assert.deepEqual(c.estado.interpretados.slice(2).map(([, texto]) => texto),
+    ["o violão está alto demais", "aumenta meu retorno"]);
+  const { contadores } = await c.residente.encerrar();
+  assert.deepEqual([contadores.pedidos, contadores.palavra_sem_pedido, contadores.sem_palavra], [4, 1, 3]);
+});
+
+test("PALAVRA-PAUSA: trecho curto e sem fala não consomem nem prolongam a espera, que vence sem outra fala", async (t) => {
+  const c = await escutando(t);
+  c.falar("d1", { 1: dito(CINCO) });
+  c.falar("d1", { 1: Buffer.concat([pcm(100, PEDIDO), pcm(800)]) });
+  c.falar("d1", { 1: dito(7000) });
+  await c.residente.ocioso();
+  c.falar("d1", { 1: dito(PEDIDO) });
+  await c.residente.ocioso();
+  assert.equal(c.estado.executados.length, 1);
+  c.falar("d1", { 1: dito(CINCO) });
+  await c.residente.ocioso();
+  c.falar("d1", { 1: pcm(4500) });
+  assert.equal(c.residente.contadores().palavra_sem_pedido, 1);
+  assert.equal(c.estado.interpretados.length, 1);
+});
+
+test("PALAVRA-PAUSA: a espera não passa de via e cai com troca de evento, vínculo, palavra ou conexão", async (t) => {
+  let conectado = true;
+  const c = await escutando(t, { portas: { conferirConexao: () => conectado } });
+  const ouvir = async (via, amplitude) => {
+    c.falar("d1", { [via]: dito(amplitude) });
+    await c.residente.ocioso();
+  };
+  await ouvir(1, CINCO);
+  await ouvir(2, PEDIDO);
+  for (const [trocar, desfazer] of [
+    [() => { c.estado.evento = "ensaio"; }, () => { c.estado.evento = "culto"; }],
+    [() => { c.estado.palavra = "atenção equipe"; }, () => { c.estado.palavra = "mesa de som"; }],
+    [() => { c.estado.vinculos[0].canalMesa = 9; }, () => { delete c.estado.vinculos[0].canalMesa; }],
+    [() => { conectado = false; }, () => { conectado = true; }],
+  ]) {
+    await ouvir(1, CINCO);
+    trocar();
+    await ouvir(1, PEDIDO);
+    desfazer();
+  }
+  assert.deepEqual([c.estado.interpretados, c.estado.historico], [[], []]);
+});
 
 test("ORIGEM-SEM-PESSOA: vias ociosas e ambíguas são descartadas antes da transcrição", async (t) => {
   const origens = [
@@ -245,9 +321,11 @@ test("PALAVRA-DESCARTE: sem a palavra nada chega ao intérprete, ao histórico n
   c.falar("d2", { 1: fala(4000) });
   await c.residente.ocioso();
   assert.equal(c.estado.transcricoes.length, 3);
-  assert.deepEqual([c.estado.interpretados, c.estado.historico, c.estado.eventos, c.estado.marcas], [[], [], [], 0]);
+  // A palavra sozinha só avisa que a via espera o pedido.
+  assert.deepEqual([c.estado.interpretados, c.estado.historico, c.estado.eventos.map(({ tipo }) => tipo), c.estado.marcas],
+    [[], [], ["palavra_ouvida"], 0]);
   const encerrado = await c.residente.encerrar();
-  assert.equal(encerrado.contadores.sem_palavra, 3);
+  assert.equal(encerrado.contadores.sem_palavra, 2);
   assert.doesNotMatch(JSON.stringify(encerrado), /violão|baixo/);
 });
 
@@ -371,4 +449,45 @@ test("PALAVRA-RESIDENTE: sem autorização ou sem via disponível nenhuma captur
     assert.equal((await c.residente.iniciar()).motivo, motivo);
     assert.deepEqual(c.estado.abertos, []);
   }
+});
+
+test("CAPTURA-TAXA: cada via abre na primeira taxa aceita e a transcrição recebe essa taxa", async (t) => {
+  for (const [taxas, taxa] of [[null, 16_000], [[16_000, 48_000], 16_000], [[48_000, 44_100], 48_000], [[44_100], 44_100]]) {
+    const pedidos = [];
+    const recebidas = [];
+    const c = preparar({
+      entradas: [{ ...ENTRADAS[1], taxas }],
+      portas: { async transcrever({ pcm: audio, taxa: informada }) {
+        recebidas.push([informada, audio.length]);
+        return { estado: "sem_fala" };
+      }, criarCapturador: () => {
+        const real = c.capturador();
+        return { ...real, iniciarCaptura: (pedido, opcoes) => {
+          pedidos.push(pedido.formato);
+          return real.iniciarCaptura(pedido, opcoes);
+        } };
+      } },
+    });
+    t.after(() => c.residente.encerrar());
+    assert.equal((await c.residente.iniciar()).estado, "escutando");
+    assert.deepEqual(pedidos, [{ taxa, representacao: "int16", quadrosPorBloco: taxa / 10 }]);
+    // Meio segundo de fala entre silêncios, em amostras da taxa aberta.
+    const audio = Buffer.alloc(taxa * 2 * 2);
+    for (let i = taxa * 0.6; i < taxa * 1.6; i += 2) audio.writeInt16LE(1000, i);
+    for (let i = 0; i < audio.length; i += taxa / 5) {
+      c.falar("d2", { 1: audio.subarray(i, i + taxa / 5) }, taxa / 5);
+    }
+    await c.residente.ocioso();
+    // Trecho: 300 ms de margem, 500 ms de fala e 700 ms de silêncio.
+    assert.deepEqual(recebidas, [[taxa, taxa * 1.5 * 2]], String(taxa));
+  }
+});
+
+test("CAPTURA-TAXA: dispositivo sem taxa aceita é recusado sem abrir e os demais seguem", async (t) => {
+  const c = preparar({ entradas: [ENTRADAS[0], { ...ENTRADAS[1], taxas: [] }] });
+  t.after(() => c.residente.encerrar());
+  const inicio = await c.residente.iniciar();
+  assert.deepEqual(inicio.vias.find(({ pessoa }) => pessoa === "duda"),
+    { pessoa: "duda", via: 1, estado: "recusada", motivo: "taxa_nao_suportada" });
+  assert.deepEqual(c.estado.abertos, [["d1", [1, 2]]]);
 });

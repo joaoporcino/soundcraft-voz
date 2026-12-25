@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 const BYTES_POR_AMOSTRA = Object.freeze({ int16: 2, float32: 4 });
 const MOTIVOS_DO_BACKEND = new Set([
   "backend_indisponivel", "dispositivo_ausente", "permissao_negada", "sobrecarga_de_captura",
-  "desconexao", "captura_interrompida", "falha_dispositivo_audio",
+  "desconexao", "captura_interrompida", "audio_acima_do_tempo_real", "falha_dispositivo_audio",
 ]);
 const inteiroEntre = (valor, minimo, maximo) => Number.isSafeInteger(valor) && valor >= minimo && valor <= maximo;
 const texto = (valor) => typeof valor === "string" && valor.trim() !== "";
@@ -24,13 +24,13 @@ function conferirPedido(pedido) {
 }
 
 function copiarEntrada(entrada) {
-  const { identificador, nome = null, api = null, canais = null, taxas = null } = entrada ?? {};
+  const { identificador, nome = null, api = null, canais = null, taxas = null, padrao } = entrada ?? {};
   if (!texto(identificador) || (nome !== null && typeof nome !== "string") || (api !== null && typeof api !== "string")
     || (canais !== null && !inteiroEntre(canais, 1, Number.MAX_SAFE_INTEGER))
     || (taxas !== null && !(Array.isArray(taxas) && taxas.every((taxa) => inteiroEntre(taxa, 1, Number.MAX_SAFE_INTEGER))))) {
     return null;
   }
-  return { identificador, nome, api, canais, taxas: taxas && [...taxas] };
+  return { identificador, nome, api, canais, taxas: taxas && [...taxas], ...(padrao === true && { padrao }) };
 }
 
 /** Separa o PCM intercalado em uma cópia por via pedida. */

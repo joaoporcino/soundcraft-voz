@@ -11,7 +11,7 @@ links_referencia: ["../../../dominio/voz/origem-voz.md", "resolver-entrada-da-pe
 
 # Escutar os microfones até a palavra de aviso
 
-Código: [escutar-palavra-de-aviso.js](../../../../../src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js). Sem ID de catálogo: a CLI o alcança por `voz_residente_simular` e `voz_escutar`.
+Código: [escutar-palavra-de-aviso.js](../../../../../src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js). Sem ID de catálogo: a CLI o alcança por `voz_residente_simular`, `voz_escutar` e `voz_testar`.
 
 ## Objetivo
 
@@ -19,11 +19,11 @@ Escutar ao mesmo tempo as entradas com vínculo de pessoa ativa e tratar como pe
 
 ## Entrada
 
-`autorizarLocal` e `autorizarJev`, `maximoNaFila` (trechos), `esperaMaximaMs` e `origem` do histórico. Portas: `vinculos`, `descoberta`, `criarCapturador` (uma [captura](../../../integracoes/capturador-audio.md) por dispositivo), `criarDetector`, `declarado` (via e canal de outra fonte, ou `null` quando a pessoa está fora dela), `palavra`, `eventoAtual`, `transcrever`, `conferirConexao` (sem arquivo do piloto), `interpretar` e `executar` (o [laço](executar-pedido-pelo-laco.md), ou o [roteador por tipo](rotear-pedido-por-tipo.md)), `abrirHistorico`, `marcarPedido`, `novoId`, `agora`, `antesDeAbrir` (aviso com as vias disponíveis) e `aoEvento`.
+`autorizarLocal` e `autorizarJev`, `maximoNaFila` (trechos), `esperaMaximaMs` e `origem` do histórico. Portas: `vinculos`, `descoberta`, `criarCapturador` (uma [captura](../../../integracoes/capturador-audio.md) por dispositivo), `criarDetector`, `declarado` (via e canal de outra fonte, ou `null` quando a pessoa está fora dela), `palavra`, `eventoAtual`, `transcrever`, `conferirConexao` (sem arquivo do piloto), `interpretar` e `executar` (o [laço](executar-pedido-pelo-laco.md), ou o [roteador por tipo](rotear-pedido-por-tipo.md)), `abrirHistorico`, `marcarPedido`, `novoId`, `agora`, `antesDeAbrir` (aviso com as vias disponíveis) `aoEvento` e, opcional, `aoDescarte`.
 
 ## Fluxo
 
-1. Resolve a [entrada de cada pessoa](resolver-entrada-da-pessoa.md) ativa e abre uma captura por dispositivo, em 16 kHz, com as vias dos vínculos e dos microfones da mesa. A montagem exclui todas as identidades de uma via repetida e anuncia `via_repetida` para cada uma, inclusive o vínculo fixo. A conferência do piloto vale na abertura e a cada trecho do USB, mesmo após troca de usuário. Se a pessoa mudar durante a escuta e a nova origem divergir do piloto, o residente publica `via_recusada` com o motivo e conta o trecho como `invalidado`.
+1. Resolve a [entrada de cada pessoa](resolver-entrada-da-pessoa.md) ativa e abre uma captura por dispositivo, com as vias dos vínculos e dos microfones da mesa. A taxa é a primeira que o dispositivo aceita entre 16000, 48000 e 44100 Hz, conforme a [descoberta](../../../integracoes/capturador-audio.md#backend-contínuo-sobre-sounddevice). Sem essa informação, vale 16000 Hz. O detector e a transcrição recebem o áudio na taxa aberta. Se o dispositivo recusar as três, cada via dele fica `recusada` com `taxa_nao_suportada`, sem abrir fluxo. A montagem exclui todas as identidades de uma via repetida e anuncia `via_repetida` para cada uma, inclusive o vínculo fixo. A conferência do piloto vale na abertura e a cada trecho do USB, mesmo após troca de usuário. Se a pessoa mudar durante a escuta e a nova origem divergir do piloto, o residente publica `via_recusada` com o motivo e conta o trecho como `invalidado`.
 2. O detector separa os trechos de cada via pelo nível do sinal. No início da fala, anota o vínculo, o evento e a palavra vigentes.
 3. Os trechos entram numa fila única e limitada. Um por vez é transcrito neste computador; o que esperou além do limite é descartado.
 4. Antes e depois da transcrição, confere que vínculo, pessoa, evento e palavra são os do início do trecho.
@@ -32,6 +32,10 @@ Escutar ao mesmo tempo as entradas com vínculo de pessoa ativa e tratar como pe
 7. Grava um desfecho por pedido no histórico, sem o texto, e publica o evento do pedido. Se `executar` devolver `desfechoGravado`, como no cadastro, nenhuma outra linha é gravada.
 
 Um pedido que muda a pessoa, o vínculo, o evento ou a palavra termina com o próprio desfecho. Num pedido com várias ações, a origem conferida é renovada depois de cada escrita dele (`renovarOrigem`), e quem falou continua sendo o ator, sempre pela ACL do contexto novo. Mudança feita por outra interface durante o pedido recusa as ações seguintes. A mudança vale do trecho seguinte em diante: o que já estava na fila com a origem antiga é invalidado.
+
+O trecho que só tem a palavra de aviso abre a [espera do pedido](../../../dominio/voz/origem-voz.md#palavra-de-aviso) daquela via, publica `palavra_ouvida` sem a transcrição e não conta como `sem_palavra`. A posição de cada fala vem do detector, no áudio da via. Sem pedido dentro do prazo, conta `palavra_sem_pedido`. A espera cancelada por troca de origem ou de conexão conta `invalidado`.
+
+Cada trecho descartado é contado. Na primeira vez de cada motivo na execução, a porta `aoDescarte` recebe só o nome do motivo. Ela não recebe áudio, texto, duração, nível nem outra medida.
 
 Encerrar cancela o que está em andamento, descarta a fila e fecha todas as capturas.
 
@@ -53,7 +57,17 @@ O comando `voz escutar` autoriza o microfone e o intérprete nesta execução. A
 
 Antes da captura, a composição verifica a configuração efetiva, a credencial, a exclusividade no computador e a mesa cadastrada. A sessão do calendário começa antes de resolver as vias. Uma linha anuncia dispositivo, via, microfone quando houver, pessoa atual ou ausência, palavra de aviso, endereço da mesa e o envio somente do texto após a palavra. A pessoa pode mudar com o evento. O laço revalida origem, conexão e ACL a cada pedido e mantém as verificações de escrita.
 
+Com a captura aberta, a saída publica `escutando`, com a palavra cadastrada, e na forma legível diz “Escutando. Diga “<palavra>” e o pedido. Se fizer uma pausa, comece o pedido em até 5 segundos.”. As vias recusadas são publicadas antes dessa linha. Depois, o primeiro trecho descartado por motivo publica `descarte`, com uma frase curta sobre o motivo (sem a palavra de aviso, som curto demais, longo demais, transcrição que falhou, espera na fila e os demais contadores). Os descartes seguintes do mesmo motivo só entram na contagem final. Com `--json`, os dois eventos saem com `tipo` e, no descarte, `motivo`. A simulação não publica esses dois eventos. Ao ouvir só a palavra, a forma legível diz “Ouvi “<palavra>”. Diga o pedido.”.
+
 A via recusada na abertura produz `via_recusada` com o motivo, e a queda de uma entrada produz `via_encerrada`; as duas preservam as demais. Cada pedido informa pessoa, estado e motivo quando houver. A saída e o histórico omitem áudio e transcrição. Ctrl+C cancela o trabalho em andamento e a fila, fecha capturas, transcrição e mesa, encerra a sessão do calendário e libera a exclusividade. O resultado `cancelado` traz os contadores. A limpeza também ocorre em falha após a abertura. A simulação não abre sessão do calendário, e a execução que não chegou a escutar conserva o evento escolhido à mão ([PU-44](../../../dominio/eventos/calendario.md#encerramento-do-serviço-pu-44)).
+
+## Teste do microfone
+
+`voz testar` (`voz_testar`) usa o mesmo caso de uso com a porta `aoTrecho`, só na CLI e no terminal local. Com ela, o caso de uso não chama `interpretar`, `executar`, `abrirHistorico` nem `marcarPedido` e não exige `autorizarJev`. A porta recebe, de cada trecho transcrito, o texto, se a palavra foi reconhecida, o pedido que seguiria, a duração do trecho e o nível médio da fala em dBFS, e de cada trecho descartado, o motivo. Vínculos, captura, detector, transcrição local, comparação da palavra, espera do pedido e exclusividade são os de `voz escutar`.
+
+A montagem não exige chave do Jev, conexão da mesa nem limites, e não consulta cofre ou credencial. Exige Python, modelo e entrada vinculada, com as mesmas recusas orientadas. Não inicia sessão do calendário, não grava histórico nem arquivo. O registro do catálogo leva `semEscritaLocal`, e a fachada não o conta como último pedido do evento nem leva ao histórico uma troca de evento pendente.
+
+A saída começa com “Teste do microfone. Nada é gravado nem enviado. Fale; Ctrl+C encerra.” e o dispositivo de cada via, traz uma linha por trecho e termina com os contadores. Caracteres de controle são removidos. O comando não tem `--json`, para não incentivar a gravação do texto, e não existe na TUI nem por voz.
 
 ## Simulação na CLI
 
@@ -64,8 +78,12 @@ Com `--cadastro true`, desligado por padrão, o pedido também pode ser um [cada
 ## Critérios de aceite
 
 - `VOZ-ESCUTA-REAL` verifica a escuta pela CLI com backend, transcrição e intérprete simulados. O pedido após a palavra ajusta só o AUX da pessoa. Sem palavra, o intérprete fica sem chamada. Configuração, cofre, conexão e exclusividade são conferidos antes da captura. A queda preserva as demais vias e o cancelamento libera os recursos.
+- `CAPTURA-TAXA`: a via abre na primeira taxa aceita, a transcrição recebe essa taxa e o dispositivo sem taxa aceita é recusado sem abrir.
 - `PALAVRA-RESIDENTE`: as vias são escutadas ao mesmo tempo sem se misturar, um pedido por vez, e a queda ou o encerramento não deixa captura aberta.
-- `PALAVRA-DESCARTE`: sem a palavra nada chega ao intérprete, ao histórico, à saída nem aos eventos.
+- `PALAVRA-DESCARTE`: sem a palavra nada chega ao intérprete, ao histórico nem aos eventos, e a saída não traz o que foi dito.
+- `PALAVRA-PAUSA`: a palavra sozinha faz a próxima fala da mesma via, iniciada em até 5 s, valer como pedido uma única vez, com destino e parâmetros conferidos. Fora do prazo, em outra via ou depois de troca de origem, nenhuma chamada ao intérprete acontece.
+- `VOZ-TESTE-MICROFONE`: `voz testar` mostra o que entendeu sem rede, intérprete, mesa, cofre, credencial, histórico, sessão do calendário nem arquivo gravado, recusa `--json` e não abre junto com `voz escutar`.
+- `VOZ-ESCUTA-RETORNO`: a escuta pela CLI anuncia quando está aberta, depois das vias recusadas, e informa cada motivo de descarte uma só vez, sem transcrição nem medida do trecho.
 - `PALAVRA-INVALIDACAO`: origem mudada durante o trecho não é entregue nem produz efeito.
 - `PALAVRA-FILA`: fila cheia e espera excedida descartam, com contagem.
 - `PALAVRA-CADASTRO`: com `--cadastro true`, o cadastro dito grava com o ator da via e um só desfecho; sem concessão, com negação ou com perfil de etapa que não concede a pergunta do tipo não é feita e nada é gravado; a recusa do laço escolhido não tenta o outro; o que estava na fila com a origem antiga é invalidado.

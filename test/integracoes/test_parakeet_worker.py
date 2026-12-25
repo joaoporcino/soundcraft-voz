@@ -145,7 +145,7 @@ def test_carga_usa_parakeet_int8_cpu_e_quatro_threads(tmp_path, monkeypatch):
     assert kwargs["sess_options"].inter_op_num_threads == 1
 
 
-@pytest.mark.parametrize("taxa", [16000, 48000])
+@pytest.mark.parametrize("taxa", [16000, 44100, 48000])
 def test_inferencia_converte_pcm16_e_retorna_texto(taxa, monkeypatch):
     chamadas = {}
 

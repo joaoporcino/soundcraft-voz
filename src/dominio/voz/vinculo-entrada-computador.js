@@ -67,3 +67,9 @@ export function situacaoEntradaComputador(vinculo, entradas) {
   const [{ canais }] = candidatas;
   return canais !== null && vinculo.via > canais ? "via_indisponivel" : "disponivel";
 }
+
+/** Taxas que a escuta entrega ao detector e à transcrição, na ordem de preferência. */
+export const TAXAS_DE_ESCUTA = Object.freeze([16_000, 48_000, 44_100]);
+
+/** `taxas` são as aceitas pelo dispositivo; sem informação, vale 16 kHz e a abertura decide. */
+export const taxaDeEscuta = (taxas) => (taxas ? TAXAS_DE_ESCUTA.find((taxa) => taxas.includes(taxa)) : 16_000);

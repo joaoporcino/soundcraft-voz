@@ -7,15 +7,23 @@ atrás de uma fonte injetável com `listar()` e `abrir(...)`; o sounddevice só 
 import argparse
 import importlib.util
 import json
+import os
+import queue
 import struct
 import sys
 import threading
+import time
 from pathlib import Path
 
 BYTES_POR_AMOSTRA = {"int16": 2, "float32": 4}
 CANAL_MAXIMO = 64
 TAXA_MIN_HZ = 8_000
 TAXA_MAX_HZ = 192_000
+TAXAS_ESCUTA = (16_000, 48_000, 44_100)
+PRAZO_CONSULTA_S = 1.0
+PRAZO_CONSULTAS_S = 8.0
+FILA_BLOCOS = 50
+APIS_PADRAO_WINDOWS = ("Windows WASAPI", "Windows DirectSound", "MME")
 
 
 class Recusa(Exception):
@@ -39,12 +47,24 @@ class FonteSounddevice:
     def listar(self):
         return self.diagnostico.listar_entradas()["entradas"]
 
-    def abrir(self, *, indice, asio_canais, canais_abertos, taxa, representacao, quadros):
+    def aceita(self, entrada, taxa):
+        """Só consulta o formato ao driver, sem abrir fluxo."""
+        sd = self.diagnostico.sd
+        try:
+            sd.check_input_settings(
+                device=entrada["indice"], channels=entrada["canais"], dtype="int16", samplerate=taxa,
+            )
+        except (sd.PortAudioError, ValueError):
+            return False
+        return True
+
+    def abrir(self, *, indice, asio_canais, canais_abertos, taxa, representacao, quadros, ao_receber, ao_terminar):
         sd = self.diagnostico.sd
         extras = None if asio_canais is None else sd.AsioSettings(channel_selectors=asio_canais)
         return sd.RawInputStream(
             device=indice, samplerate=taxa, blocksize=quadros, channels=canais_abertos,
             dtype=representacao, extra_settings=extras,
+            callback=ao_receber, finished_callback=ao_terminar,
         )
 
 
@@ -61,11 +81,35 @@ def identificar(entrada):
     return f"{entrada['indice']}|{entrada['api']}|{entrada['nome']}"
 
 
-def descrever(entrada):
-    return {
-        "identificador": identificar(entrada), "nome": entrada["nome"], "api": entrada["api"],
-        "canais": entrada["canais"], "taxas": None,
-    }
+def consultar_taxas(fonte, entrada, prazo):
+    """Taxas aceitas, ou None quando o driver não responde no prazo ou a consulta falha."""
+    resposta = []
+
+    def consultar():
+        try:
+            resposta.append([taxa for taxa in TAXAS_ESCUTA if fonte.aceita(entrada, taxa)])
+        except Exception:  # noqa: BLE001 - sem resposta, a capacidade fica desconhecida
+            pass
+
+    consulta = threading.Thread(target=consultar, daemon=True)
+    consulta.start()
+    consulta.join(prazo)
+    return resposta[0] if resposta else None
+
+
+def descrever(fonte):
+    limite = time.monotonic() + PRAZO_CONSULTAS_S
+    entradas = []
+    for entrada in fonte.listar():
+        prazo = min(PRAZO_CONSULTA_S, limite - time.monotonic())
+        descrita = {
+            "identificador": identificar(entrada), "nome": entrada["nome"], "api": entrada["api"],
+            "canais": entrada["canais"], "taxas": consultar_taxas(fonte, entrada, prazo) if prazo > 0 else None,
+        }
+        if entrada.get("padrao_api") and entrada["api"] in APIS_PADRAO_WINDOWS:
+            descrita["padrao"] = True
+        entradas.append(descrita)
+    return entradas
 
 
 def inteiro_entre(valor, minimo, maximo):
@@ -117,9 +161,24 @@ def capturar(fonte, texto_pedido, comandos, saida):
     total = len(canais) if asio else entrada["canais"]
     posicoes = list(range(total)) if asio else [via - 1 for via in canais]
     largura = BYTES_POR_AMOSTRA[representacao]
+    fila = queue.Queue(maxsize=FILA_BLOCOS)
+    terminado = threading.Event()
+    perdido = False
+
+    def receber(dados, _quadros, _tempo, estado):
+        # Thread de áudio: só copia, sem escrever nem esperar.
+        nonlocal perdido
+        perda = perdido or bool(estado.input_overflow)
+        try:
+            fila.put_nowait((bytes(dados), perda))
+            perdido = False
+        except queue.Full:
+            perdido = True
+
     fluxo = fonte.abrir(
         indice=entrada["indice"], asio_canais=[via - 1 for via in canais] if asio else None,
         canais_abertos=total, taxa=taxa, representacao=representacao, quadros=quadros,
+        ao_receber=receber, ao_terminar=terminado.set,
     )
     try:
         negociada = float(fluxo.samplerate)
@@ -141,7 +200,14 @@ def capturar(fonte, texto_pedido, comandos, saida):
         threading.Thread(target=vigiar, daemon=True).start()
         sequencia = 0
         while not encerrar.is_set():
-            dados, perda = fluxo.read(quadros)
+            # Lido antes da fila: o que chegou antes do fim ainda é entregue.
+            acabou = terminado.is_set()
+            try:
+                dados, perda = fila.get(timeout=0.05)
+            except queue.Empty:
+                if acabou and not encerrar.is_set():
+                    raise Recusa("falha_dispositivo_audio") from None
+                continue
             sequencia += 1
             cabecalho = struct.pack("<IB", sequencia, bool(perda))
             escrever(saida, b"B", cabecalho + extrair_vias(dados, total, posicoes, largura))
@@ -161,7 +227,7 @@ def main(argv=None, *, criar_fonte=FonteSounddevice, comandos=None, saida=None):
     try:
         fonte = criar_fonte()
         if args.listar:
-            controle(saida, {"tipo": "entradas", "entradas": [descrever(item) for item in fonte.listar()]})
+            controle(saida, {"tipo": "entradas", "entradas": descrever(fonte)})
         else:
             capturar(fonte, args.abrir, comandos, saida)
     except BrokenPipeError:
@@ -173,4 +239,8 @@ def main(argv=None, *, criar_fonte=FonteSounddevice, comandos=None, saida=None):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    codigo = main()
+    # Consulta presa no driver: sair sem esperar o encerramento da biblioteca.
+    if "--listar" in sys.argv and threading.active_count() > 1:
+        os._exit(codigo)
+    sys.exit(codigo)

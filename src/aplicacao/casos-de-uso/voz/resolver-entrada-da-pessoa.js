@@ -38,6 +38,6 @@ export async function resolverEntradaDaPessoa({ pessoa, declarado = {} }, { vinc
     return recusado(`entrada_computador_${situacao}`, listagem.estado === "lido" ? {}
       : { descoberta: { motivo: listagem.motivo, orientacao: listagem.orientacao } });
   }
-  const { identificador, api } = resposta.entradas.find((entrada) => mesmoDispositivo(vinculo, entrada));
-  return { estado: "disponivel", vinculo, entrada: { identificador, api } };
+  const { identificador, api, taxas } = resposta.entradas.find((entrada) => mesmoDispositivo(vinculo, entrada));
+  return { estado: "disponivel", vinculo, entrada: { identificador, api, ...(taxas && { taxas }) } };
 }

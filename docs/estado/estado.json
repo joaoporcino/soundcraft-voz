@@ -6768,7 +6768,8 @@
       "testes": [
         "test/integracoes/captura-porta.test.js",
         "test/integracoes/adapters/captura-continua-sounddevice.test.js",
-        "test/integracoes/test_captura_continua.py"
+        "test/integracoes/test_captura_continua.py",
+        "test/interfaces/cli-voz-residente-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -6986,8 +6987,72 @@
             },
             {
               "arquivo": "test/integracoes/test_captura_continua.py",
-              "cenario": "test_fim_da_entrada_durante_a_captura_encerra_e_fecha_o_fluxo",
+              "cenario": "test_fim_da_entrada_durante_a_entrega_encerra_sem_falha_e_fecha_o_fluxo",
               "executor": "pytest"
+            }
+          ]
+        },
+        {
+          "id": "CAPTURA-TAXA-DESCOBERTA",
+          "secao": "docs/especificacoes/integracoes/capturador-audio.md#backend-contínuo-sobre-sounddevice",
+          "codigo": [
+            "scripts/captura-continua.py",
+            "src/integracoes/captura-porta.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_listagem_informa_taxas_aceitas_e_o_padrao_do_windows_sem_abrir_fluxo",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_driver_sem_resposta_nao_trava_a_listagem",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_fonte_real_consulta_o_formato_sem_criar_fluxo",
+              "executor": "pytest"
+            }
+          ]
+        },
+        {
+          "id": "CAPTURA-CALLBACK",
+          "secao": "docs/especificacoes/integracoes/capturador-audio.md#backend-contínuo-sobre-sounddevice",
+          "codigo": [
+            "scripts/captura-continua.py",
+            "src/integracoes/adapters/captura-continua-sounddevice.js",
+            "src/integracoes/captura-porta.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_fim_do_fluxo_sem_pedido_entrega_a_fila_e_vira_falha",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_fila_cheia_descarta_sem_bloquear_o_callback_e_marca_perda_no_proximo",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_fonte_real_abre_com_callback_e_aviso_de_fim",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_fim_da_entrada_durante_a_entrega_encerra_sem_falha_e_fecha_o_fluxo",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/captura-continua-sounddevice.test.js",
+              "cenario": "CAPTURA-TEMPO-REAL: áudio muito acima do tempo decorrido encerra com motivo próprio"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "CAPTURA-TEMPO-REAL: o Ctrl+C da escuta é atendido enquanto o processo de captura inunda a saída"
             }
           ]
         }
@@ -7010,12 +7075,19 @@
           "data": "2026-12-24",
           "descricao": "Teste intermitente sob carga. Primeira falha: CI Windows da revisão 1d59b54e, execução 51594427974 (push), no cenário do processo real; a execução 51594461546 da mesma revisão passou. O log informa só a classe asserção. Causa reproduzida: com 24 linhas de execução ocupando um núcleo, a descoberta passou do prazo de 15 s do backend e respondeu falha_descoberta em 1 de 3 rodadas. Sem carga, 120 repetições passaram. O teste usa prazos só contra travamento; o cenário do prazo de encerramento mantém o próprio. Com 40 linhas no mesmo núcleo, 5 rodadas passaram, a mais longa em 106 s.",
           "ref": "test/integracoes/adapters/captura-continua-sounddevice.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-25",
+          "ref": "test/integracoes/adapters/captura-continua-sounddevice.test.js",
+          "descricao": "Captura por callback, fila cheia, perda, fim inesperado, limite de áudio acima do tempo real e Ctrl+C pela CLI com processo Python simulado, em Node 24.21.0 no Windows. Os cenários novos falharam com defeitos deliberados e passaram após a restauração."
         }
       ],
       "limitacoes": [
         "A porta comum e o backend contínuo foram exercitados somente com fontes simuladas. A fonte sobre o sounddevice não foi executada, nenhum dispositivo foi aberto e o backend ainda não tem consumidor na composição; o piloto segue com o trecho delimitado e a captura simulada próprios.",
         "Não há prazo de inatividade: um driver que pare de entregar blocos só é encerrado por quem chama.",
-        "Detector de voz, política de buffer, relógio, prazos de abertura e identidade persistente do dispositivo não definidos."
+        "Detector de voz, política de buffer, relógio, prazos de abertura e identidade persistente do dispositivo não definidos.",
+        "A captura por callback não foi verificada em dispositivo real por nenhuma API do Windows."
       ],
       "criterio_promocao": "Executar os cenários da porta no CI em Windows e Linux. Para o nível físico, ligar um backend real e observar isolamento por via, encerramento e desconexão no equipamento autorizado.",
       "justificativa_fora_marco": "Pedido explícito de 23/12/2026 para avançar offline a captura de áudio do M4."
@@ -9234,6 +9306,25 @@
               "executor": "pytest"
             }
           ]
+        },
+        {
+          "id": "DIAGNOSTICO-API-SEM-LEITURA",
+          "secao": "docs/especificacoes/integracoes/capturador-audio.md#referências-para-ui24r",
+          "codigo": [
+            "scripts/diagnostico-usb.py"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/test_diagnostico_t2.py",
+              "cenario": "test_recusa_api_sem_leitura_bloqueante_antes_de_abrir[Windows DirectSound]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_diagnostico_t2.py",
+              "cenario": "test_recusa_api_sem_leitura_bloqueante_antes_de_abrir[Windows WDM-KS]",
+              "executor": "pytest"
+            }
+          ]
         }
       ]
     },
@@ -10299,6 +10390,11 @@
             {
               "arquivo": "test/integracoes/test_parakeet_worker.py",
               "cenario": "test_inferencia_converte_pcm16_e_retorna_texto[16000]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_parakeet_worker.py",
+              "cenario": "test_inferencia_converte_pcm16_e_retorna_texto[44100]",
               "executor": "pytest"
             }
           ]
@@ -11862,7 +11958,9 @@
           "secao": "docs/especificacoes/interfaces/tui/especificacao.md#validação-e-erros-por-campo",
           "codigo": [
             "src/aplicacao/operacoes/validacao-parametros.js",
-            "src/interfaces/tui/componentes.js"
+            "src/interfaces/tui/componentes.js",
+            "src/interfaces/tui/formulario.js",
+            "src/interfaces/tui/equipamentos.js"
           ],
           "testes": [
             {
@@ -11876,6 +11974,10 @@
             {
               "arquivo": "test/interfaces/tui.test.js",
               "cenario": "recusa do cadastro aparece no campo e preserva o que foi digitado"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "conexão da mesa: texto em campo de escolha, obrigatório vazio e endereço recusado são explicados"
             }
           ]
         },
@@ -11884,7 +11986,8 @@
           "secao": "docs/especificacoes/interfaces/tui/especificacao.md#tui-01-início-e-diagnóstico",
           "codigo": [
             "src/interfaces/tui/inicio.js",
-            "src/interfaces/tui/aplicativo.js"
+            "src/interfaces/tui/aplicativo.js",
+            "src/interfaces/tui/componentes.js"
           ],
           "testes": [
             {
@@ -11906,6 +12009,10 @@
             {
               "arquivo": "test/interfaces/tui.test.js",
               "cenario": "o terminal encerra com Esc no início e devolve o modo de entrada"
+            },
+            {
+              "arquivo": "test/interfaces/tui.test.js",
+              "cenario": "o início agrupa os cadastros uma só vez e não emite aviso no console"
             }
           ]
         },
@@ -12456,6 +12563,10 @@
             {
               "arquivo": "test/interfaces/tui-audio-voz.test.js",
               "cenario": "com a fronteira real, a tela define e remove sobre o JSON sem enumerar dispositivo real"
+            },
+            {
+              "arquivo": "test/interfaces/tui-audio-voz.test.js",
+              "cenario": "CAPTURA-TAXA: a escolha do dispositivo marca o padrão do Windows e não escolhe a entrada indisponível"
             }
           ]
         },
@@ -13004,6 +13115,12 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/tui-instalacao.test.js",
           "descricao": "TUI-CONFIGURACOES-INSTALACAO em Ink com fachada real e JSON temporário, Windows, Node 24.21.0. Consulta conjunta, abertura das quatro edições e gravação da configuração de voz. A ficha de Áudio e voz mostra as faltas e envia a limpeza."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-25",
+          "ref": "test/interfaces/tui.test.js",
+          "descricao": "Início sem aviso no console, avisos do formulário, endereço da mesa recusado e lista de dispositivos, em Node 24.21.0 no Windows com fronteira e descoberta simuladas. Os cenários novos falharam com defeitos deliberados e passaram após a restauração."
         }
       ],
       "limitacoes": [
@@ -13145,6 +13262,12 @@
           "data": "2026-12-24",
           "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
           "descricao": "Residente sem piloto com captura e intérprete simulados. A mesa Ui recebeu os AUX das duas vias e o novo AUX após trocar o fone. Os testes conferiram patch, rótulos, recusa antes da captura e cadastro pela pessoa da via."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-25",
+          "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
+          "descricao": "Fonte em dois canais e AUX de mesmo nome na CLI com mesa simulada, transcrição e Jev falsos, em Node 24.21.0 no Windows. Canal e destino emitidos conferidos. Falharam com a numeração desligada e passaram após a restauração."
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
@@ -13772,7 +13895,8 @@
           "codigo": [
             "src/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.js",
             "src/aplicacao/operacoes/contexto-acl.js",
-            "src/composicao/voz-mesa.js"
+            "src/composicao/voz-mesa.js",
+            "src/dominio/voz/rotulo-comparavel.js"
           ],
           "testes": [
             {
@@ -13789,10 +13913,6 @@
             },
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
-              "cenario": "VOZ-CADASTRO: canais com o mesmo nome dão dúvida antes do intérprete"
-            },
-            {
-              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
               "cenario": "VOZ-CADASTRO: mesa ausente, ambígua ou fora do loopback recusa antes da captura e --mesa escolhe a conexão"
             },
             {
@@ -13802,6 +13922,22 @@
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
               "cenario": "VOZ-CADASTRO: sem piloto o cadastro dito grava com a pessoa da via"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-CADASTRO: fonte em dois canais ganha o número e não impede pedido sobre outro canal"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-CADASTRO: pedido sobre um dos dois canais da fonte emite no canal e no destino ditos"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-CADASTRO: AUX com o mesmo nome ganham o número do auxiliar"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-CADASTRO: dois retornos próprios seguem em dúvida, sem escolher AUX"
             }
           ]
         }
@@ -13822,7 +13958,8 @@
         "src/harness/formas-controle.js",
         "src/harness/formas-controle-saidas.js",
         "src/harness/formas-controle-transporte.js",
-        "src/harness/nomes-ditos.js"
+        "src/harness/nomes-ditos.js",
+        "src/dominio/voz/rotulo-comparavel.js"
       ]
     },
     {
@@ -15922,6 +16059,20 @@
               "cenario": "ORIGEM-FIXA: USB substitui o vínculo sem apagá-lo e recusa outra via do mesmo dispositivo"
             }
           ]
+        },
+        {
+          "id": "CAPTURA-TAXA",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/listar-entradas-computador.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/listar-entradas-computador.js",
+            "src/dominio/voz/vinculo-entrada-computador.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-entrada-computador-e2e.test.js",
+              "cenario": "listar omite o índice, marca repetidos e orienta quando o backend está indisponível"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -16820,6 +16971,18 @@
           "data": "2026-12-25",
           "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
           "descricao": "VOZ-ESCUTA-REAL em Node 24.21.0 no Windows. CLI, JSON temporário, mesa simulada em loopback, captura, transcrição, cofre e Jev simulados. Aviso antes da abertura, ASIO, Python de captura, descarte, AUX, cadastro, recusas, falha na abertura, queda de entrada, exclusividade, encerramento e cofre na simulação e no teste de voz. Os cenários falharam com defeitos deliberados e passaram após a restauração."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-25",
+          "ref": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+          "descricao": "CAPTURA-TAXA em Node 24.21.0 e Python 3.14 no Windows, com backend, driver e transcrição simulados. Abertura em 16000, 48000 e 44100 Hz, recusa sem abrir e listagem com driver sem resposta. A reamostragem de 44100 e 48000 para 16000 Hz foi executada no onnx-asr 0.13.0 instalado sobre um tom sintético. Nenhum microfone foi aberto."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-25",
+          "ref": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md",
+          "descricao": "Uso real na main 051d432a, com microfone por MME, Parakeet e Jev reais e mesa simulada em 127.0.0.1:8080: um pedido terminou em aplicado_simulado e a leitura do simulador mostrou só i.4.mute de 0 para 1; um pedido terminou em duvida; pelo DirectSound nenhum trecho foi detectado. Relato da sessão do usuário, sem prova sobre a mesa física nem o USB dela."
         }
       ],
       "limitacoes": [
@@ -16833,10 +16996,11 @@
         "Parakeet e Jev reais não foram executados pelo residente",
         "Com --cadastro true, o texto do pedido de quem pode cadastrar vai ao Jev uma vez a mais, na pergunta do tipo; sem concessão, com negação ou em etapa restrita a pergunta não é feita",
         "O cadastro pelo residente grava no banco local mesmo na simulação; uma pessoa criada ou um vínculo novo só é escutado ao reiniciar o residente",
-        "Nenhum microfone real foi aberto pelos testes. A descoberta, a captura e a transcrição usam portas simuladas. A escrita exige mesa em loopback."
+        "Nenhum microfone real foi aberto pelos testes. A descoberta, a captura e a transcrição usam portas simuladas. A escrita exige mesa em loopback.",
+        "A captura na taxa do dispositivo não foi conferida em microfone, WASAPI nem ASIO reais, nem a reação do driver à consulta de formato"
       ],
       "criterio_promocao": "CI verde em Windows e Linux. Para uso, executar com autorização o roteiro T9 com dispositivo real.",
-      "proximo_passo": "Medir detector e transcrição com vários microfones, com autorização e efeitos desligados, no roteiro T9. Alteração da palavra por voz e posição da palavra (PU-50) dependem de decisão.",
+      "proximo_passo": "Medir detector e transcrição com vários microfones, com autorização e efeitos desligados, no roteiro T9. Alteração da palavra por voz e palavra no meio da frase (PU-50) dependem de decisão.",
       "pendencias_usuario": [
         "PU-50",
         "PU-61"
@@ -17245,6 +17409,85 @@
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
               "cenario": "VOZ-ESCUTA-REAL: a simulação usa a chave do cofre e recusa quando o cofre falha"
+            }
+          ]
+        },
+        {
+          "id": "CAPTURA-TAXA",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "CAPTURA-TAXA: cada via abre na primeira taxa aceita e a transcrição recebe essa taxa"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "CAPTURA-TAXA: dispositivo sem taxa aceita é recusado sem abrir e os demais seguem"
+            }
+          ]
+        },
+        {
+          "id": "VOZ-ESCUTA-RETORNO",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js",
+            "src/composicao/voz-residente.js",
+            "src/interfaces/cli-voz-residente.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-ESCUTA-RETORNO: anuncia a escuta aberta e cada motivo de descarte uma vez, sem o que foi dito"
+            }
+          ]
+        },
+        {
+          "id": "PALAVRA-PAUSA",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js",
+            "src/dominio/voz/palavra-de-aviso.js",
+            "src/dominio/voz/detector-de-fala.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-PAUSA: a fala seguinte da mesma via é o pedido, uma vez, se começar em até 5 s"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-PAUSA: trecho curto e sem fala não consomem nem prolongam a espera, que vence sem outra fala"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-PAUSA: a espera não passa de via e cai com troca de evento, vínculo, palavra ou conexão"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-PAUSA: depois de ouvir só a palavra, o pedido seguinte ajusta o AUX da pessoa no simulador"
+            }
+          ]
+        },
+        {
+          "id": "VOZ-TESTE-MICROFONE",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js",
+            "src/composicao/voz-residente.js",
+            "src/interfaces/cli-voz-residente.js",
+            "src/aplicacao/operacoes/catalogo-voz-residente.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-TESTE-MICROFONE: mostra o que entendeu sem rede, mesa, credencial, histórico, calendário nem gravação"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-TESTE-MICROFONE: recusa --json, faltas orientadas e terminal que não é local"
             }
           ]
         }
@@ -18721,8 +18964,8 @@
     {
       "id": "PU-50",
       "tipo": "decisao",
-      "titulo": "Posição da palavra de aviso e pausa antes do pedido",
-      "descricao": "Definir se a palavra de aviso vale no meio da frase e se o pedido pode vir num trecho seguinte, depois de uma pausa, e por quanto tempo. Até a decisão, a palavra precisa iniciar a fala e o pedido precisa vir na mesma fala.",
+      "titulo": "Palavra de aviso no meio da frase",
+      "descricao": "Definir se a palavra de aviso vale no meio da frase. Até a decisão, ela precisa iniciar a fala. A pausa antes do pedido foi decidida em 25/12/2026: à pergunta \"Aceitar uma pausa curta entre “mesa de som” e o pedido?\", o usuário respondeu \"Sim, até 5 segundos\".",
       "estado": "aberta"
     },
     {

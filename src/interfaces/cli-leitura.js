@@ -14,7 +14,7 @@ import {
 } from "./cli-instalacao.js";
 import { criarFachadaOperacoes } from "./dispatch-operacoes.js";
 import { consultarServicoEfetivo } from "../composicao/configuracao-servico-voz.js";
-import { executarCliResidenteVoz, executarCliEscuta } from "./cli-voz-residente.js";
+import { executarCliResidenteVoz, executarCliEscuta, executarCliTesteEscuta } from "./cli-voz-residente.js";
 import { criarCatalogoVozResidente } from "../aplicacao/operacoes/catalogo-voz-residente.js";
 import { comporCredencialJev, segredosDoExecutavel } from "../composicao/segredos.js";
 import { criarComposicaoPortasMesa } from "../composicao/portas-mesa.js";
@@ -50,7 +50,9 @@ const catalogoPiloto = criarCatalogoOperacoesPiloto({
 });
 export function criarFachadaPiloto(registrosAdicionais = []) {
   return criarFachadaOperacoes([
-    ...catalogoPiloto, ...criarCatalogoVozResidente({ simular: executarCliResidenteVoz, escutar: executarCliEscuta }),
+    ...catalogoPiloto, ...criarCatalogoVozResidente({
+      simular: executarCliResidenteVoz, escutar: executarCliEscuta, testar: executarCliTesteEscuta,
+    }),
     ...criarOperacoesComuns(), ...registrosAdicionais,
   ]);
 }

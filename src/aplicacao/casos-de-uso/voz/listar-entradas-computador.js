@@ -1,4 +1,4 @@
-import { mesmoDispositivo } from "../../../dominio/voz/vinculo-entrada-computador.js";
+import { mesmoDispositivo, taxaDeEscuta } from "../../../dominio/voz/vinculo-entrada-computador.js";
 
 const INSTALAR = "Instale as dependências da captura no mesmo Python: python -m pip install -r requirements-captura.txt.";
 const CONFIGURAR = "Informe em SOUNDCRAFT_PYTHON_CAPTURA ou SOUNDCRAFT_PYTHON o caminho do Python da captura.";
@@ -18,6 +18,7 @@ function orientacaoDe({ motivo, comandos }) {
 
 /**
  * Lista os dispositivos de entrada observados agora, sem abrir fluxo. O índice não sai daqui.
+ * A entrada padrão do Windows vem primeiro.
  * Contrato: docs/especificacoes/aplicacao/casos/voz/listar-entradas-computador.md.
  */
 export async function listarEntradasComputador({ descoberta }) {
@@ -29,9 +30,12 @@ export async function listarEntradasComputador({ descoberta }) {
   const observadas = resposta.entradas.filter(({ nome, api }) => nome !== null && api !== null);
   return {
     estado: "lido",
-    entradas: observadas.map(({ nome, api, canais }) => ({
-      nome, api, canais,
-      ambigua: observadas.filter((outra) => mesmoDispositivo({ nome, api }, outra)).length > 1,
-    })),
+    entradas: observadas.toSorted((a, b) => Number(b.padrao === true) - Number(a.padrao === true))
+      .map(({ nome, api, canais, taxas, padrao }) => ({
+        nome, api, canais,
+        ambigua: observadas.filter((outra) => mesmoDispositivo({ nome, api }, outra)).length > 1,
+        ...(padrao && { padrao }),
+        ...(taxaDeEscuta(taxas) === undefined && { indisponivel: "taxa_nao_suportada" }),
+      })),
   };
 }

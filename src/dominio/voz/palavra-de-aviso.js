@@ -3,6 +3,8 @@
  */
 export const PALAVRA_PADRAO = "mesa de som";
 const MAXIMO_PALAVRAS = 5;
+/** Depois da palavra sozinha, a fala seguinte que começar neste prazo é o pedido. Decisão de 25/12/2026. */
+export const ESPERA_DO_PEDIDO_MS = 5000;
 
 /** Palavras do texto, só letras e números; acento e caixa não distinguem. `fim` é a posição no texto em NFC. */
 function palavrasDe(texto) {
@@ -21,9 +23,19 @@ export function palavraValida(texto) {
   return quantas >= 1 && quantas <= MAXIMO_PALAVRAS;
 }
 
+/** O trecho tem só a palavra, sem pedido. */
+export function somenteAPalavra(texto, palavra) {
+  if (typeof texto !== "string" || !palavraValida(palavra)) return false;
+  const chaves = (valor) => palavrasDe(valor.normalize("NFC")).map(({ chave }) => chave).join(" ");
+  return chaves(texto) === chaves(palavra);
+}
+
+/** O trecho tem alguma letra ou número. */
+export const temPalavras = (texto) => typeof texto === "string" && palavrasDe(texto.normalize("NFC")).length > 0;
+
 /**
- * O pedido dito depois da palavra, ou `undefined`. A palavra só vale no início do trecho e sozinha não gera
- * pedido (PU-50 aberta). O pedido segue como foi transcrito, sem a pontuação que o separava da palavra.
+ * O pedido dito depois da palavra, ou `undefined`. A palavra só vale no início do trecho (PU-50) e sozinha não
+ * gera pedido. O pedido segue como foi transcrito, sem a pontuação que o separava da palavra.
  */
 export function pedidoDepoisDaPalavra(texto, palavra) {
   if (typeof texto !== "string" || !palavraValida(palavra)) return undefined;

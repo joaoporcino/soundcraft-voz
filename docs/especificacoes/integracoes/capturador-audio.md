@@ -2,7 +2,7 @@
 nome: "Interface de captura de áudio"
 resumo: "Contrato proposto de captura local multicanal e roteiro de validação USB."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-25"
 links_referencia: ["../dominio/voz/entrada-audio.md", "../dominio/voz/canal-captura.md", "../dominio/voz/origem-voz.md", "../../referencias/Manual.pdf", "https://help.harmanpro.com/en_US/ui24r-multitrack-recording-with-a-daw", "https://help.harmanpro.com/ui-video-manual-series/how-to-set-up-the-ui24r-for-first-recording-with-a-daw-reaper-edition", "https://learn.microsoft.com/en-us/windows/win32/coreaudio/recovering-from-an-invalid-device-error"]
 ---
 ## Situação atual
@@ -67,7 +67,7 @@ Após interrupção ou reinício, redescobrir entrada, formato e vias; a configu
 | `formato.representacao` | `int16` ou `float32`, little-endian, como entregues pelo backend |
 | `formato.quadrosPorBloco` | inteiro de 1 até um segundo de quadros na taxa pedida |
 
-`listarEntradas` responde `ok` com `identificador`, `nome`, `api`, `canais` (quantidade) e `taxas`; os quatro últimos são `null` quando desconhecidos. Lista vazia é resposta válida. Falhas: `descoberta_nao_suportada`, `descoberta_invalida`, `falha_descoberta` ou o motivo declarado pelo backend. Cada início refaz a descoberta.
+`listarEntradas` responde `ok` com `identificador`, `nome`, `api`, `canais` (quantidade) e `taxas`, além de `padrao` quando verdadeiro. `nome`, `api`, `canais` e `taxas` são `null` quando desconhecidos. Lista vazia é resposta válida. Falhas: `descoberta_nao_suportada`, `descoberta_invalida`, `falha_descoberta` ou o motivo declarado pelo backend. Cada início refaz a descoberta.
 
 `iniciarCaptura` responde um destes estados:
 
@@ -80,7 +80,7 @@ Após interrupção ou reinício, redescobrir entrada, formato e vias; a configu
 
 Os quatro primeiros motivos da recusa e `captura_em_andamento` saem antes de consultar o backend. Quando a descoberta não informa as taxas, a abertura negocia. O formato negociado precisa repetir taxa, representação, quadros por bloco e quantidade de vias; divergência fecha o fluxo antes do primeiro dado.
 
-Os motivos aceitos do backend são `backend_indisponivel`, `dispositivo_ausente`, `permissao_negada`, `sobrecarga_de_captura`, `desconexao`, `captura_interrompida` e `falha_dispositivo_audio`. Texto bruto do driver não sai pela porta.
+Os motivos aceitos do backend são `backend_indisponivel`, `dispositivo_ausente`, `permissao_negada`, `sobrecarga_de_captura`, `desconexao`, `captura_interrompida`, `audio_acima_do_tempo_real` e `falha_dispositivo_audio`. Texto bruto do driver não sai pela porta.
 
 ### Entrega, interrupção e encerramento
 
@@ -94,7 +94,11 @@ A sequência começa em 1 e é contígua. Perda sinalizada, salto ou repetição
 
 `src/integracoes/adapters/captura-continua-sounddevice.js` implementa o backend da porta com um processo de `scripts/captura-continua.py` por descoberta e por fluxo. O caminho do Python é injetado por quem compõe, com a mesma origem do trecho delimitado (`SOUNDCRAFT_PYTHON_CAPTURA` ou `SOUNDCRAFT_PYTHON`); o adapter não lê o ambiente para escolhê-lo. A opção `asio` habilita a biblioteca ASIO e vale para a descoberta e para a abertura, porque ela altera os índices enumerados.
 
-O identificador de entrada reúne índice, API e nome observados na descoberta. A abertura confere os três e responde `dispositivo_ausente` se algum mudou, sem escolher substituto. As taxas ficam desconhecidas na descoberta; a abertura negocia. No ASIO, somente as vias pedidas vão ao driver. Nas outras APIs, o processo abre todos os canais da entrada e extrai as posições pedidas.
+O identificador de entrada reúne índice, API e nome observados na descoberta. A abertura confere os três e responde `dispositivo_ausente` se algum mudou, sem escolher substituto. No ASIO, somente as vias pedidas vão ao driver. Nas outras APIs, o processo abre todos os canais da entrada e extrai as posições pedidas.
+
+Na descoberta, o processo pergunta ao driver, com `check_input_settings` e sem abrir fluxo, quais de 16000, 48000 e 44100 Hz cada entrada aceita em PCM16, e informa a lista em `taxas`. Lista vazia quer dizer que o driver recusou as três. A consulta tem prazo de 1 s por entrada e 8 s no total. Sem resposta, `taxas` fica `null` e a abertura negocia, de modo que um driver preso não trava a listagem. A entrada que o driver aponta como padrão nas APIs Windows WASAPI, Windows DirectSound e MME leva `padrao: true`, que a porta repassa. A abertura não refaz essas consultas.
+
+Quem consome a descoberta escolhe a taxa. A [escuta](../aplicacao/casos/voz/escutar-palavra-de-aviso.md) usa a primeira aceita entre 16000, 48000 e 44100 Hz, e o áudio segue nessa taxa até o detector e o [Parakeet](adapters/parakeet.md), que reamostra para 16 kHz. A captura não reamostra.
 
 O processo recebe `--listar` ou `--abrir` com o pedido em JSON. A saída padrão transporta somente quadros binários: 1 byte de tipo, comprimento do conteúdo em 4 bytes (uint32 little-endian) e o conteúdo.
 
@@ -102,6 +106,12 @@ O processo recebe `--listar` ou `--abrir` com o pedido em JSON. A saída padrão
 | --- | --- |
 | `J` | JSON UTF-8 de controle, com até 64 KiB: `{"tipo":"entradas","entradas":[...]}`, `{"tipo":"aberta","formato":{...}}` ou `{"tipo":"falha","motivo":"..."}` |
 | `B` | sequência (uint32 little-endian, a partir de 1), perda (1 byte, 0 ou 1) e o PCM little-endian intercalado das vias pedidas |
+
+A leitura é por `callback`, nunca pela leitura bloqueante do PortAudio. Em 25/12/2026, numa escuta real por DirectSound, a leitura bloqueante devolveu sucesso na hora, sem áudio: 27,7 MB/s de blocos onde o esperado eram 32 KB/s, o Node em 100% de CPU, nenhum trecho detectado e o Ctrl+C sem resposta até o processo de captura ser encerrado. No PortAudio, `ReadStream` do DirectSound é um corpo vazio que devolve sucesso, e o do WDM-KS também não está implementado. O `callback` existe em todas as APIs.
+
+O `callback` só copia os bytes e o indicador de perda para uma fila de 50 blocos, sem escrever na saída nem esperar. Fila cheia ou estouro de entrada marcam `perda` no próximo bloco entregue. Se o fluxo termina sem pedido de encerramento, o processo entrega o que já está na fila e informa `falha_dispositivo_audio`.
+
+Como defesa, o adapter compara o áudio recebido com o tempo decorrido desde o início. Quando o áudio passa de uma vez e meia o tempo decorrido mais 10 s, a via encerra com `audio_acima_do_tempo_real` e o processo é morto. A margem cobre a rajada da fila e do pipe.
 
 Na abertura, o processo abre o dispositivo sem iniciá-lo, responde `aberta` e só inicia o fluxo ao ler a linha `iniciar` na entrada padrão. O fim da entrada padrão é o pedido de encerramento: o processo fecha o fluxo e termina. Se não terminar no prazo de encerramento (padrão de 2 s), o adapter o mata.
 
@@ -127,7 +137,7 @@ O [manual local](../../referencias/Manual.pdf), seções 2.2 e 9.0.2, descreve a
 
 A [Harman orienta usar o driver multicanal com ASIO no Windows](https://help.harmanpro.com/en_US/ui24r-multitrack-recording-with-a-daw), com seleção mono na DAW. Se o backend WASAPI expuser as duas vias em uma entrada de dois canais, o capturador precisa selecionar a posição dentro do par. O nome e o índice do dispositivo não comprovam o mapeamento observado. Com sinal isolado nas entradas físicas 19 e 20, confirmar a reação em cada via separadamente no T2.
 
-No Windows, o diagnóstico `scripts/diagnostico-usb.js` solicita a biblioteca PortAudio com ASIO do `sounddevice` quando a medição usa `--api ASIO`. `--canais 29,30` seleciona as duas vias por número, a partir de 1, na ordem informada. O backend manda ao ASIO apenas essas vias. Nas outras APIs, o backend abre a entrada e seleciona as posições dentro do fluxo. `--canais` e `--canal` são mutuamente exclusivos. `--ao-vivo` mostra RMS por via no terminal, e `--salvar` guarda as métricas, sem áudio. [Instalação do sounddevice](https://python-sounddevice.readthedocs.io/en/latest/installation.html#asio-support) · [Seleção de canais ASIO](https://python-sounddevice.readthedocs.io/en/0.5.1/api/platform-specific-settings.html#sounddevice.AsioSettings).
+No Windows, o diagnóstico `scripts/diagnostico-usb.js` solicita a biblioteca PortAudio com ASIO do `sounddevice` quando a medição usa `--api ASIO`. `--canais 29,30` seleciona as duas vias por número, a partir de 1, na ordem informada. O backend manda ao ASIO apenas essas vias. Nas outras APIs, o backend abre a entrada e seleciona as posições dentro do fluxo. `--canais` e `--canal` são mutuamente exclusivos. O diagnóstico usa a leitura bloqueante do PortAudio e por isso recusa medir ou capturar por Windows DirectSound e Windows WDM-KS, com o motivo `api_sem_leitura_bloqueante`. `--ao-vivo` mostra RMS por via no terminal, e `--salvar` guarda as métricas, sem áudio. [Instalação do sounddevice](https://python-sounddevice.readthedocs.io/en/latest/installation.html#asio-support) · [Seleção de canais ASIO](https://python-sounddevice.readthedocs.io/en/0.5.1/api/platform-specific-settings.html#sounddevice.AsioSettings).
 
 A medição aceita `--mesa-ip` com IPv4 e `--mesa-canais` com a lista explícita dos canais de entrada da mesa (1 a 24), em conjunto. A seleção da mesa é independente da numeração USB. A biblioteca Soundcraft lê o mute de entrada na master e o fader linear de cada canal em duas conexões limitadas a 3 s de observação cada, uma antes e outra depois da medição. O JSON inclui `estado_mesa` com `formato` (`soundcraft.estado_canais_diagnostico.v1`), `antes` e `depois`. Cada leitura informa o resultado do transporte e do encerramento, além de `observacoes` com `canal`, `campo`, `situacao` e a última observação recebida, quando houver. Valores ausentes ficam desconhecidos; a leitura é histórica, com horário de recebimento por campo. Uma falha na mesa fica no relatório e não impede a medição USB. Nenhum endereço, áudio ou comando de controle fica no resultado.
 

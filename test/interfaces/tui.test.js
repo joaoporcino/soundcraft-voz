@@ -297,9 +297,20 @@ test('início mostra estado desconhecido sem afirmar conexão e recusa áreas in
   assert.doesNotMatch(c.tela(), /Áudio e voz \(indisponível\)/);
   assert.doesNotMatch(c.tela(), /Mesa \(indisponível\)/);
   assert.match(c.tela(), /Configurações da instalação \(indisponível\)/);
-  await c.teclas(SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
+  await c.teclas(SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
   await c.ver(/Configurações da instalação: ainda não está disponível/);
   assert.deepEqual(fronteira.pedidos, [['pessoa_listar', {}], ['evento_atual', {}]]);
+});
+
+test('o início agrupa os cadastros uma só vez e não emite aviso no console', async (t) => {
+  const avisos = [];
+  t.mock.method(console, 'error', (...partes) => avisos.push(partes.join(' ')));
+  t.mock.method(console, 'warn', (...partes) => avisos.push(partes.join(' ')));
+  const c = await abrir(t, fronteiraSimulada());
+  await c.ver(/Cadastros\s+OK: disponível/);
+  assert.equal(c.tela().match(/^\W*CADASTROS\W*$/gm)?.length, 1, c.tela());
+  assert.match(c.tela(), /7\. Configurações da instalação[\s\S]*MESA[\s\S]*8\. Mesa/);
+  assert.deepEqual(avisos, []);
 });
 
 test('consulta negada no início não chama os cadastros de disponíveis', async (t) => {
@@ -740,6 +751,25 @@ test('conexão da mesa: conflito de revisão e recusa preservam o digitado e vol
   await c.teclas(ENTER);
   await c.ver(/SALVAR CONEXÃO DA MESA[\s\S]*Revisão\s+3/);
   assert.equal(consultas('conexao_mesa_consultar'), rede + 1);
+});
+
+test('conexão da mesa: texto em campo de escolha, obrigatório vazio e endereço recusado são explicados', async (t) => {
+  const fronteira = fronteiraSimulada({
+    conexao_mesa_consultar: { estado: 'nao_encontrado' },
+    conexao_mesa_salvar: { estado: 'recusado', motivo: 'endereco_invalido' },
+  });
+  const c = await abrirEquipamento(t, fronteira);
+  await escolher(c, /> Endereço|> Cadastrar conexão|> Salvar conexão/);
+  await c.ver(/SALVAR CONEXÃO DA MESA[\s\S]*Adapter \*\s+< fork-fixado >/);
+  await pausa(30);
+  await c.teclas(ENTER);
+  await c.ver(/Endereço \*[^\n]*\n[^\n]*AVISO: Obrigatório: preencha antes de salvar\./);
+  await c.teclas('127.0.0.1:8080');
+  await c.ver(/Adapter \*[\s\S]*AVISO: Este campo não recebe texto\. Use ←\/→ para escolher\. O texto vai no campo Endereço\./);
+  await c.teclas(SETA_CIMA, 'ws://127.0.0.1:8080', ENTER, ENTER, ENTER);
+  await c.ver(/> Endereço \*\s+ws:\/\/127\.0\.0\.1:8080_[\s\S]*ERRO: Informe o IP[\s\S]*Exemplo:[\s\S]*127\.0\.0\.1:8080/);
+  assert.deepEqual(fronteira.escritas(),
+    [['conexao_mesa_salvar', { mesa: 'ui24r', revisao: 0, endereco: 'ws://127.0.0.1:8080', adapter: 'fork-fixado' }]]);
 });
 
 const MIC = { id: 'mic', nome: 'Microfone', tipo: 'microfone', ativo: true };
