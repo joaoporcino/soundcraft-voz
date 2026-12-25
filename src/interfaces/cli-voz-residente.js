@@ -64,6 +64,7 @@ function linhaDeEscuta(evento) {
   if (tipo === "escutando") return texto(`Escutando. Diga “${palavra}” e o pedido. Se fizer uma pausa, comece o pedido em até 5 segundos.`);
   if (tipo === "palavra_ouvida") return texto(`Ouvi “${palavra}”. Diga o pedido.`);
   if (tipo === "descarte") return `Descartado: ${DESCARTES[motivo] ?? motivo}.`;
+  if (tipo === "pedido_entendido") return `Pedido de ${texto(pessoa)}: “${texto(evento.pedido)}”.`;
   if (tipo === "pedido" && estado === "duvida") {
     // Os motivos da guarda do cadastro não têm frase própria.
     const frase = DUVIDAS[motivo] ?? `Motivo: ${String(motivo).replaceAll("_", " ")}.`;
@@ -77,7 +78,12 @@ export async function executarCliEscuta({ mesa, cadastro }, {
   publicar, ambiente, fetchJev, sinalAbortar, registro, cadastros, vozResidente, segredos, terminal, instalacao,
 }) {
   const { escutarMicrofones } = await import("../composicao/voz-residente.js");
-  const anunciar = (evento) => publicar(evento, linhaDeEscuta(evento));
+  // O texto do pedido é só da linha legível: o evento publicado, que é o do `--json`, sai sem ele.
+  const anunciar = (evento) => {
+    const publicado = { ...evento };
+    delete publicado.pedido;
+    publicar(publicado, linhaDeEscuta(evento));
+  };
   const resultado = await escutarMicrofones({ mesa, cadastro, sinal: sinalAbortar }, {
     ...vozResidente, banco: cadastros, ambiente, fetchImpl: fetchJev, registro, aoEvento: anunciar, segredos, terminal, caminhoBanco: instalacao.caminhoPadrao,
   });

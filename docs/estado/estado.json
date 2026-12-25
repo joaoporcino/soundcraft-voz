@@ -17038,6 +17038,12 @@
           "data": "2026-12-25",
           "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
           "descricao": "Uso real de voz escutar em 25/12/2026: 4 de 5 pedidos terminaram em dúvida sem dizer a causa. Relato da sessão do usuário, anterior aos motivos; a causa de cada uma não foi conferida."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-25",
+          "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
+          "descricao": "VOZ-ESCUTA-PEDIDO no Windows com captura, transcrição e Jev simulados. O cenário falhou com o texto no --json e com o texto mostrado antes de o pedido fechar, e passou após a restauração."
         }
       ],
       "limitacoes": [
@@ -17622,6 +17628,21 @@
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
               "cenario": "DUVIDA-MOTIVO: a escuta diz o motivo de cada dúvida, sem escrita nem transcrição"
+            }
+          ]
+        },
+        {
+          "id": "VOZ-ESCUTA-PEDIDO",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js",
+            "src/composicao/voz-residente.js",
+            "src/interfaces/cli-voz-residente.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-ESCUTA-PEDIDO: o pedido entendido aparece só na saída legível, sem controles, e nunca no que foi descartado"
             }
           ]
         }

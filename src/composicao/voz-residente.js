@@ -368,6 +368,8 @@ async function rodarResidente({
           });
         } : undefined,
         aoDescarte: real ? (motivo) => aoEvento?.({ tipo: "descarte", motivo }) : undefined,
+        aoPedido: real ? ({ pessoa, via, texto }) =>
+          aoEvento?.({ tipo: "pedido_entendido", pessoa, via, pedido: texto }) : undefined,
         aoEvento: real ? ({ tipo, pessoa, via, microfone, estado, motivo, palavra, registro: falha }) =>
           aoEvento?.({ tipo, pessoa, via, microfone, estado, motivo, palavra, registro: falha }) : aoEvento,
       },

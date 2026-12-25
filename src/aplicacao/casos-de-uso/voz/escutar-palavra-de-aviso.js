@@ -26,7 +26,7 @@ export function escutarPalavraDeAviso(
   {
     vinculos, descoberta, criarCapturador, criarDetector, declarado, palavra, eventoAtual, transcrever,
     interpretar, executar, conferirConexao, abrirHistorico, marcarPedido, novoId, agora, antesDeAbrir, aoEvento = () => {},
-    aoDescarte = () => {}, aoTrecho,
+    aoDescarte = () => {}, aoTrecho, aoPedido,
   },
 ) {
   const controle = new AbortController();
@@ -56,6 +56,11 @@ export function escutarPalavraDeAviso(
   const avisar = (evento) => { try { aoEvento(evento); } catch { /* só observação */ } };
 
   const observar = (trecho) => { try { aoTrecho(trecho); } catch { /* só observação */ } };
+
+  /** A pessoa lê o que foi entendido antes de o intérprete receber. */
+  function mostrarPedido({ vinculo: { pessoa, via } }, texto) {
+    try { aoPedido?.({ pessoa, via, texto }); } catch { /* só observação */ }
+  }
 
   /** Teste do microfone: o que seguiria para o intérprete só é mostrado. */
   function mostrar(item, transcrito, { pedido, continuacao }) {
@@ -230,15 +235,21 @@ export function escutarPalavraDeAviso(
     try {
       if (!vigente(item)) return contar("invalidado");
       marca = marcarPedido?.();
-      const escolha = conferirConexao && !conferirConexao() ? recusado("conexao_alterada") : await interpretar({
-        pessoa, vinculo: item.vinculo, texto: pedido, sinal: controle.signal, pedidoId,
-        conferirOrigem: () => vigente(origemDoPedido),
-        renovarOrigem() { origemDoPedido.chave = retrato(item.via)?.chave; },
-      });
+      let escolha;
+      if (conexaoCaiu()) {
+        escolha = recusado("conexao_alterada");
+      } else {
+        mostrarPedido(item, pedido);
+        escolha = await interpretar({
+          pessoa, vinculo: item.vinculo, texto: pedido, sinal: controle.signal, pedidoId,
+          conferirOrigem: () => vigente(origemDoPedido),
+          renovarOrigem() { origemDoPedido.chave = retrato(item.via)?.chave; },
+        });
+      }
       historico.anotar("interpretacao", escolha);
       if (!vigente(item)) {
         resultado = recusado("origem_alterada");
-      } else if (conferirConexao && !conferirConexao()) {
+      } else if (conexaoCaiu()) {
         resultado = recusado("conexao_alterada");
       } else if (!escolha.comando) {
         resultado = { estado: escolha.estado, ...(escolha.motivo && { motivo: escolha.motivo }),
