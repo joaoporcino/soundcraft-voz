@@ -1,5 +1,23 @@
 import { normalizarPalavra, PALAVRA_PADRAO, palavraValida } from "../dominio/voz/palavra-de-aviso.js";
+import { alterarServicoVoz, servicoVozVazio } from "../dominio/voz/configuracao-servico-voz.js";
 import { incrementar } from "./cadastros-json.js";
+
+const servicoDe = (banco) => banco.servicoVoz ?? servicoVozVazio();
+
+export function criarServicoVozJson(ler, alterar) {
+  return Object.freeze({
+    consultar: () => ler(servicoDe),
+    definir: (valores) => alterar((banco) => {
+      const atual = servicoDe(banco);
+      const proximo = alterarServicoVoz(atual, valores);
+      if (proximo === atual) {
+        return { estado: "inalterado", servico: atual };
+      }
+      banco.servicoVoz = { ...proximo, revisao: incrementar(atual.revisao) };
+      return { estado: "servico_salvo", servico: banco.servicoVoz };
+    }),
+  });
+}
 
 const atualDe = (banco) => ({
   palavra: banco.palavraDeAviso?.texto ?? PALAVRA_PADRAO,

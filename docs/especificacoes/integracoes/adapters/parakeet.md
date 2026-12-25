@@ -2,12 +2,12 @@
 nome: "Adapter Parakeet local"
 resumo: "Sessão local de transcrição Parakeet pt-BR ONNX INT8 para o piloto simulado."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-24"
 links_referencia: ["../transcritor-audio.md", "../../aplicacao/piloto-voz-retorno.md", "https://huggingface.co/alefiury/parakeet-tdt-v3-ptBR-30s-onnx/tree/467eab0884532adfb9d532c074efa1230962ce34", "https://github.com/istupakov/onnx-asr"]
 ---
 ## Situação atual
 
-- Entregas: TRANSCRICAO-MOTOR-REAL, PILOTO-PARAKEET-SIMULADO
+- Entregas: TRANSCRICAO-MOTOR-REAL, PILOTO-PARAKEET-SIMULADO, INSTALADOR
 
 # Adapter Parakeet local
 

@@ -1,6 +1,8 @@
-import { createElement as h } from "react";
-import { useInput } from "ink";
-import { Dados, DetalheAcoes, ListaCadastro, Quadro, Tela } from "./componentes.js";
+import { createElement as h, useRef, useState } from "react";
+import { Text, useInput, usePaste } from "ink";
+import { Dados, DetalheAcoes, ListaCadastro, Mensagem, Quadro, Tela } from "./componentes.js";
+import { dadosServico, situacaoCredencialJev } from "./audio-voz.js";
+import { useOperacoes } from "./contexto.js";
 import { limpar } from "./desfechos.js";
 
 const CONSULTA = "instalacao_topologia_consultar";
@@ -80,8 +82,91 @@ function Item({ params, ativo, voltar }) {
   return h(Tela, { teclas: "Esc: voltar" }, h(Quadro, { titulo: params.titulo }, h(Dados, { linhas: params.campos })));
 }
 
-/** Levantamento da instalação, somente leitura: resumo da mesa, seções e itens. */
+export function CredencialJev({ ativo, voltar, params }) {
+  const { porta } = useOperacoes();
+  const chave = useRef("");
+  const [mascara, setMascara] = useState("");
+  const [erro, setErro] = useState();
+
+  function digitar(entrada) {
+    chave.current += entrada;
+    setErro(undefined);
+    setMascara("*".repeat(chave.current.length));
+  }
+
+  usePaste(digitar, { isActive: ativo });
+  useInput((entrada, tecla) => {
+    if (tecla.escape) return voltar();
+    if (tecla.return) {
+      const estado = params.migrar && !chave.current
+        ? porta.migrarCredencialJev() : porta.guardarCredencialJev(chave.current);
+      chave.current = "";
+      setMascara("");
+      if (estado === "salvo") {
+        const aviso = params.migrar
+          ? "Chave guardada. Você pode retirar a variável TYPESAFE_API_KEY do Windows."
+          : "Chave guardada no cofre do Windows.";
+        return voltar({ aviso });
+      }
+      if (estado === "confirmacao_incerta") {
+        return voltar({ aviso: "Não foi possível confirmar a gravação. Confira a situação da chave antes de repetir." });
+      }
+      if (estado === "origem_alterada") return voltar({ aviso: "A origem da chave mudou. Confira a situação atual." });
+      setErro(estado === "chave_invalida" ? "Digite uma chave válida."
+        : estado === "acesso_negado" ? "Acesso negado."
+          : "Cofre indisponível. Confira o acesso ao cofre do Windows.");
+      return;
+    }
+    if (tecla.ctrl || tecla.meta) return;
+    if (tecla.backspace || tecla.delete) chave.current = chave.current.slice(0, -1);
+    digitar(tecla.backspace || tecla.delete ? "" : entrada);
+  }, { isActive: ativo });
+
+  return h(Tela, { teclas: "Enter: guardar · Esc: descartar" },
+    h(Quadro, { titulo: "CHAVE DO JEV" },
+      h(Text, null, params.migrar
+        ? "Enter copia a chave do ambiente. Para usar outra chave, digite-a antes de confirmar."
+        : "Digite a chave para guardar no cofre do Windows."),
+      h(Text, null, `Chave: ${mascara}_`),
+      erro ? h(Mensagem, { tipo: "erro", texto: erro }) : null));
+}
+
+function Configuracoes(props) {
+  const { porta } = useOperacoes();
+  return h(DetalheAcoes, {
+    ...props, titulo: "CONFIGURAÇÕES DA INSTALAÇÃO", consulta: "instalacao_configuracoes_consultar",
+    montar: ({ configuracoes: { conexoes, aviso, limite, servico } }) => {
+      const resumo = dadosServico(servico).map(([rotulo, valor]) => `${rotulo} ${valor}`).join(" · ");
+      return {
+        dados: [
+          ...conexoes.map(({ rotulo, conexao }) => [`Rede de ${rotulo}`, conexao?.endereco ?? "não cadastrada"]),
+          ...(!conexoes.length ? [["Rede", "nenhuma mesa ativa"]] : []),
+          ["Palavra de aviso", aviso.palavra], ["Limite sem pedido", `${limite.horas} h`],
+          ["Serviço de voz", resumo], ["Credencial Jev", situacaoCredencialJev(servico)],
+        ],
+        itens: [
+          ...conexoes.map(({ mesa, nome, rotulo }) => ({ chave: `rede:${mesa}`, rotulo: `Conexão de rede da mesa · ${rotulo}`,
+            operacao: "conexao_mesa_salvar", tela: "equipamento-conexao-alteracao", params: { equipamento: { id: mesa, nome } } })),
+          { chave: "aviso", rotulo: "Palavra de aviso", operacao: "instalacao_palavra_aviso_definir",
+            tela: "palavra-aviso-alteracao", params: aviso },
+          { chave: "limite", rotulo: "Limite sem pedido", operacao: "instalacao_limite_evento_definir",
+            tela: "evento-limite-alteracao", params: limite },
+          { chave: "servico", rotulo: "Serviço de voz", operacao: "instalacao_servico_voz_definir",
+            tela: "servico-voz-alteracao", params: { servico } },
+          ...(porta.guardarCredencialJev ? [{
+            chave: "credencial", tela: "credencial-jev",
+            rotulo: servico.origemCredencialJev === "cofre" ? "Substituir chave do Jev" : "Guardar no cofre",
+            params: { migrar: servico.origemCredencialJev === "ambiente" },
+          }] : []),
+        ],
+      };
+    },
+  });
+}
+
+/** Levantamento da instalação e edição das configurações comuns. */
 export const TELAS_INSTALACAO = Object.freeze({
+  configuracao: Configuracoes, "credencial-jev": CredencialJev,
   instalacao: Resumo, "instalacao-item": Item,
   ...Object.fromEntries(SECOES.map((secao) => [secao.tela, lista(secao)])),
 });

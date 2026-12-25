@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
 import { once } from "node:events";
+import { lerCredencialJevDoAmbiente } from "../composicao/segredos.js";
 import { criarAcessoRestauracaoPiloto } from "../composicao/acesso-restauracao-piloto.js";
 import { registrarDesfechoPiloto } from "../aplicacao/casos-de-uso/voz/index.js";
 import { ajustarRetornoSimulado, criarSessaoRetornoSimulado } from "../composicao/retorno-simulado.js";
@@ -42,7 +43,7 @@ function parametrosVoz({
 
 function dependenciasVoz({ vozPiloto, fetchJev, ambiente, stderr }) {
   return {
-    ...vozPiloto, fetchImpl: fetchJev, obterCredencial: () => ambiente.TYPESAFE_API_KEY,
+    ...vozPiloto, fetchImpl: fetchJev, obterCredencial: () => lerCredencialJevDoAmbiente(ambiente),
     avisarInicio: () => stderr.write("Captura aberta. Fale durante a janela configurada.\n"),
   };
 }
@@ -110,7 +111,7 @@ export async function executarCliRetornoTexto({
   "texto-pedido": texto, "prazo-ms": prazoMs, "autorizar-jev": autorizarJev,
 }, { publicar, ambiente, fetchJev, sinalAbortar, solicitarSaidaAposPublicar, fachada, ator }) {
   const interpretar = criarInterpretadorRetornoTexto({
-    ambiente, fetchImpl: fetchJev, obterCredencial: () => ambiente.TYPESAFE_API_KEY,
+    ambiente, fetchImpl: fetchJev, obterCredencial: () => lerCredencialJevDoAmbiente(ambiente),
     aoPossuirTransporte: solicitarSaidaAposPublicar, fachada, ator,
   });
   const resultado = await interpretar({

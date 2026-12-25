@@ -1,0 +1,45 @@
+{
+  "formato": "soundcraft.cadastro_instalacao.v1",
+  "estado": "levantamento",
+  "mesa": {
+    "id": "mesa-topologia",
+    "tipo": "mesa_digital",
+    "marca": "Fictícia",
+    "modelo": "Mesa base",
+    "portas": [
+      {
+        "id": "entrada-1",
+        "tipo": "entrada"
+      }
+    ],
+    "saidasLogicas": []
+  },
+  "equipamentos": [],
+  "conexoesPortas": [],
+  "fontesNoMixer": [],
+  "retornosDeOuvido": [],
+  "cadastros": {
+    "formato": "soundcraft.cadastros_locais.v1",
+    "pessoas": [],
+    "papeis": [],
+    "equipes": [],
+    "eventos": [],
+    "pessoasInativas": [],
+    "equipamentosInativos": [],
+    "ultimoEvento": null,
+    "ultimaEncarnacao": 0,
+    "acl": {
+      "revisao": 0,
+      "regras": []
+    },
+    "conexoesMesa": [
+      {
+        "mesa": "mesa-topologia",
+        "endereco": "127.0.0.1:58777",
+        "adapter": "fork-fixado",
+        "revisao": 1
+      }
+    ],
+    "patchesMesa": []
+  }
+}

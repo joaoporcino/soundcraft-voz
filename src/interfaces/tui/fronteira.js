@@ -5,6 +5,13 @@
  */
 export function criarFronteiraTui({ fachada, ator, contexto }) {
   return Object.freeze({
+    autorizarInstalacao: () => contexto.autorizarInstalacao?.(contexto.terminal),
+    migrarCredencialJev() {
+      return contexto.migrarCredencialJev?.(contexto.terminal) ?? "cofre_indisponivel";
+    },
+    guardarCredencialJev(valor) {
+      return contexto.guardarCredencialJev?.(contexto.terminal, valor) ?? "cofre_indisponivel";
+    },
     listar: () => fachada.listar("tui"),
     async despachar(operacao, parametros = {}, { sinal, carregamentoDeTela = false } = {}) {
       let publicado;

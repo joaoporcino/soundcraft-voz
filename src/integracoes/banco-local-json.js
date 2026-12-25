@@ -8,7 +8,7 @@ import { criarEventosJson } from "./eventos-json.js";
 import { criarAcessoEMesaJson } from "./acesso-mesa-json.js";
 import { criarEntradasComputadorJson } from "./entradas-computador-json.js";
 import { criarCalendarioJson } from "./calendario-json.js";
-import { criarPalavraAvisoJson } from "./palavra-aviso-json.js";
+import { criarPalavraAvisoJson, criarServicoVozJson } from "./palavra-aviso-json.js";
 import { criarConexoesPortasJson } from "./conexoes-portas-json.js";
 import { criarVinculosCadastroJson } from "./vinculos-cadastro-json.js";
 import { relogioSistema } from "./relogio-sistema.js";
@@ -101,6 +101,7 @@ export function criarBancoLocalJson(repositorio, { relogio = relogioSistema } = 
   const banco = Object.freeze({ ...portasDoCadastro(alterar), ...criarAcessoEMesaJson(ler, alterar), calendario,
     conexoesPortas: criarConexoesPortasJson(ler, alterar),
     entradasComputador: criarEntradasComputadorJson(ler, alterar), palavraDeAviso: criarPalavraAvisoJson(ler, alterar),
+    servicoVoz: criarServicoVozJson(ler, alterar),
     /** O mesmo banco para quem age sob a ACL: `podeAtribuirAdministrador()` diz se pode mexer no perfil. */
     guardado: (podeAtribuirAdministrador) => Object.freeze({
       ...banco, ...portasDoCadastro((executar) => gravar(executar, { podeAtribuirAdministrador })),
