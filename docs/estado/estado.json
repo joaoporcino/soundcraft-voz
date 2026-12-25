@@ -6768,7 +6768,8 @@
       "testes": [
         "test/integracoes/captura-porta.test.js",
         "test/integracoes/adapters/captura-continua-sounddevice.test.js",
-        "test/integracoes/test_captura_continua.py"
+        "test/integracoes/test_captura_continua.py",
+        "test/interfaces/cli-voz-residente-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -6986,7 +6987,7 @@
             },
             {
               "arquivo": "test/integracoes/test_captura_continua.py",
-              "cenario": "test_fim_da_entrada_durante_a_captura_encerra_e_fecha_o_fluxo",
+              "cenario": "test_fim_da_entrada_durante_a_entrega_encerra_sem_falha_e_fecha_o_fluxo",
               "executor": "pytest"
             }
           ]
@@ -7015,6 +7016,45 @@
               "executor": "pytest"
             }
           ]
+        },
+        {
+          "id": "CAPTURA-CALLBACK",
+          "secao": "docs/especificacoes/integracoes/capturador-audio.md#backend-contínuo-sobre-sounddevice",
+          "codigo": [
+            "scripts/captura-continua.py",
+            "src/integracoes/adapters/captura-continua-sounddevice.js",
+            "src/integracoes/captura-porta.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_fim_do_fluxo_sem_pedido_entrega_a_fila_e_vira_falha",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_fila_cheia_descarta_sem_bloquear_o_callback_e_marca_perda_no_proximo",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_fonte_real_abre_com_callback_e_aviso_de_fim",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_fim_da_entrada_durante_a_entrega_encerra_sem_falha_e_fecha_o_fluxo",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/captura-continua-sounddevice.test.js",
+              "cenario": "CAPTURA-TEMPO-REAL: áudio muito acima do tempo decorrido encerra com motivo próprio"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "CAPTURA-TEMPO-REAL: o Ctrl+C da escuta é atendido enquanto o processo de captura inunda a saída"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -7035,12 +7075,19 @@
           "data": "2026-12-24",
           "descricao": "Teste intermitente sob carga. Primeira falha: CI Windows da revisão 1d59b54e, execução 51594427974 (push), no cenário do processo real; a execução 51594461546 da mesma revisão passou. O log informa só a classe asserção. Causa reproduzida: com 24 linhas de execução ocupando um núcleo, a descoberta passou do prazo de 15 s do backend e respondeu falha_descoberta em 1 de 3 rodadas. Sem carga, 120 repetições passaram. O teste usa prazos só contra travamento; o cenário do prazo de encerramento mantém o próprio. Com 40 linhas no mesmo núcleo, 5 rodadas passaram, a mais longa em 106 s.",
           "ref": "test/integracoes/adapters/captura-continua-sounddevice.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-25",
+          "ref": "test/integracoes/adapters/captura-continua-sounddevice.test.js",
+          "descricao": "Captura por callback, fila cheia, perda, fim inesperado, limite de áudio acima do tempo real e Ctrl+C pela CLI com processo Python simulado, em Node 24.21.0 no Windows. Os cenários novos falharam com defeitos deliberados e passaram após a restauração."
         }
       ],
       "limitacoes": [
         "A porta comum e o backend contínuo foram exercitados somente com fontes simuladas. A fonte sobre o sounddevice não foi executada, nenhum dispositivo foi aberto e o backend ainda não tem consumidor na composição; o piloto segue com o trecho delimitado e a captura simulada próprios.",
         "Não há prazo de inatividade: um driver que pare de entregar blocos só é encerrado por quem chama.",
-        "Detector de voz, política de buffer, relógio, prazos de abertura e identidade persistente do dispositivo não definidos."
+        "Detector de voz, política de buffer, relógio, prazos de abertura e identidade persistente do dispositivo não definidos.",
+        "A captura por callback não foi verificada em dispositivo real por nenhuma API do Windows."
       ],
       "criterio_promocao": "Executar os cenários da porta no CI em Windows e Linux. Para o nível físico, ligar um backend real e observar isolamento por via, encerramento e desconexão no equipamento autorizado.",
       "justificativa_fora_marco": "Pedido explícito de 23/12/2026 para avançar offline a captura de áudio do M4."
@@ -9256,6 +9303,25 @@
             {
               "arquivo": "test/integracoes/test_diagnostico_t2.py",
               "cenario": "test_perda_ou_formato_invalido_impedem_publicar_wav[opcoes0-descontinuidade_de_captura]",
+              "executor": "pytest"
+            }
+          ]
+        },
+        {
+          "id": "DIAGNOSTICO-API-SEM-LEITURA",
+          "secao": "docs/especificacoes/integracoes/capturador-audio.md#referências-para-ui24r",
+          "codigo": [
+            "scripts/diagnostico-usb.py"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/test_diagnostico_t2.py",
+              "cenario": "test_recusa_api_sem_leitura_bloqueante_antes_de_abrir[Windows DirectSound]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_diagnostico_t2.py",
+              "cenario": "test_recusa_api_sem_leitura_bloqueante_antes_de_abrir[Windows WDM-KS]",
               "executor": "pytest"
             }
           ]
@@ -17353,6 +17419,21 @@
             {
               "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
               "cenario": "CAPTURA-TAXA: dispositivo sem taxa aceita é recusado sem abrir e os demais seguem"
+            }
+          ]
+        },
+        {
+          "id": "VOZ-ESCUTA-RETORNO",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js",
+            "src/composicao/voz-residente.js",
+            "src/interfaces/cli-voz-residente.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-ESCUTA-RETORNO: anuncia a escuta aberta e cada motivo de descarte uma vez, sem o que foi dito"
             }
           ]
         }

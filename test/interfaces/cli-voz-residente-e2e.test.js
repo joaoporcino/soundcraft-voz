@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { setTimeout as esperar } from "node:timers/promises";
 import { cadastrarPerfis, concederEnvios } from "../fixtures/perfis.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
+import { criarBackendSounddevice } from "../../src/integracoes/adapters/captura-continua-sounddevice.js";
 import { amplitudeDe, fala, wav } from "../fixtures/audio-sintetico.js";
 import { criarBancoJsonTeste, descartarTrocasPreparo } from "../fixtures/banco-local-json.js";
 import { ajuste, operacao, resposta } from "../fixtures/fala-pelo-laco.js";
@@ -993,6 +996,30 @@ test("VOZ-ESCUTA-RETORNO: anuncia a escuta aberta e cada motivo de descarte uma 
   assert.match(linhas[1], /^Escutando\. /);
   assert.match(linhas.at(-1), /^cancelado · .*sem_palavra=2 .*trecho_curto=2 /);
   assert.doesNotMatch(linhas.join("\n"), /violão|alto demais|caio está/);
+});
+
+test("CAPTURA-TEMPO-REAL: o Ctrl+C da escuta é atendido enquanto o processo de captura inunda a saída", async (t) => {
+  const c = await prepararEscuta(t);
+  const processos = [];
+  const ambiente = {
+    ...process.env, CENARIO_CAPTURA: "normal", NOME_SIMULADO: "Microfone do notebook", API_SIMULADA: "ASIO",
+  };
+  t.after(() => processos.forEach((processo) => processo.kill("SIGKILL")));
+  let pediu;
+  const e = escuta(t, c, {
+    aoEscutar: (parar) => setTimeout(() => { pediu = performance.now(); parar(); }, 100),
+    criarBackend: () => criarBackendSounddevice({
+      python: process.platform === "win32" ? "python" : "python3",
+      script: fileURLToPath(new URL("../fixtures/fonte_captura_simulada.py", import.meta.url)), ambiente,
+      // Relógio acelerado: a defesa não encerra a via antes do Ctrl+C.
+      relogio: () => performance.now() * 1000,
+      spawn: (...args) => { const processo = spawn(...args); processos.push(processo); return processo; },
+    }),
+  });
+  assert.equal(await e.execucao, 0);
+  assert.equal(e.linhas().at(-1).estado, "cancelado");
+  assert.ok(performance.now() - pediu < 4000);
+  assert.ok(processos.every((processo) => processo.exitCode !== null || processo.signalCode !== null));
 });
 
 test("VOZ-ESCUTA-REAL: faltas, limites misturados e falha do cofre recusam antes de descobrir ou capturar", async (t) => {
