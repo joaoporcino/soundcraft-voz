@@ -45,7 +45,7 @@ function linhaDeEscuta(evento) {
       `${via.microfone ?? via.dispositivo} (${via.api}, via ${via.via}) · ${via.pessoa ?? "sem pessoa"}`);
     return texto(`Escuta de ${entradas.join(", ")}. Palavra de aviso “${palavra}”. Mesa ${endereco}. ${envio}`);
   }
-  if (tipo === "escutando") return texto(`Escutando. Diga “${palavra}” e o pedido na mesma frase, sem pausa.`);
+  if (tipo === "escutando") return texto(`Escutando. Diga “${palavra}” e o pedido. Se fizer uma pausa, comece o pedido em até 5 segundos.`);
   if (tipo === "palavra_ouvida") return texto(`Ouvi “${palavra}”. Diga o pedido.`);
   if (tipo === "descarte") return `Descartado: ${DESCARTES[motivo] ?? motivo}.`;
   if (tipo) return texto([tipo, pessoa ?? evento.microfone, estado, motivo, evento.registro].filter(Boolean).join(" · "));

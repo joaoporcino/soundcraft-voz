@@ -1072,7 +1072,7 @@ test("VOZ-ESCUTA-RETORNO: anuncia a escuta aberta e cada motivo de descarte uma 
   const linhas = e.linhas();
   assert.deepEqual(linhas.slice(1, -1).toSorted(), [
     "Descartado: a frase não começou com a palavra de aviso.", "Descartado: som curto demais.",
-    "Escutando. Diga “mesa de som” e o pedido na mesma frase, sem pausa.",
+    "Escutando. Diga “mesa de som” e o pedido. Se fizer uma pausa, comece o pedido em até 5 segundos.",
   ].toSorted());
   assert.match(linhas[0], /^Escuta de /);
   assert.match(linhas[1], /^Escutando\. /);
@@ -1169,7 +1169,7 @@ test("VOZ-ESCUTA-REAL: falha no meio da abertura mostra a via recusada e não de
   const parcial = escuta(t, c, { falharAbertura: ["usb"], aoAbrir: (parar) => setImmediate(parar), json: false });
   assert.equal(await parcial.execucao, 0);
   assert.deepEqual(parcial.linhas().slice(1, -1), ["via_recusada · bia · permissao_negada",
-    "Escutando. Diga “mesa de som” e o pedido na mesma frase, sem pausa."]);
+    "Escutando. Diga “mesa de som” e o pedido. Se fizer uma pausa, comece o pedido em até 5 segundos."]);
   assert.match(parcial.linhas().at(-1), /^cancelado · .*pedidos=0/);
   await livre(parcial);
 
