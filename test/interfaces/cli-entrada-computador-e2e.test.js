@@ -42,7 +42,7 @@ function preparar(t) {
   }
   const definir = (pessoa, revisao, via, extras = []) => cli(["definir", "--pessoa", pessoa,
     "--dispositivo", "Interface Fictícia", "--api", "WASAPI", "--via", String(via), ...extras, "--revisao", String(revisao)]);
-  return { banco, cli, definir, usb: (...args) => cli(args, {}, "entrada-usb-mesa"), ler: () => readFileSync(arquivo, "utf8") };
+  return { arquivo, banco, cli, definir, usb: (...args) => cli(args, {}, "entrada-usb-mesa"), ler: () => readFileSync(arquivo, "utf8") };
 }
 
 /** CLI em processo, com a descoberta injetada. */
@@ -87,6 +87,29 @@ test("USB-MESA-CADASTRO: CLI preserva o documento antigo, valida a mesa e compar
   assert.deepEqual((await c.usb("remover", "--mesa", mesa, "--revisao", "1")).resultado,
     { estado: "vinculo_removido", revisao: 2 });
   assert.equal((await c.usb("consultar")).resultado.entradaUsbMesa, null);
+});
+
+test("USB-MESA-CADASTRO: outra mesa ativa é recusada e o USB antigo dela não resolve origem", opcoes, async (t) => {
+  const c = preparar(t);
+  const { banco } = c;
+  banco.equipamentos.cadastrarEquipamento({ id: "outra", tipo: "mesa", nome: "Outra", modelo: "Ui24R",
+    portas: [{ codigo: "p", nome: "p", funcaoAudio: "saida" }] });
+  banco.equipamentos.cadastrarEquipamento({ id: "mic", tipo: "microfone", nome: "Mic",
+    portas: [{ codigo: "p", nome: "p", funcaoAudio: "saida" }] });
+  banco.vinculosEntrada.definir({ mesa: "mesa-topologia", equipamento: "mic", porta: "p", entrada: 19, revisao: 0 });
+  const antes = c.ler();
+  const { codigo, resultado } = await c.usb("definir", "--mesa", "outra", "--dispositivo", "Interface Fictícia",
+    "--api", "ASIO", "--revisao", "0");
+  assert.deepEqual([codigo, resultado], [1, { estado: "recusado", motivo: "mesa_sem_vinculos" }]);
+  assert.equal(c.ler(), antes);
+  const antigo = JSON.parse(antes);
+  antigo.cadastros.entradaUsbMesa = { mesa: "outra", dispositivo: "Interface Fictícia", api: "ASIO" };
+  antigo.cadastros.revisaoEntradasComputador = 1;
+  writeFileSync(c.arquivo, JSON.stringify(antigo));
+  const consulta = (await c.usb("consultar")).resultado;
+  assert.deepEqual(consulta.entradaUsbMesa, antigo.cadastros.entradaUsbMesa);
+  assert.deepEqual(consulta.origens, []);
+  assert.equal((await c.usb("remover", "--mesa", "outra", "--revisao", "1")).resultado.estado, "vinculo_removido");
 });
 
 test("ORIGEM-FIXA: USB substitui o vínculo sem apagá-lo e recusa outra via do mesmo dispositivo", opcoes, async (t) => {

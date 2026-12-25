@@ -21,12 +21,13 @@ export function criarEntradasComputadorJson(ler, alterar) {
   }
 
   return Object.freeze({
-    consultar: () => ler((banco) => ({
+    consultar: () => ler((banco, documento) => ({
       revisao: revisaoDe(banco),
       ...(banco.entradaUsbMesa && { entradaUsbMesa: banco.entradaUsbMesa }),
       vinculos: lista(banco).map((item) => ({
         ...camposVinculoComputador(item),
-        ...(mesmoDispositivo(item, banco.entradaUsbMesa) && { situacao: "substituido_pelo_microfone" }),
+        ...(banco.entradaUsbMesa?.mesa === documento.mesa.id && mesmoDispositivo(item, banco.entradaUsbMesa)
+          && { situacao: "substituido_pelo_microfone" }),
         pessoaAtiva: !banco.pessoasInativas.includes(item.pessoa),
       })),
     })),
@@ -47,8 +48,10 @@ export function criarEntradasComputadorJson(ler, alterar) {
       delete banco.entradaUsbMesa;
       return { revisao: publicar(banco) };
     }),
-    definir: ({ revisao, ...pedido }) => escrever(revisao, (banco) => {
-      if (mesmoDispositivo(pedido, banco.entradaUsbMesa)) return recusado("dispositivo_da_mesa");
+    definir: ({ revisao, ...pedido }) => escrever(revisao, (banco, documento) => {
+      if (banco.entradaUsbMesa?.mesa === documento.mesa.id && mesmoDispositivo(pedido, banco.entradaUsbMesa)) {
+        return recusado("dispositivo_da_mesa");
+      }
       if (!buscar(banco.pessoas, pedido.pessoa) || banco.pessoasInativas.includes(pedido.pessoa)) {
         return recusado("pessoa_nao_encontrada_ou_inativa");
       }

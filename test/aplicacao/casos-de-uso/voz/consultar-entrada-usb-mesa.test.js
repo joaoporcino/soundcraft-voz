@@ -53,7 +53,7 @@ test("ORIGEM-SEGUE-MICROFONE: a consulta lê um documento e segue o uso do event
   banco.eventos.adicionarUsoEquipamento("evento-padrao", uso);
   const primeira = await consultar(30);
   assert.deepEqual(primeira.origens, [{
-    microfone: "mic", entradaFisica: 19, via: 29, pessoa: "ana", situacao: "disponivel", situacaoDispositivo: "disponivel",
+    microfone: "mic", entradaFisica: 19, via: 29, canalMesa: 4, pessoa: "ana", situacao: "disponivel", situacaoDispositivo: "disponivel",
   }]);
   banco.eventos.criarEvento({ id: "ensaio", nome: "Ensaio", participantes: [{ id: "p", pessoa: "bia" }], usosEquipamento: [uso] });
   banco.eventos.registrarUltimoEvento("ensaio");

@@ -119,7 +119,8 @@ export async function interpretarPedidoPiloto({ config, pessoa, vinculo: entrada
   banco, processamentos, harness, montarContexto,
 }) {
   const vinculo = config ? config.pessoas.find(({ id }) => id === pessoa) : undefined;
-  const via = config ? vinculo?.canal_usb : entrada?.pessoa === pessoa && entrada.via;
+  const viaConferida = entrada?.pessoa === pessoa ? entrada.via : undefined;
+  const via = config && !vinculo ? undefined : vinculo?.canal_usb ?? viaConferida;
   if (!via) return { estado: "recusado", motivo: "vinculo_microfone_usb_ausente" };
   const controles = typeof processamentos?.observarControles === "function";
   const consentimentoId = `autorizar-jev:${pedidoId}`;

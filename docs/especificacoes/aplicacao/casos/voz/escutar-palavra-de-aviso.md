@@ -19,11 +19,11 @@ Escutar ao mesmo tempo as entradas com vínculo de pessoa ativa e tratar como pe
 
 ## Entrada
 
-`autorizarLocal` e `autorizarJev`, `maximoNaFila` (trechos), `esperaMaximaMs` e `origem` do histórico. Portas: `vinculos`, `descoberta`, `criarCapturador` (uma [captura](../../../integracoes/capturador-audio.md) por dispositivo), `criarDetector`, `declarado` (via e canal de outra fonte, ou `null` quando a pessoa está fora dela), `palavra`, `eventoAtual`, `transcrever`, `interpretar` e `executar` (o [laço](executar-pedido-pelo-laco.md), ou o [roteador por tipo](rotear-pedido-por-tipo.md)), `abrirHistorico`, `marcarPedido`, `novoId`, `agora` e `aoEvento`.
+`autorizarLocal` e `autorizarJev`, `maximoNaFila` (trechos), `esperaMaximaMs` e `origem` do histórico. Portas: `vinculos`, `descoberta`, `criarCapturador` (uma [captura](../../../integracoes/capturador-audio.md) por dispositivo), `criarDetector`, `declarado` (via e canal de outra fonte, ou `null` quando a pessoa está fora dela), `palavra`, `eventoAtual`, `transcrever`, `conferirConexao` (sem arquivo do piloto), `interpretar` e `executar` (o [laço](executar-pedido-pelo-laco.md), ou o [roteador por tipo](rotear-pedido-por-tipo.md)), `abrirHistorico`, `marcarPedido`, `novoId`, `agora` e `aoEvento`.
 
 ## Fluxo
 
-1. Resolve a [entrada de cada pessoa](resolver-entrada-da-pessoa.md) ativa e abre uma captura por dispositivo, em 16 kHz, com as vias dos vínculos e dos microfones da mesa. A montagem exclui todas as identidades de uma via repetida e anuncia `via_repetida` para cada uma.
+1. Resolve a [entrada de cada pessoa](resolver-entrada-da-pessoa.md) ativa e abre uma captura por dispositivo, em 16 kHz, com as vias dos vínculos e dos microfones da mesa. A montagem exclui todas as identidades de uma via repetida e anuncia `via_repetida` para cada uma, inclusive o vínculo fixo. A conferência do piloto vale na abertura e a cada trecho do USB, mesmo após troca de usuário. Se a pessoa mudar durante a escuta e a nova origem divergir do piloto, o residente publica `via_recusada` com o motivo e conta o trecho como `invalidado`.
 2. O detector separa os trechos de cada via pelo nível do sinal. No início da fala, anota o vínculo, o evento e a palavra vigentes.
 3. Os trechos entram numa fila única e limitada. Um por vez é transcrito neste computador; o que esperou além do limite é descartado.
 4. Antes e depois da transcrição, confere que vínculo, pessoa, evento e palavra são os do início do trecho.
@@ -60,4 +60,4 @@ Com `--cadastro true`, desligado por padrão, o pedido também pode ser um [cada
 - `PALAVRA-INVALIDACAO`: origem mudada durante o trecho não é entregue nem produz efeito.
 - `PALAVRA-FILA`: fila cheia e espera excedida descartam, com contagem.
 - `PALAVRA-CADASTRO`: com `--cadastro true`, o cadastro dito grava com o ator da via e um só desfecho; sem concessão, com negação ou com perfil de etapa que não concede a pergunta do tipo não é feita e nada é gravado; a recusa do laço escolhido não tenta o outro; o que estava na fila com a origem antiga é invalidado.
-- `PALAVRA-SIMULACAO`: na mesa simulada, o pedido altera só o retorno da pessoa daquela via; mesa fora do loopback é recusada.
+- `PALAVRA-SIMULACAO`: na mesa simulada, o pedido altera só o retorno da pessoa daquela via; mesa fora do loopback é recusada. O WAV chega só ao microfone do evento quando coexistem as duas entradas. A divergência do piloto descarta a via antes da transcrição. Uma conexão alterada recusa o pedido antes da interpretação ou da escrita com `conexao_alterada`.

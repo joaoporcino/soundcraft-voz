@@ -124,6 +124,29 @@ test("ORIGEM-SEM-PESSOA: vias ociosas e ambíguas são descartadas antes da tran
   assert.deepEqual([c.estado.transcricoes, c.estado.interpretados, c.estado.historico, c.estado.eventos], [[], [], [], []]);
 });
 
+test("ORIGEM-SEM-PESSOA: a captura exclui todas as identidades da via repetida mesmo sem marcação prévia", async (t) => {
+  const entradaUsbMesa = { mesa: "ui", dispositivo: "Interface", api: "ASIO" };
+  const origens = [
+    { microfone: "verde", pessoa: "bia", via: 1 }, { microfone: "azul", pessoa: "caio", via: 1 },
+    { microfone: "rosa", pessoa: "duda", via: 2 }, { microfone: "preto", via: 3 },
+  ];
+  const vinculos = [{ ...entradaUsbMesa, pessoa: "eva", via: 2, pessoaAtiva: true }];
+  const c = preparar({
+    entradas: [{ ...ENTRADAS[0], canais: 3 }],
+    portas: { vinculos: { consultar: () => ({ vinculos, entradaUsbMesa, origens }) } },
+  });
+  t.after(() => c.residente.encerrar());
+  const { vias } = await c.residente.iniciar();
+  assert.deepEqual(c.estado.abertos, [["d1", [3]]]);
+  assert.deepEqual(vias.map(({ microfone, pessoa, via, motivo }) => [microfone ?? pessoa, via, motivo]), [
+    ["eva", 2, "via_repetida"], ["verde", 1, "via_repetida"], ["azul", 1, "via_repetida"],
+    ["rosa", 2, "via_repetida"], ["preto", 3, undefined],
+  ]);
+  c.falar("d1", { 1: fala(1000), 2: fala(1000), 3: fala(1000) });
+  await c.residente.ocioso();
+  assert.deepEqual([c.estado.transcricoes, c.estado.interpretados, c.estado.executados], [[], [], []]);
+});
+
 test("ORIGEM-FIXA: microfone do evento, notebook e headset coexistem e a troca de evento vale no trecho seguinte", async (t) => {
   const entradaUsbMesa = { mesa: "ui", dispositivo: "Mesa", api: "ASIO" };
   const origens = [{ microfone: "verde", via: 29, pessoa: "bia" }, { microfone: "azul", via: 30 }];
@@ -164,6 +187,7 @@ test("ORIGEM-SEGUE-MICROFONE: a via aberta não muda de microfone nem reaproveit
     entradas: [{ ...ENTRADAS[0], canais: 30 }],
     portas: {
       vinculos: { consultar: () => ({ vinculos: [], entradaUsbMesa, origens: [origem] }) },
+      declarado: pessoa => pessoa === "duda" ? null : { via: 29 },
       async interpretar({ pessoa }) {
         origem.pessoa = "caio";
         return { estado: "comando", comando: { pessoa } };
@@ -180,6 +204,13 @@ test("ORIGEM-SEGUE-MICROFONE: a via aberta não muda de microfone nem reaproveit
   assert.equal(c.estado.eventos[0].motivo, "origem_alterada");
   c.falar("d1", { 29: fala(1000) });
   await c.residente.ocioso();
+  assert.deepEqual(executados, ["caio"]);
+  origem.pessoa = "duda";
+  c.falar("d1", { 29: fala(1000) });
+  await c.residente.ocioso();
+  assert.deepEqual(c.estado.eventos.at(-1), {
+    tipo: "via_recusada", microfone: "verde", via: 29, motivo: "pessoa_fora_do_piloto",
+  });
   assert.deepEqual(executados, ["caio"]);
   origem.via = 30;
   c.falar("d1", { 29: fala(1000) });

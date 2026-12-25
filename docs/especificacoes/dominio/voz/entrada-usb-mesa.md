@@ -52,5 +52,5 @@ Mesmo acesso, recusas e trava dos [vínculos de pessoa](vinculo-entrada-computad
 
 ## Critérios de aceite
 
-- `USB-MESA-CADASTRO`: definir, consultar em novo processo e remover pela CLI e pela TUI; recusar mesa ausente, inativa ou equipamento que não é mesa e revisão vencida, sem gravar; documento anterior abre sem alteração.
+- `USB-MESA-CADASTRO`: definir, consultar em novo processo e remover pela CLI e pela TUI; recusar mesa ausente, inativa ou equipamento que não é mesa e revisão vencida, sem gravar; documento anterior abre sem alteração. Outra mesa ativa recebe `mesa_sem_vinculos` sem gravação e o USB antigo dessa mesa não resolve origem.
 - `USB-MESA-VIA`: a via sai da entrada física ou da rota única do patch confirmado; canal sem entrada conhecida, rota ambígua e modelo sem capacidade não resolvem via.

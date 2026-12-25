@@ -44,7 +44,7 @@ function canalDoMicrofone(fontes, rotas, entradaFisica) {
   if (canais.length === 1 && (!informados.size || informados.has(canais[0]))) return canais[0];
 }
 
-export function origensDoMomento({ mesa: mesaDaInstalacao, equipamentos, fontesNoMixer, cadastros }, evento, patch) {
+export function origensDoMomento({ mesa: mesaDaInstalacao, equipamentos, fontesNoMixer, cadastros }, evento, patch, aoIdentificar) {
   const { entradaUsbMesa, equipamentosInativos, pessoasInativas } = cadastros;
   if (entradaUsbMesa?.mesa !== mesaDaInstalacao) return [];
   const mesa = equipamentos.find(({ id }) => id === entradaUsbMesa?.mesa);
@@ -57,12 +57,14 @@ export function origensDoMomento({ mesa: mesaDaInstalacao, equipamentos, fontesN
       const via = viaUsbMesa(mesa.modelo, entradaFisica);
       if (via === undefined) return { microfone, situacao: "entrada_fisica_nao_definida" };
       const canalMesa = canalDoMicrofone(fontes, rotas, entradaFisica);
-      return { microfone, entradaFisica, via, ...(canalMesa !== undefined && { canalMesa }),
-        ...usuarioDoMicrofone(microfone, evento, pessoasInativas) };
+      const usuario = usuarioDoMicrofone(microfone, evento, pessoasInativas);
+      if (usuario.pessoa) aoIdentificar?.(microfone, usuario.pessoa);
+      return { microfone, entradaFisica, via, ...(canalMesa !== undefined && { canalMesa }), ...usuario };
     });
   for (const origem of origens) {
     if (origem.via !== undefined && origens.some((outra) => outra !== origem && outra.via === origem.via)) {
       origem.situacao = "via_repetida";
+      delete origem.pessoa;
     }
   }
   return origens;

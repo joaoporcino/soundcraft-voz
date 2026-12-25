@@ -57,7 +57,7 @@ export async function criarLacoVozMesa({ arquivo, mesa: escolhida, banco, ambien
   const limites = limitesDeVozDoAmbiente(ambiente);
   const motivo = motivoDosLimites(limites);
   if (motivo) return recusa(motivo);
-  const { config, mesa: cadastrada, endereco, falha } = await origemDaMesa(banco, arquivo, escolhida);
+  const { config, mesa: cadastrada, endereco, revisao, adapter, falha } = await origemDaMesa(banco, arquivo, escolhida);
   if (falha) return { falha };
   if (!enderecoSimulado(endereco)) return recusa("mesa_fora_da_simulacao");
 
@@ -66,7 +66,25 @@ export async function criarLacoVozMesa({ arquivo, mesa: escolhida, banco, ambien
 
   // A troca de etapa divide as portas e pode pedir outras mesas, sempre pela conexão cadastrada em loopback.
   const conexoes = { consultarConexao: (id) => (id === mesa ? { endereco } : banco.conexaoMesa?.consultar(id)) };
-  const portas = criarComposicaoPortasMesa(conexoes);
+  const conferirConexao = config ? undefined : () => {
+    try {
+      const atual = banco.conexaoMesa.consultar(mesa);
+      return atual?.endereco === endereco && atual.adapter === adapter && atual.revisao === revisao;
+    } catch {
+      return false;
+    }
+  };
+  let escritaRecusada = false;
+  let emitiu = false;
+  function antesDeEnviar() {
+    if (!conferirConexao()) {
+      escritaRecusada = true;
+      return false;
+    }
+    emitiu = true;
+    return true;
+  }
+  const portas = criarComposicaoPortasMesa({ ...conexoes, conferirConexao: config ? undefined : antesDeEnviar });
   const { mesaOperacoes: operacoes, processamentos } = portas;
   const historico = new Map();
   const laco = criarLacoVozPiloto({
@@ -80,9 +98,14 @@ export async function criarLacoVozMesa({ arquivo, mesa: escolhida, banco, ambien
       interpretar: (pedido, transporte) => (config ? pedido.config?.mesa.endereco === endereco : pedido.config === undefined)
         ? laco.interpretar(pedido, transporte)
         : { estado: "recusado", motivo: "configuracao_alterada" },
-      executar: laco.executar,
+      async executar(comando, sinal) {
+        escritaRecusada = emitiu = false;
+        const resultado = await laco.executar(comando, sinal);
+        return escritaRecusada && (!emitiu || resultado.estado !== "resultado_desconhecido")
+          ? { ...resultado, estado: "recusado", motivo: "conexao_alterada" } : resultado;
+      },
     }),
-    portas, historico,
+    portas, historico, conferirConexao,
     encerrar: portas.encerrar,
   };
 }

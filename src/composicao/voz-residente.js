@@ -79,8 +79,7 @@ function portasDoLaco({ config, laco, prazoMs, autorizarJev, fetchImpl, obterCre
     interpretar({ pessoa, vinculo, texto, sinal, pedidoId, conferirOrigem }) {
       const pedido = { pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId, conferirOrigem };
       const transporte = { fetchImpl, obterCredencial };
-      if (!config) return laco.interpretar({ ...pedido, vinculo }, transporte);
-      return laco.interpretar({ ...pedido, config }, transporte);
+      return laco.interpretar({ ...pedido, vinculo, config }, transporte);
     },
     executar: (comando, sinal, pedidoId) => laco.executar(comando, sinal, pedidoId),
   };
@@ -155,10 +154,13 @@ export async function simularResidenteVoz({
   if (!credencial?.trim()) return recusado("credencial_jev_ausente");
 
   const vinculos = { consultar: () => lerOrigens(banco, () => eventoEmUso(banco)) };
-  const { vinculos: fixos, origens, entradaUsbMesa } = vinculos.consultar();
+  // O WAV segue o uso no evento, mesmo quando a via será recusada na abertura.
+  const usuarios = new Map();
+  const { vinculos: fixos, origens, entradaUsbMesa } = lerOrigens(banco, () => eventoEmUso(banco),
+    (microfone, pessoa) => usuarios.set(microfone, pessoa));
   const salvos = [];
-  for (const { pessoa, via } of origens) {
-    if (via !== undefined) salvos.push({ ...entradaUsbMesa, pessoa, via });
+  for (const { microfone, via } of origens) {
+    if (via !== undefined) salvos.push({ ...entradaUsbMesa, pessoa: usuarios.get(microfone), via });
   }
   salvos.push(...fixos.filter(({ pessoaAtiva, situacao }) => pessoaAtiva && situacao !== "substituido_pelo_microfone"));
   const semVinculo = [...porPessoa.keys()].find((pessoa) => !salvos.some((salvo) => salvo.pessoa === pessoa));
@@ -190,6 +192,7 @@ export async function simularResidenteVoz({
       descoberta: { listar: () => criarCapturadorAudio({ backend }).listarEntradas() },
       criarCapturador: () => criarCapturadorAudio({ backend }),
       criarDetector: criarDetectorDeFala,
+      conferirConexao: mesa.conferirConexao,
       ...portasDoLaco({
         config: mesa.config, laco, prazoMs, autorizarJev, fetchImpl, obterCredencial: () => credencial,
       }),

@@ -156,7 +156,7 @@ Cada execução usa uma única fonte. `retorno testar-voz`, `retorno comissionar
 
 A mesa é a ativa com conexão cadastrada em `conexaoMesa` pelo adapter `fork-fixado`. Sem conexão elegível, `mesa_sem_conexao`. Com mais de uma, `mesa_ambigua` até indicar `--mesa ID`. A simulação exige loopback antes da captura. A [entrada da pessoa](casos/voz/resolver-entrada-da-pessoa.md) identifica quem fala. O [laço](casos/voz/executar-pedido-pelo-laco.md) lê os canais e retornos a cada pedido junto com a ACL.
 
-Sem o arquivo, o residente confere antes de interpretar cada pedido e antes de cada escrita que a mesa continua ativa e que o adapter, o endereço e a revisão da conexão são os do início. Se a conferência falhar, recusa com `conexao_alterada` sem escrever em nenhum endereço. O novo endereço vale ao reiniciar.
+Sem o arquivo, o residente confere antes de interpretar cada pedido e antes de cada escrita do lote que a mesa continua ativa e que o adapter, o endereço e a revisão da conexão são os do início. Se a conferência falhar, recusa com `conexao_alterada` sem escrever em nenhum endereço. O novo endereço vale ao reiniciar.
 
 ### Impacto nas provas do M1 e ordem
 

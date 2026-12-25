@@ -22,8 +22,9 @@ import { criarComposicaoPortasMesa } from "./portas-mesa.js";
 
 /** O residente entrega a via já conferida quando a execução usa os cadastros. */
 export function atorDaEntradaDoPiloto(config, pessoa, vinculo) {
-  if (!config) return vinculo?.via && vinculo.pessoa === pessoa ? pessoa : undefined;
-  return config.pessoas.find(({ id, canal_usb }) => id === pessoa && canal_usb !== undefined)?.id;
+  const declarada = config?.pessoas.find(({ id }) => id === pessoa);
+  if (config && !declarada) return undefined;
+  if (declarada?.canal_usb !== undefined || (vinculo?.via && vinculo.pessoa === pessoa)) return pessoa;
 }
 
 export function criarPermissaoCadastroVoz({ banco, pessoa, conferirOrigem }) {
@@ -226,8 +227,10 @@ export function criarLacoCadastroVoz({
         return recusado("indisponivel");
       }
       const { revisoes } = projecao;
-      const vinculo = config ? config.pessoas.find(({ id }) => id === pessoa)
-        : { canal_usb: entrada.via, canal_microfone: entrada.canalMesa };
+      const declarada = config?.pessoas.find(({ id }) => id === pessoa);
+      const vinculo = {
+        canal_usb: declarada?.canal_usb ?? entrada?.via, canal_microfone: declarada?.canal_microfone ?? entrada?.canalMesa,
+      };
       const selecao = await selecionarCandidatosCadastro({ operacoes }, {
         permitido: (id) => projecao.permitido(registros.find((registro) => registro.id === id)), listar,
       });

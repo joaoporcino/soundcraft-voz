@@ -12669,6 +12669,19 @@
               "cenario": "a ficha mostra ausência e limpa a chave após falha do cofre"
             }
           ]
+        },
+        {
+          "id": "ORIGEM-SEM-PESSOA",
+          "secao": "docs/especificacoes/interfaces/tui/especificacao.md#tui-07-áudio-e-voz",
+          "codigo": [
+            "src/interfaces/tui/audio-voz.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/tui-audio-voz.test.js",
+              "cenario": "ORIGEM-SEM-PESSOA: a TUI mostra a via repetida para cada microfone"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -15710,6 +15723,10 @@
             {
               "arquivo": "test/interfaces/cli-entrada-computador-e2e.test.js",
               "cenario": "USB-MESA-CADASTRO: CLI preserva o documento antigo, valida a mesa e compartilha a revisão"
+            },
+            {
+              "arquivo": "test/interfaces/cli-entrada-computador-e2e.test.js",
+              "cenario": "USB-MESA-CADASTRO: outra mesa ativa é recusada e o USB antigo dela não resolve origem"
             }
           ]
         },
@@ -16767,7 +16784,8 @@
             "src/composicao/voz-residente.js",
             "src/integracoes/captura-arquivos-wav.js",
             "src/aplicacao/operacoes/catalogo-voz-residente.js",
-            "src/interfaces/cli-voz-residente.js"
+            "src/interfaces/cli-voz-residente.js",
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js"
           ],
           "testes": [
             {
@@ -16781,6 +16799,18 @@
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
               "cenario": "PALAVRA-SIMULACAO: os filtros e os controles do laço também valem, e o perfil da etapa não limita o operador"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-SIMULACAO: o piloto confere pessoa, via e canal do USB antes de transcrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-SIMULACAO: o WAV da pessoa com duas entradas chega só ao microfone do evento"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "PALAVRA-SIMULACAO: a conexão alterada antes da interpretação ou da escrita recusa o pedido nas duas mesas"
             }
           ]
         },
@@ -16842,7 +16872,7 @@
         },
         {
           "id": "ORIGEM-SEGUE-MICROFONE",
-          "secao": "docs/especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
           "codigo": [
             "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js",
             "src/composicao/voz-residente.js"
@@ -16860,7 +16890,7 @@
         },
         {
           "id": "ORIGEM-SEM-PESSOA",
-          "secao": "docs/especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
           "codigo": [
             "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js"
           ],
@@ -16868,12 +16898,20 @@
             {
               "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
               "cenario": "ORIGEM-SEM-PESSOA: vias ociosas e ambíguas são descartadas antes da transcrição"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "ORIGEM-SEM-PESSOA: a captura exclui todas as identidades da via repetida mesmo sem marcação prévia"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "ORIGEM-SEM-PESSOA: duas origens na mesma via bloqueiam a fala, o cadastro e o envio"
             }
           ]
         },
         {
           "id": "ORIGEM-FIXA",
-          "secao": "docs/especificacoes/dominio/voz/origem-voz.md#palavra-de-aviso",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
           "codigo": [
             "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js",
             "src/composicao/voz-residente.js"
@@ -16882,6 +16920,14 @@
             {
               "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
               "cenario": "ORIGEM-FIXA: microfone do evento, notebook e headset coexistem e a troca de evento vale no trecho seguinte"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "ORIGEM-FIXA: a colisão com vínculo fixo fecha a via para as duas pessoas"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "ORIGEM-FIXA: o USB antigo da segunda mesa não toma a via do vínculo fixo"
             }
           ]
         },

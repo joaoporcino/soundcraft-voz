@@ -23,7 +23,7 @@ A origem é calculada pelos cadastros a cada uso. Nada dela é gravado.
 
 | Situação do microfone | Efeito |
 | --- | --- |
-| Mais de um microfone na mesma via do dispositivo, inclusive com vínculo fixo | Todos ficam com `via_repetida`, sem pessoa. A via fica fechada |
+| Dois ou mais microfones na mesma via do dispositivo, ou um microfone e um vínculo fixo na mesma via | Todos ficam com `via_repetida`, sem pessoa. A via fica fechada |
 | Uma pessoa ativa o usa no evento | A via comanda como ela |
 | Ninguém o usa, ou o uso é coletivo | A via não comanda (`sem_pessoa`) |
 | Duas ou mais pessoas o usam | A via não comanda (`pessoa_ambigua`) |
@@ -41,7 +41,7 @@ A origem é calculada pelos cadastros a cada uso. Nada dela é gravado.
 ### Critérios de aceite
 
 - `ORIGEM-SEGUE-MICROFONE`: com a mesa simulada, o mesmo microfone comanda como a pessoa que o usa no evento atual; trocar o uso ou o evento muda a pessoa no trecho seguinte, sem reiniciar; o que estava em andamento com a pessoa anterior não produz efeito.
-- `ORIGEM-SEM-PESSOA`: via sem pessoa, com uso coletivo ou com duas pessoas não é transcrita nem chega ao intérprete; instrumento não é escutado.
+- `ORIGEM-SEM-PESSOA`: via sem pessoa, com uso coletivo ou com duas pessoas não é transcrita nem chega ao intérprete; instrumento não é escutado. Uma via repetida fica fechada para todos, inclusive quando uma das origens é fixa.
 - `ORIGEM-FIXA`: notebook e headset continuam pelo vínculo fixo; no dispositivo da mesa o vínculo fixo não vale e o novo é recusado.
 
 ## Contrato estruturado

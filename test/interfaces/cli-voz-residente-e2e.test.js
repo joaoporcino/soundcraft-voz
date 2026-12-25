@@ -82,7 +82,7 @@ async function preparar(t, {
   descartarTrocasPreparo(banco);
 
   async function rodar({
-    aoTranscrever, aoInterpretar, audios, extras = [], autorizarJev = "true", frases = FRASES, ambiente = {}, roteiro = [operacao("ajustar_nivel"), ajuste(), operacao("fim")],
+    banco: cadastros = banco, aoTranscrever, aoInterpretar, audios, extras = [], autorizarJev = "true", frases = FRASES, ambiente = {}, roteiro = [operacao("ajustar_nivel"), ajuste(), operacao("fim")],
   } = {}) {
     const corpos = [];
     const transcritos = [];
@@ -92,7 +92,7 @@ async function preparar(t, {
     const codigo = await executarCli(["voz", "residente", "simular", ...piloto,
       "--audios", audios ?? `bia=${arquivo("bia.wav")},caio=${arquivo("caio.wav")}`, "--prazo-ms", "5000",
       "--autorizar-local", "true", "--autorizar-jev", autorizarJev, ...extras, "--json"], {
-      cadastros: banco, terminal: TERMINAL,
+      cadastros, terminal: TERMINAL,
       stdout: { write: (parte) => { saida.stdout += parte; } },
       stderr: { write: (parte) => { saida.stderr += parte; } },
       ambiente: {
@@ -247,9 +247,8 @@ async function comVinculos(t, { semRetorno = false, ...opcoes } = {}) {
   return { ...c, usar, equipamento };
 }
 
-test("ORIGEM-SEGUE-MICROFONE: a troca durante a interpretação cancela o efeito e o próximo trecho usa o novo AUX", async (t) => {
-  const c = await comVinculos(t);
-  const { banco, simulador } = c;
+async function instalarMicrofone(c, dispositivo = "USB Fictício") {
+  const { banco } = c;
   const arquivo = c.arquivo("cadastro.json");
   const documento = JSON.parse(await readFile(arquivo, "utf8"));
   documento.mesa.modelo = "Ui24R";
@@ -257,10 +256,17 @@ test("ORIGEM-SEGUE-MICROFONE: a troca durante a interpretação cancela o efeito
   banco.equipamentos.cadastrarEquipamento({
     id: "mic", nome: "Microfone", tipo: "microfone_sem_fio", portas: [{ codigo: "p", nome: "p", funcaoAudio: "saida" }],
   });
-  banco.vinculosEntrada.definir({ mesa: MESA, equipamento: "mic", porta: "p", entrada: 19,
+  banco.vinculosEntrada.definir({ mesa: MESA, equipamento: "mic", porta: "p", entrada: 19, canal: 6,
     revisao: banco.vinculosEntrada.consultar(MESA).revisao });
-  c.usar("mic", "bia");
-  banco.entradasComputador.definirUsbMesa({ mesa: MESA, dispositivo: "Microfone do notebook", api: "ASIO", revisao: 2 });
+  banco.eventos.adicionarUsoEquipamento("ev", { id: "uso-mic", equipamento: "mic", participante: "p-bia" });
+  banco.entradasComputador.definirUsbMesa({ mesa: MESA, dispositivo, api: "ASIO",
+    revisao: banco.entradasComputador.consultar().revisao });
+}
+
+test("ORIGEM-SEGUE-MICROFONE: a troca durante a interpretação cancela o efeito e o próximo trecho usa o novo AUX", async (t) => {
+  const c = await comVinculos(t);
+  const { banco, simulador } = c;
+  await instalarMicrofone(c, "Microfone do notebook");
   await writeFile(c.arquivo("bia.wav"), wav(Buffer.concat([fala(1000), Buffer.alloc(160000), fala(1000)])));
   const { linhas, cargas, saida } = await c.rodar({
     audios: "bia=" + c.arquivo("bia.wav"), roteiro: [...AUMENTAR, ...AUMENTAR],
@@ -275,6 +281,152 @@ test("ORIGEM-SEGUE-MICROFONE: a troca durante a interpretação cancela o efeito
   assert.deepEqual(linhas.slice(1, -1).map(({ pessoa, estado, motivo }) => [pessoa, estado, motivo]),
     [["bia", "recusado", "origem_alterada"], ["caio", "aplicado_simulado", undefined]], saida.stdout);
   assert.deepEqual(simulador.comandos, [`3:::SETD^${NIVEL_CAIO}^0.55`]);
+});
+
+async function conferirColisao(c, vias) {
+  const cadastro = async () => {
+    const doc = await documento(c);
+    delete doc.cadastros.sessaoServico;
+    delete doc.cadastros.trocasEvento;
+    delete doc.cadastros.selecaoEvento.ultimoPedidoEm;
+    return doc;
+  };
+  const antes = await cadastro();
+  const consultar = async grupo => {
+    let saida = "";
+    const codigo = await executarCli(["audio", grupo, "consultar", "--json"], {
+      cadastros: c.banco, terminal: TERMINAL, ambiente: {},
+      entradasComputador: { listar: async () => ({ estado: "ok", entradas: [
+        { identificador: "usb", nome: "Microfone do notebook", api: "ASIO", canais: 30 },
+      ] }) },
+      stdout: { write: parte => { saida += parte; } }, stderr: { write() {} },
+    });
+    assert.equal(codigo, 0);
+    return JSON.parse(saida);
+  };
+  const { origens } = await consultar("entrada-usb-mesa");
+  assert.deepEqual(origens.map(({ microfone, via, situacao, pessoa }) => [microfone, via, situacao, pessoa]),
+    vias.filter(v => v.microfone).map(v => [v.microfone, 29, "via_repetida", undefined]));
+  if (vias[0].pessoa) {
+    const { vinculos } = await consultar("entrada-computador");
+    assert.equal(vinculos.find(v => v.pessoa === vias[0].pessoa).situacao, "via_repetida");
+  }
+  const { codigo, linhas, corpos, transcritos } = await c.rodar(porVoz({ frases: frases("cadastre a pessoa Dora") }));
+  assert.equal(codigo, 1);
+  assert.deepEqual(linhas, [{ estado: "recusado", motivo: "nenhuma_via_escutada", vias }]);
+  assert.deepEqual([transcritos, corpos, c.simulador.comandos], [[], [], []]);
+  assert.deepEqual(await cadastro(), antes);
+}
+
+test("ORIGEM-SEM-PESSOA: duas origens na mesma via bloqueiam a fala, o cadastro e o envio", async (t) => {
+  const c = await comVinculos(t, { papelBia: "administrador" });
+  const { banco } = c;
+  await instalarMicrofone(c, "Microfone do notebook");
+  banco.equipamentos.cadastrarEquipamento({ id: "azul-mic", nome: "Azul", tipo: "microfone",
+    portas: [{ codigo: "p", nome: "p", funcaoAudio: "saida" }] });
+  banco.vinculosEntrada.definir({ mesa: MESA, equipamento: "azul-mic", porta: "p", canal: 6,
+    revisao: banco.vinculosEntrada.consultar(MESA).revisao });
+  banco.patchMesa.salvar({ mesa: MESA, revisao: 0, revisaoConexao: 1,
+    rotas: [{ tipo: "entrada", origem: 19, destino: 6 }] });
+  c.usar("azul-mic", "caio");
+  const vias = ["mic", "azul-mic"].map(microfone => ({ microfone, via: 29, estado: "recusada", motivo: "via_repetida" }));
+  await conferirColisao(c, vias);
+});
+
+test("ORIGEM-FIXA: a colisão com vínculo fixo fecha a via para as duas pessoas", async (t) => {
+  const c = await comVinculos(t, { papelBia: "administrador" });
+  c.banco.entradasComputador.definir({ pessoa: "caio", via: 29, dispositivo: "Microfone do notebook", api: "Windows ASIO", revisao: 2 });
+  await instalarMicrofone(c, "Microfone do notebook");
+  await conferirColisao(c, [
+    { pessoa: "caio", via: 29, estado: "recusada", motivo: "via_repetida" },
+    { microfone: "mic", via: 29, estado: "recusada", motivo: "via_repetida" },
+  ]);
+});
+
+test("PALAVRA-SIMULACAO: o piloto confere pessoa, via e canal do USB antes de transcrever", async (t) => {
+  const c = await preparar(t);
+  await instalarMicrofone(c);
+  const arquivo = c.arquivo("piloto.json");
+  const piloto = JSON.parse(await readFile(arquivo, "utf8"));
+  const [bia, caio] = piloto.pessoas;
+  const correta = { ...bia, canal_usb: 29, canal_microfone: 6 };
+  for (const [pessoas, motivo] of [
+    [[caio], "pessoa_fora_do_piloto"],
+    [[{ ...correta, canal_usb: 1 }, caio], "entrada_computador_divergente_do_piloto"],
+    [[{ ...correta, canal_microfone: 7 }, caio], "entrada_computador_divergente_do_piloto"],
+  ]) {
+    c.banco.calendario.encerrarSessaoServico();
+    c.banco.eventos.registrarUltimoEvento("ev");
+    await writeFile(arquivo, JSON.stringify({ ...piloto, pessoas }));
+    const { linhas, transcritos, corpos } = await c.rodar({ audios: "bia=" + c.arquivo("bia.wav") });
+    assert.deepEqual(linhas[0].vias.find(via => via.microfone), { microfone: "mic", via: 29, estado: "recusada", motivo });
+    assert.deepEqual([transcritos, corpos, c.simulador.comandos], [[], [], []]);
+  }
+  c.banco.calendario.encerrarSessaoServico();
+  c.banco.eventos.registrarUltimoEvento("ev");
+  await writeFile(arquivo, JSON.stringify({ ...piloto, pessoas: [correta, caio] }));
+  const { linhas, transcritos } = await c.rodar({ audios: "bia=" + c.arquivo("bia.wav") });
+  assert.deepEqual(transcritos, [FRASES[1000]]);
+  assert.equal(linhas[1].estado, "aplicado_simulado");
+  assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
+});
+
+test("PALAVRA-SIMULACAO: o WAV da pessoa com duas entradas chega só ao microfone do evento", async (t) => {
+  const c = await comVinculos(t);
+  await instalarMicrofone(c);
+  const { linhas, transcritos, corpos } = await c.rodar({ audios: "bia=" + c.arquivo("bia.wav") });
+  assert.deepEqual(linhas[0].vias.filter(via => via.pessoa === "bia"), [
+    { pessoa: "bia", via: 1, estado: "escutando" },
+    { pessoa: "bia", microfone: "mic", via: 29, estado: "escutando" },
+  ]);
+  assert.deepEqual(transcritos, [FRASES[1000]]);
+  assert.equal(corpos.length, 3);
+  assert.deepEqual([linhas[1].via, linhas[1].estado], [29, "aplicado_simulado"]);
+  assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
+});
+
+test("PALAVRA-SIMULACAO: a conexão alterada antes da interpretação ou da escrita recusa o pedido nas duas mesas", async (t) => {
+  for (const momento of ["transcricao", "interpretacao", "emissao", "revisao", "inativa"]) {
+    const c = await comVinculos(t);
+    const outra = criarMesaUiSimulada({ sobrescritas: { [NIVEL_BIA]: 0.5 } });
+    const endereco = "127.0.0.1:" + await outra.listen();
+    t.after(() => outra.close());
+    const trocar = () => momento === "inativa" ? c.banco.equipamentos.inativarEquipamento(MESA)
+      : c.banco.conexaoMesa.salvar({ mesa: MESA, endereco: momento === "revisao" ? c.conexao : endereco,
+        adapter: "fork-fixado", revisao: 1 });
+    const consultar = c.banco.conexaoMesa.consultar;
+    const banco = { ...c.banco, conexaoMesa: { ...c.banco.conexaoMesa, consultar(mesa) {
+      if (momento === "emissao" && c.simulador.conexoes && consultar(mesa).revisao === 1) trocar();
+      return consultar(mesa);
+    } } };
+    const { corpos, linhas } = await c.rodar({
+      banco, aoTranscrever: () => momento === "transcricao" && trocar(),
+      aoInterpretar: n => n === 3 && ["interpretacao", "revisao", "inativa"].includes(momento) && trocar(),
+    });
+    assert.deepEqual([c.simulador.comandos, outra.comandos], [[], []], momento);
+    assert.equal(corpos.length, momento === "transcricao" ? 0 : 3);
+    if (momento === "inativa") assert.equal(consultar(MESA), undefined);
+    else assert.equal(consultar(MESA).endereco, momento === "revisao" ? c.conexao : endereco);
+    assert.deepEqual([linhas[1].estado, linhas[1].motivo], ["recusado", "conexao_alterada"], momento);
+    assert.equal(outra.conexoes, 0);
+  }
+});
+
+test("ORIGEM-FIXA: o USB antigo da segunda mesa não toma a via do vínculo fixo", async (t) => {
+  const c = await comVinculos(t);
+  await instalarMicrofone(c, "Microfone do notebook");
+  c.banco.equipamentos.cadastrarEquipamento({ id: "outra", nome: "Outra", tipo: "mesa", modelo: "Ui24R",
+    portas: [{ codigo: "p", nome: "p", funcaoAudio: "saida" }] });
+  const antigo = await documento(c);
+  antigo.cadastros.entradaUsbMesa.mesa = "outra";
+  await writeFile(c.arquivo("cadastro.json"), JSON.stringify(antigo));
+  const { linhas, transcritos, corpos } = await c.rodar();
+  assert.deepEqual(linhas[0].vias, [
+    { pessoa: "bia", via: 1, estado: "escutando" }, { pessoa: "caio", via: 2, estado: "escutando" },
+  ]);
+  assert.deepEqual(transcritos.sort(), Object.values(FRASES).sort());
+  assert.equal(corpos.length, 3);
+  assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
 });
 
 test("VOZ-CADASTRO: duas vias do notebook ajustam cada uma o próprio AUX sem piloto nem canal de origem", async (t) => {

@@ -238,6 +238,17 @@ test('com a fronteira real, a tela define e remove sobre o JSON sem enumerar dis
     { revisao: 1, vinculos: [{ pessoa: 'ana', dispositivo: 'Interface Fictícia', api: 'ASIO', via: 1, pessoaAtiva: true }] });
 });
 
+test('ORIGEM-SEM-PESSOA: a TUI mostra a via repetida para cada microfone', async (t) => {
+  const c = await abrir(t, porta({
+    entrada_usb_mesa_consultar: { estado: 'lido', revisao: 1, situacao: 'disponivel',
+      entradaUsbMesa: { mesa: 'ui', dispositivo: 'Mesa', api: 'ASIO' },
+      origens: ['verde', 'azul'].map(microfone => ({ microfone, via: 29, situacao: 'via_repetida' })) },
+  }));
+  await c.ir(/> Ana Souza/);
+  await c.ir(/> USB da mesa/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO);
+  await c.ir(/verde\s+via 29 · — · via repetida[\s\S]*azul\s+via 29 · — · via repetida/, ENTER);
+});
+
 test('USB-MESA-CADASTRO: a TUI define, consulta as origens e remove o USB pela fronteira real', async (t) => {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'soundcraft-tui-usb-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));

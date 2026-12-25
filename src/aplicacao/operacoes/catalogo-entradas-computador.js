@@ -5,7 +5,7 @@
  */
 import { ehTerminalLocal } from "../casos-de-uso/acesso/index.js";
 import { eventoEmUso } from "../casos-de-uso/eventos/index.js";
-import { consultarEntradaUsbMesa, consultarEntradasComputador, listarEntradasComputador } from "../casos-de-uso/voz/index.js";
+import { consultarEntradaUsbMesa, consultarEntradasComputador, lerOrigens, listarEntradasComputador } from "../casos-de-uso/voz/index.js";
 
 const parametro = (nome, tipo, descricao, extras = {}) => ({ nome, tipo, descricao, obrigatorio: true, ...extras });
 
@@ -59,7 +59,11 @@ export function criarCatalogoEntradasComputador() {
       (_valores, { entradasComputador }) => listarEntradasComputador({ descoberta: entradasComputador })),
     operacao("consultar", "Consulta de qual entrada do computador vem a voz de cada pessoa.", [], ["lido"],
       async (_valores, { cadastros, entradasComputador }) => cadastros?.entradasComputador
-        ? consultarEntradasComputador({ vinculos: cadastros.entradasComputador, descoberta: entradasComputador })
+        ? consultarEntradasComputador({
+          vinculos: cadastros.relacoesCadastro
+            ? { consultar: () => lerOrigens(cadastros, () => eventoEmUso(cadastros)) } : cadastros.entradasComputador,
+          descoberta: entradasComputador,
+        })
         : { estado: "cadastros_indisponiveis" }),
     operacao("definir", "Define o dispositivo, a API e a via do computador de uma pessoa; substitui o vínculo anterior.",
       [pessoa,

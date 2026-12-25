@@ -13,6 +13,7 @@ test("USB-MESA-CADASTRO: exige mesa, dispositivo e API sem índice persistido", 
 
 test("USB-MESA-VIA: entrada física ou rota única confirmada, nunca o canal", () => {
   const retrato = {
+    mesa: usb.mesa,
     equipamentos: [{ id: "ui", tipo: "mesa_digital", modelo: "Ui24R" }, { id: "mic", tipo: "microfone_sem_fio" }],
     fontesNoMixer: [{ equipamento: "mic", canaisMesaInformados: [4] }],
     cadastros: { entradaUsbMesa: usb, pessoasInativas: [], equipamentosInativos: [] },
@@ -21,7 +22,7 @@ test("USB-MESA-VIA: entrada física ou rota única confirmada, nunca o canal", (
   const rota = { tipo: "entrada", destino: 4, origem: 19 };
   const resolver = (rotas, revisao = 1) => origensDoMomento(retrato, evento, { rotas, revisao })[0];
   const indefinida = { microfone: "mic", situacao: "entrada_fisica_nao_definida" };
-  assert.deepEqual(resolver([rota]), { microfone: "mic", via: 29, entradaFisica: 19, situacao: "sem_pessoa" });
+  assert.deepEqual(resolver([rota]), { microfone: "mic", via: 29, entradaFisica: 19, canalMesa: 4, situacao: "sem_pessoa" });
   assert.deepEqual(resolver([rota], 0), indefinida);
   assert.deepEqual(resolver([]), indefinida);
   assert.deepEqual(resolver([{ ...rota, origem: null }]), indefinida);
@@ -29,6 +30,8 @@ test("USB-MESA-VIA: entrada física ou rota única confirmada, nunca o canal", (
   assert.deepEqual(resolver([{ ...rota, tipo: "aux" }]), indefinida);
   retrato.fontesNoMixer[0].entradaFisica = 20;
   assert.equal(resolver([rota]).via, 30);
+  assert.equal(resolver([rota]).canalMesa, undefined);
+  assert.equal(resolver([]).canalMesa, 4);
   retrato.equipamentos[0].modelo = "Desconhecida";
   assert.deepEqual(resolver([rota]), indefinida);
   assert.deepEqual([0, 1, 20, 21].map((n) => viaUsbMesa("Ui24R", n)), [undefined, 11, 30, undefined]);
@@ -36,6 +39,7 @@ test("USB-MESA-VIA: entrada física ou rota única confirmada, nunca o canal", (
 
 test("ORIGEM-SEM-PESSOA: só uso individual de pessoa ativa e microfone ativo", () => {
   const retrato = {
+    mesa: usb.mesa,
     equipamentos: [{ id: "ui", tipo: "mesa", modelo: "Ui24R" }, { id: "mic", tipo: "microfone" },
       { id: "inativo", tipo: "microfone" }, { id: "baixo", tipo: "instrumento" }],
     fontesNoMixer: [{ equipamento: "mic", entradaFisica: 1 }],
