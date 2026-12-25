@@ -2,7 +2,7 @@
 nome: "Configuração do serviço de voz"
 resumo: "Caminhos e limites locais para a escuta e o cadastro por voz."
 status: "em_construcao"
-ultima_alteracao: "2026-12-24"
+ultima_alteracao: "2026-12-25"
 links_referencia: ["origem-voz.md","../../harness-interpretacao.md","../instalacao/configuracoes-instalacao.md","../../interfaces/cli/especificacao.md","../../interfaces/tui/especificacao.md"]
 ---
 ## Situação atual
@@ -20,8 +20,8 @@ A [instalação](../instalacao/configuracoes-instalacao.md) guarda um único `ca
 
 Na [CLI](../../interfaces/cli/especificacao.md) e no [terminal](../../interfaces/tui/especificacao.md), `instalacao_servico_voz_definir` exige a revisão consultada, preserva campos omitidos e remove os indicados em `limpar`. O domínio recusa valores inválidos, nomes desconhecidos e atribuição e limpeza simultâneas do mesmo campo com `configuracao_voz_invalida`. Revisão divergente dá `conflito_revisao`. A resposta traz `servico` e estado `servico_salvo` ou `inalterado`. O SQLite experimental responde `armazenamento_sem_suporte`.
 
-`instalacao_servico_voz_consultar` retorna `lido` com `servico`, incluindo o registro, `credencialJev` e `faltam` com listas `escutar` e `cadastrar`. Ambas exigem caminhos, confiança, máximo de ações e presença da credencial. Escutar exige passo e cadastrar exige os dois limiares. A consulta, a ficha da instalação e a resposta da definição incluem a situação e a origem conforme o [contrato da credencial](../../aplicacao/casos/instalacao/credencial-jev.md). A composição efetiva da voz ainda verifica apenas a existência do nome `TYPESAFE_API_KEY`.
+`instalacao_servico_voz_consultar` retorna `lido` com `servico`, incluindo o registro, `credencialJev` e `faltam` com listas `escutar` e `cadastrar`. Ambas exigem caminhos, confiança, máximo de ações e presença da credencial. Escutar exige passo e cadastrar exige os dois limiares. A consulta, a ficha da instalação e a resposta da definição incluem a situação e a origem conforme o [contrato da credencial](../../aplicacao/casos/instalacao/credencial-jev.md). A consulta verifica a presença da credencial sem ler a chave.
 
 ## Composição efetiva
 
-Os seis valores de ambiente da [CLI](../../interfaces/cli/especificacao.md#convenções-para-os-comandos-gerados) prevalecem somente na composição. Variável vazia deixa o campo ausente. PU-28 e PU-30 seguem abertas, sem padrões. Os consumidores mantêm as recusas atuais. A ligação ao microfone fica para outra entrega.
+Os seis valores de ambiente da [CLI](../../interfaces/cli/especificacao.md#convenções-para-os-comandos-gerados) prevalecem somente na composição. Variável vazia deixa o campo ausente. PU-28 e PU-30 seguem abertas, sem padrões. O campo `efetiva` mostra os caminhos e limites da execução. A validação ocorre após combinar os valores e informa em `invalidos` os campos fora da faixa ou os limiares incompatíveis. As listas `faltam` usam os valores efetivos. A edição usa o registro salvo. A [escuta](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#escuta-na-cli) exige os campos de escuta e, com cadastro habilitado, também os de cadastro.

@@ -33,6 +33,8 @@ export function camposVinculo({ equipamento, porta, entradaFisica, canaisMesaInf
   };
 }
 
+export const rotasDeEntrada = (rotas) => rotas.filter(({ tipo }) => tipo === "entrada");
+
 /**
  * Relação do vínculo com o patch observado; nada daqui é gravado.
  * @param {object[] | null} rotas rotas do patch confirmado, ou null quando a mesa não tem patch.
@@ -40,7 +42,7 @@ export function camposVinculo({ equipamento, porta, entradaFisica, canaisMesaInf
 export function situacaoVinculo({ entradaFisica, canaisMesaInformados = [] }, rotas) {
   if (rotas === null) return { canaisPatch: null, situacao: "sem_patch" };
   if (entradaFisica === undefined) return { canaisPatch: [], situacao: "sem_entrada" };
-  const canaisPatch = rotas.filter(({ tipo, origem }) => tipo === "entrada" && origem === entradaFisica)
+  const canaisPatch = rotasDeEntrada(rotas).filter(({ origem }) => origem === entradaFisica)
     .map(({ destino }) => destino).sort((a, b) => a - b);
   if (!canaisPatch.length) return { canaisPatch, situacao: "entrada_sem_rota" };
   const confere = canaisMesaInformados.every((canal) => canaisPatch.includes(canal));

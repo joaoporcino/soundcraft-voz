@@ -150,9 +150,15 @@ O [pedido de voz pelo laço](casos/voz/executar-pedido-pelo-laco.md) já existe 
 | Só o próprio AUX, por configuração. | Destinos e canais concedidos pela ACL. No M1, a ACL do músico concede o próprio AUX. |
 | Uma frase, uma ação, uma chamada. | Várias ações em ordem, 2N + 1 chamadas. |
 
-Para usar a ACL persistida, o evento precisa dos participantes e das concessões dos músicos, com o mesmo ID de pessoa da configuração do piloto (PU-21).
+### Origem da mesa e dos alvos na voz
 
-**Impacto nas provas do M1 e ordem:**
+Cada execução usa uma única fonte. `retorno testar-voz`, `retorno comissionar-voz` e a [simulação do residente](casos/voz/escutar-palavra-de-aviso.md#simulação-na-cli) com `--config` usam o arquivo do piloto, com as mesmas verificações de divergência. Sem `--config`, o residente usa os cadastros e dispensa a busca e a leitura do arquivo, inclusive para pedidos de cadastro.
+
+A mesa é a ativa com conexão cadastrada em `conexaoMesa` pelo adapter `fork-fixado`. Sem conexão elegível, `mesa_sem_conexao`. Com mais de uma, `mesa_ambigua` até indicar `--mesa ID`. A simulação exige loopback antes da captura. A [entrada da pessoa](casos/voz/resolver-entrada-da-pessoa.md) identifica quem fala. O [laço](casos/voz/executar-pedido-pelo-laco.md) lê os canais e retornos a cada pedido junto com a ACL.
+
+Sem o arquivo, o residente confere antes de interpretar cada pedido e antes de cada escrita do lote que a mesa continua ativa e que o adapter, o endereço e a revisão da conexão são os do início. Se a conferência falhar, recusa com `conexao_alterada` sem escrever em nenhum endereço. O novo endereço vale ao reiniciar.
+
+### Impacto nas provas do M1 e ordem
 
 1. A visita de campo (leitura, verificação de eco e T5) não usa o Jev e segue o [roteiro](../../avaliacoes.md#sessão-de-leitura-e-t2-na-ui24r) sem mudança.
 2. A prova de voz da visita usa `comissionar-voz` com o catálogo atual, que continua o padrão. O loop entra ao lado, por seleção explícita, sem alterar argumentos nem resultado dos comandos do roteiro.

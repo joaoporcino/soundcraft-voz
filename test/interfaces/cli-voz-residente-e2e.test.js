@@ -25,7 +25,7 @@ const comConfianca = (resposta) => resposta && {
 };
 
 async function preparar(t, {
-  endereco, papelBia = "musico", perfilRestrito = false, sobrescritas = {}, listas, mesaCadastrada = false,
+  semArquivo = false, endereco, papelBia = "musico", perfilRestrito = false, sobrescritas = {}, listas, mesaCadastrada = false,
 } = {}) {
   const pasta = await mkdtemp(join(tmpdir(), "soundcraft-residente-"));
   t.after(() => rm(pasta, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
@@ -38,7 +38,7 @@ async function preparar(t, {
   const conexao = endereco ?? `127.0.0.1:${porta}`;
   // Sem mesa cadastrada no endereço do piloto, o ID dela nas concessões é o próprio endereço.
   const mesa = mesaCadastrada ? "mesa-residente" : conexao;
-  await writeFile(arquivo("piloto.json"), JSON.stringify({
+  if (!semArquivo) await writeFile(arquivo("piloto.json"), JSON.stringify({
     mesa: { endereco: conexao, biblioteca: "fork-fixado" },
     pessoas: [{ id: "bia", nome: "Bia Fictícia", aux_retorno: 10 }, { id: "caio", nome: "Caio Fictício", aux_retorno: 9 }],
     fontes: [{ canal: 4, nomes: ["violão"] }],
@@ -60,12 +60,12 @@ async function preparar(t, {
   }
   const envio = (saida) => [{ mesa, canal: "canal-4", saida }];
   cadastrarPerfis(banco);
-  concederEnvios(banco, "ev", "musico", [...envio("aux-10"), ...envio("aux-9")]);
+  if (!semArquivo) concederEnvios(banco, "ev", "musico", [...envio("aux-10"), ...envio("aux-9")]);
   banco.eventos.criarEvento({ id: "ev", nome: "Culto", participantes: ["bia", "caio"].map((pessoa) => (
     { id: `p-${pessoa}`, evento: "ev", pessoa, papeis: [pessoa === "bia" ? papelBia : "musico"] })) });
   banco.eventos.registrarUltimoEvento("ev");
   for (const [via, pessoa] of [[1, "bia"], [2, "caio"]]) {
-    banco.entradasComputador.definir({ pessoa, dispositivo: "Interface Fictícia", api: "ASIO", via,
+    banco.entradasComputador.definir({ pessoa, dispositivo: semArquivo ? "Microfone do notebook" : "Interface Fictícia", api: "ASIO", via,
       revisao: banco.entradasComputador.consultar().revisao });
   }
   if (perfilRestrito) {
@@ -82,15 +82,17 @@ async function preparar(t, {
   descartarTrocasPreparo(banco);
 
   async function rodar({
-    audios, extras = [], autorizarJev = "true", frases = FRASES, ambiente = {}, roteiro = [operacao("ajustar_nivel"), ajuste(), operacao("fim")],
+    banco: cadastros = banco, aoTranscrever, aoInterpretar, audios, extras = [], autorizarJev = "true", frases = FRASES, ambiente = {}, roteiro = [operacao("ajustar_nivel"), ajuste(), operacao("fim")],
   } = {}) {
     const corpos = [];
     const transcritos = [];
+    let cargas = 0;
     const saida = { stdout: "", stderr: "" };
-    const codigo = await executarCli(["voz", "residente", "simular", "--config", arquivo("piloto.json"),
+    const piloto = semArquivo ? [] : ["--config", arquivo("piloto.json")];
+    const codigo = await executarCli(["voz", "residente", "simular", ...piloto,
       "--audios", audios ?? `bia=${arquivo("bia.wav")},caio=${arquivo("caio.wav")}`, "--prazo-ms", "5000",
       "--autorizar-local", "true", "--autorizar-jev", autorizarJev, ...extras, "--json"], {
-      cadastros: banco, terminal: TERMINAL,
+      cadastros, terminal: TERMINAL,
       stdout: { write: (parte) => { saida.stdout += parte; } },
       stderr: { write: (parte) => { saida.stderr += parte; } },
       ambiente: {
@@ -100,6 +102,7 @@ async function preparar(t, {
       },
       async fetchJev(_url, { body }) {
         corpos.push(JSON.parse(body));
+        await aoInterpretar?.(corpos.length);
         // Pedidos sobrepostos chamam o provedor em qualquer ordem: aí o roteiro é separado pela frase.
         const rodada = Array.isArray(roteiro) ? roteiro[corpos.length - 1] : roteiro[corpos.at(-1).state.pedido]?.shift();
         if (rodada === undefined) throw new Error("chamada além do roteiro");
@@ -109,11 +112,12 @@ async function preparar(t, {
       vozResidente: {
         intervaloMs: 1,
         criarSessao: () => ({
-          iniciar: async () => ({ estado: "pronto" }),
+          iniciar: async () => { cargas += 1; return { estado: "pronto" }; },
           encerrar: async () => {},
           async motor({ audio }) {
             const texto = frases[amplitudeDe(audio.subarray(44))];
             transcritos.push(texto);
+            await aoTranscrever?.(transcritos.length);
             return texto ? { estado: "transcrito", texto } : { estado: "sem_fala" };
           },
         }),
@@ -122,9 +126,9 @@ async function preparar(t, {
     // Um comando ainda em trânsito apareceria aqui antes da conferência.
     await esperar(50);
     const linhas = saida.stdout.trim().split("\n").filter(Boolean).map((linha) => JSON.parse(linha));
-    return { codigo, corpos, transcritos, saida, linhas };
+    return { codigo, corpos, transcritos, saida, linhas, cargas };
   }
-  return { rodar, simulador, arquivo, banco };
+  return { rodar, simulador, arquivo, banco, conexao };
 }
 
 test("PALAVRA-SIMULACAO: o pedido com a palavra altera só o retorno da pessoa daquela via", async (t) => {
@@ -182,13 +186,15 @@ test("PALAVRA-SIMULACAO: sem evento definido e sem perfil habitual o residente r
   }
 });
 
-test("ACL-VOZ: o residente esvazia o evento padrão ao iniciar o serviço", async (t) => {
-  const c = await preparar(t);
+test("ACL-VOZ: o serviço esvazia o evento padrão ao iniciar, e a simulação não", async (t) => {
+  const c = await prepararEscuta(t);
   c.banco.eventos.adicionarParticipante("evento-padrao", { id: "evento-padrao-bia", pessoa: "bia", papeis: ["musico"] });
-  assert.equal(c.banco.eventos.consultarEvento("evento-padrao").participantes.length, 1);
-  const { codigo, saida } = await c.rodar();
-  assert.equal(codigo, 0, saida.stdout + saida.stderr);
-  assert.deepEqual(c.banco.eventos.consultarEvento("evento-padrao").participantes, []);
+  const participantes = () => c.banco.eventos.consultarEvento("evento-padrao").participantes.length;
+  await c.rodar({ audios: "bia=" + c.arquivo("bia.wav") });
+  assert.equal(participantes(), 1);
+  const e = escuta(t, c, { aoAbrir: (parar) => setImmediate(parar) });
+  assert.equal(await e.execucao, 0);
+  assert.equal(participantes(), 0);
 });
 
 test("PALAVRA-SIMULACAO: mesa fora do loopback, áudio inválido e falta de autorização não produzem efeito", async (t) => {
@@ -209,6 +215,351 @@ test("PALAVRA-SIMULACAO: mesa fora do loopback, áudio inválido e falta de auto
   const { corpos, transcritos, linhas } = await fisica.rodar();
   assert.deepEqual(linhas, [{ estado: "recusado", motivo: "mesa_fora_da_simulacao" }]);
   assert.deepEqual([corpos, transcritos, fisica.simulador.comandos], [[], [], []]);
+});
+
+const MESA = "mesa-topologia";
+const AUMENTAR = [operacao("ajustar_nivel"), ajuste(), operacao("fim")];
+
+function conectar(banco, endereco, mesa = MESA) {
+  banco.conexaoMesa.salvar({ mesa, endereco, adapter: "fork-fixado", revisao: 0 });
+}
+
+async function comVinculos(t, { semRetorno = false, ...opcoes } = {}) {
+  const c = await preparar(t, { semArquivo: true, ...opcoes });
+  const { banco } = c;
+  conectar(banco, c.conexao);
+  const revisao = () => banco.vinculosEntrada.consultar(MESA).revisao;
+  function equipamento(id, nome, funcaoAudio) {
+    banco.equipamentos.cadastrarEquipamento({
+      id, nome, tipo: "equipamento", portas: [{ codigo: "p", nome: "p", funcaoAudio }],
+    });
+  }
+  const usar = (equipamento, pessoa) => banco.eventos.adicionarUsoEquipamento("ev", {
+    id: "uso-" + equipamento, equipamento, participante: "p-" + pessoa,
+  });
+  equipamento("instrumento", "Violão", "saida");
+  banco.vinculosEntrada.definir({ mesa: MESA, equipamento: "instrumento", porta: "p", entrada: 5, canal: 4, revisao: revisao() });
+  usar("instrumento", "caio");
+  for (const [id, nome, auxiliar] of [["verde", "Fone verde", 10], ["azul", "Fone azul", 9]]) {
+    equipamento(id, nome, "entrada");
+    banco.vinculosRetorno.definir({ mesa: MESA, equipamento: id, auxiliares: [auxiliar], revisao: revisao() });
+  }
+  if (!semRetorno) usar("verde", "bia");
+  usar("azul", "caio");
+  return { ...c, usar, equipamento };
+}
+
+async function instalarMicrofone(c, dispositivo = "USB Fictício") {
+  const { banco } = c;
+  const arquivo = c.arquivo("cadastro.json");
+  const documento = JSON.parse(await readFile(arquivo, "utf8"));
+  documento.mesa.modelo = "Ui24R";
+  await writeFile(arquivo, JSON.stringify(documento));
+  banco.equipamentos.cadastrarEquipamento({
+    id: "mic", nome: "Microfone", tipo: "microfone_sem_fio", portas: [{ codigo: "p", nome: "p", funcaoAudio: "saida" }],
+  });
+  banco.vinculosEntrada.definir({ mesa: MESA, equipamento: "mic", porta: "p", entrada: 19, canal: 6,
+    revisao: banco.vinculosEntrada.consultar(MESA).revisao });
+  banco.eventos.adicionarUsoEquipamento("ev", { id: "uso-mic", equipamento: "mic", participante: "p-bia" });
+  banco.entradasComputador.definirUsbMesa({ mesa: MESA, dispositivo, api: "ASIO",
+    revisao: banco.entradasComputador.consultar().revisao });
+}
+
+test("ORIGEM-SEGUE-MICROFONE: a troca durante a interpretação cancela o efeito e o próximo trecho usa o novo AUX", async (t) => {
+  const c = await comVinculos(t);
+  const { banco, simulador } = c;
+  await instalarMicrofone(c, "Microfone do notebook");
+  await writeFile(c.arquivo("bia.wav"), wav(Buffer.concat([fala(1000), Buffer.alloc(160000), fala(1000)])));
+  const { linhas, cargas, saida } = await c.rodar({
+    audios: "bia=" + c.arquivo("bia.wav"), roteiro: [...AUMENTAR, ...AUMENTAR],
+    aoInterpretar(n) {
+      if (n !== 3) return;
+      banco.eventos.removerUsoEquipamento("ev", "uso-mic");
+      c.usar("mic", "caio");
+    },
+  });
+  assert.equal(cargas, 1);
+  assert.deepEqual(linhas[0].vias, [{ pessoa: "bia", microfone: "mic", via: 29, estado: "escutando" }]);
+  assert.deepEqual(linhas.slice(1, -1).map(({ pessoa, estado, motivo }) => [pessoa, estado, motivo]),
+    [["bia", "recusado", "origem_alterada"], ["caio", "aplicado_simulado", undefined]], saida.stdout);
+  assert.deepEqual(simulador.comandos, [`3:::SETD^${NIVEL_CAIO}^0.55`]);
+});
+
+async function conferirColisao(c, vias) {
+  const cadastro = async () => {
+    const doc = await documento(c);
+    delete doc.cadastros.trocasEvento;
+    delete doc.cadastros.selecaoEvento.ultimoPedidoEm;
+    return doc;
+  };
+  const antes = await cadastro();
+  const consultar = async grupo => {
+    let saida = "";
+    const codigo = await executarCli(["audio", grupo, "consultar", "--json"], {
+      cadastros: c.banco, terminal: TERMINAL, ambiente: {},
+      entradasComputador: { listar: async () => ({ estado: "ok", entradas: [
+        { identificador: "usb", nome: "Microfone do notebook", api: "ASIO", canais: 30 },
+      ] }) },
+      stdout: { write: parte => { saida += parte; } }, stderr: { write() {} },
+    });
+    assert.equal(codigo, 0);
+    return JSON.parse(saida);
+  };
+  const { origens } = await consultar("entrada-usb-mesa");
+  assert.deepEqual(origens.map(({ microfone, via, situacao, pessoa }) => [microfone, via, situacao, pessoa]),
+    vias.filter(v => v.microfone).map(v => [v.microfone, 29, "via_repetida", undefined]));
+  if (vias[0].pessoa) {
+    const { vinculos } = await consultar("entrada-computador");
+    assert.equal(vinculos.find(v => v.pessoa === vias[0].pessoa).situacao, "via_repetida");
+  }
+  const { codigo, linhas, corpos, transcritos } = await c.rodar(porVoz({ frases: frases("cadastre a pessoa Dora") }));
+  assert.equal(codigo, 1);
+  assert.deepEqual(linhas, [{ estado: "recusado", motivo: "nenhuma_via_escutada", vias }]);
+  assert.deepEqual([transcritos, corpos, c.simulador.comandos], [[], [], []]);
+  assert.deepEqual(await cadastro(), antes);
+}
+
+test("ORIGEM-SEM-PESSOA: duas origens na mesma via bloqueiam a fala, o cadastro e o envio", async (t) => {
+  const c = await comVinculos(t, { papelBia: "administrador" });
+  const { banco } = c;
+  await instalarMicrofone(c, "Microfone do notebook");
+  banco.equipamentos.cadastrarEquipamento({ id: "azul-mic", nome: "Azul", tipo: "microfone",
+    portas: [{ codigo: "p", nome: "p", funcaoAudio: "saida" }] });
+  banco.vinculosEntrada.definir({ mesa: MESA, equipamento: "azul-mic", porta: "p", canal: 6,
+    revisao: banco.vinculosEntrada.consultar(MESA).revisao });
+  banco.patchMesa.salvar({ mesa: MESA, revisao: 0, revisaoConexao: 1,
+    rotas: [{ tipo: "entrada", origem: 19, destino: 6 }] });
+  c.usar("azul-mic", "caio");
+  const vias = ["mic", "azul-mic"].map(microfone => ({ microfone, via: 29, estado: "recusada", motivo: "via_repetida" }));
+  await conferirColisao(c, vias);
+});
+
+test("ORIGEM-FIXA: a colisão com vínculo fixo fecha a via para as duas pessoas", async (t) => {
+  const c = await comVinculos(t, { papelBia: "administrador" });
+  c.banco.entradasComputador.definir({ pessoa: "caio", via: 29, dispositivo: "Microfone do notebook", api: "Windows ASIO", revisao: 2 });
+  await instalarMicrofone(c, "Microfone do notebook");
+  await conferirColisao(c, [
+    { pessoa: "caio", via: 29, estado: "recusada", motivo: "via_repetida" },
+    { microfone: "mic", via: 29, estado: "recusada", motivo: "via_repetida" },
+  ]);
+});
+
+test("PALAVRA-SIMULACAO: o piloto confere pessoa, via e canal do USB antes de transcrever", async (t) => {
+  const c = await preparar(t);
+  await instalarMicrofone(c);
+  const arquivo = c.arquivo("piloto.json");
+  const piloto = JSON.parse(await readFile(arquivo, "utf8"));
+  const [bia, caio] = piloto.pessoas;
+  const correta = { ...bia, canal_usb: 29, canal_microfone: 6 };
+  for (const [pessoas, motivo] of [
+    [[caio], "pessoa_fora_do_piloto"],
+    [[{ ...correta, canal_usb: 1 }, caio], "entrada_computador_divergente_do_piloto"],
+    [[{ ...correta, canal_microfone: 7 }, caio], "entrada_computador_divergente_do_piloto"],
+  ]) {
+    await writeFile(arquivo, JSON.stringify({ ...piloto, pessoas }));
+    const { linhas, transcritos, corpos } = await c.rodar({ audios: "bia=" + c.arquivo("bia.wav") });
+    assert.deepEqual(linhas[0].vias.find(via => via.microfone), { microfone: "mic", via: 29, estado: "recusada", motivo });
+    assert.deepEqual([transcritos, corpos, c.simulador.comandos], [[], [], []]);
+  }
+  await writeFile(arquivo, JSON.stringify({ ...piloto, pessoas: [correta, caio] }));
+  const { linhas, transcritos } = await c.rodar({ audios: "bia=" + c.arquivo("bia.wav") });
+  assert.deepEqual(transcritos, [FRASES[1000]]);
+  assert.equal(linhas[1].estado, "aplicado_simulado");
+  assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
+});
+
+test("PALAVRA-SIMULACAO: o WAV da pessoa com duas entradas chega só ao microfone do evento", async (t) => {
+  const c = await comVinculos(t);
+  await instalarMicrofone(c);
+  const { linhas, transcritos, corpos } = await c.rodar({ audios: "bia=" + c.arquivo("bia.wav") });
+  assert.deepEqual(linhas[0].vias.filter(via => via.pessoa === "bia"), [
+    { pessoa: "bia", via: 1, estado: "escutando" },
+    { pessoa: "bia", microfone: "mic", via: 29, estado: "escutando" },
+  ]);
+  assert.deepEqual(transcritos, [FRASES[1000]]);
+  assert.equal(corpos.length, 3);
+  assert.deepEqual([linhas[1].via, linhas[1].estado], [29, "aplicado_simulado"]);
+  assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
+});
+
+test("PALAVRA-SIMULACAO: a conexão alterada antes da interpretação ou da escrita recusa o pedido nas duas mesas", async (t) => {
+  for (const momento of ["transcricao", "interpretacao", "emissao", "revisao", "inativa"]) {
+    const c = await comVinculos(t);
+    const outra = criarMesaUiSimulada({ sobrescritas: { [NIVEL_BIA]: 0.5 } });
+    const endereco = "127.0.0.1:" + await outra.listen();
+    t.after(() => outra.close());
+    const trocar = () => momento === "inativa" ? c.banco.equipamentos.inativarEquipamento(MESA)
+      : c.banco.conexaoMesa.salvar({ mesa: MESA, endereco: momento === "revisao" ? c.conexao : endereco,
+        adapter: "fork-fixado", revisao: 1 });
+    const consultar = c.banco.conexaoMesa.consultar;
+    const banco = { ...c.banco, conexaoMesa: { ...c.banco.conexaoMesa, consultar(mesa) {
+      if (momento === "emissao" && c.simulador.conexoes && consultar(mesa).revisao === 1) trocar();
+      return consultar(mesa);
+    } } };
+    const { corpos, linhas } = await c.rodar({
+      banco, aoTranscrever: () => momento === "transcricao" && trocar(),
+      aoInterpretar: n => n === 3 && ["interpretacao", "revisao", "inativa"].includes(momento) && trocar(),
+    });
+    assert.deepEqual([c.simulador.comandos, outra.comandos], [[], []], momento);
+    assert.equal(corpos.length, momento === "transcricao" ? 0 : 3);
+    if (momento === "inativa") assert.equal(consultar(MESA), undefined);
+    else assert.equal(consultar(MESA).endereco, momento === "revisao" ? c.conexao : endereco);
+    assert.deepEqual([linhas[1].estado, linhas[1].motivo], ["recusado", "conexao_alterada"], momento);
+    assert.equal(outra.conexoes, 0);
+  }
+});
+
+test("ORIGEM-FIXA: o USB antigo da segunda mesa não toma a via do vínculo fixo", async (t) => {
+  const c = await comVinculos(t);
+  await instalarMicrofone(c, "Microfone do notebook");
+  c.banco.equipamentos.cadastrarEquipamento({ id: "outra", nome: "Outra", tipo: "mesa", modelo: "Ui24R",
+    portas: [{ codigo: "p", nome: "p", funcaoAudio: "saida" }] });
+  const antigo = await documento(c);
+  antigo.cadastros.entradaUsbMesa.mesa = "outra";
+  await writeFile(c.arquivo("cadastro.json"), JSON.stringify(antigo));
+  const { linhas, transcritos, corpos } = await c.rodar();
+  assert.deepEqual(linhas[0].vias, [
+    { pessoa: "bia", via: 1, estado: "escutando" }, { pessoa: "caio", via: 2, estado: "escutando" },
+  ]);
+  assert.deepEqual(transcritos.sort(), Object.values(FRASES).sort());
+  assert.equal(corpos.length, 3);
+  assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
+});
+
+test("VOZ-CADASTRO: duas vias do notebook ajustam cada uma o próprio AUX sem piloto nem canal de origem", async (t) => {
+  const c = await comVinculos(t);
+  assert.equal(existsSync(c.arquivo("piloto.json")), false);
+  const { linhas, corpos, saida } = await c.rodar({
+    frases: frases("aumenta meu retorno", "Mesa de som, aumenta meu retorno"),
+    roteiro: [...AUMENTAR, ...AUMENTAR],
+  });
+  assert.deepEqual(linhas.slice(1, -1).map(({ pessoa, estado }) => [pessoa, estado]).sort(),
+    [["bia", "aplicado_simulado"], ["caio", "aplicado_simulado"]], saida.stdout);
+  const niveis = { bia: NIVEL_BIA, caio: NIVEL_CAIO };
+  assert.deepEqual(c.simulador.comandos, linhas.slice(1, -1).map(({ pessoa }) => `3:::SETD^${niveis[pessoa]}^0.55`));
+  assert.equal(corpos.length, 6);
+  for (const { state } of corpos) {
+    assert.deepEqual(state.destinos, [{ id: "d1", rotulo: "meu retorno", proprio: true }]);
+    assert.deepEqual(state.canais, [{ id: "c1", rotulo: "Violão ou Caio Fictício" }]);
+  }
+  assert.doesNotMatch(JSON.stringify(corpos), /mesa-topologia|instrumento|canal-4|aux-\d|127\.0\.0\.1|"bia"|"caio"/);
+});
+
+test("VOZ-CADASTRO: trocar o fone muda o AUX do pedido seguinte na mesma escuta", async (t) => {
+  const c = await comVinculos(t, { sobrescritas: { "i.3.aux.7.value": 0.5 } });
+  await writeFile(c.arquivo("bia.wav"), wav(Buffer.concat([fala(1000), fala(1000)])));
+  const trocar = (n) => {
+    if (n !== 2) return;
+    c.banco.eventos.removerUsoEquipamento("ev", "uso-verde");
+    c.equipamento("novo", "Fone novo", "entrada");
+    c.banco.vinculosRetorno.definir({
+      mesa: MESA, equipamento: "novo", auxiliares: [8], revisao: c.banco.vinculosRetorno.consultar(MESA).revisao,
+    });
+    c.usar("novo", "bia");
+  };
+  const { linhas, cargas, saida } = await c.rodar({ roteiro: [...AUMENTAR, ...AUMENTAR], aoTranscrever: trocar });
+  assert.equal(cargas, 1);
+  assert.deepEqual(linhas.slice(1, -1).map(({ estado }) => estado), ["aplicado_simulado", "aplicado_simulado"], saida.stdout);
+  assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`, "3:::SETD^i.3.aux.7.value^0.55"]);
+});
+
+test("VOZ-CADASTRO: sem fone próprio, meu retorno não escolhe outro AUX mesmo com acesso a todos", async (t) => {
+  const c = await comVinculos(t, { papelBia: "administrador", semRetorno: true });
+  const { linhas, corpos } = await c.rodar({ roteiro: AUMENTAR });
+  assert.deepEqual([linhas[1].estado, linhas[1].motivo], ["recusado", "retorno_nao_vinculado"]);
+  assert.match(linhas[1].explicacao, /Vincule/);
+  assert.deepEqual([corpos, c.simulador.comandos], [[], []]);
+});
+
+test("VOZ-CADASTRO: canais com o mesmo nome dão dúvida antes do intérprete", async (t) => {
+  const c = await comVinculos(t);
+  c.equipamento("outro", "Violão", "saida");
+  c.usar("outro", "caio");
+  c.banco.vinculosEntrada.definir({
+    mesa: MESA, equipamento: "outro", porta: "p", canal: 3, revisao: c.banco.vinculosEntrada.consultar(MESA).revisao,
+  });
+  const { linhas, corpos } = await c.rodar({ roteiro: AUMENTAR });
+  assert.deepEqual([linhas[1].estado, linhas[1].motivo], ["duvida", "rotulo_ambiguo"]);
+  assert.deepEqual([corpos, c.simulador.comandos], [[], []]);
+});
+
+test("VOZ-CADASTRO: mesa ausente, ambígua ou fora do loopback recusa antes da captura e --mesa escolhe a conexão", async (t) => {
+  const c = await preparar(t, { semArquivo: true });
+  const recusar = async (motivo, extras = []) => {
+    const { codigo, linhas, cargas, corpos, transcritos } = await c.rodar({ extras });
+    assert.deepEqual([codigo, linhas, cargas, corpos, transcritos], [1, [{ estado: "recusado", motivo }], 0, [], []]);
+    assert.equal(c.simulador.conexoes, 0);
+  };
+  await recusar("mesa_sem_conexao");
+  conectar(c.banco, c.conexao);
+  c.banco.equipamentos.cadastrarEquipamento({
+    id: "outra", tipo: "mesa_digital", nome: "Outra", portas: [{ codigo: "p", nome: "p", funcaoAudio: "saida" }],
+  });
+  conectar(c.banco, "192.168.0.10", "outra");
+  await recusar("mesa_ambigua");
+  await recusar("mesa_fora_da_simulacao", ["--mesa", "outra"]);
+  await recusar("mesa_sem_conexao", ["--mesa", "inexistente"]);
+  await recusar("escolha_config_ou_mesa", ["--mesa", MESA, "--config", c.arquivo("piloto.json")]);
+  c.banco.equipamentos.inativarEquipamento("outra");
+  const { codigo, cargas, linhas } = await c.rodar();
+  assert.deepEqual([codigo, cargas, linhas[0].tipo], [0, 1, "escutando"]);
+});
+
+test("VOZ-CADASTRO: --mesa usa o patch confirmado e descarta a entrada divergente", async (t) => {
+  const c = await comVinculos(t, { papelBia: "administrador" });
+  c.banco.equipamentos.cadastrarEquipamento({
+    id: "outra", tipo: "mesa", nome: "Outra", portas: [{ codigo: "p", nome: "p", funcaoAudio: "saida" }],
+  });
+  conectar(c.banco, "192.168.0.10", "outra");
+  c.banco.vinculosEntrada.definir({
+    mesa: MESA, equipamento: "instrumento", porta: "p", entrada: 5, revisao: c.banco.vinculosEntrada.consultar(MESA).revisao,
+  });
+  c.equipamento("mic", "Microfone", "saida");
+  c.banco.vinculosEntrada.definir({
+    mesa: MESA, equipamento: "mic", porta: "p", entrada: 6, canal: 3, revisao: c.banco.vinculosEntrada.consultar(MESA).revisao,
+  });
+  c.banco.patchMesa.salvar({ mesa: MESA, revisao: 0, revisaoConexao: 1, rotas: [
+    { tipo: "entrada", origem: 5, destino: 4 }, { tipo: "entrada", origem: 6, destino: 2 },
+  ] });
+  const { linhas, corpos, saida } = await c.rodar({ extras: ["--mesa", MESA] });
+  assert.equal(linhas[1].estado, "aplicado_simulado", saida.stdout);
+  assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
+  assert.deepEqual(corpos[0].state.canais, [{ id: "c1", rotulo: "Violão ou Caio Fictício", numero: 4 }]);
+  assert.deepEqual(corpos[0].state.destinos.map(({ rotulo }) => rotulo),
+    ["meu retorno", "Caio Fictício ou Fone azul", "master"]);
+});
+
+test("VOZ-CADASTRO: sem piloto o cadastro dito grava com a pessoa da via", async (t) => {
+  const c = await comVinculos(t, { papelBia: "administrador" });
+  const { linhas } = await c.rodar(porVoz({
+    frases: frases("cadastra a Maria Souza"), roteiro: ["cadastro", ...PESSOA, "fim"],
+  }));
+  assert.deepEqual([linhas[1].estado, linhas[1].pessoa], ["concluido", "bia"]);
+  assert.ok((await documento(c)).cadastros.pessoas.some(({ nome }) => nome === "Maria Souza"));
+  assert.deepEqual((await desfechos(c)).map(({ tipo, pessoa_id }) => [tipo, pessoa_id]), [["cadastro_voz", "bia"]]);
+  assert.deepEqual(c.simulador.comandos, []);
+});
+
+test("ACL-VOZ: acl revogar nega o próximo pedido sem reiniciar o residente", async (t) => {
+  const c = await comVinculos(t, { papelBia: "administrador" });
+  await writeFile(c.arquivo("bia.wav"), wav(Buffer.concat([fala(1000), fala(1000)])));
+  let revogacao;
+  const revogar = async () => {
+    const revisao = String(c.banco.acesso.revisaoAtual());
+    revogacao = await executarCli(["acl", "revogar", "--papel", "administrador", "--permissao", "todas",
+      "--alcance", "qualquer", "--revisao", revisao, "--json"], {
+      cadastros: c.banco, terminal: TERMINAL, stdout: { write() {} }, stderr: { write() {} },
+    });
+  };
+  const { linhas, corpos, cargas, saida } = await c.rodar({
+    roteiro: [...AUMENTAR, ...AUMENTAR], aoTranscrever: (n) => n === 2 && revogar(),
+  });
+  assert.equal(revogacao, 0);
+  assert.equal(cargas, 1);
+  assert.deepEqual(linhas.slice(1, -1).map(({ estado, motivo }) => [estado, motivo]),
+    [["aplicado_simulado", undefined], ["recusado", "nada_concedido"]], saida.stdout);
+  assert.equal(corpos.length, 3);
+  assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
 });
 
 const LIMITES_NOUL = { SOUNDCRAFT_VOZ_NOUL_SIM: "0.7", SOUNDCRAFT_VOZ_NOUL_NAO: "0.3" };
@@ -409,4 +760,285 @@ test("PALAVRA-SIMULACAO: um pedido dos controles de mesa passa pelo laço do res
     [["aplicado_simulado", "bia"]]);
   assert.deepEqual(c.simulador.comandos, ["3:::MEDIA_PLAY"]);
   assert.equal(corpos.length, 3);
+});
+
+const SERVICO = {
+  revisao: 0, python: "python-salvo", modelo: "modelo-salvo", confiancaMinima: 0.5, maximoAcoes: 3,
+  passo: 5, limiarSim: 0.8, limiarNao: 0.2,
+};
+const COFRE = { presente: () => true, ler: (nome) => nome === "jev" ? "chave-ficticia" : null };
+
+function escuta(t, c, { extras = [], ambiente = {}, segredos = COFRE, roteiro = [...AUMENTAR],
+  aoInterpretar, aoAbrir, carga = { estado: "pronto" }, falharAbertura = [], comHistorico = false, frases = FRASES, json = true } = {}) {
+  const controle = new AbortController();
+  if (comHistorico) ambiente.SOUNDCRAFT_REGISTRO = c.arquivo("historico.jsonl");
+  const linhas = [];
+  const chamadas = [];
+  const abertos = new Map();
+  const transcritos = [];
+  const pedidos = [];
+  const autorizacoes = [];
+  const sessoes = new Set();
+  const entradas = [
+    { identificador: "usb", nome: "USB Fictício", api: "ASIO", canais: 32 },
+    { identificador: "mic", nome: "Microfone do notebook", api: "ASIO", canais: 2 },
+  ];
+  const terminar = () => controle.abort();
+  t.after(terminar);
+  const pronto = Promise.withResolvers();
+  const limite = setTimeout(terminar, 5000);
+  t.after(() => clearTimeout(limite));
+  const execucao = executarCli(["voz", "escutar", ...extras, ...(json ? ["--json"] : [])], {
+    terminal: TERMINAL, cadastros: c.banco, sinalAbortar: controle.signal,
+    ambiente,
+    instalacao: { caminhoPadrao: c.arquivo("cadastro.json") }, segredos,
+    stdout: { write(parte) {
+      linhas.push(parte);
+      if (parte.includes('"tipo":"aviso"')) chamadas.push("aviso");
+      if (parte.includes('"tipo":"pedido"')) terminar();
+    } },
+    stderr: { write(parte) { linhas.push(parte); } },
+    async fetchJev(_url, { body, headers, signal }) {
+      autorizacoes.push(headers.Authorization);
+      const corpo = JSON.parse(body);
+      pedidos.push(corpo.state.pedido);
+      await aoInterpretar?.(signal);
+      const rodada = roteiro.shift();
+      return Response.json(rodada.answers ? comConfianca(rodada) : responder(corpo, rodada));
+    },
+    vozResidente: {
+      criarSessao(opcoes) {
+        chamadas.push(opcoes);
+        const sessao = {
+          async iniciar() { sessoes.add(sessao); return carga; },
+          async encerrar() { sessoes.delete(sessao); },
+          async motor({ audio }) {
+            const texto = frases[amplitudeDe(audio.subarray(44))];
+            transcritos.push(texto);
+            return { estado: "transcrito", texto };
+          },
+        };
+        return sessao;
+      },
+      criarBackend(opcoes) {
+        return {
+          async listar() { chamadas.push(["listar", opcoes]); return entradas; },
+          async abrir({ entrada, canais, formato }, { aoQuadros, aoFalha }) {
+            chamadas.push(["abrir", opcoes, entrada, canais]);
+            if (falharAbertura.includes(entrada)) throw Object.assign(new Error("x"), { motivo: "permissao_negada" });
+            return {
+              formato: { ...formato, canais: canais.length },
+              iniciar() {
+                abertos.set(entrada, { aoQuadros, aoFalha });
+                if (abertos.size === 2) pronto.resolve();
+                aoAbrir?.(terminar);
+              },
+              async fechar() { abertos.delete(entrada); },
+            };
+          },
+        };
+      },
+    },
+  });
+  function falar(entrada, amplitude) {
+    const { aoQuadros } = abertos.get(entrada);
+    const pcm = fala(amplitude);
+    for (let i = 0; i < pcm.length; i += 3200) {
+      aoQuadros({ sequencia: i / 3200 + 1, dados: pcm.subarray(i, i + 3200) });
+    }
+  }
+  return {
+    pronto: () => Promise.race([pronto.promise, execucao.then(() => assert.fail(linhas.join("")))]), execucao, chamadas, pedidos, transcritos, autorizacoes, abertos, sessoes, terminar, falar,
+    linhas: () => linhas.map((parte) => json ? JSON.parse(parte) : parte.trim()),
+  };
+}
+
+async function prepararEscuta(t, opcoes) {
+  const c = await comVinculos(t, opcoes);
+  await instalarMicrofone(c);
+  c.banco.entradasComputador.remover({ pessoa: "bia", revisao: c.banco.entradasComputador.consultar().revisao });
+  c.banco.servicoVoz.definir(SERVICO);
+  return c;
+}
+
+test("VOZ-ESCUTA-REAL: anuncia antes de abrir, descarta sem palavra e ajusta só o AUX da pessoa após uma queda", async (t) => {
+  const c = await prepararEscuta(t);
+  const e = escuta(t, c, { comHistorico: true, ambiente: {
+    SOUNDCRAFT_PYTHON: "python-efetivo", SOUNDCRAFT_PYTHON_CAPTURA: "python-captura", get TYPESAFE_API_KEY() { throw Error("leu o ambiente"); },
+  } });
+  await e.pronto();
+  const opcoes = { python: "python-captura", asio: true };
+  assert.deepEqual(e.chamadas, [
+    { python: "python-efetivo", modelo: "modelo-salvo" }, ["listar", opcoes], "aviso",
+    ["listar", opcoes], ["abrir", opcoes, "mic", [2]], ["listar", opcoes], ["abrir", opcoes, "usb", [29]],
+  ]);
+  assert.deepEqual(e.linhas()[0], {
+    tipo: "aviso", palavra: "mesa de som", endereco: c.conexao, envio: "Só o texto depois da palavra de aviso vai ao intérprete.",
+    vias: [
+      { dispositivo: "Microfone do notebook", api: "ASIO", via: 2, pessoa: "caio" },
+      { dispositivo: "USB Fictício", api: "ASIO", via: 29, pessoa: "bia", microfone: "mic" },
+    ],
+  });
+  assert.ok((await documento(c)).cadastros.sessaoServico);
+  e.falar("mic", 2000);
+  await esperar(0);
+  assert.deepEqual([e.transcritos, e.pedidos], [[FRASES[2000]], []]);
+  e.abertos.get("mic").aoFalha("desconexao");
+  e.falar("usb", 1000);
+  assert.equal(await e.execucao, 0);
+  assert.deepEqual(e.pedidos, Array(3).fill("aumenta meu retorno"));
+  assert.deepEqual(e.autorizacoes, Array(3).fill("Bearer chave-ficticia"));
+  assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
+  const [, queda, pedido, fim] = e.linhas();
+  assert.deepEqual(queda, { tipo: "via_encerrada", pessoa: "caio", via: 2, motivo: "desconexao" });
+  assert.deepEqual(pedido, { tipo: "pedido", pessoa: "bia", via: 29, estado: "aplicado_simulado" });
+  assert.deepEqual([fim.estado, fim.contadores.pedidos, fim.contadores.sem_palavra], ["cancelado", 1, 1]);
+  assert.deepEqual([e.abertos.size, e.sessoes.size, c.simulador.clientes], [0, 0, 0]);
+  assert.equal((await documento(c)).cadastros.sessaoServico, null);
+  const historico = await desfechos(c);
+  assert.deepEqual(historico.map(({ pessoa_id, origem }) => [pessoa_id, origem]), [["bia", "cli"]]);
+  assert.doesNotMatch(JSON.stringify([historico, e.linhas()]), /aumenta meu retorno|alto demais|chave-ficticia/);
+});
+
+test("VOZ-ESCUTA-REAL: faltas, limites misturados e falha do cofre recusam antes de descobrir ou capturar", async (t) => {
+  const c = await comVinculos(t);
+  const recusar = async (opcoes, motivo, campos) => {
+    const e = escuta(t, c, opcoes);
+    assert.equal(await e.execucao, 1);
+    assert.deepEqual(e.linhas(), [{ estado: "recusado", motivo, ...campos, preencherEm: "Configurações da instalação" }]);
+    assert.deepEqual([e.chamadas, e.pedidos, e.abertos.size, e.sessoes.size, c.simulador.conexoes], [[], [], 0, 0, 0]);
+  };
+  await recusar({}, "configuracao_voz_incompleta", { faltam: ["python", "modelo", "confiancaMinima", "maximoAcoes", "passo"] });
+  c.banco.servicoVoz.definir(SERVICO);
+  await recusar({ ambiente: { SOUNDCRAFT_VOZ_NOUL_SIM: "0.1" } }, "configuracao_voz_invalida", { invalidos: ["limiarSim", "limiarNao"] });
+  await recusar({ ambiente: { SOUNDCRAFT_VOZ_MAXIMO_ACOES: "0" } }, "configuracao_voz_invalida", { invalidos: ["maximoAcoes"] });
+  await recusar({ segredos: null }, "credencial_jev_ausente", { faltam: ["credencialJev"] });
+  await recusar({ segredos: { ...COFRE, ler() { throw Error("segredo"); } },
+    ambiente: { TYPESAFE_API_KEY: "ficticia" } }, "cofre_indisponivel");
+  await recusar({ segredos: { presente() { throw Error("segredo"); } },
+    ambiente: { TYPESAFE_API_KEY: "ficticia" } }, "cofre_indisponivel");
+});
+
+test("VOZ-ESCUTA-REAL: sem mesa, com duas ou fora do loopback recusa antes da captura e --mesa escolhe pelo ID", async (t) => {
+  const c = await preparar(t, { semArquivo: true });
+  c.banco.servicoVoz.definir(SERVICO);
+  const recusar = async (motivo, extras) => {
+    const e = escuta(t, c, { extras });
+    assert.equal(await e.execucao, 1);
+    assert.deepEqual(e.linhas(), [{ estado: "recusado", motivo }]);
+    assert.deepEqual([e.chamadas, e.pedidos, c.simulador.conexoes], [[], [], 0]);
+  };
+  await recusar("mesa_sem_conexao");
+  conectar(c.banco, c.conexao);
+  c.banco.equipamentos.cadastrarEquipamento({
+    id: "outra", tipo: "mesa_digital", nome: "Outra", portas: [{ codigo: "p", nome: "p", funcaoAudio: "saida" }],
+  });
+  conectar(c.banco, "192.168.0.10", "outra");
+  await recusar("mesa_ambigua");
+  await recusar("mesa_fora_da_simulacao", ["--mesa", "outra"]);
+  const e = escuta(t, c, { extras: ["--mesa", MESA], aoAbrir: (parar) => parar(), json: false });
+  assert.equal(await e.execucao, 0);
+  assert.ok(e.linhas()[0].includes(c.conexao));
+  assert.match(e.linhas()[0], /Palavra de aviso.*mesa de som.*Só o texto/);
+  assert.deepEqual([e.abertos.size, e.sessoes.size, (await documento(c)).cadastros.sessaoServico], [0, 0, null]);
+});
+
+test("VOZ-ESCUTA-REAL: falha no meio da abertura mostra a via recusada e não deixa nada aberto", async (t) => {
+  const c = await prepararEscuta(t);
+  const livre = async (e) => assert.deepEqual(
+    [e.abertos.size, e.sessoes.size, c.simulador.clientes, (await documento(c)).cadastros.sessaoServico ?? null], [0, 0, 0, null]);
+
+  const semModelo = escuta(t, c, { carga: { estado: "falha", motivo: "modelo_ausente" } });
+  assert.equal(await semModelo.execucao, 1);
+  assert.deepEqual(semModelo.linhas(), [{ estado: "falha", motivo: "modelo_ausente" }]);
+  await livre(semModelo);
+
+  // Quem não chegou a escutar conserva o evento escolhido; encerrar a escuta de verdade o descarta (PU-44).
+  const nenhuma = escuta(t, c, { falharAbertura: ["mic", "usb"] });
+  assert.equal(await nenhuma.execucao, 1);
+  assert.equal(nenhuma.linhas().at(-1).motivo, "nenhuma_via_escutada");
+  await livre(nenhuma);
+  const selecionado = async () => (await documento(c)).cadastros.selecaoEvento?.evento;
+  assert.equal(await selecionado(), "ev");
+
+  // A primeira captura abre e a segunda falha: a escuta segue só com a primeira.
+  const parcial = escuta(t, c, { falharAbertura: ["usb"], aoAbrir: (parar) => setImmediate(parar), json: false });
+  assert.equal(await parcial.execucao, 0);
+  assert.deepEqual(parcial.linhas().slice(1, -1), ["via_recusada · bia · permissao_negada"]);
+  assert.match(parcial.linhas().at(-1), /^cancelado · .*pedidos=0/);
+  await livre(parcial);
+
+  assert.equal(await selecionado(), undefined);
+});
+
+test("VOZ-ESCUTA-REAL: recusa a segunda instância e cancela a interpretação antes do efeito", async (t) => {
+  const c = await prepararEscuta(t);
+  const iniciou = Promise.withResolvers();
+  const e = escuta(t, c, { aoInterpretar: (signal) => new Promise((resolver) => {
+    iniciou.resolve(signal);
+    signal.addEventListener("abort", resolver, { once: true });
+  }) });
+  await e.pronto();
+  const outra = escuta(t, c);
+  assert.equal(await outra.execucao, 1);
+  assert.deepEqual(outra.linhas(), [{ estado: "recusado", motivo: "residente_ja_iniciado" }]);
+  assert.deepEqual(outra.chamadas, []);
+  e.falar("usb", 1000);
+  const sinal = await iniciou.promise;
+  e.terminar();
+  assert.equal(await e.execucao, 0);
+  assert.equal(sinal.aborted, true);
+  assert.deepEqual([c.simulador.comandos, e.abertos.size, e.sessoes.size, (await documento(c)).cadastros.sessaoServico],
+    [[], 0, 0, null]);
+  const seguinte = escuta(t, c, { aoAbrir: (parar) => parar() });
+  assert.equal(await seguinte.execucao, 0);
+});
+
+test("VOZ-ESCUTA-REAL: a simulação usa a chave do cofre e recusa quando o cofre falha", async (t) => {
+  const c = await preparar(t);
+  const ambiente = { get TYPESAFE_API_KEY() { throw Error("leu o ambiente"); } };
+  const autorizacoes = [];
+  const rodar = async (segredos) => {
+    let saida = "";
+    const codigo = await executarCli(["voz", "residente", "simular", "--config", c.arquivo("piloto.json"),
+      "--audios", `bia=${c.arquivo("bia.wav")}`, "--prazo-ms", "5000", "--autorizar-local", "true",
+      "--autorizar-jev", "true", "--json"], {
+      cadastros: c.banco, terminal: TERMINAL, segredos,
+      ambiente: Object.defineProperties({ SOUNDCRAFT_PYTHON: "p", SOUNDCRAFT_PARAKEET_MODELO: "m",
+        SOUNDCRAFT_VOZ_MAXIMO_ACOES: "3", SOUNDCRAFT_VOZ_CONFIANCA_MINIMA: "0" }, Object.getOwnPropertyDescriptors(ambiente)),
+      stdout: { write: (parte) => { saida += parte; } }, stderr: { write() {} },
+      async fetchJev(_url, { body, headers }) {
+        autorizacoes.push(headers.Authorization);
+        return Response.json(responder(JSON.parse(body), "fim"));
+      },
+      vozResidente: { intervaloMs: 1, criarSessao: () => ({
+        iniciar: async () => ({ estado: "pronto" }), encerrar: async () => {},
+        motor: async () => ({ estado: "transcrito", texto: FRASES[1000] }),
+      }) },
+    });
+    return { codigo, saida };
+  };
+  const comCofre = await rodar(COFRE);
+  assert.equal(comCofre.codigo, 0, comCofre.saida);
+  assert.deepEqual(autorizacoes, ["Bearer chave-ficticia"]);
+  const semCofre = await rodar({ ...COFRE, ler() { throw Error("segredo"); } });
+  assert.deepEqual([semCofre.codigo, JSON.parse(semCofre.saida)], [1, { estado: "recusado", motivo: "cofre_indisponivel" }]);
+  assert.equal(autorizacoes.length, 1);
+});
+
+test("VOZ-ESCUTA-REAL: cadastro opt-in usa o histórico local e a credencial do ambiente só sem entrada no cofre", async (t) => {
+  const c = await prepararEscuta(t, { papelBia: "administrador" });
+  const e = escuta(t, c, { extras: COM_CADASTRO, frases: frases("cadastra a Maria Souza"),
+    roteiro: ["cadastro", ...PESSOA, "fim"], segredos: { presente: () => false, ler: () => null },
+    ambiente: { TYPESAFE_API_KEY: "ficticia" },
+  });
+  await e.pronto();
+  e.falar("usb", 1000);
+  assert.equal(await e.execucao, 0);
+  assert.equal(e.linhas()[1].estado, "concluido");
+  assert.ok((await documento(c)).cadastros.pessoas.some(({ nome }) => nome === "Maria Souza"));
+  assert.equal(e.autorizacoes[0], "Bearer ficticia");
+  const historico = await readFile(c.arquivo("cadastro.json.registro.jsonl"), "utf8");
+  assert.match(historico, /"cadastro_voz"/);
+  assert.doesNotMatch(historico, /cadastra a Maria Souza|ficticia/);
 });

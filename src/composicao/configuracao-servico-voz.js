@@ -1,9 +1,8 @@
 import { limitesDeVozDoAmbiente } from "./voz-cadastro.js";
-import { temCredencialJevNoAmbiente } from "./segredos.js";
+import { comporCredencialJev } from "./segredos.js";
+import { descreverServicoVoz } from "../dominio/voz/configuracao-servico-voz.js";
 
-export const presencaCredencialJev = (ambiente) => temCredencialJevNoAmbiente(ambiente) ? "presente" : "ausente";
-
-export function configuracaoEfetivaServicoVoz({ servico, ambiente }) {
+export function configuracaoEfetivaServicoVoz({ servico, ambiente, segredos, credencialJev }) {
   const { transcricao, interpretacao } = servico;
   const limites = limitesDeVozDoAmbiente(ambiente);
   const valor = (nome, convertido, salvo) => Object.hasOwn(ambiente, nome) ? convertido : salvo;
@@ -17,6 +16,18 @@ export function configuracaoEfetivaServicoVoz({ servico, ambiente }) {
       nao: valor("SOUNDCRAFT_VOZ_NOUL_NAO", limites.limiaresNoul.nao, interpretacao.limiarNao),
     },
     passo: interpretacao.passo,
-    credencialJev: presencaCredencialJev(ambiente),
+    credencialJev: credencialJev ?? comporCredencialJev({ ambiente, segredos }).consultarCredencialJev().credencialJev,
   };
+}
+
+export function consultarServicoEfetivo({ servico, ambiente, segredos }) {
+  const credencial = comporCredencialJev({ ambiente, segredos }).consultarCredencialJev();
+  const configuracao = configuracaoEfetivaServicoVoz({ servico, ambiente, ...credencial });
+  const { python, modelo, confiancaMinima, maximoAcoes, passo, limiaresNoul, credencialJev } = configuracao;
+  const efetiva = {
+    transcricao: { adapter: servico.transcricao.adapter, python, modelo },
+    interpretacao: { adapter: servico.interpretacao.adapter, confiancaMinima, maximoAcoes, passo,
+      limiarSim: limiaresNoul.sim, limiarNao: limiaresNoul.nao },
+  };
+  return { configuracao, descricao: { ...descreverServicoVoz(servico, credencialJev, efetiva), efetiva, ...credencial } };
 }

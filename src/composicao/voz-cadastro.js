@@ -3,6 +3,7 @@
  * `criarLacoCadastroVoz` tem a forma do laço que o teste de voz recebe.
  */
 import { comporAcessoPessoa } from "./acesso-pessoa.js";
+import { motivoDosLimitesDeVoz } from "../dominio/voz/configuracao-servico-voz.js";
 import { eventoEmUso } from "../aplicacao/casos-de-uso/eventos/index.js";
 import {
   executarAcaoCadastro, executarCadastroVoz, interpretarPedidoNoLaco, listarCandidatosCadastro,
@@ -20,13 +21,15 @@ import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
 import { errosDeParametros } from "../aplicacao/operacoes/validacao-parametros.js";
 import { criarComposicaoPortasMesa } from "./portas-mesa.js";
 
-/** Origem atual do ator: a pessoa ligada à via de captura na configuração do piloto. */
-export function atorDaEntradaDoPiloto(config, pessoa) {
-  return config.pessoas.find(({ id, canal_usb }) => id === pessoa && canal_usb !== undefined)?.id;
+/** O residente entrega a via já conferida quando a execução usa os cadastros. */
+export function atorDaEntradaDoPiloto(config, pessoa, vinculo) {
+  const declarada = config?.pessoas.find(({ id }) => id === pessoa);
+  if (config && !declarada) return undefined;
+  if (declarada?.canal_usb !== undefined || (vinculo?.via && vinculo.pessoa === pessoa)) return pessoa;
 }
 
-export function criarPermissaoCadastroVoz({ banco, pessoa }) {
-  const { operacoesMesa, acl, podeAtribuirAdministrador } = comporAcessoPessoa({ banco, operador: pessoa });
+export function criarPermissaoCadastroVoz({ banco, pessoa, conferirOrigem }) {
+  const { operacoesMesa, acl, podeAtribuirAdministrador } = comporAcessoPessoa({ banco, operador: pessoa, conferirOrigem });
   const { fabricaAcesso } = operacoesMesa;
   const consultar = (acesso, registro) => acesso.permite({
     ator: pessoa, operacao: "gestao_" + registro.id, alvo: { cadastro: registro.exposicao.cli.caminho[0] },
@@ -46,16 +49,6 @@ export function criarPermissaoCadastroVoz({ banco, pessoa }) {
 /** Estados da interpretação que viram linha no histórico; os demais não chegaram a ser um pedido de cadastro. */
 const REGISTRADOS = new Set(["duvida", "limite", "falha", "interpretacao_invalida"]);
 const inteiro = (valor) => Number.isSafeInteger(valor) && valor >= 1;
-const fracao = (valor) => Number.isFinite(valor) && valor >= 0 && valor <= 1;
-
-/** Os limites da PU-30 não têm padrão: sem eles nenhum pedido é interpretado. */
-export function motivoDosLimitesDeVoz({ limiaresNoul, confiancaMinima, maximoAcoes } = {}) {
-  const informados = [limiaresNoul?.sim, limiaresNoul?.nao, confiancaMinima, maximoAcoes];
-  if (informados.some((valor) => valor === undefined)) return "limites_de_voz_ausentes";
-  const validos = fracao(limiaresNoul.sim) && fracao(limiaresNoul.nao) && limiaresNoul.nao < limiaresNoul.sim
-    && fracao(confiancaMinima) && inteiro(maximoAcoes);
-  return validos ? null : "limites_de_voz_invalidos";
-}
 
 const AMBIENTE_DOS_LIMITES = Object.freeze({
   sim: "SOUNDCRAFT_VOZ_NOUL_SIM", nao: "SOUNDCRAFT_VOZ_NOUL_NAO",
@@ -77,8 +70,7 @@ export function limitesDeVozDoAmbiente(ambiente) {
  * são as de mesa que o chamador já tem e encerra; sem elas, o laço monta as suas, que `encerrar` fecha.
  * Nenhuma conecta antes de uma troca de etapa com configurações. `historicoAjustes` é o do laço de som.
  */
-export function montarLacoCadastroVoz({ banco, ambiente, registro, portas, historicoAjustes }) {
-  const limites = limitesDeVozDoAmbiente(ambiente);
+export function montarLacoCadastroVoz({ banco, ambiente, limites = limitesDeVozDoAmbiente(ambiente), registro, portas, historicoAjustes }) {
   const motivo = banco ? motivoDosLimitesDeVoz(limites) : "cadastros_indisponiveis";
   if (motivo) return { falha: { estado: "recusado", motivo } };
   const usadas = portas
@@ -195,10 +187,10 @@ export function criarLacoCadastroVoz({
 
   return Object.freeze({
     /** Se este pedido pode virar cadastro: sem negação e com alguma operação concedida agora. Não consulta provedor. */
-    async podeAtender({ config, pessoa, texto }) {
-      const ator = resolverAtor(config, pessoa);
+    async podeAtender({ config, pessoa, texto, vinculo, conferirOrigem }) {
+      const ator = resolverAtor(config, pessoa, vinculo);
       if (!ator || temNegacao(texto)) return false;
-      const permitir = criarPermissaoCadastroVoz({ banco, pessoa: ator });
+      const permitir = criarPermissaoCadastroVoz({ banco, pessoa: ator, conferirOrigem });
       try {
         return registros.some(permitir.projetar().permitido);
       } catch {
@@ -206,18 +198,18 @@ export function criarLacoCadastroVoz({
       }
     },
     async interpretar(
-      { config, pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId },
+      { config, pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId, vinculo: entrada, conferirOrigem },
       { fetchImpl, obterCredencial },
     ) {
       const iniciadoEm = new Date().toISOString();
       const motivo = motivoDosLimitesDeVoz(limites);
       if (motivo) return recusado(motivo);
-      const ator = resolverAtor(config, pessoa);
+      const ator = resolverAtor(config, pessoa, entrada);
       if (!ator) return recusado("vinculo_microfone_usb_ausente");
       // Conferido antes de consultar cadastros e de enviar nomes; o caso de uso confere de novo ao executar.
       try { await abrirRegistro(); } catch { return recusado("registro_indisponivel"); }
 
-      const permitir = criarPermissaoCadastroVoz({ banco, pessoa: ator });
+      const permitir = criarPermissaoCadastroVoz({ banco, pessoa: ator, conferirOrigem });
       let projecao;
       try {
         projecao = permitir.projetar();
@@ -225,7 +217,10 @@ export function criarLacoCadastroVoz({
         return recusado("indisponivel");
       }
       const { revisoes } = projecao;
-      const vinculo = config.pessoas.find(({ id }) => id === pessoa);
+      const declarada = config?.pessoas.find(({ id }) => id === pessoa);
+      const vinculo = {
+        canal_usb: declarada?.canal_usb ?? entrada?.via, canal_microfone: declarada?.canal_microfone ?? entrada?.canalMesa,
+      };
       const selecao = await selecionarCandidatosCadastro({ operacoes }, {
         permitido: (id) => projecao.permitido(registros.find((registro) => registro.id === id)), listar,
       });

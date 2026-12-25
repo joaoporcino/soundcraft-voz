@@ -7,17 +7,10 @@ import { lerConfigPiloto } from "../integracoes/configuracao-piloto.js";
 import { enderecoSimulado } from "./mesa-operacoes.js";
 import { criarComposicaoPortasMesa } from "./portas-mesa.js";
 import { limitesDeVozDoAmbiente } from "./voz-cadastro.js";
+import { motivoDosLimitesDeVoz } from "../dominio/voz/configuracao-servico-voz.js";
 
 const LIMITE_BYTES = 65536;
 const recusa = (motivo) => ({ falha: { estado: "recusado", motivo } });
-
-/** Máximo de ações e confiança mínima (PU-30) não têm padrão. Os limiares Noul são só do cadastro. */
-function motivoDosLimites({ confiancaMinima, maximoAcoes }) {
-  if (confiancaMinima === undefined || maximoAcoes === undefined) return "limites_de_voz_ausentes";
-  const validos = confiancaMinima >= 0 && confiancaMinima <= 1
-    && Number.isSafeInteger(maximoAcoes) && maximoAcoes >= 1;
-  return validos ? null : "limites_de_voz_invalidos";
-}
 
 /** A mesa cadastrada com a conexão no endereço do piloto dá o ID; sem nenhuma, vale o próprio endereço. */
 function mesaDoEndereco(banco, endereco) {
@@ -29,26 +22,63 @@ function mesaDoEndereco(banco, endereco) {
   return { mesa: mesas[0]?.id ?? endereco };
 }
 
+function mesaDoCadastro(banco, escolhida) {
+  const mesas = banco.equipamentos.listarEquipamentos()
+    .filter(({ id }) => escolhida === undefined || id === escolhida)
+    .map(({ id }) => banco.conexaoMesa?.consultar(id))
+    .filter((conexao) => conexao?.adapter === "fork-fixado");
+  if (!mesas.length) return recusa("mesa_sem_conexao");
+  if (mesas.length > 1) return recusa("mesa_ambigua");
+  return mesas[0];
+}
+
+async function origemDaMesa(banco, arquivo, escolhida) {
+  if (arquivo === undefined) return mesaDoCadastro(banco, escolhida);
+  if (escolhida !== undefined) return recusa("escolha_config_ou_mesa");
+  const { config, ...falha } = await lerConfigPiloto(arquivo);
+  if (!config) return { falha };
+  const { endereco } = config.mesa;
+  return { config, endereco };
+}
+
 /**
  * Devolve `{ laco, config, portas, historico, encerrar }` ou `{ falha }`, que é o resultado a publicar. Nenhuma porta conecta antes
  * de uma operação a usar.
  */
-export async function criarLacoVozMesa({ arquivo, banco, ambiente, passo, registrarUso = () => {} } = {}) {
+export async function criarLacoVozMesa({
+  arquivo, mesa: escolhida, banco, ambiente, limites = limitesDeVozDoAmbiente(ambiente), passo, registrarUso = () => {},
+} = {}) {
   if (!banco) return recusa("cadastros_indisponiveis");
-  const limites = limitesDeVozDoAmbiente(ambiente);
-  const motivo = motivoDosLimites(limites);
+  const motivo = motivoDosLimitesDeVoz(limites, false);
   if (motivo) return recusa(motivo);
-  const { config, ...falha } = await lerConfigPiloto(arquivo);
-  if (!config) return { falha };
-  const { endereco } = config.mesa;
+  const { config, mesa: cadastrada, endereco, revisao, adapter, falha } = await origemDaMesa(banco, arquivo, escolhida);
+  if (falha) return { falha };
   if (!enderecoSimulado(endereco)) return recusa("mesa_fora_da_simulacao");
-  const { mesa, falha: semMesa } = mesaDoEndereco(banco, endereco);
+
+  const { mesa, falha: semMesa } = config ? mesaDoEndereco(banco, endereco) : { mesa: cadastrada };
   if (semMesa) return { falha: semMesa };
 
-  // A mesa do piloto vale no endereço conferido acima. As demais só são pedidas pela troca de etapa do cadastro, que
-  // divide estas portas, e usam a conexão cadastrada; a porta recusa fora do loopback.
+  // A troca de etapa divide as portas e pode pedir outras mesas, sempre pela conexão cadastrada em loopback.
   const conexoes = { consultarConexao: (id) => (id === mesa ? { endereco } : banco.conexaoMesa?.consultar(id)) };
-  const portas = criarComposicaoPortasMesa(conexoes);
+  const conferirConexao = config ? undefined : () => {
+    try {
+      const atual = banco.conexaoMesa.consultar(mesa);
+      return atual?.endereco === endereco && atual.adapter === adapter && atual.revisao === revisao;
+    } catch {
+      return false;
+    }
+  };
+  let escritaRecusada = false;
+  let emitiu = false;
+  function antesDeEnviar() {
+    if (!conferirConexao()) {
+      escritaRecusada = true;
+      return false;
+    }
+    emitiu = true;
+    return true;
+  }
+  const portas = criarComposicaoPortasMesa({ ...conexoes, conferirConexao: config ? undefined : antesDeEnviar });
   const { mesaOperacoes: operacoes, processamentos } = portas;
   const historico = new Map();
   const laco = criarLacoVozPiloto({
@@ -59,12 +89,17 @@ export async function criarLacoVozMesa({ arquivo, banco, ambiente, passo, regist
     config,
     laco: Object.freeze({
       // O arquivo pode mudar durante a captura: o endereço interpretado tem de ser o conferido.
-      interpretar: (pedido, transporte) => (pedido.config.mesa.endereco === endereco
+      interpretar: (pedido, transporte) => (config ? pedido.config?.mesa.endereco === endereco : pedido.config === undefined)
         ? laco.interpretar(pedido, transporte)
-        : { estado: "recusado", motivo: "configuracao_alterada" }),
-      executar: laco.executar,
+        : { estado: "recusado", motivo: "configuracao_alterada" },
+      async executar(comando, sinal) {
+        escritaRecusada = emitiu = false;
+        const resultado = await laco.executar(comando, sinal);
+        return escritaRecusada && (!emitiu || resultado.estado !== "resultado_desconhecido")
+          ? { ...resultado, estado: "recusado", motivo: "conexao_alterada" } : resultado;
+      },
     }),
-    portas, historico,
+    portas, historico, conferirConexao, endereco,
     encerrar: portas.encerrar,
   };
 }

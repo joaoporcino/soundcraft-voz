@@ -13,7 +13,8 @@ import {
   executarCliOpcoesRetorno, executarCliRegistrarMusico, executarCliRegistroInstalacao,
 } from "./cli-instalacao.js";
 import { criarFachadaOperacoes } from "./dispatch-operacoes.js";
-import { executarCliResidenteVoz } from "./cli-voz-residente.js";
+import { consultarServicoEfetivo } from "../composicao/configuracao-servico-voz.js";
+import { executarCliResidenteVoz, executarCliEscuta } from "./cli-voz-residente.js";
 import { criarCatalogoVozResidente } from "../aplicacao/operacoes/catalogo-voz-residente.js";
 import { comporCredencialJev, segredosDoExecutavel } from "../composicao/segredos.js";
 import { criarComposicaoPortasMesa } from "../composicao/portas-mesa.js";
@@ -49,7 +50,7 @@ const catalogoPiloto = criarCatalogoOperacoesPiloto({
 });
 export function criarFachadaPiloto(registrosAdicionais = []) {
   return criarFachadaOperacoes([
-    ...catalogoPiloto, ...criarCatalogoVozResidente({ simular: executarCliResidenteVoz }),
+    ...catalogoPiloto, ...criarCatalogoVozResidente({ simular: executarCliResidenteVoz, escutar: executarCliEscuta }),
     ...criarOperacoesComuns(), ...registrosAdicionais,
   ]);
 }
@@ -323,13 +324,14 @@ export async function executarCli(argv, {
     despachar(pedido, publicar) {
       const contexto = {
         stdin, stderr, publicar, forkProcess, workerPath, ambiente, fetchJev, instalacao, whisper, vozPiloto, vozResidente, criarSessaoControle, registro,
+        segredos, descreverServicoVoz: (servico) => consultarServicoEfetivo({ servico, ambiente, segredos }).descricao,
         consultarCredencialJev: comporCredencialJev({ ambiente, segredos }).consultarCredencialJev,
         cadastros, terminal, entradasComputador, operador: operacoesMesa?.operador, mesaOperacoes: operacoesMesa?.mesa, fabricaAcesso: operacoesMesa?.fabricaAcesso,
         historicoAjustes: operacoesMesa?.historico, processamentos, sinalAbortar, solicitarSaidaAposPublicar, fachada, ator: contextoOperadorPiloto,
       };
       // A falha do arquivo de cadastro ganha texto legível no stderr; o resultado publicado não muda.
-      contexto.publicar = (resultado) => {
-        publicar(resultado);
+      contexto.publicar = (resultado, textoLegivel) => {
+        publicar(resultado, textoLegivel);
         const texto = instalacao.explicarFalha?.(resultado, { caminho: pedido.parametros.repositorio });
         if (texto) stderr.write(texto + "\n");
       };

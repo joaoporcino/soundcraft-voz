@@ -29,7 +29,7 @@ const NOMES = {
   "concessoes-papeis": "Concessões", concessoes: ({ papel }) => papel, concessao: "Retirar",
   "concessao-inclusao": "Acrescentar", "perfis-pessoas": "Perfis das pessoas", "pessoa-perfis": ({ id }) => id,
   "pessoa-perfil": ({ papel }) => papel, "pessoa-perfil-inclusao": "Associar", "pessoa-perfil-retirada": "Retirar do evento",
-  mesa: "Mesa", "mesa-operacao": ({ titulo }) => titulo, voz: "Áudio e voz", "palavra-aviso": "Palavra de aviso", "palavra-aviso-alteracao": "Alterar", "voz-pessoa": ({ pessoa }) => pessoa.nome, "voz-definir": "Definir entrada",
+  mesa: "Mesa", "mesa-operacao": ({ titulo }) => titulo, voz: "Áudio e voz", "voz-usb": "USB da mesa", "voz-usb-definir": "Definir USB", "palavra-aviso": "Palavra de aviso", "palavra-aviso-alteracao": "Alterar", "voz-pessoa": ({ pessoa }) => pessoa.nome, "voz-definir": "Definir entrada",
   pedidos: "Pedidos de voz", "pedidos-detalhe": "Pedido", "pedidos-evento": "Escolher evento",
   "credencial-jev": "Chave do Jev",
   configuracao: "Configurações da instalação", "servico-voz": "Serviço de voz", "servico-voz-alteracao": "Alterar",

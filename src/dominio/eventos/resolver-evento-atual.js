@@ -93,6 +93,7 @@ export function iniciarSessaoServico({ selecaoEvento, sessaoServico }, agora) {
   return { selecaoEvento: sessaoServico ? null : selecaoEvento, sessaoServico: { iniciadaEm: utc(agora) } };
 }
 
-export function encerrarSessaoServico() {
-  return { selecaoEvento: null, sessaoServico: null };
+/** O serviço que não chegou a escutar não descarta a seleção: vale como comando avulso. */
+export function encerrarSessaoServico({ selecaoEvento }, escutou) {
+  return { selecaoEvento: escutou ? null : selecaoEvento, sessaoServico: null };
 }

@@ -7,6 +7,7 @@ import { criarIdentidadeTerminal, ehTerminalLocal } from "../aplicacao/casos-de-
 import { criarCatalogoGestaoCadastros, criarConsultaTopologiaInstalacao } from "../aplicacao/operacoes/catalogo-gestao-cadastros.js";
 import { criarCatalogoOperacoesMesa } from "../aplicacao/operacoes/catalogo-operacoes-mesa.js";
 import { contextoOperadorPiloto } from "../aplicacao/operacoes/catalogo-operacoes-piloto.js";
+import { consultarServicoEfetivo } from "./configuracao-servico-voz.js";
 import { comporCredencialJev } from "./segredos.js";
 import { criarComposicaoInstalacao } from "./instalacao.js";
 import { criarComposicaoOperacoesMesa } from "../aplicacao/operacoes/acesso-operacoes-mesa.js";
@@ -83,6 +84,7 @@ export function criarComposicaoTerminal({ ambiente, segredos }) {
     contexto: Object.freeze({
       autorizarInstalacao: ehTerminalLocal,
       ...comporCredencialJev({ ambiente, segredos }),
+      descreverServicoVoz: (servico) => consultarServicoEfetivo({ servico, ambiente, segredos }).descricao,
       instalacao, cadastros: banco, terminal, entradasComputador, ator: contextoOperadorPiloto, ...(registro ? { registro } : {}),
     }),
   });

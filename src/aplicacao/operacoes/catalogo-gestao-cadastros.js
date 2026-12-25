@@ -681,6 +681,7 @@ const camposServico = {
 };
 
 function descreverServico(servico, contexto) {
+  if (contexto.descreverServicoVoz) return contexto.descreverServicoVoz(servico);
   const { credencialJev, origemCredencialJev } = contexto.consultarCredencialJev?.()
     ?? { credencialJev: contexto.credencialJev ?? 'ausente', origemCredencialJev: null };
   return { ...descreverServicoVoz(servico, credencialJev), origemCredencialJev };

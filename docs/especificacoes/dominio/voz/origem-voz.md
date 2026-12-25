@@ -49,7 +49,7 @@ A [interface de captura](../../integracoes/capturador-audio.md) descreve como ob
 
 ## Palavra de aviso
 
-**Decisão de 23/12/2026 (usuário):** o residente de voz escuta o tempo todo as entradas de áudio que são microfone, e um comando só começa depois da palavra de aviso. A palavra é configurável em cada instalação e pode mudar depois; o padrão é "mesa de som". Esta regra substitui a proposta de habilitar a palavra apenas na passagem de som. A [etapa atual](../eventos/etapa.md#etapa-inicial-e-acesso) pode limitar o que o pedido alcança, sem desligar a escuta. Está implementada somente em simulação, pelo [residente de voz](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md) (entrega VOZ-PALAVRA-DE-AVISO); nenhum comando abre dispositivo real.
+**Decisão de 23/12/2026 (usuário):** o residente de voz escuta o tempo todo as entradas de áudio que são microfone, e um comando só começa depois da palavra de aviso. A palavra é configurável em cada instalação e pode mudar depois; o padrão é "mesa de som". Esta regra substitui a proposta de habilitar a palavra apenas na passagem de som. A [etapa atual](../eventos/etapa.md#etapa-inicial-e-acesso) pode limitar o que o pedido alcança, sem desligar a escuta. A CLI oferece [escuta contínua](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#escuta-na-cli) e simulação por WAV (entrega VOZ-PALAVRA-DE-AVISO).
 
 1. A captura abre as entradas do computador com [vínculo fixo](vinculo-entrada-computador.md) de pessoa ativa e, no USB da mesa, as vias dos [microfones do evento](origem-microfone-mesa.md#origens-do-momento). Via sem pessoa não é transcrita.
 2. O detector de voz separa os trechos de fala de cada via, sem misturar vias, e a transcrição ocorre neste computador.

@@ -16,7 +16,7 @@ export function criarAcessoPeloEventoAtual({
 }) {
   let recusa;
 
-  function retratar(ator) {
+  function retratar(ator, projetarAlvos) {
     // A leitura devolve só dados: numa transação em curso o banco os copia, e função não se copia.
     const lido = ler((cadastro) => {
       const evento = eventoAtual();
@@ -30,9 +30,11 @@ export function criarAcessoPeloEventoAtual({
       const tokens = revisoesDoContexto({
         evento, fonte: revisoes(evento, etapa, cadastro), acl: "acl:" + politica.revisao,
       });
-      return { evento, etapa, papeis, perfis, politica, proprios, nomes, tokens };
+      return {
+        evento, etapa, papeis, perfis, politica, proprios, nomes, tokens, alvos: projetarAlvos?.(evento, proprios),
+      };
     });
-    const { evento, etapa, papeis, perfis, politica, proprios, nomes, tokens } = lido;
+    const { evento, etapa, papeis, perfis, politica, proprios, nomes, tokens, alvos } = lido;
 
     function permite({ ator: pessoa, operacao, alvo }) {
       if (pessoa !== ator || !ator || !perfis.length) return false;
@@ -46,7 +48,7 @@ export function criarAcessoPeloEventoAtual({
       }
       return false;
     }
-    return { permite, revisoes: tokens, proprios };
+    return { permite, revisoes: tokens, proprios, alvos };
   }
 
   function acessoDaOperacao(interpretadas) {
@@ -63,9 +65,9 @@ export function criarAcessoPeloEventoAtual({
       },
     });
   }
-  acessoDaOperacao.retratar = (ator) => {
+  acessoDaOperacao.retratar = (ator, projetarAlvos) => {
     recusa = undefined;
-    return retratar(ator);
+    return retratar(ator, projetarAlvos);
   };
   acessoDaOperacao.motivoDaRecusa = () => recusa;
   return acessoDaOperacao;

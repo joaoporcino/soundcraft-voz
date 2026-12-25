@@ -13,7 +13,7 @@ const semTransporte = quadro => quadro.replace(/^3:::/, "");
  * O fork enfileira o que não pode enviar e reenviaria ao reconectar. Este socket só deixa passar um
  * comando esperado, durante a própria emissão; todo o resto é descartado, então não há reenvio.
  */
-function criarSocketRestrito() {
+function criarSocketRestrito(conferirConexao) {
   let ativo;
   let esperados = null;
   class SocketRestrito extends WebSocket {
@@ -24,7 +24,9 @@ function criarSocketRestrito() {
 
     send(quadro) {
       if (!quadro.startsWith("3:::") || SO_LEITURA.test(quadro)) return super.send(quadro);
-      if (this === ativo && this.readyState === WebSocket.OPEN && esperados?.delete(semTransporte(quadro))) {
+      if (this === ativo && this.readyState === WebSocket.OPEN && esperados?.has(semTransporte(quadro))) {
+        if (conferirConexao && !conferirConexao()) return;
+        esperados.delete(semTransporte(quadro));
         super.send(quadro);
       }
     }
@@ -75,8 +77,8 @@ function criarReservas() {
  * Duas conexões: uma escreve e a outra só lê. O retrato guarda só o que a mesa envia à conexão de
  * leitura, desde antes de conectar, para servir também à porta que chegar depois.
  */
-function criarConexao(endereco) {
-  const socket = criarSocketRestrito();
+function criarConexao(endereco, conferirConexao) {
+  const socket = criarSocketRestrito(conferirConexao);
   const escritor = new SoundcraftUI({ targetIP: endereco, webSocketCtor: socket.construtor });
   const leitor = new SoundcraftUI({ targetIP: endereco });
   const valores = new Map();
@@ -139,13 +141,13 @@ function criarConexao(endereco) {
 }
 
 /** Registro de um par de conexões por endereço; o par fecha quando o último uso é solto. */
-export function criarConexoesSoundcraft() {
+export function criarConexoesSoundcraft(conferirConexao) {
   const abertas = new Map();
   return Object.freeze({
     usar(endereco) {
       let entrada = abertas.get(endereco);
       if (!entrada) {
-        entrada = { conexao: criarConexao(endereco), usos: 0 };
+        entrada = { conexao: criarConexao(endereco, conferirConexao), usos: 0 };
         abertas.set(endereco, entrada);
       }
       entrada.usos += 1;

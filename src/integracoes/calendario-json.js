@@ -172,8 +172,8 @@ export function criarCalendarioJson(ler, alterar, relogio) {
       esvaziarPadrao(banco);
       Object.assign(banco, iniciarSessaoServico(banco, estado.agora));
     }),
-    encerrarSessaoServico: () => gravar("encerramento_servico", (banco) => {
-      Object.assign(banco, encerrarSessaoServico());
+    encerrarSessaoServico: ({ escutou = true } = {}) => gravar("encerramento_servico", (banco) => {
+      Object.assign(banco, encerrarSessaoServico(banco, escutou));
     }),
     /** Exclusão de evento: a escrita é de eventos, e a transição do evento atual é anotada aqui. */
     anotandoTroca(banco, mudar) {

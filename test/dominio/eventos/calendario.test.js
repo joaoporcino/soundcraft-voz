@@ -142,7 +142,8 @@ test('CAL-09, regra de domínio: o serviço descarta a seleção ao encerrar ou 
   const primeira = iniciarSessaoServico({ selecaoEvento, sessaoServico: null }, 0);
   assert.equal(primeira.selecaoEvento, selecaoEvento);
   assert.equal(iniciarSessaoServico({ selecaoEvento, sessaoServico: primeira.sessaoServico }, 1).selecaoEvento, null);
-  assert.deepEqual(encerrarSessaoServico(), { selecaoEvento: null, sessaoServico: null });
+  assert.deepEqual(encerrarSessaoServico(primeira, true), { selecaoEvento: null, sessaoServico: null });
+  assert.deepEqual(encerrarSessaoServico(primeira, false), { selecaoEvento, sessaoServico: null });
 });
 
 test('alterar, remover e listar respeitam a situação e a revisão', () => {

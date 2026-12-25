@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
 import { once } from "node:events";
-import { lerCredencialJevDoAmbiente } from "../composicao/segredos.js";
+import { lerCredencialJevDoAmbiente, obterCredencialJev } from "../composicao/segredos.js";
 import { criarAcessoRestauracaoPiloto } from "../composicao/acesso-restauracao-piloto.js";
 import { registrarDesfechoPiloto } from "../aplicacao/casos-de-uso/voz/index.js";
 import { ajustarRetornoSimulado, criarSessaoRetornoSimulado } from "../composicao/retorno-simulado.js";
@@ -41,9 +41,9 @@ function parametrosVoz({
   };
 }
 
-function dependenciasVoz({ vozPiloto, fetchJev, ambiente, stderr }) {
+function dependenciasVoz({ vozPiloto, fetchJev, ambiente, segredos, stderr }) {
   return {
-    ...vozPiloto, fetchImpl: fetchJev, obterCredencial: () => lerCredencialJevDoAmbiente(ambiente),
+    ...vozPiloto, fetchImpl: fetchJev, obterCredencial: () => obterCredencialJev({ ambiente, segredos }),
     avisarInicio: () => stderr.write("Captura aberta. Fale durante a janela configurada.\n"),
   };
 }

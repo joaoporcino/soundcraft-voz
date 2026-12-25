@@ -7,13 +7,15 @@ import { listarEntradasComputador } from "./listar-entradas-computador.js";
  */
 export async function consultarEntradasComputador({ vinculos, descoberta }) {
   const salvos = vinculos.consultar();
-  if (!salvos.vinculos.length) return { estado: "lido", ...salvos };
+  if (!salvos.vinculos.length) return { estado: "lido", revisao: salvos.revisao, vinculos: [],
+    ...(salvos.entradaUsbMesa && { entradaUsbMesa: salvos.entradaUsbMesa }) };
   const listagem = await listarEntradasComputador({ descoberta });
   const entradas = listagem.estado === "lido" ? listagem.entradas : null;
   return {
     estado: "lido",
     revisao: salvos.revisao,
-    vinculos: salvos.vinculos.map((item) => ({ ...item, situacao: situacaoEntradaComputador(item, entradas) })),
+    ...(salvos.entradaUsbMesa && { entradaUsbMesa: salvos.entradaUsbMesa }),
+    vinculos: salvos.vinculos.map((item) => ({ ...item, situacao: item.situacao ?? situacaoEntradaComputador(item, entradas) })),
     ...(entradas ? {} : { descoberta: { motivo: listagem.motivo, orientacao: listagem.orientacao } }),
   };
 }

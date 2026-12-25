@@ -1,10 +1,12 @@
-/**
- * Montagem do residente de voz: porta de captura, transcrição local, laço do harness e histórico. A única
- * fonte de áudio montada aqui são arquivos WAV e a única mesa é a simulada em loopback.
- */
+/** Montagem do residente para o microfone e a simulação por WAV. */
+import { criarBackendSounddevice } from "../integracoes/adapters/captura-continua-sounddevice.js";
+import { reservarEscuta } from "../integracoes/adapters/exclusividade-voz.js";
+import { consultarServicoEfetivo } from "./configuracao-servico-voz.js";
+import { obterCredencialJev } from "./segredos.js";
+import { criarComposicaoRegistroPiloto } from "./registro-piloto.js";
 import { randomUUID } from "node:crypto";
 import { eventoEmUso } from "../aplicacao/casos-de-uso/eventos/index.js";
-import { escutarPalavraDeAviso, rotearPedidoPorTipo } from "../aplicacao/casos-de-uso/voz/index.js";
+import { escutarPalavraDeAviso, lerOrigens, rotearPedidoPorTipo } from "../aplicacao/casos-de-uso/voz/index.js";
 import { ENDPOINT, MODELO } from "./escolha-comando-jev.js";
 import { criarDetectorDeFala } from "../dominio/voz/detector-de-fala.js";
 import { mesmoDispositivo } from "../dominio/voz/vinculo-entrada-computador.js";
@@ -14,7 +16,7 @@ import { criarTranscritorLocal } from "../integracoes/transcricao-porta.js";
 import { criarSessaoParakeet } from "../integracoes/adapters/parakeet-local.js";
 import { consultarTipoDePedidoJev } from "../integracoes/adapters/jev-tipo-pedido.js";
 import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
-import { montarLacoCadastroVoz } from "./voz-cadastro.js";
+import { montarLacoCadastroVoz, limitesDeVozDoAmbiente } from "./voz-cadastro.js";
 import { criarLacoVozMesa } from "./voz-mesa.js";
 
 const TAXA = 16_000;
@@ -43,10 +45,9 @@ function criarTranscricao({ criarSessao, python, modelo }) {
   let sessao;
   async function carregar() {
     if (sessao) return { estado: "pronto" };
-    const nova = criarSessao({ python, modelo });
-    const carga = await nova.iniciar();
-    if (carga.estado === "pronto") sessao = nova;
-    else await nova.encerrar();
+    sessao = criarSessao({ python, modelo });
+    const carga = await sessao.iniciar();
+    if (carga.estado !== "pronto") await encerrar();
     return carga;
   }
   async function encerrar() {
@@ -58,7 +59,7 @@ function criarTranscricao({ criarSessao, python, modelo }) {
     carregar,
     encerrar,
     async transcrever({ pcm, taxa, sinal }) {
-      if ((await carregar()).estado !== "pronto") return { estado: "falha" };
+      if ((await carregar()).estado !== "pronto" || sinal.aborted) return { estado: "falha" };
       const resposta = await criarTranscritorLocal({ motor: sessao.motor }).transcrever({
         solicitacao: randomUUID(), audio: paraWav(pcm, taxa), consentimento: true, signal: sinal,
       });
@@ -68,22 +69,18 @@ function criarTranscricao({ criarSessao, python, modelo }) {
   };
 }
 
-/** Portas do laço: o ator é a pessoa do vínculo, com a via e o canal dele no lugar dos da configuração. */
+/** A via declarada no piloto é conferida antes de entregar o pedido ao laço. */
 function portasDoLaco({ config, laco, prazoMs, autorizarJev, fetchImpl, obterCredencial }) {
   return {
     declarado(pessoa) {
+      if (!config) return undefined;
       const declarada = config.pessoas.find(({ id }) => id === pessoa);
       return declarada ? { via: declarada.canal_usb, canalMesa: declarada.canal_microfone } : null;
     },
-    interpretar({ pessoa, vinculo, texto, sinal, pedidoId }) {
-      const pessoas = config.pessoas.map((item) => (item.id !== pessoa ? item : {
-        ...item, canal_usb: vinculo.via,
-        ...(vinculo.canalMesa === undefined ? {} : { canal_microfone: vinculo.canalMesa }),
-      }));
-      return laco.interpretar(
-        { config: { ...config, pessoas }, pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId },
-        { fetchImpl, obterCredencial },
-      );
+    interpretar({ pessoa, vinculo, texto, sinal, pedidoId, conferirOrigem }) {
+      const pedido = { pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId, conferirOrigem };
+      const transporte = { fetchImpl, obterCredencial };
+      return laco.interpretar({ ...pedido, vinculo, config }, transporte);
     },
     executar: (comando, sinal, pedidoId) => laco.executar(comando, sinal, pedidoId),
   };
@@ -118,7 +115,9 @@ async function dispositivosSimulados(vinculos, audios) {
       simulado = { identificador: `wav-${dispositivos.length + 1}`, nome: dispositivo, api, audios: new Map() };
       dispositivos.push(simulado);
     }
-    simulado.audios.set(via, audios.has(pessoa) ? await lerPcmWav(audios.get(pessoa), TAXA) : Buffer.alloc(0));
+    const audio = audios.has(pessoa) ? await lerPcmWav(audios.get(pessoa), TAXA) : Buffer.alloc(0);
+    audios.delete(pessoa);
+    if (!simulado.audios.has(via)) simulado.audios.set(via, audio);
   }
   return dispositivos;
 }
@@ -140,9 +139,9 @@ function lerAudios(itens) {
  * `intervaloMs` são substituíveis por testes; sem eles, Parakeet local e tempo real.
  */
 export async function simularResidenteVoz({
-  arquivo, audios, cadastro, prazoMs, passo, maximoNaFila, esperaMaximaMs, autorizarLocal, autorizarJev, sinal,
+  arquivo, mesa: mesaId, audios, cadastro, prazoMs, passo, maximoNaFila, esperaMaximaMs, autorizarLocal, autorizarJev, sinal,
 }, {
-  banco, ambiente, fetchImpl, registro, aoEvento, criarSessao = criarSessaoParakeet, intervaloMs,
+  banco, ambiente, fetchImpl, registro, aoEvento, criarSessao = criarSessaoParakeet, intervaloMs, segredos,
 }) {
   if (autorizarLocal !== true) return recusado("consentimento_local_obrigatorio");
   if (autorizarJev !== true) return recusado("provedor_nao_autorizado");
@@ -152,11 +151,18 @@ export async function simularResidenteVoz({
   const python = ambiente.SOUNDCRAFT_PYTHON;
   const modelo = ambiente.SOUNDCRAFT_PARAKEET_MODELO;
   if (![python, modelo].every((valor) => valor?.trim())) return recusado("modelo_local_nao_configurado");
-  const credencial = ambiente.TYPESAFE_API_KEY;
-  if (!credencial?.trim()) return recusado("credencial_jev_ausente");
+  const credencial = lerCredencial({ ambiente, segredos });
+  if (credencial.falha) return credencial.falha;
 
-  const vinculos = banco.entradasComputador;
-  const salvos = vinculos.consultar().vinculos.filter(({ pessoaAtiva }) => pessoaAtiva === true);
+  // O WAV segue o uso no evento, mesmo quando a via será recusada na abertura.
+  const usuarios = new Map();
+  const { vinculos: fixos, origens, entradaUsbMesa } = lerOrigens(banco, () => eventoEmUso(banco),
+    (microfone, pessoa) => usuarios.set(microfone, pessoa));
+  const salvos = [];
+  for (const { microfone, via } of origens) {
+    if (via !== undefined) salvos.push({ ...entradaUsbMesa, pessoa: usuarios.get(microfone), via });
+  }
+  salvos.push(...fixos.filter(({ pessoaAtiva, situacao }) => pessoaAtiva && situacao !== "substituido_pelo_microfone"));
   const semVinculo = [...porPessoa.keys()].find((pessoa) => !salvos.some((salvo) => salvo.pessoa === pessoa));
   if (semVinculo) return recusado("entrada_computador_nao_definida", { pessoa: semVinculo });
   let dispositivos;
@@ -165,61 +171,151 @@ export async function simularResidenteVoz({
   } catch (erro) {
     return recusado(erro.message);
   }
-  // O mesmo laço do teste de voz: nível, mute, filtros e controles, só com a mesa em loopback.
-  const mesa = await criarLacoVozMesa({ arquivo, banco, ambiente, passo });
-  if (mesa.falha) return mesa.falha;
-  // O cadastro grava de verdade no banco local: só é atendido com a opção explícita.
-  const doCadastro = cadastro === true
-    ? montarLacoCadastroVoz({
-      banco, ambiente, registro, portas: mesa.portas, historicoAjustes: mesa.historico,
-    }) : undefined;
-  if (doCadastro?.falha) return doCadastro.falha;
-  const laco = doCadastro ? comCadastro({
-    som: mesa.laco, cadastro: doCadastro.laco, confiancaMinima: doCadastro.limites.confiancaMinima,
-  }) : mesa.laco;
   const backend = criarBackendArquivosWav({ dispositivos, intervaloMs });
-  const transcricao = criarTranscricao({ criarSessao, python, modelo });
-  const residente = escutarPalavraDeAviso(
-    { autorizarLocal, autorizarJev, maximoNaFila, esperaMaximaMs, origem: "simulacao" },
-    {
-      vinculos,
-      descoberta: { listar: () => criarCapturadorAudio({ backend }).listarEntradas() },
-      criarCapturador: () => criarCapturadorAudio({ backend }),
-      criarDetector: criarDetectorDeFala,
-      ...portasDoLaco({
-        config: mesa.config, laco, prazoMs, autorizarJev, fetchImpl, obterCredencial: () => credencial,
-      }),
-      palavra: () => banco.palavraDeAviso.consultar().palavra,
-      eventoAtual: () => eventoEmUso(banco),
-      transcrever: transcricao.transcrever,
-      abrirHistorico: registro && (() => registro.iniciarGravacaoCadastro()),
-      marcarPedido: () => banco.calendario?.iniciarPedido(),
-      novoId: randomUUID,
-      agora: () => performance.now(),
-      aoEvento,
-    },
-  );
-  let cancelar;
-  const cancelado = new Promise((resolver) => { cancelar = () => resolver(true); });
-  sinal?.addEventListener("abort", cancelar, { once: true });
-  if (sinal?.aborted) cancelar();
+  return rodarResidente({
+    arquivo, mesaId, cadastro, prazoMs, maximoNaFila, esperaMaximaMs, sinal, banco, registro, aoEvento,
+    criarSessao, fetchImpl, credencial, backend, configuracao: { python, modelo, passo, ...limitesDeVozDoAmbiente(ambiente) },
+    origem: "simulacao",
+  });
+}
+
+function lerCredencial(portas) {
   try {
-    const carga = await transcricao.carregar();
-    if (carga.estado !== "pronto") return carga;
+    const chave = obterCredencialJev(portas);
+    if (typeof chave !== "string" || !chave.trim()) return { falha: recusado("credencial_jev_ausente") };
+    return { obterCredencial: () => chave };
+  } catch {
+    return { falha: recusado("cofre_indisponivel") };
+  }
+}
+
+export async function escutarMicrofones({ mesa: mesaId, cadastro, sinal }, {
+  banco, ambiente, segredos, terminal, caminhoBanco, registro, aoEvento, fetchImpl,
+  criarSessao = criarSessaoParakeet, criarBackend = criarBackendSounddevice,
+}) {
+  if (!banco?.servicoVoz) return recusado("cadastros_indisponiveis");
+  let servico;
+  try {
+    servico = banco.servicoVoz.consultar();
+  } catch {
+    return recusado("cadastros_indisponiveis");
+  }
+  const { configuracao, descricao } = consultarServicoEfetivo({ servico, ambiente, segredos });
+  const { invalidos, faltam, credencialJev } = descricao;
+  const orientar = { preencherEm: "Configurações da instalação" };
+  if (credencialJev === "indisponivel") return recusado("cofre_indisponivel", orientar);
+  if (invalidos.length) return recusado("configuracao_voz_invalida", { invalidos, ...orientar });
+  const campos = [...new Set([...faltam.escutar, ...(cadastro ? faltam.cadastrar : [])])];
+  if (campos.length) {
+    const motivo = campos.length === 1 && campos[0] === "credencialJev" ? "credencial_jev_ausente" : "configuracao_voz_incompleta";
+    return recusado(motivo, { faltam: campos, ...orientar });
+  }
+  const credencial = lerCredencial({ ambiente, segredos });
+  if (credencial.falha) return { ...credencial.falha, ...orientar };
+  const reserva = await reservarEscuta();
+  if (!reserva) return recusado("residente_ja_iniciado");
+  try {
+    if (cadastro && !registro) {
+      registro = criarComposicaoRegistroPiloto({ caminho: caminhoBanco + ".registro.jsonl", banco, terminal });
+    }
+    return await rodarResidente({
+      mesaId, cadastro, prazoMs: 5000, maximoNaFila: 8, esperaMaximaMs: 10_000, sinal, banco, registro, aoEvento,
+      criarSessao, fetchImpl, credencial, origem: "cli",
+      configuracao: { ...configuracao, pythonCaptura: ambiente.SOUNDCRAFT_PYTHON_CAPTURA?.trim() },
+      criarBackend,
+    });
+  } finally {
+    await reserva();
+  }
+}
+
+async function fecharRecursos(transcricao, mesa, encerrarSessao) {
+  const resultados = await Promise.allSettled([transcricao.encerrar(), mesa.encerrar()]);
+  encerrarSessao?.();
+  if (resultados.some(({ status }) => status === "rejected")) throw new Error("falha_encerramento");
+}
+
+async function rodarResidente({
+  arquivo, mesaId, cadastro, prazoMs, maximoNaFila, esperaMaximaMs, sinal, banco, registro, aoEvento,
+  criarSessao, fetchImpl, credencial, configuracao, backend, criarBackend, origem,
+}) {
+  const { python, pythonCaptura, modelo, passo } = configuracao;
+  const mesa = await criarLacoVozMesa({ arquivo, mesa: mesaId, banco, limites: configuracao, passo });
+  if (mesa.falha) return mesa.falha;
+  const transcricao = criarTranscricao({ criarSessao, python, modelo });
+  let residente;
+  let encerrarSessao;
+  let escutou = false;
+  const cancelado = Promise.withResolvers();
+  let encerramento;
+  const cancelar = () => {
+    cancelado.resolve(true);
+    encerramento = residente ? residente.encerrar() : transcricao.encerrar();
+  };
+  sinal?.addEventListener("abort", cancelar, { once: true });
+  try {
+    const doCadastro = cadastro === true
+      ? montarLacoCadastroVoz({
+        banco, limites: configuracao, registro, portas: mesa.portas, historicoAjustes: mesa.historico,
+      }) : undefined;
+    if (doCadastro?.falha) return doCadastro.falha;
+    const laco = doCadastro ? comCadastro({
+      som: mesa.laco, cadastro: doCadastro.laco, confiancaMinima: doCadastro.limites.confiancaMinima,
+    }) : mesa.laco;
     if (sinal?.aborted) return { estado: "cancelado" };
-    banco.calendario.iniciarSessaoServico();
+    const carga = await transcricao.carregar();
+    if (sinal?.aborted) return { estado: "cancelado" };
+    if (carga.estado !== "pronto") return carga;
+    const real = origem === "cli";
+    backend ??= criarBackend({ python: pythonCaptura || python, asio: true });
+    residente = escutarPalavraDeAviso(
+      { autorizarLocal: true, autorizarJev: true, maximoNaFila, esperaMaximaMs, origem },
+      {
+        vinculos: { consultar: () => lerOrigens(banco, () => eventoEmUso(banco)) },
+        descoberta: { listar: (opcoes) => criarCapturadorAudio({ backend }).listarEntradas(opcoes) },
+        criarCapturador: () => criarCapturadorAudio({ backend }),
+        criarDetector: criarDetectorDeFala,
+        conferirConexao: mesa.conferirConexao,
+        ...portasDoLaco({
+          config: mesa.config, laco, prazoMs, autorizarJev: true, fetchImpl, ...credencial,
+        }),
+        transcrever: transcricao.transcrever,
+        abrirHistorico: registro && (() => registro.iniciarGravacaoCadastro()),
+        marcarPedido: () => banco.calendario?.iniciarPedido(),
+        novoId: randomUUID,
+        agora: () => performance.now(),
+        antesDeAbrir: real ? ({ vias, palavra }) => aoEvento?.({
+          tipo: "aviso", vias, palavra, endereco: mesa.endereco,
+          envio: "Só o texto depois da palavra de aviso vai ao intérprete.",
+        }) : undefined,
+        aoEvento: real ? ({ tipo, pessoa, via, microfone, estado, motivo, registro: falha }) =>
+          aoEvento?.({ tipo, pessoa, via, microfone, estado, motivo, registro: falha }) : aoEvento,
+      },
+    );
+    if (real) {
+      banco.calendario.iniciarSessaoServico();
+      encerrarSessao = () => banco.calendario.encerrarSessaoServico({ escutou });
+    }
     const inicio = await residente.iniciar();
+    if (sinal?.aborted) return { estado: "cancelado", contadores: (await encerramento).contadores };
     if (inicio.estado !== "escutando") return inicio;
-    aoEvento?.({ tipo: "escutando", vias: inicio.vias });
-    const interrompido = await Promise.race([
-      backend.fim().then(() => residente.ocioso()).then(() => false), cancelado,
+    escutou = true;
+    // O aviso lista o que se tenta abrir: a via recusada na abertura precisa aparecer antes de alguém falar nela.
+    if (!real) aoEvento?.({ tipo: "escutando", vias: inicio.vias });
+    else for (const { estado, ...via } of inicio.vias) {
+      if (estado === "recusada") aoEvento?.({ tipo: "via_recusada", ...via });
+    }
+    const interrompido = real ? await cancelado.promise : await Promise.race([
+      backend.fim().then(() => residente.ocioso()).then(() => false), cancelado.promise,
     ]);
-    const { contadores } = await residente.encerrar();
+    const { contadores } = await (encerramento ??= residente.encerrar());
     return { estado: interrompido ? "cancelado" : "concluido", vias: inicio.vias, contadores };
   } finally {
     sinal?.removeEventListener("abort", cancelar);
-    await residente.encerrar();
-    await transcricao.encerrar();
-    await mesa.encerrar();
+    try {
+      await (encerramento ?? residente?.encerrar());
+    } finally {
+      await fecharRecursos(transcricao, mesa, encerrarSessao);
+    }
   }
 }
