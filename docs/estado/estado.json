@@ -16976,6 +16976,12 @@
           "data": "2026-12-25",
           "ref": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
           "descricao": "CAPTURA-TAXA em Node 24.21.0 e Python 3.14 no Windows, com backend, driver e transcrição simulados. Abertura em 16000, 48000 e 44100 Hz, recusa sem abrir e listagem com driver sem resposta. A reamostragem de 44100 e 48000 para 16000 Hz foi executada no onnx-asr 0.13.0 instalado sobre um tom sintético. Nenhum microfone foi aberto."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-25",
+          "ref": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md",
+          "descricao": "Uso real na main 051d432a, com microfone por MME, Parakeet e Jev reais e mesa simulada em 127.0.0.1:8080: um pedido terminou em aplicado_simulado e a leitura do simulador mostrou só i.4.mute de 0 para 1; um pedido terminou em duvida; pelo DirectSound nenhum trecho foi detectado. Relato da sessão do usuário, sem prova sobre a mesa física nem o USB dela."
         }
       ],
       "limitacoes": [
@@ -16993,7 +16999,7 @@
         "A captura na taxa do dispositivo não foi conferida em microfone, WASAPI nem ASIO reais, nem a reação do driver à consulta de formato"
       ],
       "criterio_promocao": "CI verde em Windows e Linux. Para uso, executar com autorização o roteiro T9 com dispositivo real.",
-      "proximo_passo": "Medir detector e transcrição com vários microfones, com autorização e efeitos desligados, no roteiro T9. Alteração da palavra por voz e posição da palavra (PU-50) dependem de decisão.",
+      "proximo_passo": "Medir detector e transcrição com vários microfones, com autorização e efeitos desligados, no roteiro T9. Alteração da palavra por voz e palavra no meio da frase (PU-50) dependem de decisão.",
       "pendencias_usuario": [
         "PU-50",
         "PU-61"
@@ -18910,8 +18916,8 @@
     {
       "id": "PU-50",
       "tipo": "decisao",
-      "titulo": "Posição da palavra de aviso e pausa antes do pedido",
-      "descricao": "Definir se a palavra de aviso vale no meio da frase e se o pedido pode vir num trecho seguinte, depois de uma pausa, e por quanto tempo. Até a decisão, a palavra precisa iniciar a fala e o pedido precisa vir na mesma fala.",
+      "titulo": "Palavra de aviso no meio da frase",
+      "descricao": "Definir se a palavra de aviso vale no meio da frase. Até a decisão, ela precisa iniciar a fala. A pausa antes do pedido foi decidida em 25/12/2026: à pergunta \"Aceitar uma pausa curta entre “mesa de som” e o pedido?\", o usuário respondeu \"Sim, até 5 segundos\".",
       "estado": "aberta"
     },
     {

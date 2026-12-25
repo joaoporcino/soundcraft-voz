@@ -1877,6 +1877,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-24 — teste_local: VOZ-CONFIGURACAO-SALVA em Node 24.21.0, Windows. CLI e JSON temporário com gravação parcial, limpeza, conflitos, recusas de acesso, limites e SQLite. Composição com ambiente fictício e getter que falha se a chave for lida. (`test/interfaces/cli-servico-voz.test.js`)
   - 2026-12-25 — teste_local: VOZ-ESCUTA-REAL em Node 24.21.0 no Windows. CLI, JSON temporário, mesa simulada em loopback, captura, transcrição, cofre e Jev simulados. Aviso antes da abertura, ASIO, Python de captura, descarte, AUX, cadastro, recusas, falha na abertura, queda de entrada, exclusividade, encerramento e cofre na simulação e no teste de voz. Os cenários falharam com defeitos deliberados e passaram após a restauração. (`test/interfaces/cli-voz-residente-e2e.test.js`)
   - 2026-12-25 — teste_local: CAPTURA-TAXA em Node 24.21.0 e Python 3.14 no Windows, com backend, driver e transcrição simulados. Abertura em 16000, 48000 e 44100 Hz, recusa sem abrir e listagem com driver sem resposta. A reamostragem de 44100 e 48000 para 16000 Hz foi executada no onnx-asr 0.13.0 instalado sobre um tom sintético. Nenhum microfone foi aberto. (`test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js`)
+  - 2026-12-25 — teste_local: Uso real na main 051d432a, com microfone por MME, Parakeet e Jev reais e mesa simulada em 127.0.0.1:8080: um pedido terminou em aplicado_simulado e a leitura do simulador mostrou só i.4.mute de 0 para 1; um pedido terminou em duvida; pelo DirectSound nenhum trecho foi detectado. Relato da sessão do usuário, sem prova sobre a mesa física nem o USB dela. (`docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md`)
 - **Limitações:**
   - A palavra não é alterada por voz
   - Persistência só no documento JSON; o SQLite não tem o campo, como o limite de horas do calendário
@@ -1891,7 +1892,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Nenhum microfone real foi aberto pelos testes. A descoberta, a captura e a transcrição usam portas simuladas. A escrita exige mesa em loopback.
   - A captura na taxa do dispositivo não foi conferida em microfone, WASAPI nem ASIO reais, nem a reação do driver à consulta de formato
 - **Critério de promoção:** CI verde em Windows e Linux. Para uso, executar com autorização o roteiro T9 com dispositivo real.
-- **Próximo passo:** Medir detector e transcrição com vários microfones, com autorização e efeitos desligados, no roteiro T9. Alteração da palavra por voz e posição da palavra (PU-50) dependem de decisão.
+- **Próximo passo:** Medir detector e transcrição com vários microfones, com autorização e efeitos desligados, no roteiro T9. Alteração da palavra por voz e palavra no meio da frase (PU-50) dependem de decisão.
 
 ### VOZ-VINCULO-ENTRADA-COMPUTADOR
 
