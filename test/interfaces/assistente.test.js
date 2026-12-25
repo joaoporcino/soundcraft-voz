@@ -1,6 +1,7 @@
+import { createHash } from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { setTimeout as pausa } from "node:timers/promises";
@@ -18,7 +19,7 @@ const ENTER = "\r";
 const ESC = "\x1b";
 const pronto = { estado: "pronto", motivo: "Conferido." };
 
-function preparar(t, ambiente = {}, relogio) {
+function preparar(t, ambiente = {}, relogio, processoReal) {
   const raiz = mkdtempSync(resolve("assistente-"));
   t.after(() => rmSync(raiz, { recursive: true, force: true }));
   const arquivo = join(raiz, "cadastro.json");
@@ -39,9 +40,9 @@ function preparar(t, ambiente = {}, relogio) {
     chamadas.push(alvo);
     return { conexao: "OPEN", encerramento: "confirmado", motivo: null };
   };
-  const instalador = criarInstalador({ porta, raiz, lerMesa, processo: () => assert.fail("processo real"),
-    buscar: () => assert.fail("download real") });
-  for (const nome of ["programas", "node", "python", "modelo"]) {
+  const instalador = criarInstalador({ porta, raiz, localAppData: raiz, lerMesa,
+    processo: processoReal ?? (() => assert.fail("processo real")), buscar: () => assert.fail("download real") });
+  for (const nome of processoReal ? [] : ["programas", "node", "python", "modelo"]) {
     instalador.passos[nome] = { consultar: () => pronto, executar: () => assert.fail(nome) };
   }
   const comando = comandoLocal(raiz);
@@ -62,7 +63,7 @@ function preparar(t, ambiente = {}, relogio) {
     }
     return { app, ir, tela };
   }
-  return { abrir, banco, arquivo, chamadas, comando, cofre, segredos, passos: instalador.passos };
+  return { abrir, banco, arquivo, chamadas, comando, cofre, raiz, segredos, passos: instalador.passos };
 }
 
 test("abrir e reler os passos do assistente preserva o último pedido do evento", async (t) => {
@@ -83,6 +84,33 @@ test("abrir e reler os passos do assistente preserva o último pedido do evento"
   assert.equal(marca(), antes);
   await c.ir(/> Conexão da mesa\s+falta/, ENTER);
   assert.equal(marca(), antes);
+});
+
+test("abrir o assistente só consulta programas, bibliotecas, modelo e cadastro", async (t) => {
+  const processos = [];
+  const { abrir, arquivo, banco, chamadas, comando, cofre, raiz } = preparar(t, {}, undefined, (_exe, args) => {
+    processos.push(args.find((arg) => ["--version", "ls", "list"].includes(arg)) ?? args.join(" "));
+    if (args.includes("list")) return { stdout: JSON.stringify([{ name: "pacote", version: "1.0" }]) };
+    return { stdout: "Python 3.12.2" };
+  });
+  mkdirSync(join(raiz, ".venv", "Scripts"), { recursive: true });
+  writeFileSync(join(raiz, ".venv", "Scripts", "python.exe"), "");
+  mkdirSync(join(raiz, "node_modules"));
+  writeFileSync(join(raiz, "package-lock.json"), "lock");
+  writeFileSync(join(raiz, "node_modules", ".soundcraft-lock"), createHash("sha256").update("lock").digest("hex"));
+  for (const nome of ["requirements-parakeet.txt", "requirements-captura.txt"]) {
+    writeFileSync(join(raiz, nome), "pacote==1.0");
+  }
+  banco.conexaoMesa.salvar({ mesa: "mesa-topologia", endereco: "mesa.local", adapter: "fork-fixado", revisao: 0 });
+  const antes = readFileSync(arquivo);
+  const c = abrir();
+  await c.ir(/> Modelo de transcrição\s+falta/);
+  assert.deepEqual([...new Set(processos)].sort(), ["--version", "list", "ls"]);
+  assert.deepEqual(chamadas, []);
+  assert.equal(cofre.size, 0);
+  assert.equal(comando.existe(), false);
+  assert.equal(existsSync(join(raiz, "soundcraft")), false);
+  assert.deepEqual(readFileSync(arquivo), antes);
 });
 
 test("o assistente recusa testar a mesa alterada desde a exibição e relê o endereço", async (t) => {

@@ -29,7 +29,7 @@ function transferencia(resposta, offset, arquivo) {
   if (resposta.status !== 206 || !offset || !faixa) throw new Error("faixa_invalida");
   const [inicio, fim, total] = faixa.slice(1).map(Number);
   if (inicio !== offset || fim !== total - 1 || total !== inicio + comprimento
-    || !Number.isSafeInteger(total) || (total !== arquivo.tamanho)) {
+    || !Number.isSafeInteger(total) || total !== arquivo.tamanho) {
     throw new Error("faixa_invalida");
   }
   return { inicio, total };
@@ -66,7 +66,7 @@ async function baixar(arquivo, parcial, buscar, progresso) {
 }
 
 export function criarModeloInstalacao({ localAppData, ficha, buscar = fetch }) {
-  const pasta = localAppData && join(localAppData, "soundcraft", "modelos", ficha.id);
+  const pasta = localAppData && join(localAppData, "soundcraft", "modelos", ficha.requisitos.pasta);
   const { arquivos } = ficha.requisitos;
   let instalando = false;
 
