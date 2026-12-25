@@ -2,7 +2,7 @@
 nome: "Pedido de voz pelo laço do harness"
 resumo: "Interpretação da transcrição pelo laço, com contexto pela ACL, e execução do plano pelo executor, somente em simulação."
 status: "em_construcao"
-ultima_alteracao: "2026-12-24"
+ultima_alteracao: "2026-12-25"
 links_referencia: ["../../../harness-interpretacao.md", "../../piloto-voz-retorno.md", "../../executor-operacoes.md", "../../formato-caso-uso.md"]
 ---
 
@@ -39,7 +39,9 @@ Sem evento definido, os passos 2 e 5 usam o [evento padrão](../../../dominio/ac
 
 Na mesma leitura da ACL de cada pedido, o laço resolve os canais dos vínculos de entrada pelo patch confirmado ou pelos canais informados, como em [alvos da pessoa](../acesso/alvos-da-pessoa.md). Divergência e equipamento inativo excluem o canal. O rótulo reúne o nome do equipamento e o de quem o usa no evento atual. Os vínculos de retorno fornecem os AUX, com o nome de quem usa o equipamento e o nome dele. Para quem fala, o rótulo do próprio AUX é “meu retorno”. A principal também é candidata.
 
-Só os alvos concedidos chegam ao intérprete, com IDs opacos. Rótulos repetidos entre os visíveis dão `duvida` com `rotulo_ambiguo`. Sem retorno próprio, pedir “meu retorno” dá dúvida ou recusa com explicação, sem escolher outro AUX.
+Quando dois canais têm o mesmo rótulo, comparado sem acento, caixa e espaços extras, só os repetidos ganham o número, como “Computador (canal 21)” e “Computador (canal 22)”. Os AUX repetidos ganham o número do auxiliar, como “Fone azul (auxiliar 8)”. Cada nome do rótulo leva o número. O número distingue os alvos e não escolhe nenhum: um pedido que diz só o nome repetido segue para a dúvida do intérprete e a conferência local. “meu retorno” não é numerado.
+
+Só os alvos concedidos chegam ao intérprete, com IDs opacos. Rótulo ainda repetido entre os visíveis, como dois “meu retorno”, dá `duvida` com `rotulo_ambiguo`. Sem retorno próprio, pedir “meu retorno” dá dúvida ou recusa com explicação, sem escolher outro AUX.
 
 ## Autorização
 
@@ -71,5 +73,5 @@ Passo máximo, teto e cota do piloto não são aplicados (PU-29). Por isso o cam
 - Cada processamento chega à mesa simulada com canal, campo e valor conferidos; perfil sem permissão, pedido vago ou fora da faixa não escrevem.
 - `LACO-CONTROLES`: cada ajuste de canal, envio, efeito e grupo de mute exposto chega à mesa simulada com alvo e valor ditos; frase de sentido duvidoso, plano diferente do dito, pessoa sem concessão e concessão retirada antes do efeito não escrevem; perda de confirmação não reenvia.
 - Sem o laço, o teste de voz e o `comissionar-voz` mantêm o catálogo da pessoa.
-- `VOZ-CANDIDATOS-DO-CADASTRO` para a simulação sem arquivo. Cada via ajusta o próprio retorno, a troca do fone vale no pedido seguinte e a falta de vínculo ou a ambiguidade impede a escrita. A mesa é selecionada antes da captura e o cadastro por voz usa a mesma identidade.
+- `VOZ-CANDIDATOS-DO-CADASTRO` para a simulação sem arquivo. Cada via ajusta o próprio retorno, a troca do fone vale no pedido seguinte e a falta de vínculo ou dois retornos próprios impedem a escrita. Uma fonte em dois canais não impede pedidos sobre outro canal, e o pedido sobre um deles chega ao destino e ao canal ditos. A mesa é selecionada antes da captura e o cadastro por voz usa a mesma identidade.
 - `LACO-OPCAO-CLI`: com `--laco`, o pedido chega à mesa simulada pelo catálogo comum; fora do loopback, sem limites ou junto de `--cadastro`, a recusa vem antes da captura e do provedor.
