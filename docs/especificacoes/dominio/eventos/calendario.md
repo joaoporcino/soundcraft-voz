@@ -121,7 +121,7 @@ A resolução acima vale para os dois casos, com as decisões da PU-41 e da PU-4
 
 "Serviço" é o residente de voz (PU-44, resolvida em 23/12/2026, confirmado pelo usuário). Fechar a CLI ou a TUI não encerra o evento: comandos avulsos da CLI e o terminal administrativo não encerram evento ao sair.
 
-Ao iniciar, o serviço grava um marcador de sessão. Ao terminar normalmente, descarta a seleção manual e remove o marcador na mesma escrita. Se, ao iniciar, houver marcador da sessão anterior (queda ou desligamento), descarta a seleção manual antes de aceitar pedidos. Uma seleção feita pela CLI antes da primeira sessão do serviço permanece. Enquanto não houver serviço composto, a seleção manual termina só por pedido ou por inatividade.
+Ao iniciar, o serviço grava um marcador de sessão. Ao terminar normalmente, descarta a seleção manual e remove o marcador na mesma escrita. Se, ao iniciar, houver marcador da sessão anterior (queda ou desligamento), descarta a seleção manual antes de aceitar pedidos. O serviço que não chegou a escutar nenhuma entrada retira o marcador e conserva a seleção. A simulação por WAV é comando avulso e não abre sessão. Uma seleção feita pela CLI antes da primeira sessão do serviço permanece. Enquanto não houver serviço composto, a seleção manual termina só por pedido ou por inatividade.
 
 ## Limite de inatividade (PU-40)
 

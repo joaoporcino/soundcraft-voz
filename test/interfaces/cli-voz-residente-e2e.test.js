@@ -186,13 +186,15 @@ test("PALAVRA-SIMULACAO: sem evento definido e sem perfil habitual o residente r
   }
 });
 
-test("ACL-VOZ: o residente esvazia o evento padrão ao iniciar o serviço", async (t) => {
-  const c = await preparar(t);
+test("ACL-VOZ: o serviço esvazia o evento padrão ao iniciar, e a simulação não", async (t) => {
+  const c = await prepararEscuta(t);
   c.banco.eventos.adicionarParticipante("evento-padrao", { id: "evento-padrao-bia", pessoa: "bia", papeis: ["musico"] });
-  assert.equal(c.banco.eventos.consultarEvento("evento-padrao").participantes.length, 1);
-  const { codigo, saida } = await c.rodar();
-  assert.equal(codigo, 0, saida.stdout + saida.stderr);
-  assert.deepEqual(c.banco.eventos.consultarEvento("evento-padrao").participantes, []);
+  const participantes = () => c.banco.eventos.consultarEvento("evento-padrao").participantes.length;
+  await c.rodar({ audios: "bia=" + c.arquivo("bia.wav") });
+  assert.equal(participantes(), 1);
+  const e = escuta(t, c, { aoAbrir: (parar) => setImmediate(parar) });
+  assert.equal(await e.execucao, 0);
+  assert.equal(participantes(), 0);
 });
 
 test("PALAVRA-SIMULACAO: mesa fora do loopback, áudio inválido e falta de autorização não produzem efeito", async (t) => {
@@ -286,7 +288,6 @@ test("ORIGEM-SEGUE-MICROFONE: a troca durante a interpretação cancela o efeito
 async function conferirColisao(c, vias) {
   const cadastro = async () => {
     const doc = await documento(c);
-    delete doc.cadastros.sessaoServico;
     delete doc.cadastros.trocasEvento;
     delete doc.cadastros.selecaoEvento.ultimoPedidoEm;
     return doc;
@@ -355,15 +356,11 @@ test("PALAVRA-SIMULACAO: o piloto confere pessoa, via e canal do USB antes de tr
     [[{ ...correta, canal_usb: 1 }, caio], "entrada_computador_divergente_do_piloto"],
     [[{ ...correta, canal_microfone: 7 }, caio], "entrada_computador_divergente_do_piloto"],
   ]) {
-    c.banco.calendario.encerrarSessaoServico();
-    c.banco.eventos.registrarUltimoEvento("ev");
     await writeFile(arquivo, JSON.stringify({ ...piloto, pessoas }));
     const { linhas, transcritos, corpos } = await c.rodar({ audios: "bia=" + c.arquivo("bia.wav") });
     assert.deepEqual(linhas[0].vias.find(via => via.microfone), { microfone: "mic", via: 29, estado: "recusada", motivo });
     assert.deepEqual([transcritos, corpos, c.simulador.comandos], [[], [], []]);
   }
-  c.banco.calendario.encerrarSessaoServico();
-  c.banco.eventos.registrarUltimoEvento("ev");
   await writeFile(arquivo, JSON.stringify({ ...piloto, pessoas: [correta, caio] }));
   const { linhas, transcritos } = await c.rodar({ audios: "bia=" + c.arquivo("bia.wav") });
   assert.deepEqual(transcritos, [FRASES[1000]]);
@@ -956,6 +953,14 @@ test("VOZ-ESCUTA-REAL: falha no meio da abertura mostra a via recusada e não de
   assert.deepEqual(semModelo.linhas(), [{ estado: "falha", motivo: "modelo_ausente" }]);
   await livre(semModelo);
 
+  // Quem não chegou a escutar conserva o evento escolhido; encerrar a escuta de verdade o descarta (PU-44).
+  const nenhuma = escuta(t, c, { falharAbertura: ["mic", "usb"] });
+  assert.equal(await nenhuma.execucao, 1);
+  assert.equal(nenhuma.linhas().at(-1).motivo, "nenhuma_via_escutada");
+  await livre(nenhuma);
+  const selecionado = async () => (await documento(c)).cadastros.selecaoEvento?.evento;
+  assert.equal(await selecionado(), "ev");
+
   // A primeira captura abre e a segunda falha: a escuta segue só com a primeira.
   const parcial = escuta(t, c, { falharAbertura: ["usb"], aoAbrir: (parar) => setImmediate(parar), json: false });
   assert.equal(await parcial.execucao, 0);
@@ -963,11 +968,7 @@ test("VOZ-ESCUTA-REAL: falha no meio da abertura mostra a via recusada e não de
   assert.match(parcial.linhas().at(-1), /^cancelado · .*pedidos=0/);
   await livre(parcial);
 
-  // Por último: encerrar a sessão do serviço descarta a seleção manual do evento (PU-44).
-  const nenhuma = escuta(t, c, { falharAbertura: ["mic", "usb"] });
-  assert.equal(await nenhuma.execucao, 1);
-  assert.equal(nenhuma.linhas().at(-1).motivo, "nenhuma_via_escutada");
-  await livre(nenhuma);
+  assert.equal(await selecionado(), undefined);
 });
 
 test("VOZ-ESCUTA-REAL: recusa a segunda instância e cancela a interpretação antes do efeito", async (t) => {

@@ -16293,7 +16293,7 @@
             },
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
-              "cenario": "ACL-VOZ: o residente esvazia o evento padrão ao iniciar o serviço"
+              "cenario": "ACL-VOZ: o serviço esvazia o evento padrão ao iniciar, e a simulação não"
             }
           ]
         },

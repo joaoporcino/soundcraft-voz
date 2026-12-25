@@ -229,9 +229,9 @@ export async function escutarMicrofones({ mesa: mesaId, cadastro, sinal }, {
   }
 }
 
-async function fecharRecursos(transcricao, mesa, calendario) {
+async function fecharRecursos(transcricao, mesa, encerrarSessao) {
   const resultados = await Promise.allSettled([transcricao.encerrar(), mesa.encerrar()]);
-  calendario?.encerrarSessaoServico();
+  encerrarSessao?.();
   if (resultados.some(({ status }) => status === "rejected")) throw new Error("falha_encerramento");
 }
 
@@ -244,7 +244,8 @@ async function rodarResidente({
   if (mesa.falha) return mesa.falha;
   const transcricao = criarTranscricao({ criarSessao, python, modelo });
   let residente;
-  let sessaoAberta = false;
+  let encerrarSessao;
+  let escutou = false;
   const cancelado = Promise.withResolvers();
   let encerramento;
   const cancelar = () => {
@@ -291,11 +292,14 @@ async function rodarResidente({
           aoEvento?.({ tipo, pessoa, via, microfone, estado, motivo, registro: falha }) : aoEvento,
       },
     );
-    banco.calendario.iniciarSessaoServico();
-    sessaoAberta = real;
+    if (real) {
+      banco.calendario.iniciarSessaoServico();
+      encerrarSessao = () => banco.calendario.encerrarSessaoServico({ escutou });
+    }
     const inicio = await residente.iniciar();
     if (sinal?.aborted) return { estado: "cancelado", contadores: (await encerramento).contadores };
     if (inicio.estado !== "escutando") return inicio;
+    escutou = true;
     // O aviso lista o que se tenta abrir: a via recusada na abertura precisa aparecer antes de alguém falar nela.
     if (!real) aoEvento?.({ tipo: "escutando", vias: inicio.vias });
     else for (const { estado, ...via } of inicio.vias) {
@@ -311,7 +315,7 @@ async function rodarResidente({
     try {
       await (encerramento ?? residente?.encerrar());
     } finally {
-      await fecharRecursos(transcricao, mesa, sessaoAberta ? banco.calendario : undefined);
+      await fecharRecursos(transcricao, mesa, encerrarSessao);
     }
   }
 }
