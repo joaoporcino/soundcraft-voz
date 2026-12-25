@@ -138,7 +138,8 @@ async function preparar(t, { queda = false, semLeituraNaSegundaConexao = false, 
       execFile(process.execPath, args, {
         timeout: 12_000, windowsHide: true,
         env: {
-          ...doSistema, SOUNDCRAFT_SESSAO_RETORNO: caminhoSessao, TYPESAFE_API_KEY: "credencial-ficticia",
+          // O ambiente reduzido perde a marca de teste do Node; sem `CI`, o programa abriria o cofre do sistema.
+          ...doSistema, CI: "true", SOUNDCRAFT_SESSAO_RETORNO: caminhoSessao, TYPESAFE_API_KEY: "credencial-ficticia",
           ...(portaLocal === undefined ? {} : { SOUNDCRAFT_JEV_PORTA_LOCAL: String(portaLocal) }),
         },
       }, (erro, stdout, stderr) => {
