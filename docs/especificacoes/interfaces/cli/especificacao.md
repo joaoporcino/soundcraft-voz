@@ -123,7 +123,7 @@ A saída traz uma linha por aviso, via recusada na abertura, pedido, queda e res
 
 ### Teste do microfone
 
-`soundcraft voz testar` mostra o que a [escuta entendeu de cada trecho](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#teste-do-microfone), sem gravar nem enviar. Não tem opções e recusa `--json`. Ctrl+C termina com `cancelado`, contadores e código 0. Recusa ou falha retorna 1. Só no terminal local, como `voz escutar`.
+`soundcraft voz testar` mostra o que a [escuta entendeu de cada trecho](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#teste-do-microfone), sem gravar nem enviar. O pedido dito em partes mostra cada uma e, ao fechar, `Pedido completo`. Não tem opções e recusa `--json`. Ctrl+C termina com `cancelado`, contadores e código 0. Recusa ou falha retorna 1. Só no terminal local, como `voz escutar`.
 
 ### Processamentos de canal
 
