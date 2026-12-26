@@ -2,9 +2,10 @@
  * Perguntas dos cadastros por voz: cada parâmetro vira uma pergunta fechada sobre candidatos locais.
  * A opção é a posição do candidato; o valor é copiado da tabela local, nunca do texto do modelo.
  */
+import { duvida } from "../../dominio/voz/motivo-de-duvida.js";
+
 const NAO_INFORMADO = "nao_informado";
 const INDEFINIDO = "indefinido";
-const DUVIDA = Object.freeze({ estado: "duvida" });
 
 export const ehOperacaoCadastro = (operacao) => Boolean(operacao?.parametros
   ?.some(({ restricoes }) => restricoes?.origem !== undefined));
@@ -72,16 +73,17 @@ export function traduzirCadastro(operacao, rodada, answers, limiaresNoul) {
   for (const parametro of operacao.parametros) {
     const { nome, obrigatorio, restricoes: { origem } } = parametro;
     const { choice } = answers[nome];
+    const semEste = duvida(origem === "referencia" ? "alvo_indefinido" : "valor_indefinido");
     if (origem === "trecho") {
       const dito = julgar(answers[informado(nome)].noul, limiaresNoul);
-      if (dito === undefined || dito === (choice === NAO_INFORMADO)) return DUVIDA;
+      if (dito === undefined || dito === (choice === NAO_INFORMADO)) return semEste;
     }
     if (choice === NAO_INFORMADO) {
-      if (obrigatorio) return DUVIDA;
+      if (obrigatorio) return semEste;
       continue;
     }
     const escolhido = candidatos(parametro, rodada).find(([chave]) => chave === choice);
-    if (!escolhido) return DUVIDA;
+    if (!escolhido) return semEste;
     [, , parametros[nome]] = escolhido;
   }
   return { estado: "argumentos", parametros };

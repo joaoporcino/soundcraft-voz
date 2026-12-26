@@ -4,6 +4,7 @@
  */
 import { CONTROLES_MESA } from "../../../dominio/mesa/controle-mesa.js";
 import { alvoRestauracaoPiloto } from "../../../dominio/mesa/restauracao-retorno.js";
+import { comMotivoDeDuvida, duvida } from "../../../dominio/voz/motivo-de-duvida.js";
 import { rotuloComparavel } from "../../../dominio/voz/rotulo-comparavel.js";
 import { canaisDoVinculo } from "../acesso/index.js";
 import { montarLoteDoLaco } from "./apoio/lote-do-laco.js";
@@ -107,7 +108,7 @@ async function planejarPiloto(contexto, { candidatos, processamentos, dito, cita
     controle = await comListasDaMesa(controle, {
       controle: pendente.controle, catalogo: contexto.catalogo, processamentos, mesa: candidatos.mesa, resolverListas,
     });
-    if (!controle) return { estado: "duvida" };
+    if (!controle) return duvida("alvo_indefinido");
   }
   const ditos = {
     ...(citado?.ditos.length ? { valoresDitos: citado.ditos } : {}),
@@ -120,10 +121,10 @@ async function planejarPiloto(contexto, { candidatos, processamentos, dito, cita
   const locais = new Map(candidatos.canais.map((canal) => [canal.id, canal]));
   const canais = Object.entries(contexto.mapa.canais).map(([id, local]) => ({ ...locais.get(local), id }));
   if (controle && !conferirPlanoControle({ analise: controle, acoes: plano.acoes, mapa: contexto.mapa })) {
-    return { estado: "duvida" };
+    return duvida("pedido_ambiguo");
   }
   const acoes = plano.acoes.filter((acao) => !ehAcaoDeControle(acao));
-  if (!conferirPlanoProcessamento({ analise: citado, acoes, canais })) return { estado: "duvida" };
+  if (!conferirPlanoProcessamento({ analise: citado, acoes, canais })) return duvida("pedido_ambiguo");
   return controle ? { ...plano, acoes: revelarNomes(controle, plano.acoes) } : plano;
 }
 
@@ -192,6 +193,7 @@ export async function interpretarPedidoNoLaco({ texto, sinal }, { projetar, plan
   if (sinal?.aborted) return { estado: "cancelado" };
   const plano = await planejar(contexto);
   if (sinal?.aborted) return { estado: "cancelado" };
+  if (plano.estado === "duvida") return { ...comMotivoDeDuvida(plano) };
   return plano.estado === "proposta"
     ? { estado: "comando", comando: { texto, contexto, acoes: plano.acoes } } : { estado: plano.estado };
 }

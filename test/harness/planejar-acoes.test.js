@@ -76,9 +76,9 @@ test("ação além do limite encerra sem resolver argumentos", async () => {
 
 test("ação repetida encerra em dúvida, independentemente da ordem dos parâmetros", async () => {
   const invertida = argumentos({ variacao: 5, canal: "c1", destino: "d1", mesa: "mesa-teste" });
-  assert.deepEqual((await planejar([...subir, operacao("ajustar_nivel"), invertida])).resultado, { estado: "duvida" });
+  assert.deepEqual((await planejar([...subir, operacao("ajustar_nivel"), invertida])).resultado, { estado: "duvida", motivo: "pedido_ambiguo" });
   assert.deepEqual((await planejar([operacao("desfazer_ajuste"), operacao("desfazer_ajuste")])).resultado,
-    { estado: "duvida" });
+    { estado: "duvida", motivo: "pedido_ambiguo" });
 });
 
 test("argumentos fora da declaração da operação invalidam a interpretação", async () => {

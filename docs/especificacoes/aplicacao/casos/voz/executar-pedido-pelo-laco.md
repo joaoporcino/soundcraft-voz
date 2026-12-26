@@ -49,6 +49,8 @@ O envio exige `autorizar-jev` para o pedido. Cada efeito exige uma [regra da ACL
 
 ## Resultado e falhas
 
+Toda `duvida` traz o [motivo](../../../harness-interpretacao.md#motivo-da-dúvida).
+
 - `sem_alteracao` quando todas as ações já tinham os valores pedidos.
 - `aplicado_simulado` com `acoes` (`posicao`, `operacao_id`, `estado`).
 - Sem chamada ao Jev: via sem vínculo, falta de autorização, `recusado` com `nada_concedido` (inclui pessoa fora do evento), `conflito` ou `indisponivel`, e `duvida` com `rotulo_ambiguo`.

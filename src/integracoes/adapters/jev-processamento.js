@@ -4,10 +4,11 @@
  * Contrato: docs/especificacoes/integracoes/adapters/jev.md#perguntas-dos-processamentos-de-canal
  */
 import { PROCESSAMENTOS_CANAL } from "../../dominio/mesa/processamento-canal.js";
+import { duvida } from "../../dominio/voz/motivo-de-duvida.js";
 
 const INDEFINIDO = "indefinido";
 const NAO_INFORMADO = "nao_informado";
-const DUVIDA = Object.freeze({ estado: "duvida" });
+const SEM_VALOR = duvida("valor_indefinido");
 
 const nomeDe = (id) => Object.keys(PROCESSAMENTOS_CANAL).find((nome) => PROCESSAMENTOS_CANAL[nome].operacao === id);
 
@@ -46,13 +47,13 @@ export function perguntasProcessamento(operacao, projecao) {
 export function traduzirProcessamento(operacao, projecao, escolhas) {
   const nome = nomeDe(operacao);
   const { canal, ...campos } = escolhas;
-  if (!canaisPermitidos(projecao, operacao).has(canal)) return DUVIDA;
+  if (!canaisPermitidos(projecao, operacao).has(canal)) return duvida("alvo_indefinido");
   const parametros = { canal };
   for (const [campo, escolha] of Object.entries(campos)) {
     if (escolha === NAO_INFORMADO) continue;
     const dito = ditosDoCampo(projecao, nome, campo).find(({ id }) => id === escolha);
-    if (!dito) return DUVIDA;
+    if (!dito) return SEM_VALOR;
     parametros[campo] = dito.valor;
   }
-  return Object.keys(parametros).length > 1 ? { estado: "argumentos", parametros } : DUVIDA;
+  return Object.keys(parametros).length > 1 ? { estado: "argumentos", parametros } : SEM_VALOR;
 }

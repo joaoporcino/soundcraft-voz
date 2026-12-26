@@ -6,6 +6,7 @@ const DESCARTES = Object.freeze({
   trecho_curto: "som curto demais",
   trecho_longo: "fala longa demais",
   falha_transcricao: "a transcrição falhou",
+  pedido_incompleto: "não entendi uma parte do pedido; diga de novo",
   fila_cheia: "há falas demais na fila",
   espera_excedida: "demorou demais na fila",
   sem_pessoa: "o microfone está sem pessoa",
@@ -13,16 +14,31 @@ const DESCARTES = Object.freeze({
   falha: "falha ao tratar o som",
 });
 
+/** O que dizer depois de uma dúvida, por motivo do laço. */
+const DUVIDAS = Object.freeze({
+  acao_indefinida: "Não identifiquei o que fazer; diga a ação, por exemplo aumentar, diminuir ou silenciar.",
+  alvo_indefinido: "Não identifiquei o canal ou a saída; use o nome que está no cadastro.",
+  valor_indefinido: "Aumentar ou diminuir quanto? Diga o valor.",
+  confianca_baixa: "Não entendi com segurança; repita dizendo a ação, o canal e o valor.",
+  pedido_ambiguo: "O que entendi não bateu com o que foi dito; repita com uma ação por vez.",
+  rotulo_ambiguo: "Há mais de um alvo com o mesmo nome; diferencie os nomes no cadastro.",
+  tipo_do_pedido_indefinido: "Não sei se é pedido de som ou de cadastro; diga um de cada vez.",
+});
+
 const texto = (valor) => String(valor).replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, " ");
 const numero = (valor, casas) => valor.toFixed(casas).replace(".", ",");
 
-/** Uma linha por trecho do teste: o que foi entendido ou por que o trecho foi descartado. */
-function linhaDeTrecho({ pessoa, via, motivo, transcrito, reconhecida, depoisDaPalavra, pedido, duracaoMs, nivelDbfs }) {
+/** Uma linha por trecho do teste, por que foi descartado ou o pedido que se fechou. */
+function linhaDeTrecho({
+  pessoa, via, motivo, completo, transcrito, reconhecida, depoisDaPalavra, continuacao, pedido, duracaoMs, nivelDbfs,
+}) {
   if (motivo) return `Descartado: ${DESCARTES[motivo] ?? motivo}.`;
-  const partes = [`Entendi “${transcrito}”`,
-    depoisDaPalavra ? "depois da palavra" : reconhecida ? "palavra reconhecida" : "palavra não reconhecida"];
+  if (completo !== undefined) return texto(`Pedido completo: “${completo}”`);
+  const partes = [`Entendi “${transcrito}”`, continuacao ? "continuação"
+    : depoisDaPalavra ? "depois da palavra" : reconhecida ? "palavra reconhecida" : "palavra não reconhecida"];
   if (pedido !== undefined) partes.push(`pedido “${pedido}”`);
-  else if (reconhecida) partes.push("aguardando o pedido");
+  else if (reconhecida && !continuacao) partes.push("aguardando o pedido");
+  if (pedido !== undefined || continuacao) partes.push("parte do pedido");
   partes.push(`${numero(duracaoMs / 1000, 1)} s`, `${numero(nivelDbfs, 0)} dBFS`, `${pessoa}, via ${via}`);
   return texto(partes.join(" · "));
 }
@@ -48,6 +64,12 @@ function linhaDeEscuta(evento) {
   if (tipo === "escutando") return texto(`Escutando. Diga “${palavra}” e o pedido. Se fizer uma pausa, comece o pedido em até 5 segundos.`);
   if (tipo === "palavra_ouvida") return texto(`Ouvi “${palavra}”. Diga o pedido.`);
   if (tipo === "descarte") return `Descartado: ${DESCARTES[motivo] ?? motivo}.`;
+  if (tipo === "pedido_entendido") return `Pedido de ${texto(pessoa)}: “${texto(evento.pedido)}”.`;
+  if (tipo === "pedido" && estado === "duvida") {
+    // Os motivos da guarda do cadastro não têm frase própria.
+    const frase = DUVIDAS[motivo] ?? `Motivo: ${String(motivo).replaceAll("_", " ")}.`;
+    return texto([`Pedido de ${pessoa}: dúvida. ${frase}`, evento.registro].filter(Boolean).join(" · "));
+  }
   if (tipo) return texto([tipo, pessoa ?? evento.microfone, estado, motivo, evento.registro].filter(Boolean).join(" · "));
   if (contadores) return `${estado} · ${Object.entries(contadores).map(([nome, n]) => nome + "=" + n).join(" ")}`;
   return JSON.stringify(evento);
@@ -56,7 +78,12 @@ export async function executarCliEscuta({ mesa, cadastro }, {
   publicar, ambiente, fetchJev, sinalAbortar, registro, cadastros, vozResidente, segredos, terminal, instalacao,
 }) {
   const { escutarMicrofones } = await import("../composicao/voz-residente.js");
-  const anunciar = (evento) => publicar(evento, linhaDeEscuta(evento));
+  // O texto do pedido é só da linha legível: o evento publicado, que é o do `--json`, sai sem ele.
+  const anunciar = (evento) => {
+    const publicado = { ...evento };
+    delete publicado.pedido;
+    publicar(publicado, linhaDeEscuta(evento));
+  };
   const resultado = await escutarMicrofones({ mesa, cadastro, sinal: sinalAbortar }, {
     ...vozResidente, banco: cadastros, ambiente, fetchImpl: fetchJev, registro, aoEvento: anunciar, segredos, terminal, caminhoBanco: instalacao.caminhoPadrao,
   });

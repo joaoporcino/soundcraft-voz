@@ -81,7 +81,8 @@ export async function executarRetornoTextoAcl({ arquivoSessao, texto, prazoMs, a
   if (prazoLoop?.aborted) return { estado: "timeout" };
   if (interpretado.estado !== "proposta") {
     const estados = { recusado: "contexto_obsoleto", falha: "falha_provedor" };
-    return { estado: estados[interpretado.estado] ?? interpretado.estado };
+    return { estado: estados[interpretado.estado] ?? interpretado.estado,
+      ...(interpretado.estado === "duvida" && { motivo: interpretado.motivo }) };
   }
   const acoes = interpretado.acoes ?? [{ operacao_id: NIVEL_ENVIO, parametros: interpretado.parametros }];
   const planos = validarPropostaRetornoTexto(dados, acoes);

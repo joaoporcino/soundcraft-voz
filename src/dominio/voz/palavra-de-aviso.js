@@ -5,6 +5,11 @@ export const PALAVRA_PADRAO = "mesa de som";
 const MAXIMO_PALAVRAS = 5;
 /** Depois da palavra sozinha, a fala seguinte que começar neste prazo é o pedido. Decisão de 25/12/2026. */
 export const ESPERA_DO_PEDIDO_MS = 5000;
+/** Fala da mesma via que começa neste prazo depois da anterior continua o pedido. Decisão de 25/12/2026. */
+export const ESPERA_DA_CONTINUACAO_MS = 1500;
+
+/** Une duas partes do pedido, sem a pontuação que encerrava a anterior. */
+export const juntarPartes = (anterior, parte) => `${anterior.replace(/[\s.,;:!?…]+$/u, "")} ${parte.trim()}`;
 
 /** Palavras do texto, só letras e números; acento e caixa não distinguem. `fim` é a posição no texto em NFC. */
 function palavrasDe(texto) {

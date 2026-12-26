@@ -209,3 +209,19 @@ test("a consulta sem a opção de somente leitura continua recusando arquivo com
   await f.semear();
   assert.deepEqual(await f.composta.contexto.registro.consultar({ evento: "culto" }), { estado: "falha_registro" });
 });
+
+test("DUVIDA-MOTIVO: o motivo da dúvida aparece no detalhe e a linha sem motivo continua válida", async (t) => {
+  const comMotivo = criarRegistroOperacional({
+    pedido_id: "p-duvida", iniciado_em: ha(1), origem: "cli", evento_id: "culto", pessoa_id: "ana",
+    resultado: "duvida", motivo: "alvo_indefinido", ciclos: [],
+  });
+  const semMotivo = criarRegistroOperacional({
+    pedido_id: "p-antiga", iniciado_em: ha(2), origem: "cli", evento_id: "culto", pessoa_id: "bruno",
+    resultado: "duvida", ciclos: [],
+  });
+  const f = preparar(t, { historico: linhas([semMotivo, comMotivo]) });
+  await f.semear();
+  const c = await abrirPedidos(t, f, /Ana Souza[\s\S]*Bruno Lima/);
+  await c.ir(/Motivo\s+não identifiquei o canal ou a saída/, ENTER);
+  assert.doesNotMatch(c.tela(), /linhas do histórico que não puderam ser lidas/);
+});

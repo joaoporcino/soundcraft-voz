@@ -2,6 +2,7 @@
  * Adapter Jev das operações genéricas: transforma uma rodada do laço em perguntas Choice e traduz as
  * escolhas em argumentos tipados. Só usa IDs e valores das tabelas enviadas naquele passo.
  */
+import { duvida } from "../../dominio/voz/motivo-de-duvida.js";
 import { ehOperacaoCadastro, perguntasCadastro, traduzirCadastro } from "./jev-cadastro.js";
 import { validarRespostaJevChoice } from "./jev-choice-validacao.js";
 import { ehOperacaoControle, perguntasControle, planoParaOProvedor, traduzirControle } from "./jev-controle.js";
@@ -10,7 +11,9 @@ import { ehOperacaoProcessamento, perguntasProcessamento, traduzirProcessamento 
 const MAXIMO_OPCOES = 255;
 const INDEFINIDO = "indefinido";
 const SEM_NUMERO = "nao_informada";
-const DUVIDA = Object.freeze({ estado: "duvida" });
+const SEM_ALVO = duvida("alvo_indefinido");
+const SEM_VALOR = duvida("valor_indefinido");
+const SEM_ACAO = duvida("acao_indefinida");
 
 const choice = (instructions, criteria) => ({ type: "choice", instructions, criteria });
 
@@ -71,15 +74,19 @@ const permitido = (projecao, operacao, destino, canal) => projecao.permitidos.so
 function argumentos(operacao, escolhas, passo) {
   const { destino, canal } = escolhas;
   if (operacao === "definir_mute") {
-    return escolhas.estado === INDEFINIDO ? null : { destino, canal, mute: escolhas.estado === "silenciar" };
+    return escolhas.estado === INDEFINIDO ? SEM_ACAO
+      : { estado: "argumentos", parametros: { destino, canal, mute: escolhas.estado === "silenciar" } };
   }
   const { direcao, quantidade } = escolhas;
-  if (direcao === INDEFINIDO) return null;
+  if (direcao === INDEFINIDO) return SEM_ACAO;
   const numero = /^\d+$/.test(quantidade) ? Number(quantidade) : undefined;
-  if (numero === undefined && quantidade !== SEM_NUMERO) return null;
-  if (direcao === "definir") return numero === undefined ? null : { destino, canal, valor: numero };
+  if (numero === undefined && quantidade !== SEM_NUMERO) return SEM_VALOR;
+  if (direcao === "definir") {
+    return numero === undefined ? SEM_VALOR : { estado: "argumentos", parametros: { destino, canal, valor: numero } };
+  }
   const pontos = numero ?? passo;
-  return pontos ? { destino, canal, variacao: direcao === "aumentar" ? pontos : -pontos } : null;
+  return pontos ? { estado: "argumentos",
+    parametros: { destino, canal, variacao: direcao === "aumentar" ? pontos : -pontos } } : SEM_VALOR;
 }
 
 function lerMedicao(resposta) {
@@ -115,7 +122,7 @@ export function criarAdapterJevInterpretacao({ transportar, passo, confiancaMini
       else if (Object.hasOwn(PERGUNTAS, operacao)) questions = PERGUNTAS[operacao](projecao);
       else return { erro: "interpretacao_invalida" };
       // Controle sem alvo a escolher e sem valor dito não tem o que perguntar.
-      if (!Object.keys(questions).length) return { erro: "duvida" };
+      if (!Object.keys(questions).length) return { erro: "duvida", motivo: "valor_indefinido" };
       const expectativas = Object.entries(questions).map(([id, pergunta]) => (pergunta.type === "noul"
         ? { id, tipo: "noul" } : { id, opcoes: Object.keys(pergunta.criteria) }));
       if (expectativas.some(({ opcoes }) => opcoes?.length > MAXIMO_OPCOES)) return { erro: "limite" };
@@ -138,11 +145,12 @@ export function criarAdapterJevInterpretacao({ transportar, passo, confiancaMini
     traduzir({ projecao, catalogo, plano, operacao }, { answers }) {
       // Noul não tem `confidence`; os limiares próprios o avaliam.
       if (confiancaMinima !== undefined && !Object.values(answers)
-        .every(({ type, confidence }) => type === "noul" || confidence >= confiancaMinima)) return DUVIDA;
+        .every(({ type, confidence }) => type === "noul" || confidence >= confiancaMinima)) return duvida("confianca_baixa");
       const escolhas = Object.fromEntries(Object.entries(answers).map(([id, resposta]) => [id, resposta.choice]));
       if (operacao === undefined) {
         const id = escolhas.operacao;
-        return id === "fim" || id === "duvida" ? { estado: id } : { estado: "operacao", id };
+        if (id === "duvida") return SEM_ACAO;
+        return id === "fim" ? { estado: id } : { estado: "operacao", id };
       }
       const cadastro = catalogo.find(({ id }) => id === operacao);
       if (ehOperacaoCadastro(cadastro)) {
@@ -151,9 +159,8 @@ export function criarAdapterJevInterpretacao({ transportar, passo, confiancaMini
       if (ehOperacaoProcessamento(operacao)) return traduzirProcessamento(operacao, projecao, escolhas);
       if (ehOperacaoControle(operacao)) return traduzirControle(operacao, projecao, escolhas);
       // Cobre também destino ou canal indefinido, que nunca figuram em `permitidos`.
-      if (!permitido(projecao, operacao, escolhas.destino, escolhas.canal)) return DUVIDA;
-      const parametros = argumentos(operacao, escolhas, passo);
-      return parametros ? { estado: "argumentos", parametros } : DUVIDA;
+      if (!permitido(projecao, operacao, escolhas.destino, escolhas.canal)) return SEM_ALVO;
+      return argumentos(operacao, escolhas, passo);
     },
   });
 }

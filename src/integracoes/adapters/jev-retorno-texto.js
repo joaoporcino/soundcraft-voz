@@ -1,3 +1,5 @@
+import { duvida } from "../../dominio/voz/motivo-de-duvida.js";
+
 const INDEFINIDO = "indefinido";
 
 function choice(instructions, criteria) {
@@ -21,6 +23,7 @@ export async function interpretarJevRetornoTexto({ texto, operacao, opcoes, coma
   }));
   if (classificacao.estado !== "interpretado") return classificacao;
   const intencao = classificacao.resposta.answers.operacao.choice;
+  if (intencao === "duvida") return duvida("acao_indefinida");
   if (intencao !== operacao.id) return { estado: intencao };
   if (!comando) return { estado: "interpretacao_invalida" };
 
@@ -36,7 +39,8 @@ export async function interpretarJevRetornoTexto({ texto, operacao, opcoes, coma
   }));
   if (detalhes.estado !== "interpretado") return detalhes;
   const { fonte, nivel } = detalhes.resposta.answers;
-  if (fonte.choice === INDEFINIDO || nivel.choice === INDEFINIDO) return { estado: "duvida" };
+  if (fonte.choice === INDEFINIDO) return duvida("alvo_indefinido");
+  if (nivel.choice === INDEFINIDO) return duvida("valor_indefinido");
   if (opcoes.get(fonte.choice)?.rotulo !== comando.rotulo || Number(nivel.choice) !== comando.nivel) {
     return { estado: "interpretacao_invalida" };
   }
@@ -64,6 +68,7 @@ export function criarEtapasJevRetorno({ texto, operacoes, opcoes }, consultar) {
       }));
       if (etapa.estado !== "interpretado") return etapa;
       const id = etapa.resposta.answers.operacao.choice;
+      if (id === "duvida") return duvida("acao_indefinida");
       return disponiveis.has(id) ? { estado: "operacao", id } : { estado: id };
     },
     async resolver(plano, id) {
@@ -84,7 +89,8 @@ export function criarEtapasJevRetorno({ texto, operacoes, opcoes }, consultar) {
       }));
       if (etapa.estado !== "interpretado") return etapa;
       const { fonte, nivel } = etapa.resposta.answers;
-      if (fonte.choice === INDEFINIDO || !Object.hasOwn(niveis, nivel.choice)) return { estado: "duvida" };
+      if (fonte.choice === INDEFINIDO) return duvida("alvo_indefinido");
+      if (!Object.hasOwn(niveis, nivel.choice)) return duvida("valor_indefinido");
       return { estado: "argumentos", parametros: { fonte: fonte.choice, nivel: Number(nivel.choice) } };
     },
   };

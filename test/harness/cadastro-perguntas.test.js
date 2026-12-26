@@ -193,7 +193,7 @@ test("homônimo escolhido vira duvida, sem plano nem escrita", async () => {
     [EQUIPAMENTO]: CADASTROS[EQUIPAMENTO] };
   const { resultado, escritas, corpos } = await executar("liga o João ao pedestal",
     ["vinculo_entrada_definir", { pessoa: { chave: "r1" }, equipamento: "pedestal" }], { cadastros });
-  assert.deepEqual(resultado, { estado: "duvida" });
+  assert.deepEqual(resultado, { estado: "duvida", motivo: "alvo_indefinido" });
   assert.deepEqual(escritas, []);
   assert.equal(corpos.length, 2);
 });
@@ -235,14 +235,14 @@ test("Noul em desacordo, incerto ou sem limiar e obrigatório não informado vir
   ];
   for (const [argumentos] of casos) {
     const { resultado, escritas } = await executar(FRASE, ["pessoa_cadastrar", argumentos]);
-    assert.deepEqual(resultado, { estado: "duvida" }, JSON.stringify(argumentos));
+    assert.deepEqual(resultado, { estado: "duvida", motivo: "valor_indefinido" }, JSON.stringify(argumentos));
     assert.deepEqual(escritas, []);
   }
 });
 
 test("sem limiares configurados o trecho não é aceito", async () => {
   const { resultado, escritas } = await executar(FRASE, ["pessoa_cadastrar", PESSOA_ARGS], { limiaresNoul: null });
-  assert.deepEqual(resultado, { estado: "duvida" });
+  assert.deepEqual(resultado, { estado: "duvida", motivo: "valor_indefinido" });
   assert.deepEqual(escritas, []);
 });
 

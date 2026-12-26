@@ -10,6 +10,7 @@ const BLOCO = 3200;
 const FRASES = {
   1000: "mesa de som, aumenta meu retorno", 2000: "Mesa de som! abaixa o violão", 3000: "o violão está alto demais",
   4000: "atenção equipe, muta o baixo", 5000: "mesa de som",
+  6000: "Aumentar o volume.", 6100: "do meu auxiliar", 6200: "do microfone verde",
 };
 const ENTRADAS = [
   { identificador: "d1", nome: "Interface", api: "ASIO", canais: 2 },
@@ -52,6 +53,7 @@ function preparar({ ajustes, portas, vinculos = VINCULOS, entradas = ENTRADAS } 
       palavra: () => estado.palavra,
       eventoAtual: () => estado.evento,
       async transcrever({ pcm: audio }) {
+        if (amplitudeDe(audio) === 8000) return { estado: "falha" };
         const texto = FRASES[amplitudeDe(audio)];
         estado.transcricoes.push(texto);
         return texto ? { estado: "transcrito", texto } : { estado: "sem_fala" };
@@ -92,8 +94,14 @@ function preparar({ ajustes, portas, vinculos = VINCULOS, entradas = ENTRADAS } 
     }
   }
 
+  /** Silêncio que passa do prazo da continuação e fecha o pedido em montagem; depois espera o intérprete. */
+  async function fechar(entrada, via = 1) {
+    falar(entrada, { [via]: pcm(900) });
+    await residente.ocioso();
+  }
+
   const capturador = () => criarCapturadorAudio({ backend });
-  return { estado, residente, falar, capturador, derrubar: (entrada) => fluxos.get(entrada).aoFalha("desconexao") };
+  return { estado, residente, falar, fechar, capturador, derrubar: (entrada) => fluxos.get(entrada).aoFalha("desconexao") };
 }
 
 async function escutando(t, opcoes) {
@@ -115,7 +123,9 @@ test("PALAVRA-PAUSA: a fala seguinte da mesma via é o pedido, uma vez, se come�
   const c = await escutando(t);
   const ouvir = async (amplitude, antes) => {
     c.falar("d1", { 1: dito(amplitude, antes) });
-    await c.residente.ocioso();
+    // A palavra sozinha não abre montagem, e o silêncio a mais contaria na espera dela.
+    if (amplitude === CINCO) await c.residente.ocioso();
+    else await c.fechar("d1");
   };
   await ouvir(CINCO);
   assert.deepEqual(c.estado.eventos, [{ tipo: "palavra_ouvida", pessoa: "bia", via: 1, palavra: "mesa de som" }]);
@@ -149,7 +159,7 @@ test("PALAVRA-PAUSA: trecho curto e sem fala não consomem nem prolongam a esper
   c.falar("d1", { 1: dito(7000) });
   await c.residente.ocioso();
   c.falar("d1", { 1: dito(PEDIDO) });
-  await c.residente.ocioso();
+  await c.fechar("d1");
   assert.equal(c.estado.executados.length, 1);
   c.falar("d1", { 1: dito(CINCO) });
   await c.residente.ocioso();
@@ -236,7 +246,9 @@ test("ORIGEM-FIXA: microfone do evento, notebook e headset coexistem e a troca d
   c.falar("d1", { 1: fala(1000) });
   c.falar("d2", { 1: fala(1000) });
   c.falar("usb", { 29: fala(1000) });
-  await c.residente.ocioso();
+  await c.fechar("d1");
+  await c.fechar("d2");
+  await c.fechar("usb", 29);
   assert.deepEqual(c.estado.executados.map(([pessoa]) => pessoa), ["bia", "duda", "bia"]);
   const [inicio, fim] = partida(1000);
   c.falar("usb", { 29: inicio });
@@ -244,7 +256,7 @@ test("ORIGEM-FIXA: microfone do evento, notebook e headset coexistem e a troca d
   origens[0].pessoa = "caio";
   c.falar("usb", { 29: fim });
   c.falar("usb", { 29: fala(1000) });
-  await c.residente.ocioso();
+  await c.fechar("usb", 29);
   assert.equal(c.residente.contadores().invalidado, 1);
   assert.deepEqual(c.estado.executados.map(([pessoa]) => pessoa), ["bia", "duda", "bia", "caio"]);
   assert.equal(c.estado.transcricoes.length, 4);
@@ -275,11 +287,11 @@ test("ORIGEM-SEGUE-MICROFONE: a via aberta não muda de microfone nem reaproveit
     },
   });
   c.falar("d1", { 29: fala(1000) });
-  await c.residente.ocioso();
+  await c.fechar("d1", 29);
   assert.deepEqual(executados, []);
   assert.equal(c.estado.eventos[0].motivo, "origem_alterada");
   c.falar("d1", { 29: fala(1000) });
-  await c.residente.ocioso();
+  await c.fechar("d1", 29);
   assert.deepEqual(executados, ["caio"]);
   origem.pessoa = "duda";
   c.falar("d1", { 29: fala(1000) });
@@ -305,7 +317,7 @@ test("PALAVRA-RESIDENTE: escuta as entradas de pessoas ativas e não mistura via
   assert.deepEqual(c.estado.abertos, [["d1", [1, 2]], ["d2", [1]]]);
 
   c.falar("d1", { 1: fala(1000), 2: fala(2000) });
-  await c.residente.ocioso();
+  await c.fechar("d1");
   assert.deepEqual(c.estado.executados, [["bia", "aumenta meu retorno"], ["caio", "abaixa o violão"]]);
   assert.equal(c.estado.maximoSimultaneo, 1);
   assert.deepEqual(c.estado.historico.map(({ pessoa_id, resultado, origem }) => [pessoa_id, resultado, origem]),
@@ -336,6 +348,7 @@ test("PALAVRA-RESIDENTE: a palavra alterada durante a escuta vale do trecho segu
   c.estado.palavra = "atenção equipe";
   c.falar("d2", { 1: fim });
   c.falar("d2", { 1: fala(4000) });
+  await c.fechar("d2");
   c.falar("d2", { 1: fala(1000) });
   await c.residente.ocioso();
   assert.deepEqual(c.estado.executados, [["duda", "muta o baixo"]]);
@@ -376,7 +389,7 @@ test("PALAVRA-INVALIDACAO: mudança durante a transcrição ou a interpretação
     return { estado: "comando", comando: {} };
   } } });
   d.falar("d2", { 1: fala(1000) });
-  await d.residente.ocioso();
+  await d.fechar("d2");
   assert.deepEqual(d.estado.executados, []);
   assert.deepEqual(d.estado.eventos.map(({ estado, motivo }) => [estado, motivo]), [["recusado", "origem_alterada"]]);
   assert.equal(d.estado.marcas, 0);
@@ -399,7 +412,7 @@ test("PALAVRA-INVALIDACAO: só a escrita do próprio pedido renova a origem conf
     },
   } });
   c.falar("d2", { 1: fala(1000) });
-  await c.residente.ocioso();
+  await c.fechar("d2");
   assert.deepEqual(conferidas, [true, false, true, false]);
 });
 
@@ -413,7 +426,8 @@ test("PALAVRA-FILA: fila cheia e espera excedida descartam com contagem e sem co
     return { estado: "transcrito", texto: FRASES[amplitudeDe(audio)] };
   } } });
   c.falar("d2", { 1: fala(1000) });
-  c.falar("d2", { 1: fala(2000) });
+  // Fora do prazo da continuação: os descartados são outras falas, não partes do primeiro pedido.
+  c.falar("d2", { 1: Buffer.concat([pcm(2000), fala(2000)]) });
   c.falar("d2", { 1: fala(4000) });
   assert.equal(c.residente.contadores().fila_cheia, 1);
   c.estado.relogio = 1001;
@@ -429,7 +443,7 @@ test("PALAVRA-RESIDENTE: a queda de uma entrada não derruba as outras e o encer
   c.derrubar("d1");
   await esperar(5);
   c.falar("d2", { 1: fala(1000) });
-  await c.residente.ocioso();
+  await c.fechar("d2");
   assert.deepEqual(c.estado.executados, [["duda", "aumenta meu retorno"]]);
   assert.deepEqual(c.estado.eventos.filter(({ tipo }) => tipo === "via_encerrada").map(({ pessoa, motivo }) =>
     [pessoa, motivo]), [["bia", "desconexao"], ["caio", "desconexao"]]);
@@ -490,4 +504,226 @@ test("CAPTURA-TAXA: dispositivo sem taxa aceita é recusado sem abrir e os demai
   assert.deepEqual(inicio.vias.find(({ pessoa }) => pessoa === "duda"),
     { pessoa: "duda", via: 1, estado: "recusada", motivo: "taxa_nao_suportada" });
   assert.deepEqual(c.estado.abertos, [["d1", [1, 2]]]);
+});
+
+/** Parte seguinte: a pausa é medida do fim da fala anterior, que já deixou 800 ms de silêncio. */
+const parte = (amplitude, pausa = 1200, ms = 400) => Buffer.concat([pcm(pausa - 800), pcm(ms, amplitude), pcm(800)]);
+const EM_PARTES = "Aumentar o volume do meu auxiliar do microfone verde";
+const textos = (c) => c.estado.interpretados.map(([, texto]) => texto);
+
+/** Transcrição que só responde depois de `liberar`. */
+function transcricaoPresa() {
+  const { promise, resolve } = Promise.withResolvers();
+  return {
+    liberar: resolve,
+    async transcrever({ pcm: audio }) {
+      await promise;
+      return { estado: "transcrito", texto: FRASES[amplitudeDe(audio)] };
+    },
+  };
+}
+
+test("PALAVRA-CONTINUACAO: o pedido dito com pausas vai ao intérprete uma vez, com o texto completo", async (t) => {
+  const c = await escutando(t);
+  for (const audio of [dito(CINCO), parte(6000, 2000), parte(6100, 1400), parte(6200, 1400)]) {
+    c.falar("d1", { 1: audio });
+    // O relógio anda entre as partes: a espera pela continuação não conta na fila nem no prazo.
+    c.estado.relogio += 60_000;
+    await c.residente.ocioso();
+  }
+  assert.deepEqual(c.estado.interpretados, []);
+  await c.fechar("d1");
+  await c.fechar("d1");
+  assert.deepEqual(c.estado.interpretados, [["bia", EM_PARTES]]);
+  assert.deepEqual([c.estado.historico.length, c.residente.contadores().pedidos, c.residente.contadores().sem_palavra], [1, 1, 0]);
+});
+
+test("PALAVRA-CONTINUACAO: a pausa de até 1,5 s no áudio junta e a maior separa", async (t) => {
+  for (const [pausa, esperados, semPalavra] of [
+    [1400, ["Aumentar o volume do meu auxiliar"], 0], [1500, ["Aumentar o volume do meu auxiliar"], 0],
+    [1520, ["Aumentar o volume."], 1], [1600, ["Aumentar o volume."], 1],
+  ]) {
+    const c = await escutando(t);
+    c.falar("d1", { 1: Buffer.concat([dito(CINCO), parte(6000), parte(6100, pausa)]) });
+    await c.fechar("d1");
+    assert.deepEqual([textos(c), c.residente.contadores().sem_palavra], [esperados, semPalavra], String(pausa));
+  }
+});
+
+test("PALAVRA-CONTINUACAO: sem continuação o pedido sai uma vez, quando o áudio passa do prazo", async (t) => {
+  const c = await escutando(t);
+  c.falar("d1", { 1: dito(1000) });
+  c.falar("d1", { 1: pcm(700) });
+  await c.residente.ocioso();
+  assert.deepEqual(textos(c), []);
+  c.falar("d1", { 1: pcm(100) });
+  await c.residente.ocioso();
+  c.falar("d1", { 1: pcm(3000) });
+  await c.residente.ocioso();
+  assert.deepEqual(textos(c), ["aumenta meu retorno"]);
+});
+
+test("PALAVRA-CONTINUACAO: a parte com a palavra fecha o pedido anterior e segue a regra normal", async (t) => {
+  const c = await escutando(t);
+  c.falar("d1", { 1: Buffer.concat([dito(1000), parte(2000), parte(CINCO), parte(6000, 3000), parte(6100)]) });
+  await c.fechar("d1");
+  assert.deepEqual(textos(c), ["aumenta meu retorno", "abaixa o violão", "Aumentar o volume do meu auxiliar"]);
+  assert.equal(c.residente.contadores().palavra_sem_pedido, 0);
+});
+
+test("PALAVRA-CONTINUACAO: som curto e sem fala não prolongam o prazo", async (t) => {
+  // Um som curto e um sem fala entendida, ambos começados no prazo.
+  for (const ruido of [parte(PEDIDO, 900, 100), parte(7000, 900)]) {
+    // O ruído começa no prazo; a fala depois dele já está fora, contada do fim do pedido.
+    const c = await escutando(t);
+    c.falar("d1", { 1: Buffer.concat([dito(CINCO), parte(6000), ruido, dito(6100, 200)]) });
+    await c.fechar("d1");
+    assert.deepEqual(textos(c), ["Aumentar o volume."]);
+  }
+  const c = await escutando(t);
+  // O ruído não impede a fala que ainda começa no prazo, a 1,5 s do fim do pedido.
+  c.falar("d1", { 1: Buffer.concat([
+    dito(CINCO), pcm(200), pcm(400, 6000), pcm(700), pcm(100, PEDIDO), pcm(700), pcm(400, 6100), pcm(800),
+  ]) });
+  await c.fechar("d1");
+  assert.deepEqual([textos(c), c.residente.contadores().trecho_curto], [["Aumentar o volume do meu auxiliar"], 1]);
+});
+
+test("PALAVRA-CONTINUACAO: a primeira parte perdida encerra a espera, e o fim da frase não vira pedido", async (t) => {
+  for (const [contador, falha] of [
+    ["trecho_longo", parte(6000, 1200, 16_000)], ["falha_transcricao", parte(8000)],
+  ]) {
+    const avisos = [];
+    const c = await escutando(t, { portas: { aoDescarte: (motivo) => avisos.push(motivo) } });
+    for (let vez = 1; vez <= 2; vez += 1) {
+      c.falar("d1", { 1: Buffer.concat([dito(CINCO), falha, parte(6100)]) });
+      await c.fechar("d1");
+      const contadores = c.residente.contadores();
+      assert.deepEqual([textos(c), contadores[contador], contadores.pedido_incompleto, contadores.sem_palavra],
+        [[], vez, vez, vez], contador);
+    }
+    // A perda do pedido é avisada todas as vezes; os outros descartes, só na primeira.
+    assert.deepEqual(avisos.toSorted(), [contador, "pedido_incompleto", "pedido_incompleto", "sem_palavra"].toSorted());
+    // Depois da perda, a palavra vale de novo.
+    c.falar("d1", { 1: Buffer.concat([dito(CINCO), parte(6100)]) });
+    await c.fechar("d1");
+    assert.equal(textos(c).length, 1);
+  }
+});
+
+test("PALAVRA-CONTINUACAO: a falha de uma parte descarta o pedido inteiro sem chamar o intérprete", async (t) => {
+  for (const [contador, falha] of [
+    ["trecho_longo", parte(6100, 1200, 16_000)], ["falha_transcricao", parte(8000)],
+  ]) {
+    const c = await escutando(t);
+    c.falar("d1", { 1: Buffer.concat([dito(CINCO), parte(6000), falha]) });
+    await c.fechar("d1");
+    const contadores = c.residente.contadores();
+    assert.deepEqual([textos(c), c.estado.historico, contadores[contador], contadores.pedido_incompleto, contadores.pedidos],
+      [[], [], 1, 1, 0], contador);
+  }
+  // Fila cheia: a perda é conhecida antes de a primeira parte ser transcrita.
+  const cheia = transcricaoPresa();
+  const c = await escutando(t, { ajustes: { maximoNaFila: 1 }, portas: { transcrever: cheia.transcrever } });
+  c.falar("d1", { 1: Buffer.concat([dito(1000), parte(6100), parte(6200), pcm(3000)]) });
+  cheia.liberar();
+  await c.residente.ocioso();
+  assert.deepEqual([textos(c), c.residente.contadores().fila_cheia, c.residente.contadores().pedido_incompleto], [[], 1, 1]);
+  const lenta = transcricaoPresa();
+  const d = await escutando(t, { portas: { transcrever: lenta.transcrever } });
+  d.falar("d1", { 1: Buffer.concat([dito(1000), parte(6100), pcm(3000)]) });
+  d.estado.relogio = 1001;
+  lenta.liberar();
+  await d.residente.ocioso();
+  assert.deepEqual([textos(d), d.residente.contadores().espera_excedida, d.residente.contadores().pedido_incompleto], [[], 1, 1]);
+});
+
+test("PALAVRA-CONTINUACAO: o pedido em partes não passa de 15 s", async (t) => {
+  for (const [pausa, enviados, longos] of [[1000, 1, 0], [1200, 0, 1]]) {
+    const c = await escutando(t);
+    c.falar("d1", { 1: Buffer.concat([dito(CINCO), parte(6000, 1200, 7000), parte(6100, pausa, 7000)]) });
+    await c.fechar("d1");
+    assert.deepEqual([textos(c).length, c.residente.contadores().trecho_longo], [enviados, longos], String(pausa));
+  }
+});
+
+test("PALAVRA-CONTINUACAO: troca de origem ou de conexão entre as partes cancela o pedido", async (t) => {
+  let conectado = true;
+  const c = await escutando(t, { portas: { conferirConexao: () => conectado } });
+  const trocas = [
+    [() => { c.estado.evento = "ensaio"; }, () => { c.estado.evento = "culto"; }],
+    [() => { c.estado.palavra = "atenção equipe"; }, () => { c.estado.palavra = "mesa de som"; }],
+    [() => { c.estado.vinculos[0].canalMesa = 9; }, () => { delete c.estado.vinculos[0].canalMesa; }],
+    [() => { conectado = false; }, () => { conectado = true; }],
+  ];
+  for (const [trocar, desfazer] of trocas) {
+    c.falar("d1", { 1: dito(1000) });
+    await c.residente.ocioso();
+    trocar();
+    c.falar("d1", { 1: parte(6100) });
+    await c.residente.ocioso();
+    desfazer();
+    await c.fechar("d1");
+  }
+  // Troca desfeita antes de a segunda parte terminar: ela se perde, e o pedido junto.
+  c.falar("d1", { 1: dito(1000) });
+  await c.residente.ocioso();
+  c.estado.evento = "ensaio";
+  c.falar("d1", { 1: pcm(400, 6100) });
+  c.estado.evento = "culto";
+  c.falar("d1", { 1: pcm(800) });
+  await c.fechar("d1");
+  // Troca depois da última parte, antes de o pedido fechar.
+  c.falar("d1", { 1: dito(1000) });
+  await c.residente.ocioso();
+  c.estado.evento = "ensaio";
+  await c.fechar("d1");
+  assert.deepEqual([c.estado.interpretados, c.estado.historico], [[], []]);
+  assert.ok(c.residente.contadores().invalidado >= 6);
+});
+
+test("PALAVRA-CONTINUACAO: queda da via e encerramento descartam a montagem sem enviar", async (t) => {
+  const c = await escutando(t);
+  c.falar("d1", { 1: dito(1000) });
+  await c.residente.ocioso();
+  c.derrubar("d1");
+  await esperar(5);
+  await c.residente.ocioso();
+  c.falar("d2", { 1: dito(1000) });
+  await c.residente.ocioso();
+  await c.residente.encerrar();
+  assert.deepEqual([textos(c), c.estado.historico, c.residente.contadores().pedidos], [[], [], 0]);
+});
+
+test("PALAVRA-CONTINUACAO: a transcrição lenta não perde a continuação", async (t) => {
+  const lenta = transcricaoPresa();
+  const c = await escutando(t, { portas: { transcrever: lenta.transcrever } });
+  c.falar("d1", { 1: Buffer.concat([dito(CINCO), parte(6000), parte(6100), parte(6200), pcm(5000)]) });
+  lenta.liberar();
+  await c.residente.ocioso();
+  assert.deepEqual(textos(c), [EM_PARTES]);
+});
+
+test("PALAVRA-CONTINUACAO: a montagem de uma via não bloqueia a outra e o intérprete é chamado em série", async (t) => {
+  const c = await escutando(t);
+  c.falar("d1", {
+    1: Buffer.concat([dito(CINCO), parte(6000), parte(6100), parte(6200)]), 2: dito(2000),
+  });
+  await c.fechar("d1");
+  assert.deepEqual(c.estado.interpretados, [["caio", "abaixa o violão"], ["bia", EM_PARTES]]);
+  assert.equal(c.estado.maximoSimultaneo, 1);
+});
+
+test("PALAVRA-CONTINUACAO: o teste do microfone marca as partes e mostra o pedido completo uma vez", async (t) => {
+  const trechos = [];
+  const c = await escutando(t, { portas: { aoTrecho: (trecho) => trechos.push(trecho) } });
+  c.falar("d1", { 1: Buffer.concat([dito(CINCO), parte(6000), parte(6100), parte(6200)]) });
+  await c.fechar("d1");
+  assert.deepEqual(trechos.map(({ transcrito, pedido, continuacao, completo }) => [transcrito, pedido, continuacao, completo]), [
+    ["mesa de som", undefined, undefined, undefined],
+    ["Aumentar o volume.", "Aumentar o volume.", undefined, undefined],
+    ["do meu auxiliar", undefined, true, undefined], ["do microfone verde", undefined, true, undefined],
+    [undefined, undefined, undefined, EM_PARTES],
+  ]);
+  assert.deepEqual([c.residente.contadores().pedidos, textos(c), c.estado.historico], [1, [], []]);
 });

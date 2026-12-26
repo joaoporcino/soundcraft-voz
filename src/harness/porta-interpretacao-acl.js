@@ -56,7 +56,7 @@ export function criarPortaInterpretacaoAcl({
       let envio;
       try {
         const montado = provedor.montar(copiarJson(rodada));
-        if (montado.erro) return { estado: montado.erro };
+        if (montado.erro) return { estado: montado.erro, ...(montado.motivo && { motivo: montado.motivo }) };
         envio = copiarJson(montado);
       } catch { return { estado: 'falha' }; }
 
@@ -110,7 +110,8 @@ export function criarEtapasInterpretacao(porta, { selecao, consentimentoId, pedi
       plano: acoes.map(({ posicao, operacao_id, parametros: { mesa: _local, ...parametros } }) =>
         ({ posicao, operacao_id, parametros })),
     });
-    return retorno.estado === 'interpretado' ? retorno.resultado : { estado: retorno.estado };
+    if (retorno.estado === 'interpretado') return retorno.resultado;
+    return { estado: retorno.estado, ...(retorno.motivo && { motivo: retorno.motivo }) };
   };
   return {
     dados: {

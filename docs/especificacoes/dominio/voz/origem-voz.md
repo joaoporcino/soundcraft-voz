@@ -2,7 +2,7 @@
 nome: "Origem de comando de voz"
 resumo: "Interface proposta para vínculos de origem de comandos de voz configurados por evento."
 status: "em_construcao"
-ultima_alteracao: "2026-12-24"
+ultima_alteracao: "2026-12-25"
 links_referencia: ["origem-microfone-mesa.md", "../eventos/evento.md", "../acesso/gestao-acesso.md", "../../integracoes/capturador-audio.md"]
 ---
 ## Situação atual
@@ -54,20 +54,37 @@ A [interface de captura](../../integracoes/capturador-audio.md) descreve como ob
 1. A captura abre as entradas do computador com [vínculo fixo](vinculo-entrada-computador.md) de pessoa ativa e, no USB da mesa, as vias dos [microfones do evento](origem-microfone-mesa.md#origens-do-momento). Via sem pessoa não é transcrita.
 2. O detector de voz separa os trechos de fala de cada via, sem misturar vias, e a transcrição ocorre neste computador.
 3. A palavra é procurada no início do trecho transcrito, sem diferenciar acento, caixa ou pontuação. Palavra parecida não vale.
-4. Sem a palavra, áudio e texto são descartados. Não vão ao provedor, ao histórico nem ao log. A exceção é o trecho dentro da espera da regra 6. A transcrição não é mostrada, salvo no [teste do microfone](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#teste-do-microfone).
+4. Sem a palavra, áudio e texto são descartados. Não vão ao provedor, ao histórico nem ao log. As exceções são o trecho dentro da espera da regra 6 e a continuação da regra 7. A transcrição não é mostrada, com duas exceções na tela local, sem gravação: o [teste do microfone](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#teste-do-microfone) e, no `voz escutar`, só o pedido na saída legível, conforme a [escuta na CLI](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#escuta-na-cli).
 5. Com a palavra, só o que vem depois dela segue para o [laço do harness](../../harness-interpretacao.md#voz-e-texto-no-mesmo-loop), com a pessoa da origem como ator. A palavra ouvida não concede permissão, e a ACL é conferida como sempre.
-6. A palavra sozinha não gera comando e deixa aquela via à espera do pedido. Se a próxima fala transcrita da mesma via começar em até 5 s depois do fim da fala da palavra, o texto inteiro dela é o pedido e vai ao intérprete, sem repetir a palavra.
+6. A palavra sozinha não gera comando e deixa aquela via à espera do pedido. Se a próxima fala transcrita da mesma via começar em até 5 s depois do fim da fala da palavra, o texto inteiro dela é o pedido, sem repetir a palavra.
+7. O pedido dito com pausas é montado neste computador e vai ao intérprete uma única vez, inteiro. Depois da parte que abre o pedido (regra 5 ou 6), cada fala da mesma via que começar em até 1,5 s depois do fim da anterior é acrescentada a ele.
 
 **Decisão de 25/12/2026 (usuário):** à pergunta “Aceitar uma pausa curta entre “mesa de som” e o pedido?”, a resposta foi “Sim, até 5 segundos”.
 
-**Decisão de 25/12/2026 (usuário):** à pergunta “Crio um modo de teste que mostra na tela o que o programa entendeu da sua fala?”, a resposta foi “Pode criar”, sabendo que o modo só roda quando ligado, não grava nada e não chama o Jev. A exceção vale só para o comando `voz testar`.
+**Decisão de 25/12/2026 (usuário):** à pergunta “Crio um modo de teste que mostra na tela o que o programa entendeu da sua fala?”, a resposta foi “Pode criar”, sabendo que o modo só roda quando ligado, não grava nada e não chama o Jev. Esta decisão tratava só do comando `voz testar`.
+
+**Decisão de 25/12/2026 (usuário):** à pergunta “Mostro também no voz escutar o pedido que foi entendido?”, a resposta foi “Pode mostrar”, sabendo que só apareceria a parte depois da palavra de aviso, na tela dele, sem gravar. O texto não entra no histórico, no registro operacional, em arquivo, em log nem no `--json`. Fala sem a palavra, trecho descartado e pedido descartado continuam sem texto.
+
+**Decisão de 25/12/2026 (usuário):** depois de um uso em que só a primeira parte de um pedido dito com pausas foi enviada, o usuário propôs: “creio que podemos esperar mais um pouco depois de cada fala, ou vamos enviando para o jev o texto com cada parte a mais?”.
+
+Desenho técnico adotado para essa decisão: cada parte é transcrita localmente e o Jev recebe o texto completo uma só vez. Enviar parte a parte poderia executar um pedido incompleto e multiplicaria o custo. O detector não muda e continua fechando o trecho em 700 ms de silêncio, de modo que a palavra dita logo depois de outra conversa continua no início do trecho.
+
+Sobre a continuação da regra 7:
+
+- A pausa é medida no áudio da via, do fim da fala da última parte ao começo da seguinte. O prazo de 1,5 s é constante do domínio, o tempo de transcrição não conta e cada parte recomeça o prazo.
+- As partes são unidas por um espaço, sem a pontuação final (`. , ; : ! ? …`) da parte anterior.
+- O pedido fecha quando o áudio da via passa do prazo sem fala em andamento nem trecho por transcrever começados dentro dele.
+- Parte que comece com a palavra de aviso não é continuação: o pedido anterior fecha e é enviado, e ela segue a regra normal.
+- Pedido incompleto por falha não é enviado. Se uma parte começada no prazo ficar longa demais, falhar na transcrição, não couber na fila ou esperar além do limite, o pedido inteiro é descartado e contado em `pedido_incompleto`. O mesmo vale para a primeira parte, dita depois da palavra sozinha: a falha dela encerra a espera de 5 s, e a fala seguinte não é tomada como o pedido. Som curto e trecho sem fala são ignorados, sem prolongar o prazo.
+- Do começo da primeira parte ao fim da última, o pedido não passa de 15 s, o mesmo máximo de um trecho. Acima disso, é descartado inteiro como `trecho_longo`.
+- Troca de vínculo, pessoa, evento, palavra ou conexão entre as partes cancela o pedido (`invalidado`). Queda da via e encerramento o descartam sem enviar.
 
 Sobre a espera da regra 6:
 
 - A pausa é medida no áudio da via, do fim da fala da palavra ao começo da fala seguinte. Os 700 ms de silêncio que fecham o trecho fazem parte dela, e o tempo de transcrição não conta. O prazo de 5 s é constante do domínio.
 - Vale para um único trecho. Se ele começar com a palavra, vale a regra normal, e a palavra sozinha recomeça a espera.
 - Não passa para outra via nem para outra pessoa. Troca de vínculo, pessoa, evento, palavra ou conexão entre os dois trechos a cancela, pela mesma conferência de origem usada no pedido.
-- Trecho curto, longo demais ou sem fala transcrita não consome nem prolonga a espera. Queda da via e encerramento a descartam.
+- Trecho curto ou sem fala transcrita não consome nem prolonga a espera. Queda da via e encerramento a descartam.
 - Fala que começa depois do prazo segue a regra normal. A palavra que ficou sem pedido é contada como `palavra_sem_pedido`.
 
 A palavra é um texto de uma a cinco palavras; quanto mais curta ou comum, maior o risco de disparo em conversa. Fica com a configuração da instalação, ao lado do limite de horas do [calendário](../eventos/calendario.md), e muda pela CLI e pelo terminal por quem administra a instalação. Os caminhos e limites ficam na [configuração do serviço de voz](configuracao-servico-voz.md). As operações são `instalacao_palavra_aviso_consultar` e `instalacao_palavra_aviso_definir` (`palavra`, `revisao`), na CLI e no terminal; a alteração por voz ainda não existe. A palavra é gravada no documento JSON de cadastros; sem gravação, vale o padrão, e a consulta não reescreve o arquivo. O SQLite experimental não tem o campo.
