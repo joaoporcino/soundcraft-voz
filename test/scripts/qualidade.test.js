@@ -49,6 +49,32 @@ test("qualidade interrompe a sequência e propaga o código de falha de aderênc
   ]);
 });
 
+test("qualidade por impacto preserva as verificações rápidas e separa o modo CI", (t) => {
+  const r = executar(t, ["--impacto", "--base", "main"]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(r.comandos, [
+    ["run", "qualidade:rapida"], ["run", "lint"], ["run", "organizacao:check"],
+    ["run", "aderencia:check", "--", "--impacto", "--base", "main"],
+  ]);
+  assert.equal(executar(t, ["--impacto"], "aderencia:check").status, 19);
+  const recusa = spawnSync(process.execPath, [script, "--impacto", "--ci"], { env: process.env });
+  assert.equal(recusa.status, 2);
+});
+
+test("CI limita pushes à main, separa PRs e fixa Actions sem persistir credenciais", () => {
+  const workflow = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+  const updates = readFileSync(new URL("../../.github/dependabot.yml", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+  assert.match(workflow, /^on:\n {2}push:\n {4}branches: \[main\]\n {2}pull_request:\n/m);
+  assert.match(workflow, /^concurrency:\n {2}group: ci-\$\{\{ github\.event\.pull_request\.number \|\| github\.run_id \}\}\n {2}cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/m);
+  const actions = [...workflow.matchAll(/^\s*[- ]*uses: (\S+)/gm)].map(([, action]) => action);
+  assert.equal(actions.length, 7);
+  for (const action of actions) assert.match(action, /^actions\/(checkout|setup-node|setup-python)@[0-9a-f]{40}$/);
+  const checkouts = workflow.split(/uses: actions\/checkout@/).slice(1);
+  assert.equal(checkouts.length, 3);
+  for (const checkout of checkouts) assert.match(checkout, /^[^\n]+\n\s+with:\n\s+persist-credentials: false\n/);
+  assert.match(updates, /package-ecosystem: github-actions\n {4}directory: \/\n {4}schedule:\n {6}interval: weekly/);
+});
+
 test("workflow executa aderência Node e Pytest em jobs da mesma revisão do evento", () => {
   const manifesto = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
   assert.equal(manifesto.scripts["qualidade:python"], "python scripts/qualidade-python.py");
@@ -58,14 +84,15 @@ test("workflow executa aderência Node e Pytest em jobs da mesma revisão do eve
   assert.match(workflow, /^permissions:\n {2}contents: read\n\njobs:/m);
   for (const job of [python, node]) {
     assert.match(job, /os: \[ubuntu-latest, windows-latest\]/);
-    assert.match(job, /uses: actions\/checkout@v6\n/);
-    assert.match(job, /uses: actions\/setup-node@v6\n/);
+    assert.match(job, /uses: actions\/checkout@[0-9a-f]{40}/);
+    assert.match(job, /uses: actions\/setup-node@[0-9a-f]{40}/);
     assert.match(job, /node-version: 22\n/);
     assert.doesNotMatch(job, /^\s*ref:/m);
   }
   assert.match(python, /name: Qualidade Python\n/);
   assert.match(node, /name: Testes, lint, documentação e estado\n/);
-  assert.match(python, /uses: actions\/setup-python@v6\n/);
+  assert.match(python, /uses: actions\/setup-python@[0-9a-f]{40}/);
+  assert.match(node, /fetch-depth: 0\n/);
   assert.match(python, /python-version: "3\.12"\n/);
   assert.match(python, /npm run qualidade:python -- --ci/);
   assert.match(node, /run: npm ci\n[\s\S]*run: npm audit --audit-level=high\n[\s\S]*run: npm run qualidade -- --ci/);
