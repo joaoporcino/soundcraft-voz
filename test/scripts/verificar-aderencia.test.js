@@ -8,6 +8,7 @@ import { createServer } from "node:http";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { avaliarPareceres } from "../../scripts/avaliar-governanca-agentes.js";
 import { verificar } from "../../scripts/verificar-aderencia.js";
+import { selecionarImpacto } from "../../scripts/selecionar-impacto.js";
 
 const CENARIO = "despacha pela fachada [CLI + Jev]";
 const CONTRATO = "# Contrato\n\n## Critério da fachada\nA CLI e o harness compartilham o registro.\n";
@@ -211,6 +212,79 @@ test("CLI com todos verifica critérios mesmo sem alterações no checkout", (t)
   const rel = JSON.parse(resultado.stdout);
   assert.equal(rel.criterios.length, 1);
   assert.equal(rel.criterios[0].testes[0].estado, "passou");
+});
+
+test("impacto compara critérios do estado e mede falhas omitidas na rodada completa", async (t) => {
+  const f = fixture(t);
+  const [original] = f.entrega.rastreabilidade;
+  f.entrega.rastreabilidade.push({
+    ...original, id: "CR-2", codigo: ["src/outro.js"],
+    testes: [{ arquivo: "test/fachada.test.js", cenario: "ausente" }],
+  });
+  f.escrever(ESTADO, JSON.stringify({ entregas: [f.entrega] }));
+  f.git("commit", "-qam", "segundo critério");
+  original.testes.push({ arquivo: "test/fachada.test.js", cenario: "novo nome" });
+  f.escrever("CLAUDE.md", "Instrução local");
+  f.escrever(".claude/skills/local/SKILL.md", "Instrução local");
+  f.escrever(ESTADO, JSON.stringify({ entregas: [f.entrega] }));
+  const parcial = await verificar({ raiz: f.raiz, impacto: true });
+  assert.deepEqual(parcial.criterios.map(({ id }) => id), ["CR-1"]);
+  assert.equal(parcial.estado, "pendencias");
+  assert.equal(parcial.medicao.processos_iniciados, 2);
+  const completa = await verificar({ raiz: f.raiz, todos: true });
+  assert.equal(completa.medicao.processos_iniciados, 3);
+  assert.deepEqual(completa.medicao.impacto.falhas_omitidas, [{ entrega: "FACHADA", id: "CR-2" }]);
+  assert.equal(completa.estado, "pendencias");
+  original.testes.shift();
+  f.escrever(ESTADO, JSON.stringify({ entregas: [f.entrega] }));
+  const perda = await verificar({ raiz: f.raiz, impacto: true });
+  assert.equal(perda.medicao.impacto.motivo, "remoção");
+  assert.deepEqual(perda.criterios.map(({ id }) => id), ["CR-1", "CR-2"]);
+});
+
+test("impacto alcança consumidores indiretos e amplia a seleção diante de incerteza", async (t) => {
+  const f = fixture(t);
+  f.escrever("src/ponte.js", 'export { outro } from "./outro.js";');
+  f.escrever("src/fachada.js", 'import "./ponte.js";\n' + COMPARTILHADO);
+  f.entrega.rastreabilidade.push({
+    ...f.entrega.rastreabilidade[0], id: "CR-2", codigo: ["src/outro.js"],
+  });
+  f.escrever(ESTADO, JSON.stringify({ entregas: [f.entrega] }));
+  f.git("add", ".");
+  f.git("commit", "-qm", "consumidor indireto");
+  f.escrever("src/outro.js", "export const outro = 2;");
+  const parcial = await verificar({ raiz: f.raiz, impacto: true });
+  assert.equal(parcial.medicao.impacto.motivo, undefined);
+  assert.deepEqual(parcial.criterios.map(({ id }) => id), ["CR-1", "CR-2"]);
+  assert.ok(parcial.criterios.every(({ estado }) => estado === "verificado"));
+  f.escrever("test/fixtures/comum.js", "export const comum = true;");
+  const completa = await verificar({ raiz: f.raiz, impacto: true });
+  assert.equal(completa.medicao.impacto.motivo, "infraestrutura ou arquivo desconhecido");
+  assert.equal(completa.criterios.length, 2);
+});
+
+test("impacto preserva os cenários críticos e recusa combinação com CI", async (t) => {
+  const f = fixture(t);
+  for (const opcoes of [["--ci"], ["--todos"], ["--reutilizar-cenarios"], ["--jev-local", "123"]]) {
+    const recusa = executarCLI(f, ["--impacto", ...opcoes]);
+    assert.equal(recusa.status, 2);
+    assert.match(recusa.stderr, /--impacto é local/);
+  }
+  const { entregas } = JSON.parse(readFileSync(new URL("../../docs/estado/estado.json", import.meta.url), "utf8"));
+  const arquivo = "src/voz.js";
+  f.escrever(arquivo, COMPARTILHADO);
+  f.entrega.rastreabilidade[0].codigo = [arquivo];
+  const alterados = new Set([arquivo]);
+  const inventario = { arquivos: [], mudancas: { arquivos: [], criterios: [] } };
+  const { selecionados, motivo } = await selecionarImpacto(f.raiz, [...entregas, f.entrega], alterados, inventario);
+  assert.equal(motivo, undefined);
+  assert.deepEqual(selecionados, new Set([
+    "FACHADA/CR-1",
+    "HARNESS-FILA/FILA-REVALIDA-ACL-E-REVISAO", "VOZ-LOOP-HARNESS/E4-PORTA-PELA-ACL",
+    "VOZ-LOOP-HARNESS/E5-VOZ-PELO-LACO", "VOZ-LOOP-HARNESS/VOZ-CANDIDATOS-DO-CADASTRO",
+    "VOZ-LOOP-HARNESS/LACO-CONTROLES", "VOZ-PALAVRA-DE-AVISO/PALAVRA-CONTINUACAO",
+    "SOUNDCRAFT-PORTA-OPERACOES/QUEDA-SEM-REENVIO-NAS-DUAS-PORTAS",
+  ]));
 });
 
 test("aderência Node delega pytest sem executar Python e preserva falhas Node e referências órfãs", async (t) => {

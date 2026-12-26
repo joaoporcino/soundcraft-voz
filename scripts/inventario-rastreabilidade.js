@@ -23,6 +23,7 @@ function classificar(arquivo, referenciado) {
   if (arquivo.startsWith("src/") && FONTES.test(arquivo)) return "fonte";
   if (arquivo.startsWith("scripts/") && FONTES.test(arquivo)) return "script";
   if ([".github/workflows/", ".githooks/", ".codex/", ".agents/"].some((dir) => arquivo.startsWith(dir))
+    || arquivo === ".github/dependabot.yml"
     || OPERACIONAIS.test(arquivo)) return "operacional";
   return referenciado ? "referenciado" : null;
 }

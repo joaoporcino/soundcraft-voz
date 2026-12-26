@@ -3,16 +3,19 @@ import { spawnSync } from "node:child_process";
 const args = process.argv.slice(2);
 const npm = process.env.npm_execpath;
 
-if (!npm || (args.length > 0 && (args.length !== 1 || args[0] !== "--ci"))) {
-  console.error("Uso: npm run qualidade -- [--ci]");
+const impacto = args[0] === "--impacto";
+const valido = args.length === 0 || (args.length === 1 && (impacto || args[0] === "--ci"))
+  || (impacto && args.length === 3 && args[1] === "--base" && args[2] && !args[2].startsWith("--"));
+if (!npm || !valido) {
+  console.error("Uso: npm run qualidade -- [--ci | --impacto [--base REV]]");
   process.exitCode = 2;
 } else {
   for (const comando of [
     ["run", "qualidade:rapida"],
     ["run", "lint"],
     ["run", "organizacao:check"],
-    ["run", "aderencia:check", "--", "--todos", ...args],
-    ["test"],
+    ["run", "aderencia:check", "--", ...(impacto ? args : ["--todos", ...args])],
+    ...(impacto ? [] : [["test"]]),
   ]) {
     const env = { ...process.env };
     delete env.SOUNDCRAFT_RESUMO_ADERENCIA;

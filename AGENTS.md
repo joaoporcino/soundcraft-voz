@@ -39,6 +39,8 @@ Instruções explícitas do usuário prevalecem. Análise, parecer ou proposta s
 
 ## Definição de pronto
 
+- Durante a edição, use `npm run qualidade -- --impacto --base REV` para avaliar o recorte experimental. Antes de integrar mudanças no seletor, na autorização, na voz ou na escrita na mesa, aplique a [revisão independente](docs/especificacoes/infra/governanca-agentes.md#revisão-independente).
+
 - Atualize o estado com código, testes, nível comprovado, evidências e próximo passo. Registre limites específicos. Rode `npm run estado` e, se replanejou, `npm run planejamento`. Confira os tipos, a versão e o cenário das provas; `ci` exige a execução verde correspondente.
 - Rode `npm run docs:map` se um contrato mudou. Para mudanças entre camadas, siga a entrada até o efeito, confira as [fronteiras](docs/arquitetura.md#verificação-executável-das-fronteiras) e rode `npm run aderencia:check`. Corrija a dependência sem ampliar `EXCECOES` ou `NAO_CLASSIFICADOS`. Classifique adapters de escrita em `ESCRITA_MESA` conforme a arquitetura. Se criou, moveu ou removeu arquivo em `src/`, rode `npm run organizacao:check`.
 - Rode `npm run qualidade` sem outra suíte concorrente. Rode também `npm run qualidade:python` se afetar Python ou sua validação. Faça um commit da entrega, com a mudança e o resultado verificado. [Ambiente e CI](README.md#qualidade).

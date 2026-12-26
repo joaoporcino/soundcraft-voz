@@ -55,6 +55,8 @@ Cada skill vive em `.agents/skills/<nome>/SKILL.md`. A descrição determina qua
 
 ## Revisão independente
 
+Alterações no seletor de testes, na autorização, na interpretação de voz ou na escrita na mesa exigem revisão independente antes da integração. Conferir o caminho da entrada ao efeito, as recusas sem chamadas indevidas e a perda de confirmação. Para o seletor, comparar as provas escolhidas com a rodada completa e verificar a seleção conservadora em casos ambíguos.
+
 Quando a delegação for aplicável e autorizada, fornecer a cada revisor o pedido, IDs, revisão base e candidata, arquivos relevantes, contrato e resultados disponíveis. Omitir segredos e dados pessoais desnecessários. Os dois revisores trabalham em leitura, sem editar, iniciar outras suítes concorrentes, publicar ou promover uma entrega.
 
 - **`revisor-arquitetura`** examina os pilares P1 e P2. Segue a chamada entre interface, executor, caso de uso e porta. Verifica dependências, duplicação, autorização e invariantes.

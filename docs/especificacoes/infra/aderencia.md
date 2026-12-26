@@ -96,7 +96,11 @@ Nas operações de nível de envio, a composição injeta a sessão de controle,
 
 ### Revisões por evento no CI
 
-O [workflow](../../../.github/workflows/ci.yml) usa checkout com histórico completo no job Node e chama `npm run qualidade -- --ci`. A qualidade executa seu fluxo habitual e encaminha `--ci` apenas à execução única de aderência com `--todos`. A aderência lê `GITHUB_EVENT_NAME`, `GITHUB_EVENT_PATH`, `GITHUB_REF` e `GITHUB_SHA`, confirma a revisão do checkout e exige uma árvore limpa. Use o modo CI separadamente de `--base` e `--jev-local`.
+O [workflow](../../../.github/workflows/ci.yml) executa a matriz completa por PR e por push na `main`. Uma atualização cancela a execução anterior da mesma PR. As execuções da `main` usam grupos próprios por execução. O GitHub exige a base atualizada e o check agregado antes do merge.
+
+As Actions usam SHAs completos e permissões de leitura. O checkout desabilita a persistência de credenciais nos três jobs. O [Dependabot](../../../.github/dependabot.yml) propõe atualizações semanais das Actions por PR. O job Node usa histórico completo. Se faltar um objeto e a busca em origin falhar, a verificação recusa a revisão.
+
+O job Node chama `npm run qualidade -- --ci`. A qualidade encaminha `--ci` apenas à execução única de aderência com `--todos`. A aderência lê `GITHUB_EVENT_NAME`, `GITHUB_EVENT_PATH`, `GITHUB_REF` e `GITHUB_SHA`, confirma a revisão do checkout e exige uma árvore limpa. Use o modo CI separadamente de `--base` e `--jev-local`.
 
 | Evento | Base | Revisão testada |
 | --- | --- | --- |
@@ -116,6 +120,18 @@ O agregador reutiliza o critério de sucesso do [verificador de evidências](../
 As entregas que optam pela checagem têm `rastreabilidade` em `docs/estado/estado.json`. Cada critério possui `id`, `secao` (`caminho.md#ancora`), `codigo` (lista de caminhos) e `testes`. A referência padrão `{arquivo, cenario}` usa o nome exato de um teste `node:test`. Uma referência Python acrescenta `executor: "pytest"`. O formato e as referências são verificados por `estado:check`.
 
 O script seleciona critérios cujo arquivo de seção, código ou teste foi afetado, ou todos os critérios registrados quando o arquivo de estado muda. Verifica a existência da seção e do código vinculado e executa os cenários nomeados. Cenário ausente, pulado, marcado como pendente ou que falha deixa evidência insuficiente. No sentido inverso, código alterado de uma entrega com a lista `rastreabilidade` declarada que não aparece em nenhum critério dessa entrega é reportado como `sem_rastro`.
+
+### Seleção experimental por impacto
+
+Use `npm run qualidade -- --impacto --base main` durante a edição. A base padrão é HEAD. A qualidade executa as verificações rápidas, lint e organização antes de `aderencia:check -- --impacto`. O modo local aceita `--base REV` e `--json` na aderência e recusa combinação com `--todos`, `--ci`, `--jev-local` e reúso. A execução completa no fechamento e no pre-push continua obrigatória.
+
+O seletor em `scripts/selecionar-impacto.js` usa as diferenças do inventário por entrega e ID, os arquivos de contrato, código e testes e os consumidores transitivos de JS no grafo do dependency-cruiser. Alterar apenas evidências ou a descrição de uma entrega não dispara seus cenários. O inventário, as referências órfãs, as tolerâncias e a verificação de código sem vínculo continuam globais. Instruções locais em `CLAUDE.md` e `.claude/skills/*/SKILL.md` sem vínculo ficam fora do recorte de cenários.
+
+Mudanças de código em voz, ACL, composição, harness ou integração com a mesa incluem as provas de autorização, destino e parâmetros, revogação, perda de parte do pedido e perda de confirmação sem reenvio. A seleção volta a todos os critérios se faltar uma prova obrigatória, houver remoção de vínculo ou arquivo, mudança de infraestrutura, fixture, Python, caminho sem cobertura ou grafo indisponível. A perda de um único cenário, código ou seção também exige esse retorno, inclusive na troca de nome. O inventário mantém os vínculos anteriores para a revisão. A execução de aderência continua limitada aos cenários registrados. Para testes fora do inventário, use a suíte completa.
+
+O relatório inclui `medicao.impacto` com contagens de critérios e referências, motivo de seleção completa e falhas fora da seleção. No CI o mesmo cálculo é diagnóstico e a execução cobre todos os critérios. O resumo registra a contagem de omissões, sem conteúdo de pedidos, credenciais ou mensagens de asserção. A comparação cobre a aderência Node. A suíte geral e o pytest conservam seus próprios resultados.
+
+Antes de substituir a validação local completa, comparar o tempo até a primeira falha e a duração em Windows e Linux, simular regressões críticas e confirmar que nenhuma falha observada ficou fora da seleção. Manter o modo experimental se houver omissão ou evidência insuficiente.
 
 ### Cenários por linguagem
 

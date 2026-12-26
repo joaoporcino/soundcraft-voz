@@ -7825,6 +7825,7 @@
       ],
       "codigo": [
         ".github/workflows/ci.yml",
+        ".github/dependabot.yml",
         "requirements-dev.txt",
         "scripts/qualidade.js"
       ],
@@ -7905,9 +7906,15 @@
           "descricao": "A primeira tentativa após integrar a PR 6 registrou no Ubuntu a falha do cenário de CLOSE espontâneo em consulta limitada, com confirmado em vez de incerto. O log original foi preservado. A repetição completa no mesmo SHA passou nos quatro jobs, e o agregado passou na tentativa 2 conferida pelo verificador.",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50139963753/attempts/2",
           "revisao": "04f14ca1a53919d8f610cc2684552474a7dbf71b"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-25",
+          "descricao": "No Windows com Node 24.21.0, os testes do workflow conferiram os eventos, a separação por PR, os SHAs e a ausência de credenciais persistidas. O npm simulado confirmou a ordem da qualidade por impacto e a recusa de combinação com CI. A proteção remota da main exige PR e check agregado com base atualizada. A nova configuração ainda depende de execução no GitHub.",
+          "ref": "test/scripts/qualidade.test.js"
         }
       ],
-      "proximo_passo": "Manter o check agregado como resultado obrigatório da main e conferir as quatro provas da mesma tentativa ao alterar a matriz.",
+      "proximo_passo": "Confirmar a matriz completa na PR, o cancelamento de execuções superadas e a seleção de push apenas na main. Conferir as quatro provas da mesma tentativa e a atualização das Actions por PR.",
       "testes": [
         "test/integracoes/test_whisper_worker.py",
         "test/scripts/hooks-qualidade.test.js",
@@ -7922,9 +7929,18 @@
           "secao": "docs/especificacoes/infra/aderencia.md#revisões-por-evento-no-ci",
           "codigo": [
             ".github/workflows/ci.yml",
+            ".github/dependabot.yml",
             "scripts/qualidade.js"
           ],
           "testes": [
+            {
+              "arquivo": "test/scripts/qualidade.test.js",
+              "cenario": "CI limita pushes à main, separa PRs e fixa Actions sem persistir credenciais"
+            },
+            {
+              "arquivo": "test/scripts/qualidade.test.js",
+              "cenario": "qualidade por impacto preserva as verificações rápidas e separa o modo CI"
+            },
             {
               "arquivo": "test/scripts/qualidade.test.js",
               "cenario": "qualidade encaminha o modo CI somente à execução única e completa da aderência"
@@ -8506,6 +8522,7 @@
         "scripts/inventario-rastreabilidade.js",
         "scripts/qualidade-python.py",
         "scripts/diagnostico-cenario.js",
+        "scripts/selecionar-impacto.js",
         "scripts/comparar-rodadas-aderencia.js"
       ],
       "testes": [
@@ -8674,6 +8691,28 @@
           ]
         },
         {
+          "id": "SELECAO-POR-IMPACTO",
+          "secao": "docs/especificacoes/infra/aderencia.md#seleção-experimental-por-impacto",
+          "codigo": [
+            "scripts/verificar-aderencia.js",
+            "scripts/selecionar-impacto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/verificar-aderencia.test.js",
+              "cenario": "impacto compara critérios do estado e mede falhas omitidas na rodada completa"
+            },
+            {
+              "arquivo": "test/scripts/verificar-aderencia.test.js",
+              "cenario": "impacto alcança consumidores indiretos e amplia a seleção diante de incerteza"
+            },
+            {
+              "arquivo": "test/scripts/verificar-aderencia.test.js",
+              "cenario": "impacto preserva os cenários críticos e recusa combinação com CI"
+            }
+          ]
+        },
+        {
           "id": "REUSO-EXPERIMENTAL-DE-CENARIOS",
           "secao": "docs/especificacoes/infra/aderencia.md#reutilização-de-cenários",
           "codigo": [
@@ -8775,15 +8814,22 @@
           "descricao": "O CI da PR conferiu base, ponta e merge sintético nos dois jobs Node. Os cenários registrados passaram e os jobs Python do mesmo SHA passaram. O job adicional do Ubuntu repetiu a comparação experimental em checkout separado do commit exato de S7, 4b1e8d0.",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/50110007631",
           "revisao": "81af94ef1a801eba2bf2fe4de72bcda225a42a61"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-25",
+          "descricao": "SELECAO-POR-IMPACTO em Windows com Node 24.21.0. Em repositórios temporários, o recorte executou um critério alterado e a rodada completa detectou a falha omitida do segundo. A seleção também alcançou um consumidor por dois imports, ampliou a execução para uma fixture comum e incluiu as provas críticas de voz e escrita do projeto. A seleção segue experimental.",
+          "ref": "test/scripts/verificar-aderencia.test.js"
         }
       ],
       "limitacoes": [
         "O modo Jev aceita somente endpoint de simulação em loopback.",
+        "A medição por impacto cobre os critérios registrados na aderência Node. A seleção ainda precisa de comparação com regressões críticas e resultados em Windows e Linux antes de mudar o fechamento local.",
         "O modo comparativo registra cobertura atual e mudanças de vínculos. A validade de execução só é conhecida para cenários selecionados na revisão candidata.",
         "O reúso é experimental. A rodada isolada continua obrigatória. As comparações em Windows e Ubuntu cobrem as revisões e cenários exercitados e não excluem instabilidades futuras."
       ],
       "criterio_promocao": "Obter CI verde com os testes automatizados em Windows e Linux e verificar a seleção dos cenários com o commit avaliado.",
-      "proximo_passo": "Revisar criticidade e suficiência dos diagnósticos antes de tornar novos bloqueios obrigatórios. Manter a execução isolada do CI e o reúso experimental."
+      "proximo_passo": "Comparar o recorte por impacto com a execução completa em Windows e Linux. Medir tempo até a primeira falha e duração, verificar regressões críticas e omissões antes de substituir a validação local. Manter a execução isolada do CI e o reúso experimental."
     },
     {
       "id": "INFRA-FRONTEIRAS",
