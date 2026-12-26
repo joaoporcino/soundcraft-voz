@@ -1897,7 +1897,6 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - Nenhum microfone real foi aberto pelos testes. A descoberta, a captura e a transcrição usam portas simuladas. A escrita exige mesa em loopback.
   - A captura na taxa do dispositivo não foi conferida em microfone, WASAPI nem ASIO reais, nem a reação do driver à consulta de formato
   - A junção do pedido em partes não foi conferida com microfone real; o prazo de 1,5 s não foi medido no local e atrasa o envio em pelo menos esse tempo
-  - Na espera depois da palavra sozinha, a primeira parte perdida por falha ainda não abre montagem: a fala seguinte, dentro dos 5 s, vale como o pedido
 - **Critério de promoção:** CI verde em Windows e Linux. Para uso, executar com autorização o roteiro T9 com dispositivo real.
 - **Próximo passo:** Medir detector e transcrição com vários microfones, com autorização e efeitos desligados, no roteiro T9. Alteração da palavra por voz e palavra no meio da frase (PU-50) dependem de decisão.
 
