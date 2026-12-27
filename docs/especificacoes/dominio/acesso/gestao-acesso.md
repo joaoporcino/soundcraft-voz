@@ -228,6 +228,8 @@ O resultado é um novo objeto com os valores dos campos solicitados cuja avalia�
 
 O contrato é uma projeção local para uso por caso de uso já autorizado e não equivale a proteção geral de consultas, buscas ou exportações. O chamador deve autorizar a consulta/alvo, escolher somente campos conhecidos e impedir que filtros, ordenação ou outras saídas revelem campos restritos. O contexto passado ao avaliador deve vir de uma fronteira confiável; esta função não autentica nem valida a sua origem.
 
+Nas consultas básicas por voz, a permissão de executar a consulta não concede leitura dos campos. Cada campo básico tem concessão separada `ler_<tipo>_<campo>`, com alcance `qualquer`, para os tipos pessoa, equipe, papel, equipamento e evento. A composição avalia cada campo pela ACL da pessoa vinculada e aplica `filtrarCamposAutorizados` antes de publicar. Sem concessão para nenhum campo, recusa antes da consulta; na lista, um item sem qualquer campo autorizado não é devolvido. Relações e campos aninhados ficam fora deste recorte. A política de atribuição de permissões por voz continua pendente; estas concessões podem ser administradas pelo canal local existente. A concessão `todas` cobre os campos básicos segundo a regra geral da ACL.
+
 ### Experimento de consulta com projeção assíncrona
 
 O experimento `src/aplicacao/acesso-consulta-campos.js`, que compunha callbacks de autorização, avaliação de campo e revisão ACL, foi removido por ser usado só por testes e não tem implementação na `main`. O nível de acesso a campos segue coberto pela projeção pura da seção anterior. Consulta assíncrona com revisão ACL e avaliação por campo permanece sem implementação.

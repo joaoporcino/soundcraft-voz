@@ -10,6 +10,8 @@ import {
   motivoDaDuvidaNoCadastro, selecionarCandidatosCadastro, temNegacao,
 } from "../aplicacao/casos-de-uso/voz/index.js";
 import { criarCatalogoGestaoCadastros } from "../aplicacao/operacoes/catalogo-gestao-cadastros.js";
+import { CAMPOS_CONSULTA_VOZ } from "../aplicacao/operacoes/administracao-acl-local.js";
+import { filtrarCamposAutorizados } from "../aplicacao/operacoes/acesso-campos.js";
 import { ENDPOINT, MODELO } from "./escolha-comando-jev.js";
 import { montarContextoCadastro, traduzirReferenciasCadastro } from "../harness/contexto-cadastro.js";
 import { planejarRetornoTexto } from "../harness/planejar-retorno-texto.js";
@@ -41,6 +43,9 @@ export function criarPermissaoCadastroVoz({ banco, pessoa, conferirOrigem }) {
   };
   permitir.motivoDaRecusa = fabricaAcesso.motivoDaRecusa;
   permitir.podeAtribuirAdministrador = podeAtribuirAdministrador;
+  permitir.podeLerCampo = (tipo, campo) => fabricaAcesso().permite({
+    ator: pessoa, operacao: `ler_${tipo}_${campo}`, alvo: { cadastro: tipo },
+  });
   permitir.fabricaAcesso = fabricaAcesso;
   permitir.acl = acl;
   return permitir;
@@ -52,7 +57,7 @@ const inteiro = (valor) => Number.isSafeInteger(valor) && valor >= 1;
 
 const AMBIENTE_DOS_LIMITES = Object.freeze({
   sim: "SOUNDCRAFT_VOZ_NOUL_SIM", nao: "SOUNDCRAFT_VOZ_NOUL_NAO",
-  confianca: "SOUNDCRAFT_VOZ_CONFIANCA_MINIMA", acoes: "SOUNDCRAFT_VOZ_MAXIMO_ACOES",
+  confianca: "SOUNDCRAFT_VOZ_CONFIANCA_MINIMA",
 });
 
 /** Configuração explícita dos limites; variável ausente ou vazia continua ausente. */
@@ -61,7 +66,7 @@ export function limitesDeVozDoAmbiente(ambiente) {
     ? Number(ambiente[AMBIENTE_DOS_LIMITES[nome]]) : undefined);
   return {
     limiaresNoul: { sim: numero("sim"), nao: numero("nao") },
-    confiancaMinima: numero("confianca"), maximoAcoes: numero("acoes"),
+    confiancaMinima: numero("confianca"),
   };
 }
 
@@ -121,6 +126,7 @@ function vigencia(acl, interpretadas, renovarOrigem) {
   let revisoes = interpretadas;
   return {
     vigente: (escala) => escala ? acl.revalidar(revisoes) : acl.revalidarEfeito(revisoes),
+    revisaoConsulta: () => structuredClone(revisoes),
     atualizarRevisao() {
       renovarOrigem?.();
       revisoes = acl.lerRevisoes();
@@ -129,21 +135,47 @@ function vigencia(acl, interpretadas, renovarOrigem) {
 }
 
 /** Portas de uma execução: vigência, concessão, consultas locais e a operação do catálogo comum. */
+const CONSULTAS_VOZ = Object.freeze({
+  pessoa_consultar: ["pessoa", "pessoa"], pessoa_listar: ["pessoas", "pessoa"],
+  equipe_consultar: ["equipe", "equipe"], equipe_listar: ["equipes", "equipe"],
+  papel_consultar: ["papel", "papel"], papel_listar: ["papeis", "papel"],
+  equipamento_consultar: ["equipamento", "equipamento"], equipamento_listar: ["equipamentos", "equipamento"],
+  evento_consultar: ["evento", "evento"], evento_listar: ["eventos", "evento"],
+});
+
+/** Campos básicos: relações e dados de terceiros dependem de política de leitura própria. */
+function consultaLocal(id, publicado, camposPermitidos) {
+  const declaracao = CONSULTAS_VOZ[id];
+  if (!declaracao) return undefined;
+  const [campo, tipo] = declaracao;
+  if (!Object.hasOwn(publicado ?? {}, campo)) return undefined;
+  const projetar = (item) => filtrarCamposAutorizados({ dados: item, campos: CAMPOS_CONSULTA_VOZ[tipo],
+    contextoConfiavel: { tipo }, avaliarCampo: ({ campo: nome }) => camposPermitidos.has(nome) });
+  const valor = publicado[campo];
+  if (Array.isArray(valor)) return { [campo]: valor.map(projetar).filter((item) => Object.keys(item).length) };
+  if (!valor || typeof valor !== "object") return undefined;
+  return { [campo]: projetar(valor) };
+}
+
 function portasDeExecucao({
-  banco, registros, permitir, vigente, atualizarRevisao, carregamento,
+  banco, registros, permitir, vigente, atualizarRevisao, revisaoConsulta, consultasRegistradas, carregamento, confirmar, sinal,
 }) {
   const registroDe = (id) => registros.find((registro) => registro.id === id);
   const permitido = (id) => permitir(registroDe(id));
   return {
-    vigente, permitido, atualizarRevisao,
+    vigente, permitido, atualizarRevisao, confirmar, sinal,
     motivoDaNegacao: permitir.motivoDaRecusa,
     etapas: (evento) => banco.etapas.listar(evento),
     existentes: (tipo) => ({
       "modelo.pessoa": () => banco.pessoas.listarPessoas({ incluirInativas: true }),
+      "modelo.papel": () => banco.pessoas.listarPapeis(),
+      "modelo.equipe": () => banco.equipes.listarEquipes(),
       "modelo.equipamento": () => banco.equipamentos.listarEquipamentos({ incluirInativos: true }),
       "modelo.evento": () => banco.eventos.listarEventos(),
     })[tipo](),
     eventoAtual: () => eventoEmUso(banco),
+    mesaAtiva: (id) => banco.equipamentos.estaAtivo(id),
+    conexaoMesa: (id) => banco.conexaoMesa.consultar(id),
     evento: (id) => banco.eventos.consultarEvento(id),
     mesa: () => banco.vinculosEntrada.mesa(),
     portasDeSaida: (id) => (banco.equipamentos.consultarEquipamento(id)?.portas ?? [])
@@ -158,6 +190,14 @@ function portasDeExecucao({
       const registro = registroDe(id);
       if (errosDeParametros(registro.parametros, parametros).length) return { motivo: "parametro_invalido" };
       const concedido = await permitido(id);
+      const revisaoDaLeitura = CONSULTAS_VOZ[id] ? revisaoConsulta() : undefined;
+      let camposPermitidos;
+      if (CONSULTAS_VOZ[id]) {
+        const tipo = CONSULTAS_VOZ[id][1];
+        try { camposPermitidos = new Set(CAMPOS_CONSULTA_VOZ[tipo].filter((campo) => permitir.podeLerCampo(tipo, campo))); }
+        catch { return { motivo: "campos_nao_autorizados" }; }
+        if (!camposPermitidos.size) return { motivo: "campos_nao_autorizados" };
+      }
       let publicado;
       const contexto = {
         ...carregamento,
@@ -167,7 +207,9 @@ function portasDeExecucao({
       if (registro.autorizar({ operacao: id, parametros }, contexto) !== true) return { motivo: "negado" };
       const codigo = await registro.executar(parametros, contexto);
       const { estado, motivo, tentativas, permissao } = publicado ?? {};
-      return { sucesso: codigo === 0, estado, motivo, tentativas, permissao };
+      const consulta = codigo === 0 && camposPermitidos ? consultaLocal(id, publicado, camposPermitidos) : undefined;
+      if (consulta) consultasRegistradas.push({ id, revisoes: revisaoDaLeitura });
+      return { sucesso: codigo === 0, estado, motivo, tentativas, permissao, ...(consulta && { consulta }) };
     },
   };
 }
@@ -271,7 +313,7 @@ export function criarLacoCadastroVoz({
             selecao: { id: "jev", revisao: MODELO }, consentimentoId: `autorizar-jev:${pedidoId}`, pedidoId,
             contexto: montado, signal: sinal,
           });
-          return planejarRetornoTexto(dados, etapas, limites.maximoAcoes);
+          return planejarRetornoTexto(dados, etapas);
         },
       });
 
@@ -298,18 +340,23 @@ export function criarLacoCadastroVoz({
       } };
     },
 
-    async executar({ plano, pedidoId, iniciadoEm, ator, canal, ciclos, permitir, ...vigenciaDoPedido }, sinal) {
+    async executar({ plano, pedidoId, iniciadoEm, ator, canal, ciclos, permitir, ...vigenciaDoPedido }, sinal, _pedidoId, confirmar) {
       const carregamento = processamentos && {
         processamentos, operador: ator, sinalAbortar: sinal, historicoAjustes,
         fabricaAcesso: permitir.fabricaAcesso,
       };
-      const portas = portasDeExecucao({ banco, registros, permitir, carregamento, ...vigenciaDoPedido });
+      const consultasRegistradas = [];
+      const portas = portasDeExecucao({ banco, registros, permitir, carregamento, confirmar, sinal, consultasRegistradas, ...vigenciaDoPedido });
       const criados = new Map();
-      return executarCadastroVoz({ pedidoId, iniciadoEm, pessoa: ator, canal, plano, ciclos }, {
+      const resultado = await executarCadastroVoz({ pedidoId, iniciadoEm, pessoa: ator, canal, plano, ciclos }, {
         abrirRegistro,
         executar: (acao) => (sinal?.aborted
           ? { estado: "recusado", motivo: "cancelado" } : executarAcaoCadastro({ acao, criados }, portas)),
       });
+      if (!resultado.acoes?.some(({ consulta }) => consulta)) return resultado;
+      return { ...resultado, verificarConsulta: () => !sinal?.aborted && consultasRegistradas.length > 0
+        && consultasRegistradas.every(({ id, revisoes }) => permitir.acl.revalidar(revisoes) === true
+          && portas.permitido(id) === true) };
     },
   });
 }

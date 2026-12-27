@@ -40,6 +40,10 @@ const formas = (...verbos) => new Set(verbos);
 const REMOVER = formas("remove", "remova", "remover", "tira", "tire", "tirar", "retira", "retire",
   "retirar", "desvincula", "desvincule", "desvincular", "desfaz", "desfaca", "desfazer");
 const INATIVAR = formas("inativa", "inative", "inativar", "desativa", "desative", "desativar");
+const REATIVAR = formas("reativa", "reative", "reativar");
+const CONEXAO = formas("configura", "configure", "configurar", "altera", "altere", "alterar", "muda", "mude", "mudar", "define", "defina", "definir");
+const ATUALIZAR = formas("altera", "altere", "alterar", "atualiza", "atualize", "atualizar", "renomeia",
+  "renomeie", "renomear", "muda", "mude", "mudar", "troca", "troque", "trocar");
 /** Sem o verbo na frase, a operação escolhida não é um pedido explícito. */
 const VERBOS = Object.freeze({
   evento_selecionar: formas("seleciona", "selecione", "selecionar", "ativa", "ative", "ativar", "aplica",
@@ -51,7 +55,18 @@ const VERBOS = Object.freeze({
     "vai", "vamos", "comeca", "comece", "comecar", "inicia", "inicie", "iniciar", "volta", "volte", "voltar",
     "agora"),
   pessoa_inativar: INATIVAR,
+  pessoa_reativar: REATIVAR,
   equipamento_inativar: INATIVAR,
+  equipamento_reativar: REATIVAR,
+  conexao_mesa_salvar: CONEXAO,
+  papel_cadastrar: formas("cria", "crie", "criar", "cadastra", "cadastre", "cadastrar"),
+  papel_atualizar: ATUALIZAR,
+  papel_excluir: formas("exclui", "exclua", "excluir", "apaga", "apague", "apagar", "deleta", "delete", "deletar"),
+  equipe_excluir: formas("exclui", "exclua", "excluir", "apaga", "apague", "apagar", "deleta", "delete", "deletar"),
+  evento_excluir: formas("exclui", "exclua", "excluir", "apaga", "apague", "apagar", "deleta", "delete", "deletar"),
+  equipe_criar: formas("cria", "crie", "criar", "cadastra", "cadastre", "cadastrar"),
+  equipe_atualizar: ATUALIZAR,
+  evento_atualizar: ATUALIZAR,
   vinculo_entrada_remover: REMOVER,
   vinculo_retorno_remover: REMOVER,
   evento_remover_participante: REMOVER,

@@ -6,11 +6,12 @@ import {
   camposVinculoComputador, mesmoDispositivo, situacaoEntradaComputador, taxaDeEscuta,
 } from "../../../dominio/voz/vinculo-entrada-computador.js";
 import {
-  ESPERA_DA_CONTINUACAO_MS, ESPERA_DO_PEDIDO_MS, juntarPartes, pedidoDepoisDaPalavra, somenteAPalavra, temPalavras,
+  ESPERA_DA_CONTINUACAO_MS, ESPERA_DO_PEDIDO_MS, juntarPartes, pedidoDepoisDaPalavra, separarFimDoPedido,
+  somenteAPalavra, temPalavras,
 } from "../../../dominio/voz/palavra-de-aviso.js";
-import { AJUSTES_DETECTOR_DE_FALA } from "../../../dominio/voz/detector-de-fala.js";
 import { diverge, resolverEntradaDaPessoa } from "./resolver-entrada-da-pessoa.js";
 import { iniciarCiclosDoPedido, registrarDesfechoPiloto } from "./registrar-desfecho-piloto.js";
+import { prepararDivulgacaoConsulta } from "./executar-cadastro-voz.js";
 
 /** Blocos de 100 ms na taxa em que o dispositivo abre. */
 const formatoDe = (taxa) => ({ taxa, representacao: "int16", quadrosPorBloco: taxa / 10 });
@@ -24,14 +25,17 @@ const assinaturaDe = (vinculo) => JSON.stringify(camposVinculoComputador(vinculo
 const noPrazo = (fimMs, prazoMs, inicioMs) => inicioMs - fimMs <= prazoMs;
 
 export function escutarPalavraDeAviso(
-  { autorizarLocal, autorizarJev, maximoNaFila, esperaMaximaMs, origem },
+  { autorizarLocal, autorizarJev, maximoNaFila, esperaMaximaMs, origem, encerramento = "automatico" },
   {
     vinculos, descoberta, criarCapturador, criarDetector, declarado, palavra, eventoAtual, transcrever,
-    interpretar, executar, conferirConexao, abrirHistorico, marcarPedido, novoId, agora, antesDeAbrir, aoEvento = () => {},
+    interpretar, executar, conferirConexao, abrirHistorico, marcarPedido, novoId, agora, antesDeAbrir, aoEvento,
     aoDescarte = () => {}, aoTrecho, aoPedido,
   },
 ) {
   const controle = new AbortController();
+  const explicito = encerramento === "explicito";
+  const prazoDoPedido = explicito ? Infinity : ESPERA_DO_PEDIDO_MS;
+  const prazoDaContinuacao = explicito ? Infinity : ESPERA_DA_CONTINUACAO_MS;
   const fila = [];
   /** Pedidos já fechados, à espera da vez no intérprete. */
   const prontos = [];
@@ -42,6 +46,9 @@ export function escutarPalavraDeAviso(
   };
   let consumo = Promise.resolve();
   let consumindo = false;
+  let consumoConfirmacao = Promise.resolve();
+  let consumindoConfirmacao = false;
+  let confirmacao;
   let iniciado = false;
 
   const anunciados = new Set();
@@ -55,7 +62,7 @@ export function escutarPalavraDeAviso(
     try { aoDescarte(motivo); } catch { /* só observação */ }
   };
   /** O observador não pode derrubar a captura nem a fila. */
-  const avisar = (evento) => { try { aoEvento(evento); } catch { /* só observação */ } };
+  const avisar = (evento) => { try { aoEvento?.(evento); } catch { /* só observação */ } };
 
   const observar = (trecho) => { try { aoTrecho(trecho); } catch { /* só observação */ } };
 
@@ -103,8 +110,9 @@ export function escutarPalavraDeAviso(
         if (!salvo?.pessoaAtiva || ["substituido_pelo_microfone", "via_repetida"].includes(salvo.situacao)
           || assinaturaDe(salvo) !== via.assinatura) return undefined;
       }
-      const chave = JSON.stringify([evento, dita, vinculo, via.microfone && atual.revisoes]);
-      return { chave, palavra: dita, vinculo };
+      const { palavraFim } = atual;
+      const chave = JSON.stringify([evento, dita, palavraFim, vinculo, via.microfone && atual.revisoes]);
+      return { chave, palavra: dita, palavraFim, vinculo };
     } catch {
       return undefined;
     }
@@ -119,7 +127,34 @@ export function escutarPalavraDeAviso(
 
   const vencer = (via) => desistir(via, "palavra_sem_pedido");
 
-  const conexaoCaiu = () => Boolean(conferirConexao) && !conferirConexao();
+  const conexaoCaiu = () => {
+    try { return Boolean(conferirConexao) && !conferirConexao(); } catch { return true; }
+  };
+
+  /** Um desafio só vale para uma ação e para a via cujo vínculo originou o pedido. */
+  function concluirConfirmacao(aceita) {
+    const pendente = confirmacao;
+    if (!pendente) return;
+    confirmacao = undefined;
+    pendente.resolver(aceita === true);
+  }
+
+  function confirmarNaVia(origemDoPedido, pedidoId, dados) {
+    if (confirmacao || !vigente(origemDoPedido) || conexaoCaiu()) return Promise.resolve(false);
+    const { via } = origemDoPedido;
+    const parametros = structuredClone(dados.parametros);
+    const { pessoa, via: numero } = retrato(via).vinculo;
+    const { promise, resolve } = Promise.withResolvers();
+    confirmacao = { via, chave: origemDoPedido.chave, desdeMs: via.posicaoMs, resolver: resolve };
+    try {
+      if (aoEvento?.({ tipo: "confirmacao_solicitada", pessoa, via: numero, pedido_id: pedidoId,
+        posicao: dados.posicao, operacao: dados.operacao, parametros }) !== true) concluirConfirmacao(false);
+    } catch {
+      concluirConfirmacao(false);
+    }
+    iniciarConsumoConfirmacao();
+    return promise;
+  }
 
   /** O prazo ainda não passou no áudio da via ou uma fala começada dentro dele pode chegar. */
   function podeChegar(via, fimMs, prazoMs) {
@@ -161,16 +196,19 @@ export function escutarPalavraDeAviso(
 
   function conferir(via) {
     if (via.caida || controle.signal.aborted) return;
+    if (confirmacao?.via === via && (!vigente({ via, chave: confirmacao.chave }) || conexaoCaiu())) {
+      concluirConfirmacao(false);
+    }
     const { espera, montagem } = via;
     if (espera) {
-      const falha = falhaNoPrazo(via, espera.fimMs, ESPERA_DO_PEDIDO_MS, Infinity);
+      const falha = falhaNoPrazo(via, espera.fimMs, prazoDoPedido, Infinity);
       if (falha && !haParteAntes(via, falha)) desistir(via, falha.motivo);
-      else if (!falha && !podeChegar(via, espera.fimMs, ESPERA_DO_PEDIDO_MS)) vencer(via);
+      else if (!falha && !podeChegar(via, espera.fimMs, prazoDoPedido)) vencer(via);
     }
     if (montagem) {
-      const falha = falhaNoPrazo(via, montagem.fimMs, ESPERA_DA_CONTINUACAO_MS, Infinity);
+      const falha = falhaNoPrazo(via, montagem.fimMs, prazoDaContinuacao, Infinity);
       if (falha && !haParteAntes(via, falha)) descartar(via, falha.motivo);
-      else if (!falha && !podeChegar(via, montagem.fimMs, ESPERA_DA_CONTINUACAO_MS)) fechar(via);
+      else if (!falha && !podeChegar(via, montagem.fimMs, prazoDaContinuacao)) fechar(via);
     }
     if (!via.espera && !via.montagem && !via.pendentes.size) via.falhas.length = 0;
   }
@@ -181,32 +219,33 @@ export function escutarPalavraDeAviso(
    */
   function receberParte(item, texto) {
     const { via } = item;
-    const sozinha = somenteAPalavra(texto, item.palavra);
+    const sozinha = Boolean(texto) && somenteAPalavra(texto, item.palavra);
     const depois = pedidoDepoisDaPalavra(texto, item.palavra);
     const comAviso = sozinha || depois !== undefined;
     const { montagem } = via;
     if (montagem) {
-      const continua = noPrazo(montagem.fimMs, ESPERA_DA_CONTINUACAO_MS, item.inicioMs);
-      const falha = falhaNoPrazo(via, montagem.fimMs, ESPERA_DA_CONTINUACAO_MS, item.inicioMs);
+      const continua = noPrazo(montagem.fimMs, prazoDaContinuacao, item.inicioMs);
+      const falha = falhaNoPrazo(via, montagem.fimMs, prazoDaContinuacao, item.inicioMs);
       if (falha) {
         descartar(via, falha.motivo);
       } else if (continua && (montagem.item.chave !== item.chave || conexaoCaiu())) {
         descartar(via, "invalidado");
         if (!comAviso) return { descartado: true };
       } else if (!continua || comAviso) {
-        fechar(via);
+        if (explicito) descartar(via, "pedido_incompleto");
+        else fechar(via);
       } else {
-        if (item.fimMs - montagem.inicioMs > AJUSTES_DETECTOR_DE_FALA.maximoMs) descartar(via, "trecho_longo");
-        else Object.assign(montagem, { texto: juntarPartes(montagem.texto, texto), fimMs: item.fimMs });
-        return { continuacao: true, descartado: !via.montagem };
+        if (texto) montagem.texto = juntarPartes(montagem.texto, texto);
+        montagem.fimMs = item.fimMs;
+        return { continuacao: true };
       }
     }
     if (via.espera) {
       const { fimMs, chave } = via.espera;
       // O começo do pedido se perdeu: esta fala seria só o fim dele.
-      const falha = falhaNoPrazo(via, fimMs, ESPERA_DO_PEDIDO_MS, item.inicioMs);
+      const falha = falhaNoPrazo(via, fimMs, prazoDoPedido, item.inicioMs);
       if (falha) desistir(via, falha.motivo);
-      else if (!noPrazo(fimMs, ESPERA_DO_PEDIDO_MS, item.inicioMs)) vencer(via);
+      else if (!noPrazo(fimMs, prazoDoPedido, item.inicioMs)) vencer(via);
       else if (chave !== item.chave || conexaoCaiu()) desistir(via, "invalidado");
     }
     if (sozinha) {
@@ -215,11 +254,11 @@ export function escutarPalavraDeAviso(
       avisar({ tipo: "palavra_ouvida", pessoa, via: numero, palavra: item.palavra });
       return { pedido: null };
     }
-    const pedido = depois ?? (via.espera ? texto.trim() : undefined);
+    const pedido = depois ?? (via.espera && texto ? texto.trim() : undefined);
     if (pedido !== undefined) {
       via.espera = undefined;
-      const { chave, vinculo, inicioMs, fimMs } = item;
-      via.montagem = { item: { via, chave, vinculo }, texto: pedido, inicioMs, fimMs };
+      const { chave, vinculo, fimMs } = item;
+      via.montagem = { item: { via, chave, vinculo }, texto: pedido, fimMs };
     }
     return { pedido };
   }
@@ -265,7 +304,8 @@ export function escutarPalavraDeAviso(
         resultado = { estado: escolha.estado, ...(escolha.motivo && { motivo: escolha.motivo }),
           ...(escolha.explicacao && { explicacao: escolha.explicacao }) };
       } else {
-        resultado = await executar(escolha.comando, controle.signal, pedidoId);
+        resultado = await executar(escolha.comando, controle.signal, pedidoId,
+          (dados) => confirmarNaVia(origemDoPedido, pedidoId, dados));
         historico.anotar("execucao", resultado);
       }
     } catch {
@@ -276,31 +316,97 @@ export function escutarPalavraDeAviso(
     }
     // O cadastro grava o próprio desfecho: o histórico guarda um por pedido.
     const { desfechoGravado, ...publicado } = resultado;
-    concluir(desfechoGravado ? publicado : await registrarDesfechoPiloto({
+    const final = desfechoGravado ? publicado : await registrarDesfechoPiloto({
       data: historico.data, ciclos: historico.ciclos, origem, pessoa, pedidoId, resultado: publicado,
-    }, gravar));
+    }, gravar);
+    concluir(prepararDivulgacaoConsulta(final));
   }
 
   /** O trecho que não chegou a ser entendido. */
   function perder(item, contador, motivo) {
+    if (confirmacao?.via === item.via && item.inicioMs >= confirmacao.desdeMs) concluirConfirmacao(false);
+    // Uma perda na fila pode ser conhecida antes de a transcrição do bloco anterior responder.
+    if (item.blocos?.perdido) return;
+    if (item.blocos) {
+      item.blocos.perdido = true;
+      item.blocos.texto = "";
+    }
     falhar(item.via, item.inicioMs, motivo);
     contar(contador);
   }
 
+  /** Só o último bloco da fala pode reconhecer a palavra ou completar uma parte do pedido. */
+  function receberTranscricao(item, transcricao) {
+    const { blocos, via } = item;
+    if (blocos?.perdido) return;
+    if (transcricao?.estado === "sem_fala" || (transcricao?.estado === "transcrito" && !temPalavras(transcricao.texto))) {
+      return blocos ? perder(item, "sem_fala") : contar("sem_fala");
+    }
+    if (transcricao?.estado !== "transcrito") return perder(item, "falha_transcricao");
+    let texto = transcricao.texto;
+    if (blocos) {
+      if (blocos.texto && !item.somenteSilencio) texto = juntarPartes(blocos.texto, texto);
+      blocos.texto = texto;
+      blocos.duracaoMs += item.duracaoMs;
+      if (item.parcial) return;
+      item.duracaoMs = blocos.duracaoMs;
+    }
+    if (confirmacao?.via === via) {
+      // Fala anterior ao desafio nunca pode ser usada como resposta nem como outro pedido.
+      if (item.inicioMs < confirmacao.desdeMs) return;
+      const autorizada = vigente({ via, chave: confirmacao.chave }) && !conexaoCaiu()
+        && somenteAPalavra(texto, "confirmo");
+      concluirConfirmacao(autorizada);
+      return;
+    }
+    const parte = receberParte(item, texto);
+    if (parte.descartado) return;
+    // A expressão pode atravessar pausas. Só vale no pedido desta via, depois da palavra de aviso.
+    const fim = explicito && via.montagem ? separarFimDoPedido(via.montagem.texto, item.palavraFim) : undefined;
+    if (fim !== undefined && parte.pedido !== undefined) parte.pedido = fim || null;
+    if (aoTrecho) mostrar(item, texto, parte);
+    else if (!parte.continuacao && parte.pedido === undefined) contar("sem_palavra");
+    if (fim === undefined) return;
+    if (!fim) return descartar(via, "pedido_incompleto");
+    via.montagem.texto = fim;
+    fechar(via);
+  }
+
   async function tratar(item) {
-    if (agora() - item.chegou > esperaMaximaMs) return perder(item, "espera_excedida");
-    if (!vigente(item)) return perder(item, "invalidado", "invalidado");
+    if (item.blocos?.perdido) return;
+    if (esperaMaximaMs !== undefined && agora() - item.chegou > esperaMaximaMs) return perder(item, "espera_excedida");
+    if (!vigente(item)) {
+      if (confirmacao?.via === item.via) concluirConfirmacao(false);
+      return perder(item, "invalidado", "invalidado");
+    }
     const { pcm } = item;
     item.pcm = undefined;
-    const transcricao = await transcrever({ pcm, taxa: item.via.taxa, sinal: controle.signal });
-    if (transcricao?.estado === "sem_fala") return contar("sem_fala");
-    if (transcricao?.estado !== "transcrito") return perder(item, "falha_transcricao");
-    if (!vigente(item)) return perder(item, "invalidado", "invalidado");
-    if (!temPalavras(transcricao.texto)) return contar("sem_fala");
-    const parte = receberParte(item, transcricao.texto);
-    if (parte.descartado) return;
-    if (aoTrecho) return mostrar(item, transcricao.texto, parte);
-    if (!parte.continuacao && parte.pedido === undefined) contar("sem_palavra");
+    const transcricao = item.somenteSilencio ? { estado: "transcrito", texto: item.blocos.texto }
+      : await transcrever({ pcm, taxa: item.via.taxa, sinal: controle.signal });
+    if (!vigente(item)) {
+      if (confirmacao?.via === item.via) concluirConfirmacao(false);
+      return perder(item, "invalidado", "invalidado");
+    }
+    receberTranscricao(item, transcricao);
+  }
+
+  /** A execução espera a resposta, mas a transcrição da fila precisa continuar sem outro pedido executar. */
+  function iniciarConsumoConfirmacao() {
+    if (!confirmacao || consumindoConfirmacao || !fila.length) return;
+    consumindoConfirmacao = true;
+    consumoConfirmacao = (async () => {
+      try {
+        while (confirmacao && fila.length && !controle.signal.aborted) {
+          const item = fila.shift();
+          await tratar(item).catch(() => perder(item, "falha"));
+          item.via.pendentes.delete(item);
+          conferir(item.via);
+        }
+      } finally {
+        consumindoConfirmacao = false;
+        iniciarConsumoConfirmacao();
+      }
+    })();
   }
 
   /** Um trecho por vez: transcrição e laço nunca se sobrepõem entre as vias. */
@@ -311,6 +417,7 @@ export function escutarPalavraDeAviso(
         if (prontos.length) {
           const { item, texto } = prontos.shift();
           await atender(item, texto).catch(() => contar("falha"));
+          await consumoConfirmacao;
           continue;
         }
         const item = fila.shift();
@@ -327,6 +434,7 @@ export function escutarPalavraDeAviso(
     if (fila.length >= maximoNaFila) return perder(item, "fila_cheia");
     fila.push(item);
     item.via.pendentes.add(item);
+    if (confirmacao) iniciarConsumoConfirmacao();
     if (!consumindo) consumo = consumir();
   }
 
@@ -335,14 +443,15 @@ export function escutarPalavraDeAviso(
     try {
       via.posicaoMs += (dados.length / 2 / via.taxa) * 1000;
       for (const evento of via.detector.receber(dados)) {
-        via.falando = evento.tipo === "inicio";
-        if (via.falando) {
+        via.falando = evento.tipo === "inicio" || evento.parcial === true;
+        if (evento.tipo === "inicio") {
           const atual = retrato(via);
+          if (confirmacao?.via === via && (atual?.chave !== confirmacao.chave || conexaoCaiu())) {
+            concluirConfirmacao(false);
+          }
           via.inicioFalaMs = evento.emMs;
           via.aberto = atual && { ...atual, inicioMs: evento.emMs };
         } else if (evento.tipo === "descartado") {
-          // Som curto é ruído; a fala longa demais era parte do que se dizia.
-          if (evento.motivo === "trecho_longo") falhar(via, via.inicioFalaMs);
           contar(evento.motivo);
         } else if (via.aberto?.semPessoa) {
           falhar(via, via.inicioFalaMs, "invalidado");
@@ -351,12 +460,16 @@ export function escutarPalavraDeAviso(
           falhar(via, via.inicioFalaMs, "invalidado");
           contar("invalidado");
           avisar({ tipo: "via_recusada", microfone: via.microfone, via: via.vinculo.via, motivo: via.aberto.motivo });
-        } else if (via.aberto) enfileirar({ via, ...via.aberto, fimMs: evento.fimMs, nivelDbfs: evento.nivelDbfs,
-          duracaoMs: (evento.pcm.length / 2 / via.taxa) * 1000, pcm: evento.pcm, chegou: agora() });
-        else {
+        } else if (via.aberto) {
+          if (evento.parcial) via.aberto.blocos ??= { texto: "", duracaoMs: 0 };
+          enfileirar({ via, ...via.aberto, parcial: evento.parcial, somenteSilencio: evento.somenteSilencio,
+            fimMs: evento.fimMs, nivelDbfs: evento.nivelDbfs, duracaoMs: (evento.pcm.length / 2 / via.taxa) * 1000,
+            pcm: evento.pcm, chegou: agora() });
+        } else {
           falhar(via, via.inicioFalaMs, "invalidado");
           contar("invalidado");
         }
+        if (!via.falando) via.aberto = undefined;
       }
       conferir(via);
     } catch {
@@ -369,6 +482,8 @@ export function escutarPalavraDeAviso(
     if (controle.signal.aborted) return;
     for (const via of vias) {
       via.caida = true;
+      if (confirmacao?.via === via) concluirConfirmacao(false);
+      via.aberto = undefined;
       via.espera = undefined;
       via.montagem = undefined;
       avisar({ tipo: "via_encerrada", pessoa: via.pessoa, via: via.vinculo.via, motivo,
@@ -512,6 +627,7 @@ export function escutarPalavraDeAviso(
     /** Cancela o que está em andamento, descarta a fila e fecha todas as capturas. */
     async encerrar() {
       controle.abort();
+      concluirConfirmacao(false);
       fila.length = 0;
       prontos.length = 0;
       await Promise.allSettled(capturas.map(({ capturador, execucao }) => capturador.encerrarCaptura(execucao)));

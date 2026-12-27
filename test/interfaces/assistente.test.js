@@ -230,10 +230,11 @@ test("o assistente salva a conexão e os limites pelos formulários sem expor a 
   await c.ir(/Jev · presente · cofre[\s\S]*Enter: continuar/, ENTER);
   assert.deepEqual([...cofre], [["jev", "segredo-ficticio"]]);
   await c.ir(/LIMITES DO JEV/, ENTER);
-  await c.ir(/> Microfones\s+falta[\s\S]*Enter: continuar/, "0.4", ENTER, "3", ENTER, "0.8", ENTER, "0.2", ENTER, "5", ENTER, ENTER);
+  assert.doesNotMatch(c.app.lastFrame(), /Máximo de ações/);
+  await c.ir(/> Microfones\s+falta[\s\S]*Enter: continuar/, "0.4", ENTER, "0.8", ENTER, "0.2", ENTER, "5", ENTER, ENTER);
   assert.deepEqual(banco.servicoVoz.consultar(), {
     revisao: 2, transcricao: { adapter: "parakeet-local", python: "python-local", modelo: "modelo-local" },
-    interpretacao: { adapter: "jev", confiancaMinima: 0.4, maximoAcoes: 3, limiarSim: 0.8, limiarNao: 0.2, passo: 5 },
+    interpretacao: { adapter: "jev", confiancaMinima: 0.4, limiarSim: 0.8, limiarNao: 0.2, passo: 5 },
   });
   assert.doesNotMatch(c.app.frames.join(""), /segredo-ficticio/);
   assert.deepEqual(chamadas, [{ mesa: "mesa-topologia", endereco: "mesa.local" }]);

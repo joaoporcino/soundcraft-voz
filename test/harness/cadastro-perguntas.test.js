@@ -78,7 +78,8 @@ function responder(corpo, rodada) {
     }
     if (typeof rodada === "string") return [id, { type: "choice", choice: rodada }];
     const dado = rodada[id];
-    const choice = dado === undefined ? "nao_informado" : dado.chave ?? posicaoDe(pergunta, dado);
+    const choice = dado === undefined ? (id.includes(":pagina:") ? "fora_da_pagina" : "nao_informado")
+      : dado.chave ?? posicaoDe(pergunta, dado);
     return [id, { type: "choice", choice }];
   }));
   return { model: "jev-fixture", answers };
@@ -287,14 +288,48 @@ test("laço recusa referência para frente ou incompatível entregue por outro a
   }
 });
 
-test("transporte recusa resposta Noul fora da faixa ou do tipo, e o contexto recusa texto acima do limite", async () => {
+test("trechos em mais de uma página aceitam uma escolha e recusam conflito sem escrita", async () => {
+  const pedido = [...Array.from({ length: 65 }, (_, indice) => `palavra${indice}`), "cadastre", "Maria", "Souza"].join(" ");
+  const contexto = contextoDe(pedido);
+  const trechos = contexto.projecao.trechos;
+  assert.ok(trechos.length > 254);
+  const idPagina = (valor) => `nome:pagina:${Math.floor(trechos.indexOf(valor) / 253) + 1}`;
+  assert.notEqual(idPagina("palavra0"), idPagina("Maria Souza"));
+  const argumentos = { nome: "Maria Souza", [idPagina("Maria Souza")]: "Maria Souza" };
+  const aceito = await executar(pedido, ["pessoa_cadastrar", argumentos, "fim"]);
+  assert.equal(aceito.preflight.valido, true);
+  assert.deepEqual(aceito.escritas, [["pessoa_cadastrar", { nome: "Maria Souza" }]]);
+  const perguntas = aceito.corpos[1].questions;
+  assert.ok(Object.entries(perguntas).filter(([id]) => id.startsWith("nome:pagina:"))
+    .every(([, pergunta]) => Object.keys(pergunta.criteria).length <= 255));
+  const conflito = await executar(pedido, ["pessoa_cadastrar", {
+    ...argumentos, [idPagina("palavra0")]: "palavra0",
+  }]);
+  assert.deepEqual(conflito.resultado, { estado: "duvida", motivo: "valor_indefinido" });
+  assert.deepEqual(conflito.escritas, []);
+  const ambigua = await executar(pedido, ["pessoa_cadastrar", {
+    ...argumentos, [idPagina("palavra0")]: { chave: "indefinido" },
+  }]);
+  assert.deepEqual(ambigua.resultado, { estado: "duvida", motivo: "valor_indefinido" });
+  assert.deepEqual(ambigua.escritas, []);
+  const semEscolha = await executar(pedido, ["pessoa_cadastrar", { nome: "Maria Souza" }]);
+  assert.deepEqual(semEscolha.resultado, { estado: "duvida", motivo: "valor_indefinido" });
+  assert.deepEqual(semEscolha.escritas, []);
+  const contradicao = await executar(pedido, ["pessoa_cadastrar", {
+    ...argumentos, "nome:informado": { noul: 0.05 },
+  }]);
+  assert.deepEqual(contradicao.resultado, { estado: "duvida", motivo: "valor_indefinido" });
+  assert.deepEqual(contradicao.escritas, []);
+});
+
+test("transporte recusa resposta Noul fora da faixa ou do tipo, e o contexto recusa excesso de bytes", async () => {
   for (const noul of [1.5, "0.9"]) {
     const { resultado, escritas } = await executar(FRASE,
       ["pessoa_cadastrar", { ...PESSOA_ARGS, "nome:informado": { noul } }]);
     assert.deepEqual(resultado, { estado: "falha" }, String(noul));
     assert.deepEqual(escritas, []);
   }
-  const longo = Array.from({ length: 66 }, (_, indice) => `p${indice}`).join(" ");
+  const longo = Array.from({ length: 2000 }, (_, indice) => `palavra${indice}`).join(" ");
   assert.deepEqual(montarContextoCadastro({ pedido: longo, catalogo: CATALOGO }), { valido: false, erro: "limite" });
   assert.deepEqual(montarContextoCadastro({ pedido: FRASE, catalogo: CATALOGO, cadastros: { [PESSOA]: [{ id: "p1" }] } }),
     { valido: false, erro: "entrada_invalida" });

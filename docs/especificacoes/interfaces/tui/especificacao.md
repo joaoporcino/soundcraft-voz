@@ -437,7 +437,7 @@ O envio é a própria solicitação, um por vez, sem confirmação e sem reenvio
 | Escolha do dispositivo | nome, API, número de vias e marcas `[padrão do Windows]`, `[nome repetido]` e `[indisponível: taxa não aceita]` | abrir ou `r`: `entrada_computador_listar` | nenhum |
 | Via e canal | pessoa, dispositivo, API e revisão fixos; via e canal da mesa opcional | Salvar: `entrada_computador_definir` | `pessoa`, `dispositivo`, `api`, `via`, `canal-mesa`, `revisao` |
 | Serviço de voz | caminhos, limites, passo, presença da credencial e campos faltantes | abrir ou `r`: `instalacao_servico_voz_consultar` | nenhum |
-| Palavra de aviso | palavra, origem (padrão ou configurada) | abrir ou `r`: `instalacao_palavra_aviso_consultar` | nenhum |
+| Palavra de aviso e de fim | palavra, origem (padrão ou configurada) | abrir ou `r`: `instalacao_palavra_aviso_consultar` | nenhum |
 | Alteração da palavra | revisão fixa e palavra | Salvar: `instalacao_palavra_aviso_definir` | `palavra`, `revisao` |
 
 - **Lista:** as pessoas ativas, com ou sem vínculo (`sem vínculo`), e as inativas que ainda têm vínculo. Vínculo sem canal aparece como `não passa pela mesa`. Abaixo de 70 colunas, ficam o nome e a situação. A busca `/` vale sobre as colunas mostradas.

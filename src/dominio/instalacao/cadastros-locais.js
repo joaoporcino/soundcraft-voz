@@ -130,7 +130,7 @@ function entradasComputadorValidas({ vinculosEntradaComputador = [], revisaoEntr
 }
 
 const palavraDeAvisoValida = ({ palavraDeAviso: aviso }) => aviso === undefined
-  || (palavraValida(aviso?.texto) && positivo(aviso.revisao));
+  || (palavraValida(aviso?.texto) && positivo(aviso.revisao) && (aviso.fim === undefined || palavraValida(aviso.fim)));
 
 export function cadastrosLocaisInvalidos(banco, equipamentos) {
   if (banco === undefined) return false;

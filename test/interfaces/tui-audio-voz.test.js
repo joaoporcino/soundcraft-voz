@@ -283,18 +283,22 @@ test('a palavra de aviso mostra o padrão e é alterada com a revisão consultad
   }));
   await c.ir(/> Ana Souza/);
   await c.ir(/> Palavra de aviso/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO);
-  await c.ir(/Palavra\s+mesa de som[\s\S]*Origem\s+padrão/, ENTER);
+  await c.ir(/Palavra\s+mesa de som[\s\S]*Origem\s+padrão[\s\S]*Fim no modo explícito\s+fim do pedido/, ENTER);
   await c.ir(/ALTERAR PALAVRA/, ENTER);
-  await c.ir(/Palavra salva\./, ' aí', ENTER, ENTER);
+  await c.ir(/Palavra salva\./, ' aí', ENTER, ENTER, ENTER);
   assert.deepEqual(c.fronteira.escritas(),
     [['instalacao_palavra_aviso_definir', { revisao: 0, palavra: 'mesa de som aí' }]]);
+  await c.ir(/ALTERAR PALAVRA/, ENTER);
+  await c.ir(/Palavra salva\./, ENTER, 'pode executar', ENTER, ENTER);
+  assert.deepEqual(c.fronteira.escritas().at(-1),
+    ['instalacao_palavra_aviso_definir', { revisao: 0, palavra: 'mesa de som', fim: 'pode executar' }]);
 });
 
 test('Áudio e voz mostra as faltas e envia a limpeza e os limites pela ficha do serviço', async (t) => {
   const servico = {
     revisao: 2, transcricao: { adapter: 'parakeet-local', python: 'p' },
     interpretacao: { adapter: 'jev', maximoAcoes: 3 }, credencialJev: 'ausente',
-    efetiva: { transcricao: { python: 'python-efetivo' }, interpretacao: { maximoAcoes: 3 } },
+    efetiva: { transcricao: { python: 'python-efetivo' }, interpretacao: {} },
     faltam: { escutar: ['modelo', 'confiancaMinima', 'credencialJev', 'passo'],
       cadastrar: ['modelo', 'confiancaMinima', 'credencialJev', 'limiarSim', 'limiarNao'] },
   };
@@ -304,10 +308,12 @@ test('Áudio e voz mostra as faltas e envia a limpeza e os limites pela ficha do
   }));
   await c.ir(/> Serviço de voz/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO);
   await c.ir(/python-efetivo[\s\S]*Credencial Jev\s+ausente[\s\S]*Faltam para escutar.*Passo[\s\S]*Faltam para cadastrar.*Limiar de não[\s\S]*Para escutar, rode voz escutar/, ENTER);
+  assert.doesNotMatch(c.tela(), /Máximo de ações/);
   await c.ir(/ALTERAR SERVIÇO DE VOZ/, ENTER);
-  await c.ir(/Serviço de voz salvo/, APAGAR, ENTER, 'modelo-ficticio', ENTER, '0.5', ENTER, ENTER, ENTER, ENTER, ENTER, ENTER);
+  assert.doesNotMatch(c.tela(), /Máximo de ações/);
+  await c.ir(/Serviço de voz salvo/, APAGAR, ENTER, 'modelo-ficticio', ENTER, '0.5', ENTER, ENTER, ENTER, ENTER, ENTER);
   assert.deepEqual(c.fronteira.escritas(), [['instalacao_servico_voz_definir', {
-    revisao: 2, limpar: ['python'], modelo: 'modelo-ficticio', 'confianca-minima': 0.5, 'maximo-acoes': 3,
+    revisao: 2, limpar: ['python'], modelo: 'modelo-ficticio', 'confianca-minima': 0.5,
   }]]);
 });
 

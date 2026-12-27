@@ -2,6 +2,8 @@
  * Candidatos locais de um pedido de cadastro por voz, por tipo de referência, com o rótulo pelo qual cada um
  * pode ser citado. Contrato: docs/especificacoes/aplicacao/casos/voz/listar-candidatos-cadastro.md.
  */
+import { ehEquipamentoMesa } from "../../../dominio/instalacao/conexao-mesa.js";
+
 const CONEXOES = Object.freeze({ sem_fio: "sem fio", com_fio: "com fio" });
 
 /** Nomes de quem tem o equipamento como opção ou o usa no evento atual. */
@@ -31,7 +33,11 @@ const porNome = (itens) => itens.filter(({ nome }) => nome !== undefined).map(({
 
 const LISTAS = Object.freeze({
   "modelo.pessoa": ({ pessoas }) => porNome(pessoas.listarPessoas()),
+  "modelo.pessoa_inativa": ({ pessoas }) => porNome(pessoas.listarPessoas({ incluirInativas: true }).filter(({ ativa }) => ativa === false)),
   "modelo.equipamento": equipamentos,
+  "modelo.equipamento_mesa": ({ equipamentos }) => porNome(equipamentos.listarEquipamentos().filter(ehEquipamentoMesa)),
+  "modelo.equipamento_inativo": ({ equipamentos }) =>
+    porNome(equipamentos.listarEquipamentos({ incluirInativos: true }).filter(({ ativo }) => ativo === false)),
   "modelo.evento": ({ eventos }) => porNome(eventos.listarEventos()),
   "modelo.equipe": ({ equipes }) => porNome(equipes.listarEquipes()),
   "modelo.papel": ({ pessoas }) => porNome(pessoas.listarPapeis()),

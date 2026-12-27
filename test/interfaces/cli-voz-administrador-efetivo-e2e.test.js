@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { preparar } from "../fixtures/voz-cadastro-cli.js";
+import { CONFIG, LIMITES, preparar, responder } from "../fixtures/voz-cadastro-cli.js";
+import { criarLacoCadastroVoz, limitesDeVozDoAmbiente } from "../../src/composicao/voz-cadastro.js";
 
 test("ACL-ADMINISTRADOR-EFETIVO: por voz, o papel indicado como administrador exige a permissão", async (t) => {
   const c = await preparar(t);
@@ -22,12 +23,27 @@ test("ACL-ADMINISTRADOR-EFETIVO: por voz, o papel indicado como administrador ex
 
   const antes = await readFile(c.documento, "utf8");
   const { resultado } = await c.falar(roteiro, opcoes);
-  assert.deepEqual([resultado.estado, resultado.motivo, resultado.permissao],
-    ["recusado", "acesso_negado", "atribuir_perfil_administrador"], JSON.stringify(resultado));
+  assert.deepEqual([resultado.estado, resultado.motivo], ["recusado", "confirmacao_ausente"], JSON.stringify(resultado));
+  assert.equal(await readFile(c.documento, "utf8"), antes);
+
+  const falarConfirmado = async () => {
+    const laco = criarLacoCadastroVoz({ banco, abrirRegistro: async () => () => {},
+      limites: limitesDeVozDoAmbiente(LIMITES), limiteBytes: 65536 });
+    const respostas = [...roteiro];
+    const { comando } = await laco.interpretar({ config: CONFIG, pessoa: "musico", texto: opcoes.frase,
+      autorizarJev: true, prazoMs: 5000, pedidoId: "perfil" }, {
+      obterCredencial: () => "credencial-ficticia",
+      fetchImpl: async (_url, { body }) => Response.json(responder(JSON.parse(body), respostas.shift())),
+    });
+    return laco.executar(comando, undefined, undefined, async () => true);
+  };
+  const negada = await falarConfirmado();
+  assert.deepEqual([negada.estado, negada.motivo, negada.permissao],
+    ["recusado", "acesso_negado", "atribuir_perfil_administrador"]);
   assert.equal(await readFile(c.documento, "utf8"), antes);
 
   conceder("atribuir_perfil_administrador", "pessoa");
-  const permitido = await c.falar(roteiro, opcoes);
-  assert.equal(permitido.resultado.estado, "concluido", JSON.stringify(permitido.resultado));
+  const permitido = await falarConfirmado();
+  assert.equal(permitido.estado, "concluido", JSON.stringify(permitido));
   assert.ok(banco.eventos.consultarEvento("ev-voz").participantes.some(({ pessoa }) => pessoa === "maria-souza"));
 });

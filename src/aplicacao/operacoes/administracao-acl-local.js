@@ -7,6 +7,15 @@ import { criarCatalogoOperacoesMesa } from './catalogo-operacoes-mesa.js';
 const texto = (valor) => typeof valor === 'string' && valor.trim() !== '' && valor === valor.trim();
 const recusar = (motivo) => ({ estado: 'recusado', motivo });
 
+/** Campos básicos cuja leitura tem concessão independente da execução da consulta. */
+export const CAMPOS_CONSULTA_VOZ = Object.freeze({
+  pessoa: Object.freeze(['id', 'nome', 'ativa']),
+  equipe: Object.freeze(['id', 'nome', 'codigo']),
+  papel: Object.freeze(['id', 'nome', 'codigo']),
+  equipamento: Object.freeze(['id', 'nome', 'tipo', 'ativo']),
+  evento: Object.freeze(['id', 'nome']),
+});
+
 function permissaoDeMesa({ id, descricao, alvoAcl }) {
   const alvo = ALVOS_CONTROLE[alvoAcl];
   return { permissao: id, casoDeUso: id, descricao, alcances: alcancesDoAlvo(alvo), alvo };
@@ -18,6 +27,10 @@ export function permissoesDaAcl(cadastros) {
     ...cadastros.map(({ id, descricao }) => ({
       permissao: 'gestao_' + id, casoDeUso: id, descricao, alcances: ['qualquer'],
     })),
+    ...Object.entries(CAMPOS_CONSULTA_VOZ).flatMap(([tipo, campos]) => campos.map((campo) => ({
+      permissao: `ler_${tipo}_${campo}`, casoDeUso: `ler_${tipo}_${campo}`,
+      descricao: `Lê o campo ${campo} de ${tipo} nas consultas básicas de voz.`, alcances: ['qualquer'],
+    }))),
     { permissao: 'todas', casoDeUso: 'todas', descricao: 'Todas as operações, exceto atribuir ou retirar o perfil administrador.',
       alcances: ['qualquer'] },
     { permissao: 'atribuir_perfil_administrador', casoDeUso: 'atribuir_perfil_administrador',

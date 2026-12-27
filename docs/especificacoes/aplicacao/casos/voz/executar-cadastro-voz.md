@@ -24,8 +24,8 @@ O pedido de cadastro dito por uma pessoa executa em ordem e deixa o [desfecho co
 ## Fluxo
 
 1. Abre o registro. Sem ele, recusa com `registro_indisponivel`.
-2. Para dúvida ou interpretação sem proposta, não executa.
-3. Executa as ações em ordem e para na primeira não concluída.
+2. Para dúvida ou interpretação sem proposta, não executa. Se qualquer operação do plano estiver bloqueada por política local conhecida, recusa o plano inteiro antes da primeira ação e informa todas as posições como pendentes.
+3. Executa as ações em ordem, conferindo novamente vigência e permissão em cada tentativa. Na primeira recusa, falha, perda de vigência ou cancelamento, as demais ficam pendentes. Uma alteração concluída da conexão da mesa também encerra o plano: o residente precisa ser reiniciado para carregar a nova configuração. Continuar somente ações independentes é uma decisão do usuário ainda pendente de representação e validação das dependências semânticas do pedido.
 4. Grava uma linha `cadastro_voz` e devolve o resultado.
 
 ## Autorização
@@ -34,7 +34,7 @@ Fica na porta `executar`, a cada ação. A abertura do registro exige o terminal
 
 ## Resultado e falhas
 
-`concluido`, `recusado`, `duvida` ou `falha`, com `motivo`, `pedido_id` e `acoes`. Exceção do executor vira `falha` com `resultado_desconhecido`, sem repetição. Falha ao gravar acrescenta `registro: "falha_registro"`.
+`concluido`, `recusado`, `duvida` ou `falha`, com `motivo`, `pedido_id` e `acoes`. O resultado preserva o primeiro desfecho que interrompeu a execução e informa as posições não tentadas em `pendentes`. O histórico contém somente ações tentadas. Exceção do executor vira `falha` com `resultado_desconhecido`, sem repetição. Falha ao gravar acrescenta `registro: "falha_registro"`.
 
 ## Casos de uso usados
 

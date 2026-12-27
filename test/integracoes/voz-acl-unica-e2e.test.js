@@ -61,7 +61,7 @@ async function prepararPessoa(banco) {
     obterCredencial: () => "credencial-de-teste",
     fetchImpl: async (_url, { body }) => Response.json(responder(JSON.parse(body), roteiro.shift())),
   });
-  return laco.executar(comando);
+  return laco.executar(comando, undefined, undefined, async () => true);
 }
 
 test("ACL-VOZ: o dirigente prepara a pessoa no evento padrão e ela passa a ajustar só o próprio retorno", async (t) => {
@@ -121,7 +121,7 @@ test("ACL-VOZ: músico e dirigente não alcançam a master, o perfil de administ
     obterCredencial: () => "credencial-de-teste",
     fetchImpl: async (_url, { body }) => Response.json(responder(JSON.parse(body), roteiro.shift())),
   });
-  const recusa = await laco.executar(comando);
+  const recusa = await laco.executar(comando, undefined, undefined, async () => true);
   assert.deepEqual([recusa.estado, recusa.motivo, recusa.permissao],
     ["recusado", "acesso_negado", "atribuir_perfil_administrador"], JSON.stringify(recusa));
   assert.equal(documento(), antes);

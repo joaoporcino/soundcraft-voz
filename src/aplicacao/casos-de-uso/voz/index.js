@@ -3,7 +3,7 @@ export { selecionarCandidatosCadastro } from "./selecionar-candidatos-cadastro.j
 export { executarAcaoCadastro } from "./executar-acao-cadastro.js";
 export { listarCandidatosCadastro } from "./listar-candidatos-cadastro.js";
 export { motivoDaDuvidaNoCadastro, temNegacao } from "./apoio/guarda-cadastro.js";
-export { executarCadastroVoz } from "./executar-cadastro-voz.js";
+export { executarCadastroVoz, prepararDivulgacaoConsulta } from "./executar-cadastro-voz.js";
 export { executarPlanoDoLaco, interpretarPedidoNoLaco, interpretarPedidoPiloto } from "./executar-pedido-pelo-laco.js";
 export { consultarEntradaUsbMesa, lerOrigens } from "./consultar-entrada-usb-mesa.js";
 export { consultarEntradasComputador } from "./consultar-entradas-computador.js";

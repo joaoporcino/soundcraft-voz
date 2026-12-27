@@ -23,7 +23,27 @@ async function preparado(t) {
   const atual = async () => (await consultar(c.documento, ["evento", "atual"]));
   const conteudo = () => readFile(c.documento, "utf8").then(JSON.parse)
     .then(({ cadastros, selecaoEvento, ocorrencias }) => ({ cadastros, selecaoEvento, ocorrencias }));
-  return { ...c, atual, conteudo };
+  // O comando de teste da CLI não tem diálogo. A composição recebe uma porta falsa de confirmação
+  // para provar separadamente o efeito após a aprovação, mantendo as verificações reais de ACL.
+  const falarConfirmado = async (roteiro, frase) => {
+    const laco = criarLacoCadastroVoz({ banco: c.banco, abrirRegistro: async () => () => {},
+      limites: limitesDeVozDoAmbiente(LIMITES), limiteBytes: 65536 });
+    const corpos = [];
+    const { comando } = await laco.interpretar({
+      config: CONFIG, pessoa: "operador", texto: frase, autorizarJev: true, prazoMs: 5000, pedidoId: "confirmado",
+    }, {
+      obterCredencial: () => "credencial-de-teste",
+      fetchImpl: async (_url, { body }) => {
+        const corpo = JSON.parse(body);
+        corpos.push(corpo);
+        return Response.json(responder(corpo, roteiro[corpos.length - 1]));
+      },
+    });
+    assert.ok(comando);
+    const resultado = await laco.executar(comando, undefined, "confirmado", async () => true);
+    return { codigo: resultado.estado === "concluido" ? 0 : 1, resultado, corpos };
+  };
+  return { ...c, atual, conteudo, falarConfirmado };
 }
 
 const acoes = (resultado) => resultado.acoes.map(({ operacao, resultado: desfecho, motivo, referencias }) =>
@@ -106,7 +126,7 @@ test("VOZ-CADASTROS C6: escala existente grava e retira pessoa e uso no evento d
   const antes = (await c.conteudo()).cadastros.eventos;
   const evento = async () => (await c.conteudo()).cadastros.eventos.find((item) => item.id === id);
   const falar = async (operacao, parametros, frase, referencias) => {
-    const { resultado } = await c.falar([operacao, parametros, "fim"], { frase });
+    const { resultado } = await c.falarConfirmado([operacao, parametros, "fim"], frase);
     assert.deepEqual(acoes(resultado), [[operacao, "concluido", undefined, referencias]]);
   };
   await falar("evento_adicionar_participante", { id: "culto de domingo", pessoa: "Felipe", papel: "Tocador" },
@@ -158,7 +178,10 @@ test("VOZ-CADASTROS C6: escala recusa sem escrita e só retira o canal indicado"
   };
   await recusar([], "tira o Violão do culto de domingo", "nada_concedido", "musico");
   await recusar(tirar({ id: "culto de domingo", pessoa: "Operador" }), "tira o Operador do culto de domingo",
-    "acesso_negado");
+    "confirmacao_ausente");
+  const protegido = await c.falarConfirmado(tirar({ id: "culto de domingo", pessoa: "Operador" }),
+    "tira o Operador do culto de domingo");
+  assert.deepEqual([protegido.resultado.estado, protegido.resultado.motivo], ["recusado", "acesso_negado"]);
   await recusar(tirar({ pessoa: "Felipe" }), "tira Felipe da escala", "participante_nao_encontrado");
   await recusar(tirar({ pessoa: "Felipe" }), "tira Felipe do culto de domingo", "duvida");
   await recusar(uso(), "tira o Violão do culto de domingo", "uso_ambiguo");
@@ -223,12 +246,12 @@ const ORDEM = [
   "evento_adicionar_equipamento", "evento_adicionar_equipamento", "evento_adicionar_equipamento",
 ];
 const PLANO_LONGO = { SOUNDCRAFT_VOZ_NOUL_SIM: "0.7", SOUNDCRAFT_VOZ_NOUL_NAO: "0.3",
-  SOUNDCRAFT_VOZ_CONFIANCA_MINIMA: "0", SOUNDCRAFT_VOZ_MAXIMO_ACOES: "15" };
+  SOUNDCRAFT_VOZ_CONFIANCA_MINIMA: "0", SOUNDCRAFT_VOZ_MAXIMO_ACOES: "3" };
 
 async function cantata(t) {
   const c = await preparado(t);
   c.banco.pessoas.cadastrarPessoa({ id: "felipe", nome: "Felipe" });
-  const falarCantata = (roteiro, frase = CANTATA) => c.falar([...roteiro, "fim"], { frase, limites: PLANO_LONGO });
+  const falarCantata = (roteiro, frase = CANTATA) => c.falarConfirmado([...roteiro, "fim"], frase);
   const eventos = async () => (await consultar(c.documento, ["evento", "listar"])).eventos.map(({ id }) => id);
   return { ...c, falarCantata, eventos };
 }
@@ -239,11 +262,15 @@ test("VOZ-CADASTROS C6: a cantata grava evento, equipamentos, vínculo, escala e
   const acl = await concessoes();
   const { codigo, resultado, corpos } = await c.falarCantata(PLANO_CANTATA);
   assert.equal(corpos.length, 23);
-  const opcoes = corpos.flatMap(({ questions }) => Object.values(questions))
-    .map(({ criteria }) => Object.keys(criteria).length);
-  // Inclui definir e remover o vínculo de retorno.
-  assert.equal(opcoes[0], 26);
-  assert.equal(opcoes.reduce((soma, total) => soma + total, 0), 3611);
+  // Cada escolha recebe o plano já aceito, inclusive depois do antigo teto de três ações.
+  const escolhas = corpos.filter(({ questions }) => questions.operacao);
+  assert.equal(escolhas.length, ORDEM.length + 1);
+  for (const [indice, { state, questions }] of escolhas.entries()) {
+    assert.deepEqual(state.plano.map(({ operacao_id }) => operacao_id), ORDEM.slice(0, indice));
+    assert.ok(Object.hasOwn(questions.operacao.criteria, ORDEM[indice] ?? "fim"));
+    assert.ok(Object.hasOwn(questions.operacao.criteria, "vinculo_retorno_definir"));
+    assert.ok(Object.hasOwn(questions.operacao.criteria, "vinculo_retorno_remover"));
+  }
 
   assert.equal(codigo, 0, JSON.stringify(resultado));
   assert.deepEqual(resultado.acoes.map(({ operacao }) => operacao), ORDEM);
@@ -323,8 +350,8 @@ test("VOZ-CADASTROS C6: operador de mesa, número sem uso, homônimo, evento exi
   assert.deepEqual(await c.conteudo(), antes);
 
   // Sem a permissão própria, a voz não dá o perfil de administrador; o evento criado antes permanece.
-  const { resultado } = await c.falar([...EVENTO, ...participante("Felipe", "Administrador"), "fim"],
-    { frase: "cria a cantata de natal com o Felipe de Administrador" });
+  const { resultado } = await c.falarConfirmado([...EVENTO, ...participante("Felipe", "Administrador"), "fim"],
+    "cria a cantata de natal com o Felipe de Administrador");
   assert.deepEqual([resultado.estado, resultado.motivo, resultado.permissao],
     ["recusado", "acesso_negado", "atribuir_perfil_administrador"]);
   const { evento } = await consultar(c.documento, ["evento", "consultar", "--id", "cantata-de-natal"]);

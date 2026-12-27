@@ -18,8 +18,8 @@ export function rotearPedidoPorTipo({ escolherTipo, lacos }) {
       const escolha = await lacos[tipo].interpretar(pedido, transporte);
       return escolha.comando ? { ...escolha, comando: { tipo, comando: escolha.comando } } : escolha;
     },
-    async executar({ tipo, comando }, sinal, pedidoId) {
-      const resultado = await lacos[tipo].executar(comando, sinal, pedidoId);
+    async executar({ tipo, comando }, sinal, pedidoId, confirmar) {
+      const resultado = await lacos[tipo].executar(comando, sinal, pedidoId, confirmar);
       // A resposta com `pedido_id` é a do cadastro que já tentou gravar o próprio desfecho.
       return tipo === "cadastro" && resultado.pedido_id !== undefined
         ? { ...resultado, desfechoGravado: true } : resultado;

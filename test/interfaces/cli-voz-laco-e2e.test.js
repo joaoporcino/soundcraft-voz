@@ -13,7 +13,9 @@ const SILENCIAR = acao("definir_mute", { destino: "d1", canal: "c1", estado: "si
 
 test("com --laco, nível, mute e filtro chegam à mesa simulada pelo catálogo comum", async (t) => {
   const c = await preparar(t);
-  const nivel = await c.falar("aumenta cinco no violão no meu retorno", [...AUMENTAR, ...FIM]);
+  const nivel = await c.falar("aumenta cinco no violão no meu retorno", [...AUMENTAR, ...FIM], {
+    limites: { SOUNDCRAFT_VOZ_CONFIANCA_MINIMA: "0" },
+  });
   assert.equal(nivel.codigo, 0, JSON.stringify(nivel.resultado));
   assert.deepEqual(nivel.resultado.acoes, [{ posicao: 1, operacao_id: "ajustar_nivel", estado: "aplicado_simulado" }]);
   assert.deepEqual(await c.escritas(), [`3:::SETD^${NIVEL}^0.55`]);
@@ -21,7 +23,9 @@ test("com --laco, nível, mute e filtro chegam à mesa simulada pelo catálogo c
   assert.ok("ajustar_nivel" in nivel.corpos[0].questions.operacao.criteria);
   assert.doesNotMatch(JSON.stringify(nivel.corpos), /127\.0\.0\.1|mesa-1|canal-\d|aux-\d|credencial|Operador/);
 
-  const mute = await c.falar("muta o violão no meu retorno", [...SILENCIAR, ...FIM]);
+  const mute = await c.falar("muta o violão no meu retorno", [...SILENCIAR, ...FIM], {
+    limites: { ...LIMITES, SOUNDCRAFT_VOZ_MAXIMO_ACOES: "0" },
+  });
   assert.equal(mute.codigo, 0, JSON.stringify(mute.resultado));
   assert.deepEqual((await c.escritas()).slice(1), ["3:::SETD^i.0.aux.9.mute^1"]);
 
@@ -83,7 +87,6 @@ test("com --laco, limites de voz ausentes ou inválidos recusam antes da captura
   const c = await preparar(t);
   for (const [limites, motivo] of [
     [{}, "limites_de_voz_ausentes"],
-    [{ ...LIMITES, SOUNDCRAFT_VOZ_MAXIMO_ACOES: "0" }, "limites_de_voz_invalidos"],
     [{ ...LIMITES, SOUNDCRAFT_VOZ_CONFIANCA_MINIMA: "2" }, "limites_de_voz_invalidos"],
   ]) {
     const { resultado, capturas, corpos } = await c.falar("aumenta cinco no violão", [], { limites });

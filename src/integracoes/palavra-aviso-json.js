@@ -1,4 +1,4 @@
-import { normalizarPalavra, PALAVRA_PADRAO, palavraValida } from "../dominio/voz/palavra-de-aviso.js";
+import { FIM_PADRAO, normalizarPalavra, PALAVRA_PADRAO, palavraValida, somenteAPalavra } from "../dominio/voz/palavra-de-aviso.js";
 import { alterarServicoVoz, servicoVozVazio } from "../dominio/voz/configuracao-servico-voz.js";
 import { incrementar } from "./cadastros-json.js";
 
@@ -21,6 +21,7 @@ export function criarServicoVozJson(ler, alterar) {
 
 const atualDe = (banco) => ({
   palavra: banco.palavraDeAviso?.texto ?? PALAVRA_PADRAO,
+  ...(banco.palavraDeAviso?.fim && { fim: banco.palavraDeAviso.fim }),
   revisao: banco.palavraDeAviso?.revisao ?? 0,
   origem: banco.palavraDeAviso ? "configurada" : "padrao",
 });
@@ -29,13 +30,21 @@ const atualDe = (banco) => ({
 export function criarPalavraAvisoJson(ler, alterar) {
   return Object.freeze({
     consultar: () => ler(atualDe),
-    definir: ({ palavra, revisao }) => alterar((banco) => {
-      if (!palavraValida(palavra)) throw new RangeError("palavra_invalida");
+    definir: ({ palavra, fim, revisao }) => alterar((banco) => {
       const atual = atualDe(banco);
+      const inicio = palavra ?? atual.palavra;
+      const fechamento = fim ?? atual.fim;
+      if ((palavra === undefined && fim === undefined) || !palavraValida(inicio)
+        || !palavraValida(fechamento ?? FIM_PADRAO) || somenteAPalavra(inicio, fechamento ?? FIM_PADRAO)) {
+        throw new RangeError("palavra_invalida");
+      }
       if (revisao !== atual.revisao) throw new RangeError("conflito_revisao");
-      const texto = normalizarPalavra(palavra);
-      if (atual.origem === "configurada" && atual.palavra === texto) return { estado: "inalterado", ...atual };
-      banco.palavraDeAviso = { texto, revisao: incrementar(atual.revisao) };
+      const texto = normalizarPalavra(inicio);
+      const final = fechamento && normalizarPalavra(fechamento);
+      if (atual.origem === "configurada" && atual.palavra === texto && atual.fim === final) {
+        return { estado: "inalterado", ...atual };
+      }
+      banco.palavraDeAviso = { texto, ...(final && { fim: final }), revisao: incrementar(atual.revisao) };
       return { estado: "palavra_salva", ...atualDe(banco) };
     }),
   });

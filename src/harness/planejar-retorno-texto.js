@@ -32,7 +32,7 @@ export async function planejarRetornoTexto({ catalogo, opcoes, trechos = [] }, {
     const escolha = await escolher(acoes);
     if (escolha.estado === "fim") return acoes.length ? { estado: "proposta", acoes } : { estado: "sem_comando" };
     if (escolha.estado !== "operacao") return escolha;
-    if (acoes.length >= limiteAcoes) return { estado: "limite" };
+    if (limiteAcoes !== undefined && acoes.length >= limiteAcoes) return { estado: "limite" };
     const operacao = catalogo.operacoes.find(({ id }) => id === escolha.id);
     if (!operacao) return { estado: "interpretacao_invalida" };
 

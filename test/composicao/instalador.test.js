@@ -97,7 +97,7 @@ test("as três fichas apontam para campos reais e arquivos da revisão fixada", 
     const registro = porta.listar().find(({ id }) => id === ficha.operacao);
     assert.ok(ficha.nome && passos[ficha.teste]);
     assert.deepEqual(ficha.campos, registro.parametros.map(({ nome }) => nome)
-      .filter((nome) => !["adapter", "revisao", "limpar"].includes(nome)
+      .filter((nome) => !["adapter", "revisao", "limpar", "maximo-acoes"].includes(nome)
         && (ficha.tipo === "mesa" || (ficha.tipo === "transcricao") === ["python", "modelo"].includes(nome))));
   }
   assert.deepEqual(fichas[1].segredos, ["jev"]);
@@ -332,14 +332,14 @@ test("hash errado impede publicação e gravação dos caminhos até a nova tent
 test("provedor valida os limites na operação e consulta a presença sem ler a chave", async (t) => {
   const { porta, banco, chamadas } = terminal(t, { presente: (nome) => nome === "jev" });
   const { provedor } = criarInstalador({ porta }).passos;
-  const limites = { "confianca-minima": 0.8, "maximo-acoes": 2, "limiar-sim": 0.9, "limiar-nao": 0.1, passo: 5 };
+  const limites = { "confianca-minima": 0.8, "limiar-sim": 0.9, "limiar-nao": 0.1, passo: 5 };
   assert.equal((await provedor.executar({ ...limites, "limiar-nao": 1 })).estado, "falhou");
   assert.equal(banco.servicoVoz.consultar().revisao, 0);
   assert.equal((await provedor.executar(limites)).estado, "pronto");
   assert.equal((await provedor.executar(limites)).estado, "pronto");
   assert.equal(chamadas.length, 2);
   assert.deepEqual(banco.servicoVoz.consultar().interpretacao, {
-    adapter: "jev", confiancaMinima: 0.8, maximoAcoes: 2, limiarSim: 0.9, limiarNao: 0.1, passo: 5,
+    adapter: "jev", confiancaMinima: 0.8, limiarSim: 0.9, limiarNao: 0.1, passo: 5,
   });
 });
 

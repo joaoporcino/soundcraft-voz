@@ -29,7 +29,7 @@ function potencia(quadro) {
  * `trecho.nivelDbfs` é o nível médio só dos quadros com fala.
  * `receber` devolve, na ordem, `inicio` quando a fala começa e `trecho` (com `pcm`) ou `descartado` (com
  * `motivo`) quando ela termina. `inicio.emMs` e `trecho.fimMs` são a posição, no áudio da via, do começo e do
- * fim da fala. Trecho acima do máximo é descartado inteiro, sem cortar o pedido ao meio.
+ * fim da fala. Uma fala contínua pode ter vários blocos de transcrição. Só o último encerra o trecho.
  */
 export function criarDetectorDeFala({ taxa, ...ajustes }) {
   const { limiarDbfs, minimoFalaMs, silencioMs, maximoMs, margemMs } = { ...AJUSTES_DETECTOR_DE_FALA, ...ajustes };
@@ -50,29 +50,34 @@ export function criarDetectorDeFala({ taxa, ...ajustes }) {
         if (margem.length * QUADRO_MS > margemMs) margem.shift();
         return;
       }
-      trecho = { quadros: margem, falaMs: 0, soma: 0, silencioMs: 0, duracaoMs: margem.length * QUADRO_MS, longo: false };
+      trecho = { quadros: margem, falaMs: 0, soma: 0, silencioMs: 0, falaNoBloco: false };
       margem = [];
       eventos.push({ tipo: "inicio", emMs: posicaoMs - QUADRO_MS });
     }
-    trecho.duracaoMs += QUADRO_MS;
     trecho.silencioMs = fala ? 0 : trecho.silencioMs + QUADRO_MS;
     if (fala) {
+      trecho.falaNoBloco = true;
       trecho.falaMs += QUADRO_MS;
       trecho.soma += nivel;
     }
-    if (!trecho.longo) trecho.quadros.push(quadro);
-    if (!trecho.longo && trecho.duracaoMs > maximoMs) {
-      trecho.longo = true;
+    trecho.quadros.push(quadro);
+    const parcial = trecho.silencioMs < silencioMs;
+    if (parcial && trecho.quadros.length * QUADRO_MS < maximoMs) return;
+    if (trecho.falaMs < minimoFalaMs) {
+      eventos.push({ tipo: "descartado", motivo: "trecho_curto" });
+    } else {
+      eventos.push({
+        tipo: "trecho", pcm: juntar(trecho.quadros), fimMs: posicaoMs - trecho.silencioMs,
+        nivelDbfs: 10 * Math.log10(trecho.soma / (trecho.falaMs / QUADRO_MS)),
+        ...(parcial && { parcial: true }), ...(!trecho.falaNoBloco && { somenteSilencio: true }),
+      });
+    }
+    if (parcial) {
       trecho.quadros = [];
-      eventos.push({ tipo: "descartado", motivo: "trecho_longo" });
+      trecho.falaNoBloco = false;
+    } else {
+      trecho = null;
     }
-    if (trecho.silencioMs < silencioMs) return;
-    if (!trecho.longo) {
-      eventos.push(trecho.falaMs < minimoFalaMs ? { tipo: "descartado", motivo: "trecho_curto" }
-        : { tipo: "trecho", pcm: juntar(trecho.quadros), fimMs: posicaoMs - trecho.silencioMs,
-          nivelDbfs: 10 * Math.log10(trecho.soma / (trecho.falaMs / QUADRO_MS)) });
-    }
-    trecho = null;
   }
 
   return Object.freeze({

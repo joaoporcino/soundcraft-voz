@@ -721,12 +721,10 @@ test("PALAVRA-TIPO-DE-PEDIDO: dúvida, confiança baixa e resposta fora das opç
   }
 });
 
-test("PALAVRA-CADASTRO: evento ou pessoa mudados por voz invalidam o trecho que já estava na fila", async (t) => {
+test("PALAVRA-CADASTRO: evento mudado por voz invalida o trecho que já estava na fila", async (t) => {
   for (const [frase, roteiro, confere] of [
     ["seleciona o Ensaio geral", ["cadastro", "evento_selecionar", { id: "Ensaio geral" }, "fim"],
       (dados) => assert.equal(dados.cadastros.selecaoEvento.evento, "ensaio")],
-    ["inativa o Caio Fictício", ["cadastro", "pessoa_inativar", { id: "Caio Fictício" }, "fim"],
-      (dados) => assert.deepEqual(dados.cadastros.pessoasInativas, ["caio"])],
   ]) {
     const c = await preparar(t, { papelBia: "administrador" });
     c.banco.eventos.criarEvento({ id: "ensaio", nome: "Ensaio geral", participantes: [
@@ -988,13 +986,33 @@ test("VOZ-ESCUTA-REAL: anuncia antes de abrir, descarta sem palavra e ajusta só
   assert.deepEqual(aberta, { tipo: "escutando", palavra: "mesa de som" });
   assert.deepEqual(descarte, { tipo: "descarte", motivo: "sem_palavra" });
   assert.deepEqual(queda, { tipo: "via_encerrada", pessoa: "caio", via: 2, motivo: "desconexao" });
-  assert.deepEqual(pedido, { tipo: "pedido", pessoa: "bia", via: 29, estado: "aplicado_simulado" });
+  assert.deepEqual(pedido, {
+    tipo: "pedido", pessoa: "bia", via: 29, estado: "aplicado_simulado",
+    acoes: [{ posicao: 1, operacao_id: "ajustar_nivel", estado: "aplicado_simulado" }],
+  });
   assert.deepEqual([fim.estado, fim.contadores.pedidos, fim.contadores.sem_palavra], ["cancelado", 1, 1]);
   assert.deepEqual([e.abertos.size, e.sessoes.size, c.simulador.clientes], [0, 0, 0]);
   assert.equal((await documento(c)).cadastros.sessaoServico, null);
   const historico = await desfechos(c);
   assert.deepEqual(historico.map(({ pessoa_id, origem }) => [pessoa_id, origem]), [["bia", "cli"]]);
   assert.doesNotMatch(JSON.stringify([historico, e.linhas()]), /aumenta meu retorno|alto demais|chave-ficticia/);
+});
+
+test("VOZ-FIM-CONFIGURADO: CLI espera a expressão escolhida antes de enviar o pedido", async (t) => {
+  const c = await prepararEscuta(t);
+  c.banco.palavraDeAviso.definir({ fim: "encerrar agora", revisao: 0 });
+  const e = escuta(t, c, { extras: ["--encerramento", "explicito"], comHistorico: true,
+    frases: { 1000: "mesa de som aumenta meu retorno", 2000: "encerrar agora" } });
+  await e.pronto();
+  e.falar("usb", 1000);
+  for (let i = 0; i < 500 && e.transcritos.length < 1; i += 1) await esperar(2);
+  assert.deepEqual(e.pedidos, []);
+  assert.deepEqual(c.simulador.comandos, []);
+  e.falar("usb", 2000);
+  assert.equal(await e.execucao, 0);
+  assert.deepEqual(e.pedidos, Array(3).fill("aumenta meu retorno"));
+  assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
+  assert.equal(e.linhas().find(({ tipo }) => tipo === "escutando").fim, "encerrar agora");
 });
 
 test("PALAVRA-PAUSA: depois de ouvir só a palavra, o pedido seguinte ajusta o AUX da pessoa no simulador", async (t) => {
@@ -1015,6 +1033,7 @@ test("PALAVRA-PAUSA: depois de ouvir só a palavra, o pedido seguinte ajusta o A
   assert.match(linhas.at(-1), /palavra_sem_pedido=0 /);
   const entendido = linhas.indexOf("Pedido de bia: “aumenta meu retorno”.");
   assert.ok(entendido > 0 && linhas[entendido + 1].startsWith("pedido · bia"), linhas.join("\n"));
+  assert.ok(linhas.some((linha) => /1\. ajustar_nivel: aplicado_simulado/.test(linha)), linhas.join("\n"));
   assert.equal(linhas.filter((linha) => linha.includes("aumenta meu retorno")).length, 1);
 });
 
@@ -1085,13 +1104,12 @@ test("VOZ-ESCUTA-PEDIDO: o pedido entendido aparece só na saída legível, sem 
     assert.doesNotMatch(await retrato(c), /silencia|violao|viol.{1,2}o está/);
   }
 
-  // Incompleto, longo demais e invalidado: nada do texto, nem na saída legível.
+  // Incompleto e invalidado: nada do texto, nem na saída legível.
   for (const [motivo, partes, preparo] of [
     ["pedido_incompleto", [[3000], [5000]], () => {}],
     ["invalidado", [[3000]], (c) => c.banco.entradasComputador.definirUsbMesa({
       mesa: MESA, dispositivo: "Outro", api: "ASIO", revisao: c.banco.entradasComputador.consultar().revisao,
     })],
-    ["trecho_longo", [[3000, 7000], [4000, 9000]], () => {}],
   ]) {
     const c = await prepararEscuta(t);
     const e = escuta(t, c, { json: false, frases: { ...frases, 5000: undefined }, roteiro: [] });
@@ -1234,10 +1252,9 @@ test("VOZ-ESCUTA-REAL: faltas, limites misturados e falha do cofre recusam antes
     assert.deepEqual(e.linhas(), [{ estado: "recusado", motivo, ...campos, preencherEm: "Configurações da instalação" }]);
     assert.deepEqual([e.chamadas, e.pedidos, e.abertos.size, e.sessoes.size, c.simulador.conexoes], [[], [], 0, 0, 0]);
   };
-  await recusar({}, "configuracao_voz_incompleta", { faltam: ["python", "modelo", "confiancaMinima", "maximoAcoes", "passo"] });
+  await recusar({}, "configuracao_voz_incompleta", { faltam: ["python", "modelo", "confiancaMinima", "passo"] });
   c.banco.servicoVoz.definir(SERVICO);
   await recusar({ ambiente: { SOUNDCRAFT_VOZ_NOUL_SIM: "0.1" } }, "configuracao_voz_invalida", { invalidos: ["limiarSim", "limiarNao"] });
-  await recusar({ ambiente: { SOUNDCRAFT_VOZ_MAXIMO_ACOES: "0" } }, "configuracao_voz_invalida", { invalidos: ["maximoAcoes"] });
   await recusar({ segredos: null }, "credencial_jev_ausente", { faltam: ["credencialJev"] });
   await recusar({ segredos: { ...COFRE, ler() { throw Error("segredo"); } },
     ambiente: { TYPESAFE_API_KEY: "ficticia" } }, "cofre_indisponivel");
@@ -1351,6 +1368,84 @@ test("VOZ-ESCUTA-REAL: a simulação usa a chave do cofre e recusa quando o cofr
   const semCofre = await rodar({ ...COFRE, ler() { throw Error("segredo"); } });
   assert.deepEqual([semCofre.codigo, JSON.parse(semCofre.saida)], [1, { estado: "recusado", motivo: "cofre_indisponivel" }]);
   assert.equal(autorizacoes.length, 1);
+});
+
+test("VOZ-ADMIN: exclusão espera confirmação falada na via de origem", async (t) => {
+  const c = await prepararEscuta(t, { papelBia: "administrador" });
+  c.banco.equipes.criarEquipe({ id: "apoio", codigo: "apoio", nome: "Apoio" });
+  descartarTrocasPreparo(c.banco);
+  const e = escuta(t, c, { extras: COM_CADASTRO, comHistorico: true,
+    frases: { 1000: "mesa de som exclui a equipe Apoio", 2000: "confirmo" },
+    roteiro: ["cadastro", "equipe_excluir", { id: "Apoio" }, "fim"] });
+  await e.pronto();
+  e.falar("usb", 1000);
+  for (let i = 0; i < 1000 && !e.linhas().some(({ tipo }) => tipo === "confirmacao_solicitada"); i += 1) await esperar(2);
+  const desafio = e.linhas().find(({ tipo }) => tipo === "confirmacao_solicitada");
+  assert.ok(desafio, JSON.stringify(e.linhas()));
+  assert.deepEqual([desafio.via, desafio.posicao, desafio.operacao, desafio.parametros],
+    [29, 1, "equipe_excluir", { id: "apoio" }]);
+  assert.ok(c.banco.equipes.consultarEquipe("apoio"));
+  e.falar("mic", 2000);
+  await esperar(50);
+  assert.ok(c.banco.equipes.consultarEquipe("apoio"));
+  e.falar("usb", 2000);
+  assert.equal(await e.execucao, 0);
+  assert.equal(c.banco.equipes.consultarEquipe("apoio"), undefined);
+  assert.equal(e.linhas().find(({ tipo }) => tipo === "pedido").estado, "concluido");
+  assert.deepEqual(c.simulador.comandos, []);
+});
+
+test("VOZ-CONEXAO: escuta confirma endereço e revisão antes de salvar a conexão", async (t) => {
+  const c = await prepararEscuta(t, { papelBia: "administrador" });
+  const endereco = "127.0.0.1:9999";
+  const anterior = c.banco.conexaoMesa.consultar(MESA);
+  const e = escuta(t, c, { extras: COM_CADASTRO, comHistorico: true,
+    frases: { 1000: `mesa de som altera a conexão da Ui24R para ${endereco}`, 2000: "confirmo" },
+    roteiro: ["cadastro", "conexao_mesa_salvar", { mesa: "Ui24R", endereco }, "fim"] });
+  await e.pronto();
+  e.falar("usb", 1000);
+  for (let i = 0; i < 1000 && !e.linhas().some(({ tipo }) => tipo === "confirmacao_solicitada"); i += 1) await esperar(2);
+  const desafio = e.linhas().find(({ tipo }) => tipo === "confirmacao_solicitada");
+  assert.ok(desafio, JSON.stringify(e.linhas()));
+  assert.deepEqual(desafio.parametros, { mesa: MESA, endereco, adapter: "fork-fixado", revisao: anterior.revisao });
+  assert.deepEqual(c.banco.conexaoMesa.consultar(MESA), anterior);
+  e.falar("usb", 2000);
+  assert.equal(await e.execucao, 0);
+  assert.deepEqual(c.banco.conexaoMesa.consultar(MESA), { mesa: MESA, endereco, adapter: "fork-fixado", revisao: anterior.revisao + 1 });
+  assert.equal(e.linhas().find(({ tipo }) => tipo === "pedido").estado, "concluido");
+  assert.deepEqual(c.simulador.comandos, []);
+});
+
+test("VOZ-CONEXAO: saída legível orienta reiniciar a escuta após salvar", async (t) => {
+  const c = await prepararEscuta(t, { papelBia: "administrador" });
+  const endereco = "127.0.0.1:9999";
+  const e = escuta(t, c, { extras: COM_CADASTRO, comHistorico: true, json: false,
+    frases: { 1000: `mesa de som altera a conexão da Ui24R para ${endereco}`, 2000: "confirmo" },
+    roteiro: ["cadastro", "conexao_mesa_salvar", { mesa: "Ui24R", endereco }, "fim"] });
+  await e.pronto();
+  e.falar("usb", 1000);
+  for (let i = 0; i < 1000 && !e.linhas().some((linha) => linha.startsWith("Confirme a ação")); i += 1) await esperar(2);
+  assert.ok(e.linhas().some((linha) => linha.includes(endereco)), e.linhas().join("\n"));
+  e.falar("usb", 2000);
+  for (let i = 0; i < 1000 && !e.linhas().some((linha) => linha.includes("Reinicie a escuta")); i += 1) await esperar(2);
+  assert.ok(e.linhas().some((linha) => linha.includes("Conexão alterada. Reinicie a escuta")), e.linhas().join("\n"));
+  e.terminar();
+  assert.equal(await e.execucao, 0);
+});
+
+test("VOZ-CONSULTA: a escuta apresenta o resultado autorizado sem enviá-lo ao intérprete", async (t) => {
+  const c = await prepararEscuta(t, { papelBia: "administrador" });
+  const e = escuta(t, c, { extras: COM_CADASTRO, comHistorico: true,
+    frases: { 1000: "mesa de som lista as pessoas" }, roteiro: ["cadastro", "pessoa_listar", "fim"] });
+  await e.pronto();
+  e.falar("usb", 1000);
+  assert.equal(await e.execucao, 0);
+  const pedido = e.linhas().find(({ tipo }) => tipo === "pedido");
+  assert.equal(pedido.estado, "concluido");
+  assert.ok(pedido.acoes[0].consulta.pessoas.some(({ nome }) => nome === "Bia Fictícia"));
+  assert.ok(e.pedidos.every((texto) => texto === "lista as pessoas"));
+  assert.doesNotMatch(JSON.stringify(await desfechos(c)), /Bia Fictícia|"consulta"/);
+  assert.deepEqual(c.simulador.comandos, []);
 });
 
 test("VOZ-ESCUTA-REAL: cadastro opt-in usa o histórico local e a credencial do ambiente só sem entrada no cofre", async (t) => {

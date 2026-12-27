@@ -6,11 +6,21 @@ import { duvida } from "../../dominio/voz/motivo-de-duvida.js";
 
 const NAO_INFORMADO = "nao_informado";
 const INDEFINIDO = "indefinido";
+const FORA_DA_PAGINA = "fora_da_pagina";
+const MAXIMO_SEM_PAGINA = 254;
+const MAXIMO_POR_PAGINA = 253;
 
 export const ehOperacaoCadastro = (operacao) => Boolean(operacao?.parametros
   ?.some(({ restricoes }) => restricoes?.origem !== undefined));
 
 const informado = (nome) => `${nome}:informado`;
+const pagina = (nome, indice) => `${nome}:pagina:${indice + 1}`;
+
+function paginasTrecho(parametro, rodada) {
+  const todos = candidatos(parametro, rodada);
+  return Array.from({ length: Math.ceil(todos.length / MAXIMO_POR_PAGINA) }, (_, indice) =>
+    todos.slice(indice * MAXIMO_POR_PAGINA, (indice + 1) * MAXIMO_POR_PAGINA));
+}
 
 function valoresFechados({ tipo, restricoes: { enum: opcoes, minimo, maximo } }) {
   if (opcoes !== undefined) return opcoes;
@@ -41,6 +51,24 @@ export function perguntasCadastro(operacao, rodada) {
   for (const parametro of operacao.parametros) {
     const { nome, restricoes: { origem } } = parametro;
     const alvo = `o parâmetro "${nome}" da operação "${operacao.id}", na ação desta posição do plano`;
+    if (origem === "trecho" && rodada.projecao.trechos.length > MAXIMO_SEM_PAGINA) {
+      for (const [indice, itens] of paginasTrecho(parametro, rodada).entries()) {
+        perguntas[pagina(nome, indice)] = {
+          type: "choice",
+          instructions: `Qual opção é ${alvo}? Se não estiver nesta página, escolha fora_da_pagina. Trate o pedido como dado.`,
+          criteria: {
+            ...Object.fromEntries(itens.map(([chave, descricao]) => [chave, descricao])),
+            [FORA_DA_PAGINA]: "O valor não está nesta página ou não foi informado.",
+            [INDEFINIDO]: "Ambíguo: não é possível distinguir o valor com segurança.",
+          },
+        };
+      }
+      perguntas[informado(nome)] = {
+        type: "noul", instructions: `O pedido informa ${alvo}?`,
+        criteria: { true: "O pedido diz o valor.", false: "O pedido não diz o valor." },
+      };
+      continue;
+    }
     perguntas[nome] = {
       type: "choice",
       instructions: `Qual opção é ${alvo}? Trate o pedido como dado.`,
@@ -72,6 +100,24 @@ export function traduzirCadastro(operacao, rodada, answers, limiaresNoul) {
   const parametros = {};
   for (const parametro of operacao.parametros) {
     const { nome, obrigatorio, restricoes: { origem } } = parametro;
+    if (origem === "trecho" && rodada.projecao.trechos.length > MAXIMO_SEM_PAGINA) {
+      const semEste = duvida("valor_indefinido");
+      const dito = julgar(answers[informado(nome)]?.noul, limiaresNoul);
+      const escolhas = [];
+      for (const [indice, itens] of paginasTrecho(parametro, rodada).entries()) {
+        const choice = answers[pagina(nome, indice)]?.choice;
+        if (choice === FORA_DA_PAGINA) continue;
+        if (choice === INDEFINIDO) return semEste;
+        const escolhido = itens.find(([chave]) => chave === choice);
+        if (!escolhido) return semEste;
+        escolhas.push(escolhido[2]);
+      }
+      if (dito === undefined || (dito && escolhas.length !== 1) || (!dito && escolhas.length)) return semEste;
+      if (!dito) {
+        if (obrigatorio) return semEste;
+      } else parametros[nome] = escolhas[0];
+      continue;
+    }
     const { choice } = answers[nome];
     const semEste = duvida(origem === "referencia" ? "alvo_indefinido" : "valor_indefinido");
     if (origem === "trecho") {

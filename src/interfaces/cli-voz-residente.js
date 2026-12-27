@@ -49,7 +49,8 @@ function linhaDeTeste(evento) {
   if (tipo === "aviso") {
     const entradas = vias.map((via) =>
       `${via.microfone ?? via.dispositivo} (${via.api}, via ${via.via}) · ${via.pessoa ?? "sem pessoa"}`);
-    return `Teste do microfone. Nada é gravado nem enviado. Fale; Ctrl+C encerra.\n${texto(`Escuta de ${entradas.join(", ")}.`)}`;
+    const fim = evento.fim ? ` Diga “${texto(evento.fim)}” para fechar o pedido.` : "";
+    return `Teste do microfone. Nada é gravado nem enviado. Fale; Ctrl+C encerra.${fim}\n${texto(`Escuta de ${entradas.join(", ")}.`)}`;
   }
   return linhaDeEscuta(evento);
 }
@@ -61,8 +62,14 @@ function linhaDeEscuta(evento) {
       `${via.microfone ?? via.dispositivo} (${via.api}, via ${via.via}) · ${via.pessoa ?? "sem pessoa"}`);
     return texto(`Escuta de ${entradas.join(", ")}. Palavra de aviso “${palavra}”. Mesa ${endereco}. ${envio}`);
   }
+  if (tipo === "escutando" && evento.fim) return texto(`Escutando. Diga “${palavra}”, o pedido e “${evento.fim}” para concluir.`);
   if (tipo === "escutando") return texto(`Escutando. Diga “${palavra}” e o pedido. Se fizer uma pausa, comece o pedido em até 5 segundos.`);
   if (tipo === "palavra_ouvida") return texto(`Ouvi “${palavra}”. Diga o pedido.`);
+  if (tipo === "confirmacao_solicitada") {
+    const parametros = Object.entries(evento.parametros ?? {})
+      .map(([chave, valor]) => `${chave}: ${typeof valor === "object" ? JSON.stringify(valor) : valor}`).join(", ");
+    return texto(`Confirme a ação ${evento.posicao} (${evento.operacao}), ${parametros}. Diga “confirmo” ou “cancelo” na mesma via.`);
+  }
   if (tipo === "descarte") return `Descartado: ${DESCARTES[motivo] ?? motivo}.`;
   if (tipo === "pedido_entendido") return `Pedido de ${texto(pessoa)}: “${texto(evento.pedido)}”.`;
   if (tipo === "pedido" && estado === "duvida") {
@@ -70,11 +77,22 @@ function linhaDeEscuta(evento) {
     const frase = DUVIDAS[motivo] ?? `Motivo: ${String(motivo).replaceAll("_", " ")}.`;
     return texto([`Pedido de ${pessoa}: dúvida. ${frase}`, evento.registro].filter(Boolean).join(" · "));
   }
+  if (tipo === "pedido" && (evento.acoes?.length || evento.pendentes?.length)) {
+    const detalhes = [
+      ...(evento.acoes ?? []).map((acao) => `  ${acao.posicao}. ${acao.operacao ?? acao.operacao_id}: ${acao.resultado ?? acao.estado}${acao.motivo ? ` (${acao.motivo})` : ""}${acao.consulta ? ` · ${JSON.stringify(acao.consulta)}` : ""}`),
+      ...(evento.pendentes ?? []).map((acao) => `  ${acao.posicao}. ${acao.operacao ?? acao.operacao_id}: não tentada`),
+    ];
+    const mudouConexao = evento.acoes?.some((acao) => (acao.operacao ?? acao.operacao_id) === "conexao_mesa_salvar"
+      && (acao.resultado ?? acao.estado) === "concluido");
+    return texto([tipo, pessoa, estado, motivo, evento.registro].filter(Boolean).join(" · "))
+      + "\n" + detalhes.map(texto).join("\n")
+      + (mudouConexao ? "\nConexão alterada. Reinicie a escuta para usar a nova configuração." : "");
+  }
   if (tipo) return texto([tipo, pessoa ?? evento.microfone, estado, motivo, evento.registro].filter(Boolean).join(" · "));
   if (contadores) return `${estado} · ${Object.entries(contadores).map(([nome, n]) => nome + "=" + n).join(" ")}`;
   return JSON.stringify(evento);
 }
-export async function executarCliEscuta({ mesa, cadastro }, {
+export async function executarCliEscuta({ mesa, cadastro, encerramento }, {
   publicar, ambiente, fetchJev, sinalAbortar, registro, cadastros, vozResidente, segredos, terminal, instalacao,
 }) {
   const { escutarMicrofones } = await import("../composicao/voz-residente.js");
@@ -83,18 +101,19 @@ export async function executarCliEscuta({ mesa, cadastro }, {
     const publicado = { ...evento };
     delete publicado.pedido;
     publicar(publicado, linhaDeEscuta(evento));
+    return true;
   };
-  const resultado = await escutarMicrofones({ mesa, cadastro, sinal: sinalAbortar }, {
+  const resultado = await escutarMicrofones({ mesa, cadastro, encerramento, sinal: sinalAbortar }, {
     ...vozResidente, banco: cadastros, ambiente, fetchImpl: fetchJev, registro, aoEvento: anunciar, segredos, terminal, caminhoBanco: instalacao.caminhoPadrao,
   });
   anunciar(resultado);
   return resultado.estado === "cancelado" ? 0 : 1;
 }
 
-export async function executarCliTesteEscuta(_, { publicar, ambiente, sinalAbortar, cadastros, vozResidente }) {
+export async function executarCliTesteEscuta({ encerramento }, { publicar, ambiente, sinalAbortar, cadastros, vozResidente }) {
   const { testarMicrofones } = await import("../composicao/voz-residente.js");
   const anunciar = (evento) => publicar(evento, linhaDeTeste(evento));
-  const resultado = await testarMicrofones({ sinal: sinalAbortar }, {
+  const resultado = await testarMicrofones({ sinal: sinalAbortar, encerramento }, {
     ...vozResidente, banco: cadastros, ambiente, aoEvento: anunciar,
   });
   anunciar(resultado);
@@ -102,14 +121,16 @@ export async function executarCliTesteEscuta(_, { publicar, ambiente, sinalAbort
 }
 
 export async function executarCliResidenteVoz({
+  encerramento,
   config: arquivo, mesa, audios, cadastro, passo, "prazo-ms": prazoMs, "maximo-na-fila": maximoNaFila,
   "espera-maxima-ms": esperaMaximaMs, "autorizar-local": autorizarLocal, "autorizar-jev": autorizarJev,
 }, { publicar, ambiente, fetchJev, sinalAbortar, registro, cadastros, vozResidente, segredos }) {
   const { simularResidenteVoz } = await import("../composicao/voz-residente.js");
   const resultado = await simularResidenteVoz({
-    arquivo, mesa, audios, cadastro, passo, prazoMs, maximoNaFila, esperaMaximaMs, autorizarLocal, autorizarJev, sinal: sinalAbortar,
+    arquivo, mesa, audios, cadastro, passo, prazoMs, maximoNaFila, esperaMaximaMs, autorizarLocal, autorizarJev, sinal: sinalAbortar, encerramento,
   }, {
-    ...vozResidente, banco: cadastros, ambiente, fetchImpl: fetchJev, registro, aoEvento: publicar, segredos,
+    ...vozResidente, banco: cadastros, ambiente, fetchImpl: fetchJev, registro,
+    aoEvento: (evento) => { publicar(evento); return true; }, segredos,
   });
   publicar(resultado);
   return resultado.estado === "concluido" ? 0 : 1;

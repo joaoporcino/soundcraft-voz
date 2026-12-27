@@ -3,7 +3,7 @@
  * pedido e um rótulo formado pelas palavras ditas: nem o ID local nem palavra não citada podem sair.
  * A autorização e a consulta dos cadastros são do chamador.
  */
-import { gerarCandidatosTrecho } from "./candidatos-trecho.js";
+import { gerarCandidatosTrechoPaginados } from "./candidatos-trecho.js";
 
 const PALAVRA = /[\p{L}\p{N}](?:\S*[\p{L}\p{M}\p{N}])?/gu;
 /** Palavras de ligação não bastam para citar um cadastro. */
@@ -37,7 +37,7 @@ export function montarContextoCadastro({ pedido, catalogo, cadastros = {}, revis
   const projecao = { pedido, plano: [] };
 
   if (parametros.some(({ restricoes }) => restricoes.origem === "trecho")) {
-    const gerados = gerarCandidatosTrecho(pedido);
+    const gerados = gerarCandidatosTrechoPaginados(pedido);
     if (!gerados.valido) return { valido: false, erro: gerados.erro };
     projecao.trechos = gerados.trechos;
   }

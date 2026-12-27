@@ -5,6 +5,7 @@
 import { identificadorDoNome, mesmoNome } from "./identificador-cadastro.js";
 
 const recusado = (motivo) => ({ estado: "recusado", motivo });
+const politicaAclPendente = () => recusado("politica_acl_pendente");
 
 /** Nome novo: recusa homônimo, ativo ou inativo, e deriva o ID. */
 function itemNovo(tipo, parametros, { existentes }) {
@@ -24,9 +25,9 @@ function renomear(tipo, parametros, { existentes }) {
     ? recusado("nome_duplicado") : { parametros };
 }
 
-function atualizarEquipamento(parametros, portas) {
+function atualizarCadastro(tipo, parametros, portas) {
   if (Object.keys(parametros).length < 2) return recusado("alteracao_invalida");
-  return parametros.nome === undefined ? { parametros } : renomear("modelo.equipamento", parametros, portas);
+  return parametros.nome === undefined ? { parametros } : renomear(tipo, parametros, portas);
 }
 
 function removerVinculo({ equipamento }, { mesa, vinculosDe, revisaoVinculos }) {
@@ -112,6 +113,28 @@ function trocarEtapa({ id }, { eventoAtual, etapas }) {
 }
 
 export const PARAMETROS_LOCAIS = Object.freeze({
+  pessoa_consultar: (parametros) => ({ parametros }),
+  pessoa_listar: () => ({ parametros: { inativas: false } }),
+  equipe_consultar: (parametros) => ({ parametros }),
+  equipe_listar: () => ({ parametros: {} }),
+  papel_consultar: (parametros) => ({ parametros }),
+  papel_listar: () => ({ parametros: {} }),
+  equipamento_consultar: (parametros) => ({ parametros }),
+  equipamento_listar: () => ({ parametros: { inativos: false } }),
+  evento_consultar: (parametros) => ({ parametros }),
+  evento_listar: () => ({ parametros: {} }),
+  conexao_mesa_salvar({ mesa, endereco }, portas) {
+    if (!portas.mesaAtiva(mesa)) return recusado("mesa_nao_encontrada_ou_inativa");
+    const atual = portas.conexaoMesa(mesa);
+    return { parametros: { mesa, endereco, adapter: "fork-fixado", revisao: atual?.revisao ?? 0 } };
+  },
+  // O mesmo ID pode herdar concessões órfãs; falta política para o efeito sobre a ACL.
+  papel_cadastrar: politicaAclPendente,
+  papel_atualizar: (parametros, portas) => atualizarCadastro("modelo.papel", parametros, portas),
+  papel_excluir: politicaAclPendente,
+  equipe_excluir: (parametros) => ({ parametros }),
+  // Excluir o evento também remove regras ACL do contexto.
+  evento_excluir: politicaAclPendente,
   pessoa_cadastrar: (parametros, portas) => itemNovo("modelo.pessoa", parametros, portas),
   equipamento_cadastrar(parametros, portas) {
     const novo = itemNovo("modelo.equipamento", parametros, portas);
@@ -129,18 +152,23 @@ export const PARAMETROS_LOCAIS = Object.freeze({
   },
   pessoa_atualizar: (parametros, portas) => renomear("modelo.pessoa", parametros, portas),
   pessoa_inativar: (parametros) => ({ parametros }),
+  pessoa_reativar: (parametros) => ({ parametros }),
   pessoa_associar_papel: vinculo,
   pessoa_remover_papel: vinculo,
   pessoa_associar_equipamento: vinculo,
   pessoa_remover_equipamento: vinculo,
+  equipe_criar: (parametros, portas) => itemNovo("modelo.equipe", parametros, portas),
+  equipe_atualizar: (parametros, portas) => atualizarCadastro("modelo.equipe", parametros, portas),
   equipe_adicionar_integrante: vinculo,
   equipe_remover_integrante: vinculo,
-  equipamento_atualizar: atualizarEquipamento,
+  equipamento_atualizar: (parametros, portas) => atualizarCadastro("modelo.equipamento", parametros, portas),
   equipamento_inativar: (parametros) => ({ parametros }),
+  equipamento_reativar: (parametros) => ({ parametros }),
   vinculo_entrada_remover: removerVinculo,
   vinculo_retorno_definir: definirRetorno,
   vinculo_retorno_remover: removerRetorno,
   evento_criar: (parametros, portas) => itemNovo("modelo.evento", parametros, portas),
+  evento_atualizar: (parametros, portas) => renomear("modelo.evento", parametros, portas),
   evento_adicionar_participante: naEscala(adicionarParticipante),
   evento_remover_participante: naEscala(removerParticipante),
   evento_adicionar_equipamento: naEscala(adicionarEquipamento),
@@ -149,3 +177,6 @@ export const PARAMETROS_LOCAIS = Object.freeze({
   evento_encerrar: encerrarEvento,
   evento_etapa_trocar: trocarEtapa,
 });
+
+/** A mesma regra que recusa o despacho informa o bloqueio antes de qualquer ação do plano. */
+export const bloqueadaPorPoliticaAcl = (operacao) => PARAMETROS_LOCAIS[operacao] === politicaAclPendente;

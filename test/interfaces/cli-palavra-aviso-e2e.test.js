@@ -46,4 +46,8 @@ test("a palavra de aviso é consultada e alterada pela CLI, com padrão sem rees
   assert.deepEqual((await definir("ô técnica", 1)).resposta, { estado: "inalterado", aviso });
   assert.deepEqual((await consultar()).resposta, { estado: "lido", aviso });
   assert.deepEqual(abrirBancoJsonTeste(arquivo).palavraDeAviso.consultar(), aviso);
+  const fim = await rodar(["instalacao", "palavra-aviso", "definir", "--fim", "  pode   executar ", "--revisao", "1"]);
+  assert.deepEqual(fim.resposta.aviso, { ...aviso, fim: "pode executar", revisao: 2 });
+  assert.deepEqual((await definir("PÓDE executar!", 2)).resposta, { estado: "recusado", motivo: "palavra_invalida" });
+  assert.deepEqual((await definir("mesa", 2)).resposta.aviso, { ...aviso, palavra: "mesa", fim: "pode executar", revisao: 3 });
 });

@@ -83,7 +83,7 @@ export async function criarLacoVozMesa({
   const historico = new Map();
   const laco = criarLacoVozPiloto({
     banco, mesa: operacoes, processamentos, registrarUso, limiteBytes: LIMITE_BYTES,
-    maximoAcoes: limites.maximoAcoes, confiancaMinima: limites.confiancaMinima, passo, mesaId: mesa, historico,
+    confiancaMinima: limites.confiancaMinima, passo, mesaId: mesa, historico,
   });
   return {
     config,

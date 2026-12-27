@@ -1,4 +1,4 @@
-import { gerarCandidatosTrecho } from "./candidatos-trecho.js";
+import { gerarCandidatosTrechoPaginados } from "./candidatos-trecho.js";
 import { criarPlanoAcoes } from "./criar-plano-acoes.js";
 import { resolverReferenciaContexto } from "./resolver-referencia-contexto.js";
 import { resolverReferenciasAcoes } from "./resolver-referencias-acoes.js";
@@ -154,7 +154,7 @@ function validarTrechos(acao, operacao, texto) {
   const ditos = operacao.parametros.filter(({ nome, restricoes }) => restricoes.origem === "trecho"
     && Object.hasOwn(acao.parametros, nome) && acao.parametros[nome] !== null);
   if (!ditos.length) return null;
-  const gerados = gerarCandidatosTrecho(texto);
+  const gerados = gerarCandidatosTrechoPaginados(texto);
   if (!gerados.valido) return { erro: "limite_trechos" };
   const fora = ditos.find(({ nome }) => !gerados.trechos.includes(acao.parametros[nome]));
   return fora ? { erro: "trecho_fora_do_pedido", parametro: fora.nome } : null;

@@ -7,6 +7,8 @@ import { ehTerminalLocal } from "../casos-de-uso/acesso/index.js";
 const parametro = (nome, tipo, descricao, extras = {}) => ({ nome, tipo, descricao, obrigatorio: true, ...extras });
 
 export function criarCatalogoVozResidente({ simular, escutar, testar }) {
+  const encerramento = parametro("encerramento", "enum", "Automático por pausa ou explícito pela expressão de fim.",
+    { obrigatorio: false, valores: ["automatico", "explicito"] });
   const mesa = parametro("mesa", "texto", "ID da mesa cadastrada em loopback, para escolher entre várias.", { obrigatorio: false });
   const cadastro = parametro("cadastro", "booleano",
     "true para o pedido também poder ser um cadastro, gravado de verdade no banco local; só a mesa é simulada.",
@@ -15,14 +17,14 @@ export function criarCatalogoVozResidente({ simular, escutar, testar }) {
   return [{
     id: "voz_escutar",
     descricao: "Autoriza a escuta dos microfones e o envio ao intérprete do texto após a palavra de aviso. Ctrl+C encerra.",
-    parametros: [mesa, cadastro],
+    parametros: [mesa, cadastro, encerramento],
     exposicao: { cli: { caminho: ["voz", "escutar"] } },
     autorizar,
     executar: escutar,
   }, {
     id: "voz_testar",
     descricao: "Testa os microfones e mostra o que foi entendido, sem gravar nem enviar. Ctrl+C encerra.",
-    parametros: [],
+    parametros: [encerramento],
     exposicao: { cli: { caminho: ["voz", "testar"], somenteTexto: true } },
     semEscritaLocal: true,
     autorizar,
@@ -40,7 +42,8 @@ export function criarCatalogoVozResidente({ simular, escutar, testar }) {
       parametro("maximo-na-fila", "inteiro", "Trechos que podem esperar a transcrição.",
         { obrigatorio: false, minimo: 1, valorPadrao: 8 }),
       parametro("espera-maxima-ms", "inteiro", "Espera além da qual um trecho é descartado.",
-        { obrigatorio: false, minimo: 1, valorPadrao: 10_000 }),
+        { obrigatorio: false, minimo: 1 }),
+      encerramento,
       cadastro,
       parametro("autorizar-local", "booleano", "Autoriza tratar o áudio neste computador."),
       parametro("autorizar-jev", "booleano", "Autoriza enviar o pedido ao intérprete."),

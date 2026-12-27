@@ -17,14 +17,20 @@ Comandos completos e entendidos passam pelas validações e pela ACL do executor
 
 ## Loop de interpretação com Jev
 
+**Decisão de 26/12/2026.** Na voz, o laço não tem teto de ações nem prazo global. O plano cresce até `fim`, dúvida, repetição sem progresso, falha ou cancelamento. Cada rodada recebe as ações planejadas e a posição atual. O preflight continua anterior ao primeiro efeito. O prazo de comunicação e os limites de tamanho do transporte são por chamada. O ensaio de texto conserva seu limite próprio.
+
+**Limite atual da implementação:** retirar o teto do laço não elimina os limites de entrada. No cadastro, trechos podem ser divididos em perguntas paginadas, conforme o [adapter Jev](integracoes/adapters/jev.md). A geração, a projeção e o transporte mantêm limite de bytes, inclusive 64 KiB por chamada. O tratamento de pedidos que ultrapassem esses limites ainda depende de segmentação que preserve contexto e validação integral; o pedido é recusado sem efeito, não truncado.
+
+Durante a execução, o harness separa o que foi feito, recusado, ficou sem confirmação ou não foi tentado. O usuário decidiu que uma recusa conhecida permitirá seguir ações comprovadamente independentes e novamente autorizadas. Essa continuação ainda não está implementada: alvos diferentes não provam independência semântica. Por enquanto, a primeira falha interrompe o pedido e as demais ações ficam pendentes. Não há reenvio. O resultado conserva a ordem e as posições originais.
+
 Jev é o provedor escolhido para este fluxo. O harness mantém o pedido original, a projeção autorizada do contexto e do catálogo, as ações planejadas e a posição atual. O Jev interpreta a linguagem do pedido, incluindo paráfrases, referências implícitas, negações, condições e a cobertura do plano. O harness coordena rodadas e verifica formato, referências e progresso. A interpretação de texto livre dispensa gramática local de frases e segmentação obrigatória. A política de envio segue a [gestão do contexto](#gestão-do-contexto-e-execução).
 
 O catálogo `harness.v1` é a projeção dos registros da aplicação expostos ao harness. Os candidatos a argumentos vêm de consultas autorizadas para a sessão. O adapter traduz os registros e candidatos para o provedor. A integração segue o [critério de aceite das interfaces](interfaces/indice.md#critério-de-aceite-da-integração-com-o-catálogo).
 
 1. **Escolher a próxima ação.** Para o pedido integral e o plano atual, o adapter apresenta os IDs disponíveis no catálogo mais `fim` e `duvida`. Cada ID representa uma operação da aplicação. `fim` indica que o plano já representa tudo o que foi pedido, com ordem, condições e negações respeitadas. `duvida` indica informação ausente, ambiguidade ou pedido que o catálogo e o contexto disponíveis não conseguem representar.
 2. **Resolver os argumentos.** Se Jev escolher uma operação, o adapter apresenta somente perguntas e candidatos aplicáveis àquela ação. A resposta é associada à posição atual e convertida em ação tipada. O harness acrescenta a ação ao plano após as verificações locais e volta à escolha. Uma operação pode ocupar várias posições. Um conjunto de fontes com os mesmos parâmetros pode ocupar uma única posição quando o contrato da operação aceitar múltiplos alvos.
-3. **Concluir ou descartar.** `fim` com plano preenchido encaminha a proposta inteira ao preflight. `fim` com plano vazio encerra sem ação. `duvida`, resposta inválida, perda de vigência, cancelamento, prazo vencido, limite esgotado ou repetição sem progresso encerram sem encaminhar as ações já reunidas. Os limites de rodadas, ações, prazo e custo vêm da configuração do fluxo. `fim` e `duvida` são resultados internos da interpretação, fora do catálogo de operações executáveis.
-4. **Executar a proposta validada.** Depois do preflight, o executor revalida permissões, alvos e revisões aplicáveis antes de cada efeito. Executa na ordem do plano. Recusa, cancelamento, falha ou entrega desconhecida interrompem a fila. Na mesa, entrega desconhecida exige nova leitura e não é reenviada automaticamente. Efeitos já observados permanecem registrados.
+3. **Concluir ou descartar.** `fim` com plano preenchido encaminha a proposta inteira ao preflight. `fim` com plano vazio encerra sem ação. `duvida`, resposta inválida, perda de vigência, cancelamento, prazo vencido, limite esgotado ou repetição sem progresso encerram sem encaminhar as ações já reunidas. Os limites dependem da composição do fluxo. `fim` e `duvida` são resultados internos da interpretação, fora do catálogo de operações executáveis.
+4. **Executar a proposta validada.** Depois do preflight, o executor revalida permissões, alvos e revisões aplicáveis antes de cada efeito. Executa na ordem do plano. Recusa, cancelamento, falha ou entrega desconhecida interrompem a execução. Na mesa, entrega desconhecida exige nova leitura e não é reenviada automaticamente. Efeitos já observados permanecem registrados.
 
 O encerramento do loop depende do julgamento semântico do Jev sobre o plano atual. A checagem local de progresso usa ações tipadas e as posições aceitas. Uma proposta idêntica a ação já planejada, sem evidência que permita distinguir nova ocorrência, encerra por dúvida. A verificação de argumentos e autorização pertence ao contrato da operação e continua obrigatória. No recorte de ajuste absoluto, obter a observação da mesa na sessão de controle antes do efeito.
 
@@ -46,7 +52,7 @@ O [cadastro por voz](#cadastros-por-voz) usa os mesmos códigos para a dúvida d
 
 ### Ações do plano
 
-Cada ação do plano é `{ posicao, operacao_id, parametros }`. O laço confere `parametros` contra a declaração da operação no catálogo: nomes, obrigatoriedade, tipos, enum e limites. Uma referência precisa ser uma das opções oferecidas. A regra entre parâmetros, como a de `ajustar_nivel`, é injetada pela composição, e o preflight e o executor seguem com as próprias conferências. Operação sem parâmetros entra no plano sem rodada de argumentos. A repetição compara a operação e todos os parâmetros. O limite de ações é um parâmetro do laço.
+Cada ação do plano é `{ posicao, operacao_id, parametros }`. O laço confere `parametros` contra a declaração da operação no catálogo: nomes, obrigatoriedade, tipos, enum e limites. Uma referência precisa ser uma das opções oferecidas. A regra entre parâmetros, como a de `ajustar_nivel`, é injetada pela composição, e o preflight e o executor seguem com as próprias conferências. Operação sem parâmetros entra no plano sem rodada de argumentos. A repetição compara a operação e todos os parâmetros. O limite de ações é opcional no laço de texto e ausente no de voz.
 
 ### Primeiro cenário de avaliação
 
@@ -188,7 +194,7 @@ O preflight recebe pedido, catálogo, retrato e resposta comum para validação 
 
 O preflight aceita somente resposta `proposta`; exige os campos documentados do pedido, correlação dos IDs, versão `harness.v1`, retrato com `retrato_id` correspondente e lista de entidades. Para esta fila, uma origem `transcricao` exige `origem_voz` não nula e resolvida no retrato; texto digitado pode ter origem nula. Para esta fila, exige retrato e catálogo `completa_no_escopo`; versões parciais impedem provar cobertura e unicidade dentro do escopo. Valida o catálogo inteiro conforme seus campos estruturais documentados, IDs globais únicos e nomes de parâmetros únicos; exige operação e parâmetros conhecidos, todos os obrigatórios presentes, nenhum parâmetro adicional e tipo estrutural correspondente por ação. Tipos verificáveis são texto, número finito, inteiro, booleano, enum como escalar JSON, objeto, lista e referência local. No recorte experimental proposto para escalares, `null` só é aceito quando `nulo_permitido` for literalmente `true`: presença com `null` satisfaz obrigatoriedade e o valor nulo não é submetido a enum ou limites numéricos; a declaração das demais restrições ainda deve ser válida. Para referência, objeto e lista, `null` é recusado. Todo parâmetro `objeto` ou `lista` do catálogo exige `restricoes.schema` do [subconjunto fechado](#fonte-dos-schemas-de-parâmetros), ou o lote é recusado com `schema_catalogo_invalido`; o valor é conferido contra esse schema. A validação usa a cópia das ações que segue no plano. Valor de parâmetro com `origem: "trecho"` precisa ser um dos [trechos](#declaração-no-harness-e-candidatos-de-trecho) do texto do pedido, gerados com os limites padrão, ou o lote é recusado com `trecho_fora_do_pedido` (`limite_trechos` quando o texto excede o limite). Uma referência também pode ser `{tipo,acao}`, sobre o item de uma [ação anterior](#contexto-local-do-cadastro): posição própria resulta em `referencia_a_propria_acao`, posterior em `referencia_a_acao_posterior`, operação que não cria o tipo em `referencia_a_acao_incompativel`. Uma ação recusada derruba o lote inteiro, portanto nenhuma referência a ela sobrevive. A operação do catálogo pode trazer `cria`, texto não vazio. Referência não nula exige objeto fechado `{tipo,id,escopo}`, tipo esperado e correspondência única no retrato. O resultado válido inclui o plano estrutural e a tabela de resoluções, sem modificar entradas. A aceitação estrutural e semântica não concede autorização nem prova que uma operação concreta suporte valor nulo.
 
-Limite deliberado: nos parâmetros escalares, a função não confere membro de enum, unidade ou faixa numérica; a validação semântica faz essas verificações. O valor de catálogo `confirmacao: "exigida"` permanece apenas um dado estrutural histórico e não faz este preflight pedir aprovação; a decisão vigente é encaminhar pedidos completos ao executor sem confirmação adicional, mantendo ACL e revalidação nesse componente. Assim, aprovação estrutural não comprova validade semântica, autorização, consentimento vigente, capacidade, revisão ou segurança do despacho. A fila simulada continua exigindo sua autorização injetada por ação e não deve ser conectada a efeitos reais.
+Limite deliberado: nos parâmetros escalares, a função não confere membro de enum, unidade ou faixa numérica; a validação semântica faz essas verificações. O valor de catálogo `confirmacao: "exigida"` permanece apenas um dado estrutural histórico e não faz este preflight pedir aprovação; a política local de confirmação administrativa é aplicada no executor de cadastro. Assim, aprovação estrutural não comprova validade semântica, autorização, consentimento vigente, capacidade, revisão ou segurança do despacho. A fila simulada continua exigindo sua autorização injetada por ação e não deve ser conectada a efeitos reais.
 
 ### Avaliação local de interpretação com frases rotuladas
 
@@ -500,7 +506,7 @@ A filtragem da projeção não substitui a revalidação: o executor avalia cada
 - `consultar` é chamada uma única vez por rodada e devolve `{ resposta, medicao? }`. Não há nova tentativa. Falha vira `falha`, e resposta que `validar` não aceita vira `resposta_invalida`.
 - O sucesso é `{ estado: "interpretado", resultado, uso }`, em que `resultado` é a tradução local: `operacao`, `fim`, `duvida` ou `argumentos`.
 - Cada chamada iniciada produz o mesmo [registro de uso](#registro-de-uso-e-custo), com `retrato_id` nulo, porque a projeção pela ACL não tem identificador de retrato. Falha ao registrar retorna `falha_registro`, sem resultado.
-- `prazoMs` vale por rodada. O prazo do pedido inteiro é o `signal` do chamador. Prazo, custo, máximo de ações e confiança não têm valor definido (PU-30).
+- `prazoMs` vale por rodada. O sinal do chamador permite cancelar. Na voz não há limite de ações nem de duração total. Custo e confiança seguem na PU-30.
 
 `criarEtapasInterpretacao(porta, { selecao, consentimentoId, pedidoId, contexto, signal? })` liga a porta ao [laço](#ações-do-plano). Devolve `dados` (`catalogo` e `opcoes`, os IDs opacos) e `etapas` (`escolher` e `resolver`). A `mesa` de `contexto.mapa` é acrescentada localmente aos argumentos e retirada do plano enviado. O preflight, a tradução dos IDs opacos e o executor continuam com o chamador. A composição do teste de voz compõe a porta no [pedido de voz pelo laço](aplicacao/casos/voz/executar-pedido-pelo-laco.md), somente com mesa e transporte simulados; nenhum argumento de CLI o seleciona.
 
@@ -548,7 +554,6 @@ Ficam fora da voz, por proposta sujeita à PU-35:
 | --- | --- |
 | Recuperação do administrador | É do instalador e não está no catálogo da CLI. Por voz seria autoconcessão. |
 | Concessões do papel administrador e permissões administrativas, de histórico e restauração | O catálogo já as recusa em qualquer interface. |
-| `conexao_mesa_salvar` | Endereço ditado desconecta a mesa e não há como conferir a grafia. |
 | Confirmação do patch observado | Exige revisar as diferenças na tela, na mesma sessão. |
 | Comandos do piloto: configuração, simulações, testes, comissionamento, sessões, transcrição de arquivo e troca de etapa simulada | Ferramentas de ensaio, com caminhos de arquivo e autorizações explícitas por invocação. |
 | Edição do levantamento (`instalacao registrar`, `porta`, `fonte` e `retorno`) e `ensaio`/`retorno escolher` | Levantamento por arquivo e cadastro provisório do piloto. O vínculo de entrada e os cadastros comuns cobrem o uso por voz. |
@@ -581,6 +586,8 @@ No `harness.v1`, o parâmetro projetado leva a origem em `restricoes.origem` (`r
 
 `gerarCandidatosTrecho(transcricao, { maximoPalavras?, maximoTrechos? })`, em `src/harness/candidatos-trecho.js`, devolve `{ valido: true, trechos }` com os trechos contíguos de até 6 palavras, sem repetição. Sem `maximoPalavras`, uma frase que excede o limite usa trechos de até 5 e depois de até 4 palavras; além disso, recusa. Palavra é o que há entre espaços, da primeira à última letra ou número; o que não tem letra nem número é ignorado. Cada trecho é o segmento original da transcrição entre a primeira e a última palavra, inclusive a pontuação interna. `maximoTrechos` vai até 254. Excedê-lo recusa com `limite`, sem truncar, e texto vazio ou opção inválida recusa com `entrada_invalida`. Pedidos de mais de 44 palavras distintas encurtam os trechos, e acima de 65 são recusados.
 
+O cadastro por voz e o preflight usam `gerarCandidatosTrechoPaginados`: primeiro tentam esse recorte; se ultrapassar as 254 opções, geram todos os trechos contíguos de até quatro palavras, sem truncar. A soma dos bytes dos trechos tem teto de 64 KiB, e a composição e o transporte aplicam seus próprios limites. O adapter separa as opções em páginas dentro da mesma chamada, sem aceitar escolhas contraditórias. A função limitada original continua disponível para seus consumidores anteriores.
+
 O [laço](#ações-do-plano) recebe os `trechos` junto com `catalogo` e `opcoes`. Valor de parâmetro `trecho` fora dessa lista, ou sem lista, resulta em `interpretacao_invalida`, e o plano não sai do laço.
 
 ### Contexto local do cadastro
@@ -600,8 +607,8 @@ No plano, a referência a um item citado é o ID opaco. A referência ao item cr
 - "O microfone do João" é resolvido pelo rótulo local do equipamento com o nome de quem o usa no evento ou o tem como opção.
 - Depois da escolha, a conferência local verifica se outro candidato casa com as mesmas palavras ditas. Nesse caso o resultado é `duvida`, sem plano nem efeito. Referência implícita sem nome no pedido resulta em `duvida`.
 - Cadastrar um nome que, normalizado, já existe no mesmo tipo, ativo ou inativo, resulta em `nome_duplicado`, sem efeito. A regra é da voz. A CLI e o terminal continuam aceitando homônimos com IDs distintos.
-- Uma ação pode citar o que uma ação anterior do plano cria ("o microfone dela"). A [referência aponta para a posição da ação](#contexto-local-do-cadastro), entra nos candidatos das posições seguintes e é conferida pelo laço e pelo preflight. A execução segue a ordem. Se uma ação falhar, as anteriores permanecem e as posteriores não são tentadas.
-- O máximo de ações por pedido e o custo seguem a PU-30. O pedido de cadastro com vínculo pede ao menos três ações, mais que as duas do ensaio de texto.
+- Uma ação pode citar o que uma ação anterior do plano cria ("o microfone dela"). A [referência aponta para a posição da ação](#contexto-local-do-cadastro), entra nos candidatos das posições seguintes e é conferida pelo laço e pelo preflight. A execução segue a ordem. Se uma ação falhar, as anteriores permanecem e as posteriores ficam pendentes.
+- O custo segue a PU-30. O pedido de cadastro com vínculo pede ao menos três ações, mais que as duas do ensaio de texto.
 
 ### Cenário de referência: evento novo por voz
 
@@ -693,7 +700,13 @@ Alterar e inativar pessoa e equipamento, trocar ou remover o vínculo de entrada
 | `vinculo_retorno_definir` | equipamento, auxiliar e, no estéreo, o direito ("o fone verde está no auxiliar três"); mesa e revisão são locais | `equipamento_invalido`, `alteracao_invalida` |
 | `vinculo_retorno_remover` | equipamento; mesa e revisão são locais | `vinculo_nao_encontrado` |
 
-O ID não muda ao renomear. Inativar e remover exigem o verbo na frase. Reativar, editar portas, cadastrar ou editar papéis e equipes ficam fora deste recorte.
+O ID não muda ao renomear. Inativar e remover exigem o verbo na frase. Reativar e editar portas ficam fora deste recorte.
+
+#### Cadastro de papéis pela voz
+
+`papel_atualizar` recebe uma referência única ao papel citado e o nome ou código ditos; exige verbo explícito, ao menos uma alteração, concessão correspondente e conserva o ID. A alteração do perfil administrador também exige confirmação e permissão própria. `papel_cadastrar` e `papel_excluir` têm declaração no catálogo, mas sua execução por voz está bloqueada pela política de ACL descrita abaixo.
+
+`equipe_excluir` recebe referência única, exige verbo de exclusão, confirmação individual e a concessão correspondente. A exclusão que retira perfil de administrador de integrante requer também a permissão própria. `evento_excluir` tem declaração no catálogo, mas sua execução por voz está bloqueada pela política de ACL descrita abaixo. A confirmação não substitui qualquer dessas verificações.
 
 ### Vínculos por voz
 
@@ -717,6 +730,18 @@ O ID não muda ao renomear. Inativar e remover exigem o verbo na frase. Reativar
 
 ### Execução do cadastro por voz
 
+O cadastro de equipe, a alteração de equipe e a alteração do nome de evento usam os mesmos registros da CLI. A criação de equipe aceita nome e código opcional da frase, com ID derivado localmente. A equipe criada pode ser referenciada por posição no mesmo pedido. As alterações exigem alvo único e verbo explícito, preservam o ID e revalidam o acesso.
+
+Reativar pessoa ou equipamento usa o registro correspondente da CLI, com concessão própria e confirmação por ação. A seleção consulta candidatos inativos somente quando a respectiva operação foi autorizada, usando os tipos locais `modelo.pessoa_inativa` e `modelo.equipamento_inativo`. Uma referência deve distinguir um único cadastro e a frase deve conter verbo explícito de reativação. O executor revalida acesso e estado após a confirmação. A reativação de pessoa não altera seus papéis, mas volta a habilitar concessões preexistentes; a política específica desse efeito permanece em revisão.
+
+A voz pode solicitar alteração da conexão cadastrada da mesa com `conexao_mesa_salvar`: exige concessão própria, verbo explícito, mesa ativa identificada unicamente e endereço copiado literalmente da fala. O adapter `fork-fixado` e a revisão da conexão são preenchidos localmente. Antes de gravar exige confirmação individual da mesa, endereço, adapter e revisão. Após a confirmação revalida origem, evento, ACL e revisão; não estabelece conexão física nem ignora a restrição de loopback da escuta. Endereço ambíguo, alterado ou inválido é recusado sem gravação.
+
+As consultas e listagens de pessoas, equipes, papéis, equipamentos e eventos usam os registros e concessões da CLI. O item consultado deve ser identificado por referência autorizada e única; as listas de pessoas e equipamentos incluem somente ativos. A consulta de equipamento ainda não seleciona a mesa, e a de evento não seleciona o evento padrão. A saída limita-se a identificador, nome e, quando aplicável, código, tipo e situação, com a [concessão de leitura de cada campo](dominio/acesso/gestao-acesso.md#projeção-pura-de-campos-autorizados); não inclui integrantes, papéis, equipamentos, portas ou participantes vinculados. Referências internas dos alvos não aparecem na resposta nem no histórico dessas consultas. A consulta é local e não altera os itens consultados. O serviço pode atualizar o instante do último pedido e seu histórico de desfecho. Os dados retornados não são enviados ao intérprete nem incorporados ao histórico operacional. Cada consulta preserva sua revisão de leitura. Antes de divulgar, inclusive após a gravação do histórico ou ações posteriores do plano, a interface revalida origem, evento e concessão contra essa revisão; qualquer mudança ou perda de autorização suprime os dados. Falha não equivale a lista vazia.
+
+O recorte administrativo exposto exige confirmação local por ação antes do despacho, vinculada à posição, ao ator, ao alvo e aos parâmetros já resolvidos, conforme [executar ação](aplicacao/casos/voz/executar-acao-cadastro.md#confirmação-de-ação-administrativa-por-voz). A confirmação não concede acesso. A ausência de confirmação, a recusa ou a mudança de contexto impedem o efeito. A paridade administrativa é parcial: concessões e outras operações continuam fora da voz.
+
+Enquanto a política de concessões e escalada estiver pendente, o executor de voz recusa `papel_cadastrar`, `papel_excluir` e `evento_excluir` com `politica_acl_pendente`: excluir papel pode deixar concessões que seriam retomadas pelo mesmo ID, e excluir evento também remove regras ACL do contexto. Os registros continuam utilizáveis pelas interfaces administrativas existentes; a confirmação falada não concede permissão para esses efeitos indiretos.
+
 `retorno testar-voz --cadastro true` usa a mesma captura e transcrição do teste de voz e troca o ajuste pelo laço de cadastro. Um pedido é de ajuste ou de cadastro, não dos dois. No [residente](aplicacao/casos/voz/escutar-palavra-de-aviso.md#simulação-na-cli) com `--cadastro true`, uma [pergunta fechada anterior](aplicacao/casos/voz/rotear-pedido-por-tipo.md) escolhe o laço: `som`, `cadastro` ou `duvida`. Ela envia somente o texto do pedido, inclusive o negado, antes da conferência de permissão; a regra de não enviar candidatos de pedido negado continua valendo no laço de cadastro. O preflight confere o plano antes da primeira gravação, e cada ação executa por [executar ação de cadastro](aplicacao/casos/voz/executar-acao-cadastro.md), pela operação do catálogo comum, dentro de [executar cadastro por voz](aplicacao/casos/voz/executar-cadastro-voz.md).
 
 **Limites (PU-30), sem valor padrão.** A [configuração do serviço de voz](dominio/voz/configuracao-servico-voz.md) permite salvar os limites e compor as substituições do ambiente. A composição os recebe por configuração explícita; na CLI, pelo ambiente. Sem algum deles o pedido é `recusado` com `limites_de_voz_ausentes`, e fora da faixa com `limites_de_voz_invalidos`, antes da captura.
@@ -726,7 +751,6 @@ O ID não muda ao renomear. Inativar e remover exigem o verbo na frase. Reativar
 | `SOUNDCRAFT_VOZ_NOUL_SIM` | 0 a 1, maior que o limiar de não. |
 | `SOUNDCRAFT_VOZ_NOUL_NAO` | 0 a 1. |
 | `SOUNDCRAFT_VOZ_CONFIANCA_MINIMA` | 0 a 1 para as escolhas; 0 não recusa nenhuma. |
-| `SOUNDCRAFT_VOZ_MAXIMO_ACOES` | Inteiro a partir de 1. |
 
 Recorte atual dos parâmetros locais e fechados:
 
@@ -739,7 +763,7 @@ Recorte atual dos parâmetros locais e fechados:
 
 ### Retorno ao usuário
 
-A voz não tem canal de saída: não há fala sintetizada nem aviso no retorno. O pedido é a própria solicitação, sem confirmação adicional e sem estado de conversa pendente.
+A voz não tem fala sintetizada nem aviso no retorno de áudio. A CLI apresenta no terminal os dados de cada confirmação solicitada e recebe a resposta pela mesma via de captura.
 
 | Desfecho | Efeito | Registro |
 | --- | --- | --- |

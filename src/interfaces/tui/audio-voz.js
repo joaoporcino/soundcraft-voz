@@ -197,18 +197,19 @@ function DefinirUsbMesa({ ativo, voltar, params: { revisao, entradaUsbMesa } }) 
 
 const PalavraAviso = (props) => h(DetalheAcoes, {
   ...props, titulo: "PALAVRA DE AVISO", consulta: "instalacao_palavra_aviso_consultar",
-  montar: ({ aviso: { palavra, revisao, origem } }) => ({
+  montar: ({ aviso: { palavra, revisao, origem, fim } }) => ({
     dados: [["Palavra", palavra], ["Origem", origem === "padrao" ? "padrão" : "configurada"],
-      "Um comando de voz só começa depois dela, no início da fala."],
+      ["Fim no modo explícito", fim ?? "fim do pedido"]],
     itens: [{ chave: "alterar", rotulo: "Alterar palavra", operacao: "instalacao_palavra_aviso_definir",
-      tela: "palavra-aviso-alteracao", params: { palavra, revisao } }],
+      tela: "palavra-aviso-alteracao", params: { palavra, revisao, fim } }],
   }),
 });
 
-function AlteracaoPalavra({ ativo, voltar, params: { palavra, revisao } }) {
+function AlteracaoPalavra({ ativo, voltar, params: { palavra, revisao, fim } }) {
   return h(FormularioOperacao, {
     titulo: "ALTERAR PALAVRA", id: "instalacao_palavra_aviso_definir", ativo,
-    fixos: { revisao }, iniciais: { palavra: limpar(palavra) }, rotulos: { palavra: "Palavra de aviso" },
+    fixos: { revisao }, iniciais: { palavra: limpar(palavra), fim: limpar(fim ?? "") },
+    rotulos: { palavra: "Palavra de aviso", fim: "Fim (padrão: fim do pedido)" },
     orientacao: "De uma a cinco palavras; curta ou comum dispara mais em conversa.",
     explicar: ({ motivo }) => (motivo === "palavra_invalida" ? "Recusado: informe de uma a cinco palavras." : undefined),
     concluir: ({ estado }) => voltar({ aviso: estado === "inalterado" ? "Nada mudou." : "Palavra salva." }),
@@ -217,14 +218,14 @@ function AlteracaoPalavra({ ativo, voltar, params: { palavra, revisao } }) {
 }
 
 export const ROTULOS_SERVICO = {
-  python: "Python", modelo: "Modelo", "confianca-minima": "Confiança mínima", "maximo-acoes": "Máximo de ações",
+  python: "Python", modelo: "Modelo", "confianca-minima": "Confiança mínima",
   "limiar-sim": "Limiar de sim", "limiar-nao": "Limiar de não", passo: "Passo (pontos)",
 };
 
 export function valoresServico({ transcricao, interpretacao }) {
   return {
     python: transcricao.python, modelo: transcricao.modelo, "confianca-minima": interpretacao.confiancaMinima,
-    "maximo-acoes": interpretacao.maximoAcoes, "limiar-sim": interpretacao.limiarSim,
+    "limiar-sim": interpretacao.limiarSim,
     "limiar-nao": interpretacao.limiarNao, passo: interpretacao.passo,
   };
 }

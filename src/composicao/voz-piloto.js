@@ -39,18 +39,17 @@ const harness = {
 /**
  * Laço do harness para o teste de voz, selecionado quando entregue como `laco`. Mantém o desfazer de cada
  * pessoa enquanto existir. `mesa` é a porta em pontos; hoje somente simulada, sem travas de passo ou teto.
- * `passo` (PU-28), `confiancaMinima` e os limites (PU-30) vêm do chamador, sem valor padrão.
+ * `passo` (PU-28) e `confiancaMinima` (PU-30) vêm do chamador, sem valor padrão.
  * Com a porta `processamentos`, a pessoa também alcança gate, compressor, de-esser e equalizador de canal.
  * `mesaId` é o identificador da mesa nas concessões; sem ele vale o endereço da configuração.
  * `historico` guarda o último ajuste de cada pessoa; quem carrega cue por outro laço o recebe do chamador.
  */
 export function criarLacoVozPiloto({
-  banco, mesa, processamentos, registrarUso, limiteBytes, maximoAcoes, passo, confiancaMinima, mesaId,
+  banco, mesa, processamentos, registrarUso, limiteBytes, passo, confiancaMinima, mesaId,
   historico = new Map(),
 } = {}) {
   if (!banco || !mesa || typeof registrarUso !== "function"
-    || !Number.isSafeInteger(limiteBytes) || limiteBytes < 1
-    || !Number.isSafeInteger(maximoAcoes) || maximoAcoes < 1) {
+    || !Number.isSafeInteger(limiteBytes) || limiteBytes < 1) {
     throw new TypeError("laco_de_voz_invalido");
   }
   const registros = criarCatalogoOperacoesMesa();
@@ -79,7 +78,7 @@ export function criarLacoVozPiloto({
         const { dados, etapas } = criarEtapasInterpretacao(porta, {
           selecao: { id: "jev", revisao: MODELO }, consentimentoId, pedidoId, contexto: comValores, signal: sinal,
         });
-        return planejarRetornoTexto(dados, etapas, maximoAcoes, regras);
+        return planejarRetornoTexto(dados, etapas, undefined, regras);
       },
     };
   }

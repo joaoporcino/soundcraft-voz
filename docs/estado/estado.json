@@ -2331,6 +2331,10 @@
             {
               "arquivo": "test/interfaces/cli-administracao-acl-e2e.test.js",
               "cenario": "CLI lista alcances do catálogo e recusa combinações inválidas sem gravar"
+            },
+            {
+              "arquivo": "test/interfaces/cli-administracao-acl-e2e.test.js",
+              "cenario": "CLI administra separadamente a leitura de campos básicos das consultas por voz"
             }
           ]
         },
@@ -6188,7 +6192,7 @@
             },
             {
               "arquivo": "test/harness/cadastro-perguntas.test.js",
-              "cenario": "transporte recusa resposta Noul fora da faixa ou do tipo, e o contexto recusa texto acima do limite"
+              "cenario": "transporte recusa resposta Noul fora da faixa ou do tipo, e o contexto recusa excesso de bytes"
             }
           ]
         }
@@ -13565,7 +13569,7 @@
             },
             {
               "arquivo": "test/harness/cadastro-perguntas.test.js",
-              "cenario": "transporte recusa resposta Noul fora da faixa ou do tipo, e o contexto recusa texto acima do limite"
+              "cenario": "transporte recusa resposta Noul fora da faixa ou do tipo, e o contexto recusa excesso de bytes"
             }
           ]
         },
@@ -14411,7 +14415,7 @@
         "PU-59",
         "PU-60"
       ],
-      "proximo_passo": "C6 e C7 implementadas em simulação. C9 onda 3 (PU-35). C10 avaliação de trechos, nomes e da guarda em pt-BR com corpus fictício antes de uso real, com autorização para a chamada ao provedor. Pontos abertos: PU-30, PU-35, PU-37, PU-39, PU-42 e PU-59.",
+      "proximo_passo": "Concluir a paridade com CLI e TUI, em especial concessões, consultas de relações e portas; definir a política de concessões e trava de escalada (PU-35). Ampliar a segmentação de pedidos além do limite de bytes, suportar pedidos mistos e comprovar dependências antes de continuar ações independentes. Avaliar trechos e guarda com corpus fictício e provedor somente com autorização.",
       "codigo": [
         "src/harness/candidatos-trecho.js",
         "src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js",
@@ -14434,9 +14438,99 @@
         "test/interfaces/cli-voz-evento-e2e.test.js",
         "test/interfaces/cli-voz-manutencao-e2e.test.js",
         "test/interfaces/cli-voz-residente-e2e.test.js",
+        "test/interfaces/cli-administracao-acl-e2e.test.js",
         "test/interfaces/cli-voz-etapa-e2e.test.js"
       ],
       "rastreabilidade": [
+        {
+          "id": "VOZ-CONSULTA-CAMPOS",
+          "secao": "docs/especificacoes/harness-interpretacao.md#execução-do-cadastro-por-voz",
+          "codigo": [
+            "src/composicao/voz-cadastro.js",
+            "src/aplicacao/casos-de-uso/voz/executar-acao-cadastro.js",
+            "src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "VOZ-CONSULTA: concessão da operação não autoriza campos não concedidos"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "VOZ-CONSULTA: referência interna não divulga ID sem concessão de leitura"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "VOZ-CONSULTA: troca posterior de evento não divulga campos autorizados somente no evento anterior"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "VOZ-CONSULTA: mudança de acesso durante o histórico impede divulgação"
+            },
+            {
+              "arquivo": "test/aplicacao/executar-cadastro-voz.test.js",
+              "cenario": "VOZ-CONSULTA: mudança de contexto durante a leitura impede renovação e divulgação"
+            },
+            {
+              "arquivo": "test/interfaces/cli-administracao-acl-e2e.test.js",
+              "cenario": "CLI administra separadamente a leitura de campos básicos das consultas por voz"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-CONSULTA: a escuta apresenta o resultado autorizado sem enviá-lo ao intérprete"
+            }
+          ]
+        },
+        {
+          "id": "VOZ-CONFIRMACAO-ADMIN",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/executar-acao-cadastro.md#confirmação-de-ação-administrativa-por-voz",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/executar-acao-cadastro.js",
+            "src/composicao/voz-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/executar-cadastro-voz.test.js",
+              "cenario": "VOZ-CONFIRMACAO: ausência, negação, erro, cancelamento ou revogação nunca despacham"
+            },
+            {
+              "arquivo": "test/aplicacao/executar-cadastro-voz.test.js",
+              "cenario": "VOZ-CONFIRMACAO: concessão de qualquer papel e remoção de integrante exigem confirmação"
+            },
+            {
+              "arquivo": "test/aplicacao/executar-cadastro-voz.test.js",
+              "cenario": "VOZ-CONFIRMACAO: mudança de evento durante a aprovação invalida mesmo ação fora da escala"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "VOZ-ACL-PENDENTE: cadastro e exclusão de papel e exclusão de evento não alteram concessões"
+            },
+            {
+              "arquivo": "test/aplicacao/executar-cadastro-voz.test.js",
+              "cenario": "VOZ-ACL-PENDENTE: operação bloqueada recusa todo o plano antes de qualquer efeito"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "VOZ-REATIVAR: só candidatos inativos são oferecidos e a ação exige confirmação"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-ADMIN: exclusão espera confirmação falada na via de origem"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-CONEXAO: escuta confirma endereço e revisão antes de salvar a conexão"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "VOZ-CONEXAO: revisão alterada durante confirmação impede sobrescrita"
+            },
+            {
+              "arquivo": "test/aplicacao/executar-cadastro-voz.test.js",
+              "cenario": "VOZ-CONEXAO: alteração concluída interrompe o plano e conserva as ações pendentes"
+            }
+          ]
+        },
         {
           "id": "C1-DECLARACAO-CADASTRO",
           "secao": "docs/especificacoes/harness-interpretacao.md#declaração-no-harness-e-candidatos-de-trecho",
@@ -14492,6 +14586,10 @@
             {
               "arquivo": "test/aplicacao/executar-cadastro-voz.test.js",
               "cenario": "VOZ-CADASTROS C4: falha ao gravar o desfecho é publicada sem repetir a execução"
+            },
+            {
+              "arquivo": "test/aplicacao/executar-cadastro-voz.test.js",
+              "cenario": "VOZ-CADASTROS: recusa interrompe o plano mesmo com alvos distintos e lista as posições pendentes"
             }
           ]
         },
@@ -14533,7 +14631,11 @@
             },
             {
               "arquivo": "test/harness/cadastro-perguntas.test.js",
-              "cenario": "transporte recusa resposta Noul fora da faixa ou do tipo, e o contexto recusa texto acima do limite"
+              "cenario": "trechos em mais de uma página aceitam uma escolha e recusam conflito sem escrita"
+            },
+            {
+              "arquivo": "test/harness/cadastro-perguntas.test.js",
+              "cenario": "transporte recusa resposta Noul fora da faixa ou do tipo, e o contexto recusa excesso de bytes"
             }
           ]
         },
@@ -14715,6 +14817,14 @@
           "testes": [
             {
               "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "VOZ-CADASTROS: cria equipe e usa seu ID no mesmo pedido, depois atualiza equipe e evento"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+              "cenario": "VOZ-CADASTROS: equipe e evento recusam sem autorização, sem verbo ou com nome duplicado"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-manutencao-e2e.test.js",
               "cenario": "VOZ-CADASTROS C7: alterar o nome de uma pessoa muda só o nome, com o mesmo ID"
             },
             {
@@ -14841,6 +14951,24 @@
         },
         {
           "tipo": "teste_local",
+          "data": "2026-12-26",
+          "ref": "test/aplicacao/executar-cadastro-voz.test.js",
+          "descricao": "No Windows com Node 24.21.0, o teste simulou recusa na primeira ação e conferiu que ações posteriores ficam pendentes, inclusive diante de alvos distintos. A continuação após falha ainda não está implementada."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-26",
+          "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
+          "descricao": "No Windows com Node 24.21.0, 222 testes focados passaram em sequência, com captura, intérprete e mesa simulados. A confirmação de exclusão foi vinculada à via, operação e parâmetros; ausência, recusa, falha na apresentação, cancelamento ou revogação impediram o despacho. A paginação testou conflito e ambiguidade entre páginas sem escrita. Cadastro e exclusão de papel e exclusão de evento permanecem bloqueados; sua presença recusa o plano inteiro antes do primeiro efeito enquanto a política de ACL não estiver definida."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-26",
+          "ref": "test/interfaces/cli-voz-manutencao-e2e.test.js",
+          "descricao": "No Windows com Node 24.21.0, uma bateria sequencial de 416 testes de voz, ACL e interfaces passou, com captura, transcrição, provedor e mesa simulados. Incluiu confirmação administrativa pela via de origem, revogação e alteração de contexto, consultas filtradas por permissão de campo e configuração de conexão sem acessar mesa física. Não comprova a suíte completa nem o CI."
+        },
+        {
+          "tipo": "teste_local",
           "data": "2026-12-23",
           "ref": "test/aplicacao/executar-cadastro-voz.test.js",
           "descricao": "C4 em simulação: os quatro desfechos gravados em JSONL e consultados com a ACL, com executor injetado e cadastro fictício; sem registro disponível o executor não é chamado; nomes não entram na linha"
@@ -14915,14 +15043,18 @@
         "Os limiares do Noul e a confiança mínima não têm valor definido (PU-30); sem limiares, todo parâmetro de trecho resulta em duvida",
         "Parâmetro opcional de trecho é omitido quando Noul e Choice concordam que não foi informado",
         "O preflight gera os trechos com os limites padrão; um laço configurado com mais de 6 palavras por trecho teria o excedente recusado",
+        "A paginação de trechos não elimina o limite de 64 KiB por requisição; falta segmentação segura para pedidos maiores",
+        "A confirmação por ação cobre parte das operações administrativas; concessões e outras operações seguem sem paridade por voz. Comandos de cadastro e som continuam em pedidos separados",
+        "Consultas por voz retornam somente campos básicos autorizados individualmente; relações, portas, itens inativos nas listagens e consulta individual à mesa ou ao evento padrão ainda não têm paridade",
+        "Após uma falha, as demais ações ficam pendentes; falta representar e validar dependências semânticas antes de continuar ações independentes",
         "A CLI usa o JSON; vínculo de entrada não existe no banco SQLite",
-        "Os limites da PU-30 vêm de SOUNDCRAFT_VOZ_NOUL_SIM, SOUNDCRAFT_VOZ_NOUL_NAO, SOUNDCRAFT_VOZ_CONFIANCA_MINIMA e SOUNDCRAFT_VOZ_MAXIMO_ACOES, sem padrão; prazo por chamada 5000 ms (--prazo-ms) e 64 KiB por requisição",
+        "Os limites da PU-30 vêm de SOUNDCRAFT_VOZ_NOUL_SIM, SOUNDCRAFT_VOZ_NOUL_NAO, SOUNDCRAFT_VOZ_CONFIANCA_MINIMA, sem padrão; prazo por chamada 5000 ms (--prazo-ms) e 64 KiB por requisição",
         "tipo de equipamento por voz só microfone e instrumento; porta e função de áudio de fone, mesa e tipos cadastrados sem regra definida",
         "O ator vem da via da configuração do piloto; o vínculo de entrada gravado não muda quem fala; a trava de escalada da PU-35 não existe e precisa existir antes de o ator vir dos vínculos",
         "A exposição em catalogo-gestao-cadastros, o parâmetro cadastro em catalogo-operacoes-piloto e cli-piloto, lerRevisoes em composicao-contexto-acl e o ID da mesa em acesso-mesa-json são rastreados nas entregas donas dos arquivos",
         "No evento padrão o cadastro por voz é registrado no contexto evento-padrao (PU-33); os ajustes de mesa e os comandos do piloto continuam sem registro sem evento",
-        "Por voz, pela CLI (retorno testar-voz --cadastro true): cadastrar, alterar e inativar pessoa e equipamento; definir e remover vínculo de entrada; criar evento, alterar escala e usos de evento cadastrado, associar e remover papel e equipamento da pessoa, adicionar e remover integrante de equipe; selecionar e encerrar evento. Um pedido é de ajuste ou de cadastro, não dos dois. Ficam fora da voz a reativação, a edição de papéis, equipes e portas, os vínculos em lote, evento_definir_papeis, ocorrências e a onda 3. A vista de pedidos no terminal (C8) é só leitura e foi provada em teste local (test/interfaces/tui-pedidos-voz.test.js)",
-        "Candidatos limitados a 254 trechos: frase longa encurta os trechos até 4 palavras, e acima de cerca de 65 palavras distintas é recusada",
+        "A voz permite alterar papéis, criar, alterar e excluir equipes, alterar eventos, reativar pessoas e equipamentos e configurar a conexão da mesa. Por segurança, cadastrar ou excluir papel e excluir evento são recusados enquanto a política de ACL e escalada não estiver definida. As ações administrativas cobertas exigem confirmação na escuta residente; retorno testar-voz não tem confirmação interativa e as recusa. Um pedido é de ajuste ou de cadastro, não dos dois. Edição de portas, vínculos em lote, evento_definir_papeis e ocorrências continuam fora da voz. A vista de pedidos no terminal (C8) é só leitura e foi provada em teste local (test/interfaces/tui-pedidos-voz.test.js)",
+        "Candidatos de trechos podem ser paginados; frases maiores usam trechos de até 4 palavras e permanecem sujeitas aos limites de bytes por chamada",
         "Um papel por participante no pedido (PU-59); o papel de administrador exige a permissão própria; equipe do evento não existe (PU-42).",
         "O canal da medusa não é representado: o canal dito fica só no uso do equipamento, e nada impede o provedor de propor um vínculo com esse número",
         "A guarda de negação, número e verbo é uma lista local de palavras em pt-BR, não avaliada com fala real; número escrito junto a letras não conta",
@@ -17085,6 +17217,12 @@
         },
         {
           "tipo": "teste_local",
+          "data": "2026-12-26",
+          "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
+          "descricao": "No Windows com Node 24.21.0, a bateria de 168 testes focados passou em sequência. Com captura, transcrição e intérprete simulados e mesa em loopback, a CLI aguardou a expressão de fim personalizada e enviou o pedido sem o marcador. Nenhum dispositivo real ou provedor pago foi usado."
+        },
+        {
+          "tipo": "teste_local",
           "data": "2026-12-25",
           "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
           "descricao": "Uso real de voz escutar em 25/12/2026: 4 de 5 pedidos terminaram em dúvida sem dizer a causa. Relato da sessão do usuário, anterior aos motivos; a causa de cada uma não foi conferida."
@@ -17099,9 +17237,10 @@
       "limitacoes": [
         "A palavra não é alterada por voz",
         "Persistência só no documento JSON; o SQLite não tem o campo, como o limite de horas do calendário",
-        "O detector separa trechos só pelo nível do sinal, com valores não medidos; música conta como fala e trecho acima de 15 s é descartado",
+        "O detector separa trechos só pelo nível do sinal, com valores não medidos; música conta como fala. A transcrição local reúne blocos de até 15 s sem teto de duração do pedido",
         "Entrada que cai não é reaberta, e vínculo criado ou alterado só passa a ser escutado ao reiniciar o residente",
-        "A capacidade do computador para transcrever vários microfones ao mesmo tempo não foi medida; fila de 8 trechos e espera de 10 s são valores provisórios",
+        "A capacidade do computador para transcrever vários microfones ao mesmo tempo não foi medida; a fila de 8 trechos ainda pode descartar fala por sobrecarga; a espera máxima é opcional",
+        "A transcrição de palavras divididas entre blocos de 15 s ainda não foi medida com áudio real",
         "O laço recebe 65536 bytes por chamada e não aplica passo máximo, teto nem cota, como no teste de voz",
         "A transposição do vínculo para a configuração do piloto repete, na composição do residente, a do teste de voz",
         "Parakeet e Jev reais não foram executados pelo residente",
@@ -17271,7 +17410,7 @@
             },
             {
               "arquivo": "test/dominio/voz/detector-de-fala.test.js",
-              "cenario": "som curto e fala acima do máximo são descartados inteiros, e a fala seguinte vale"
+              "cenario": "som curto é descartado e fala longa é dividida sem perder nem duplicar amostras"
             }
           ]
         },
@@ -17356,7 +17495,7 @@
             },
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
-              "cenario": "PALAVRA-CADASTRO: evento ou pessoa mudados por voz invalidam o trecho que já estava na fila"
+              "cenario": "PALAVRA-CADASTRO: evento mudado por voz invalida o trecho que já estava na fila"
             },
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
@@ -17643,7 +17782,27 @@
             },
             {
               "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
-              "cenario": "PALAVRA-CONTINUACAO: o pedido em partes não passa de 15 s"
+              "cenario": "PALAVRA-CONTINUACAO: fala contínua longa é transcrita em blocos e vira um único pedido"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-CONTINUACAO: falha de um bloco descarta a fala inteira sem enviar o restante"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-CONTINUACAO: encerramento explícito admite pausas livres e exige fim do pedido"
+              },
+              {
+                "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+                "cenario": "PALAVRA-CONTINUACAO: o fim dividido por pausas só conclui o pedido da mesma via"
+              },
+              {
+                "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+                "cenario": "VOZ-FIM-CONFIGURADO: CLI espera a expressão escolhida antes de enviar o pedido"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "PALAVRA-CONTINUACAO: o pedido em partes pode passar de 15 s"
             },
             {
               "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
@@ -19022,7 +19181,7 @@
       "id": "PU-30",
       "tipo": "decisao",
       "titulo": "Confiança, ações, prazo e custo do loop",
-      "descricao": "Definir o limiar de confiança das escolhas do Jev (ou nenhum), o máximo de ações por pedido (o ensaio de texto usa 2), o prazo total e o custo aceito por pedido, considerando 2N + 1 chamadas para N ações. O pedido de evento novo por voz (cenário da cantata, PU-34) pede da ordem de 10 a 15 ações num único plano; o limite de ações, o prazo e o custo precisam comportá-lo (com 12 ações, 25 requisições).",
+      "descricao": "Em 26/12/2026 o usuário decidiu retirar o teto de ações e o prazo total do pedido de voz, manter os dois modos de encerramento e continuar apenas ações independentes autorizadas. O ensaio de texto usa 2 ações. Faltam o limiar de confiança e o custo aceito por pedido, considerando 2N + 1 chamadas para N ações.",
       "estado": "aberta"
     },
     {
@@ -19060,7 +19219,7 @@
       "id": "PU-35",
       "tipo": "decisao",
       "titulo": "Operações que a voz não terá e trava de escalada",
-      "descricao": "Confirmar a proposta: fora da voz ficam recuperação do administrador, concessões do papel administrador, configuração de rede da mesa, confirmação de patch, comandos de ensaio do piloto e edição do levantamento; exclusões definitivas e acl_conceder/acl_revogar entram só na terceira onda. Confirmar também que, com evento definido, um pedido não pode atribuir uma entrada de áudio a quem tenha concessão que o ator não tem. Recomendação: aceitar a lista, deixar as exclusões fora (usar inativar) e adotar a trava.",
+      "descricao": "Em 26/12/2026 o usuário decidiu incluir operações administrativas por voz com confirmação explícita por ação, inclusive concessões, exclusões e configuração da conexão da mesa. Ainda falta definir a trava de escalada na atribuição de uma entrada de áudio a quem tenha concessão que o ator não tem, a recuperação do administrador, a confirmação de patch e a edição do levantamento.",
       "estado": "aberta"
     },
     {

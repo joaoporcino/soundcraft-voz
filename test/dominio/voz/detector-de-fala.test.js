@@ -18,10 +18,19 @@ test("o detector separa as falas por silêncio, com qualquer tamanho de bloco", 
   assert.deepEqual(alimentar(criarDetectorDeFala({ taxa: TAXA }), pcm(3000, 50)), []);
 });
 
-test("som curto e fala acima do máximo são descartados inteiros, e a fala seguinte vale", () => {
-  const detector = criarDetectorDeFala({ taxa: TAXA, maximoMs: 2000 });
-  const eventos = alimentar(detector, Buffer.concat([fala(8000, 60), fala(8000, 5000), fala(9000)]));
-  assert.deepEqual(eventos.map(({ tipo, motivo }) => motivo ?? tipo),
-    ["inicio", "trecho_curto", "inicio", "trecho_longo", "inicio", "trecho"]);
-  assert.equal(amplitudeDe(eventos.at(-1).pcm), 9000);
+test("som curto é descartado e fala longa é dividida sem perder nem duplicar amostras", () => {
+  const audio = Buffer.concat([pcm(300), pcm(14_700, 8000), pcm(15_000, 9000), pcm(700)]);
+  for (const bloco of [3200, 1001, 64_000]) {
+    const detector = criarDetectorDeFala({ taxa: TAXA });
+    const eventos = alimentar(detector, Buffer.concat([fala(8000, 60), audio, fala(9000)]), bloco);
+    assert.deepEqual(eventos.map(({ tipo, motivo }) => motivo ?? tipo),
+      ["inicio", "trecho_curto", "inicio", "trecho", "trecho", "trecho", "inicio", "trecho"]);
+    const partes = eventos.slice(3, 6);
+    assert.deepEqual(partes.map(({ parcial, somenteSilencio }) => [parcial, somenteSilencio]), [
+      [true, undefined], [true, undefined], [undefined, true],
+    ]);
+    assert.ok(partes.every(({ pcm }) => pcm.length <= TAXA * 15 * 2));
+    assert.deepEqual(Buffer.concat(partes.map(({ pcm }) => pcm)), audio);
+    assert.equal(amplitudeDe(eventos.at(-1).pcm), 9000);
+  }
 });
