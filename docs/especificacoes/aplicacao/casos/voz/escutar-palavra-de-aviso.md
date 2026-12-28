@@ -2,12 +2,12 @@
 nome: "Escutar os microfones até a palavra de aviso"
 resumo: "Residente de voz que escuta as entradas vinculadas e entrega ao laço só o pedido dito depois da palavra de aviso, com a pessoa do vínculo como ator."
 status: "em_construcao"
-ultima_alteracao: "2026-12-25"
+ultima_alteracao: "2026-12-28"
 links_referencia: ["../../../dominio/voz/origem-voz.md", "resolver-entrada-da-pessoa.md", "executar-pedido-pelo-laco.md", "../../../integracoes/capturador-audio.md"]
 ---
 ## Situação atual
 
-- Entregas: VOZ-PALAVRA-DE-AVISO
+- Entregas: VOZ-PALAVRA-DE-AVISO, VOZ-LOOP-HARNESS, PILOTO-VOZ-CLI, EXECUTOR-MUTE-ENVIO, SOUNDCRAFT-PORTA-OPERACOES
 
 # Escutar os microfones até a palavra de aviso
 
@@ -55,6 +55,14 @@ A palavra não concede permissão. A concessão da pessoa é conferida pelo laç
 
 ## Escuta na CLI
 
+Em `voz escutar` e `voz testar`, `SOUNDCRAFT_VOZ_PERFIL_AUDIO` seleciona o [tratamento do trecho](../../../integracoes/adapters/parakeet.md#condicionamento-do-trecho-para-transcrição) antes do reconhecimento. Os valores são `original` (padrão), `ganho`, `ganho-compressao` e `adaptativo`. Um valor desconhecido recusa a abertura com `perfil_audio_invalido`. O nível mostrado em `voz testar` vem da captura antes do tratamento.
+
+Para `voz escutar` e `voz testar`, a composição lê `SOUNDCRAFT_VOZ_LIMIAR_DBFS` no início da sessão. O valor é o nível mínimo em dBFS de cada bloco de 20 ms, em número decimal de −90 a 0, faixa que cobre o sinal PCM16 até uma unidade de amplitude. Sem a variável, vale −45 dBFS. Um valor vazio, inválido ou fora da faixa recusa a abertura com `limiar_dbfs_invalido`. O ajuste só vale para os microfones locais. A simulação por WAV conserva o padrão. O detector continua exigindo 200 ms de fala e 700 ms de silêncio para fechar o trecho.
+
+Em `voz escutar`, a composição resolve a mesa ativa pelo ID e pela conexão `fork-fixado` cadastrada. O endereço, o adapter e a revisão ficam vinculados à sessão. A aplicação recusa loopback com `mesa_simulada_na_escuta`, sem abrir captura. A interpretação recebe os candidatos do cadastro e as permissões da pessoa da via. O endereço da mesa vem exclusivamente da composição.
+
+Na mesa física, a composição disponibiliza a observação de nível, mute e topologia do alvo autorizado. A porta de leitura não recebe os mapeamentos de escrita. Sem declaração verificada de capacidade para o alvo, o executor recusa o ajuste com `capacidade_nao_confirmada`, sem emitir quadro. A falta de topologia, um vínculo estéreo ou um AUX em matriz conservam suas recusas próprias. A escuta não monta a porta de processamentos e controles da simulação. Uma conexão alterada exige reabrir a sessão.
+
 O comando `voz escutar` autoriza o microfone e o intérprete nesta execução. A montagem em `src/composicao/voz-residente.js` usa a mesma transcrição, laço, roteamento e histórico da simulação, com origem `cli`. A fonte é o backend contínuo sounddevice com ASIO habilitado na descoberta e na captura, no Python da configuração efetiva ou, quando informado, em `SOUNDCRAFT_PYTHON_CAPTURA` (a [mesma origem da captura](../../../integracoes/capturador-audio.md)); a transcrição usa sempre o da configuração. A configuração vem do [serviço de voz](../../../dominio/voz/configuracao-servico-voz.md#composição-efetiva). A fila comporta 8 trechos, com espera de 10 s e prazo de 5 s por chamada ao intérprete.
 
 Antes da captura, a composição verifica a configuração efetiva, a credencial, a exclusividade no computador e a mesa cadastrada. A sessão do calendário começa antes de resolver as vias. Uma linha anuncia dispositivo, via, microfone quando houver, pessoa atual ou ausência, palavra de aviso, endereço da mesa e o envio somente do texto após a palavra. A pessoa pode mudar com o evento. O laço revalida origem, conexão e ACL a cada pedido e mantém as verificações de escrita.
@@ -64,6 +72,16 @@ Com a captura aberta, a saída publica `escutando`, com a palavra cadastrada, e 
 A via recusada na abertura produz `via_recusada` com o motivo, e a queda de uma entrada produz `via_encerrada`; as duas preservam as demais. Cada pedido informa pessoa, estado e motivo quando houver. O histórico omite áudio e transcrição. A saída omite áudio e mostra da transcrição só o pedido: antes de ele ir ao intérprete, a forma legível diz “Pedido de PESSOA: “texto”.”, sem caracteres de controle e de formatação, e depois vem a linha do desfecho. Com `--json`, o evento `pedido_entendido` sai com `pessoa` e `via`, sem o texto. A simulação não publica esse evento. Ctrl+C cancela o trabalho em andamento e a fila, fecha capturas, transcrição e mesa, encerra a sessão do calendário e libera a exclusividade. O resultado `cancelado` traz os contadores. A limpeza também ocorre em falha após a abertura. A simulação não abre sessão do calendário, e a execução que não chegou a escutar conserva o evento escolhido à mão ([PU-44](../../../dominio/eventos/calendario.md#encerramento-do-serviço-pu-44)).
 
 ## Teste do microfone
+
+Para reproduzir os ajustes locais em outro computador, configure o dispositivo e a via em Áudio e voz. Na Ui24R observada, a entrada física 20 chega à via 30 de Soundcraft USB Audio ASIO a 48 kHz. Confirme a origem antes de salvar o vínculo. No PowerShell, a partir da raiz do projeto, use o mesmo terminal para definir os ajustes e iniciar o teste.
+
+```powershell
+$env:SOUNDCRAFT_VOZ_LIMIAR_DBFS = '-60'
+$env:SOUNDCRAFT_VOZ_PERFIL_AUDIO = 'ganho-compressao'
+node src/interfaces/soundcraft.js voz testar
+```
+
+Fale a palavra de aviso e o pedido, aguarde o fechamento do trecho e confira a transcrição, o nível antes do ganho e o reconhecimento da palavra. Para comparar o microfone interno com a mesa, use a mesma frase e a mesma distância. O Windows pode oferecer efeitos de áudio específicos por dispositivo. O Silero VAD e o RNNoise são opções de pesquisa para detecção de fala e redução de ruído, respectivamente.
 
 `voz testar` (`voz_testar`) usa o mesmo caso de uso com a porta `aoTrecho`, só na CLI e no terminal local. Com ela, o caso de uso não chama `interpretar`, `executar`, `abrirHistorico` nem `marcarPedido` e não exige `autorizarJev`. A porta recebe, de cada trecho transcrito, o texto, se a palavra foi reconhecida, o pedido que seguiria, a duração do trecho e o nível médio da fala em dBFS, e de cada trecho descartado, o motivo. Cada trecho que integra um pedido sai marcado como parte dele, com linha própria, e o fechamento produz uma linha `Pedido completo: “…”`. O contador `pedidos` conta pedidos completos. Vínculos, captura, detector, transcrição local, comparação da palavra, espera do pedido e exclusividade são os de `voz escutar`.
 
@@ -79,7 +97,9 @@ Com `--cadastro true`, desligado por padrão, o pedido também pode ser um [cada
 
 ## Critérios de aceite
 
-- `VOZ-ESCUTA-REAL` verifica a escuta pela CLI com backend, transcrição e intérprete simulados. O pedido após a palavra ajusta só o AUX da pessoa. Sem palavra, o intérprete fica sem chamada. Configuração, cofre, conexão e exclusividade são conferidos antes da captura. A queda preserva as demais vias e o cancelamento libera os recursos.
+- `VOZ-SENSIBILIDADE` verifica o mesmo sinal sintético de −50 dBFS nos dois comandos. Com o padrão, só a fala de controle mais forte chega ao transcritor. Com −60 dBFS, o trecho fraco chega à sessão com o perfil `ganho-compressao`. O teste local não chama o intérprete. Um limiar ou perfil inválido recusa antes da captura.
+
+- `VOZ-ESCUTA-REAL` verifica a escuta pela CLI com backend, transcrição e intérprete simulados. A composição da escuta escolhe o endereço cadastrado, recusa loopback e observa o alvo sem emitir ajuste quando falta capacidade. A prova de ajuste só no AUX da pessoa injeta a composição de simulação no teste. Sem palavra, o intérprete fica sem chamada. Configuração, cofre, conexão e exclusividade são conferidos antes da captura. A queda preserva as demais vias e o cancelamento libera os recursos.
 - `CAPTURA-TAXA`: a via abre na primeira taxa aceita, a transcrição recebe essa taxa e o dispositivo sem taxa aceita é recusado sem abrir.
 - `PALAVRA-RESIDENTE`: as vias são escutadas ao mesmo tempo sem se misturar, um pedido por vez, e a queda ou o encerramento não deixa captura aberta.
 - `PALAVRA-DESCARTE`: sem a palavra nada chega ao intérprete, ao histórico nem aos eventos, e a saída não traz o que foi dito.

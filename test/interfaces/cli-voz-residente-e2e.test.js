@@ -9,6 +9,7 @@ import test from "node:test";
 import { setTimeout as esperar } from "node:timers/promises";
 import { cadastrarPerfis, concederEnvios } from "../fixtures/perfis.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
+import { criarPortasDaEscuta, criarPortasDaSimulacao } from "../../src/composicao/portas-mesa.js";
 import { criarBackendSounddevice } from "../../src/integracoes/adapters/captura-continua-sounddevice.js";
 import { amplitudeDe, fala, pcm, wav } from "../fixtures/audio-sintetico.js";
 import { criarBancoJsonTeste, descartarTrocasPreparo } from "../fixtures/banco-local-json.js";
@@ -859,7 +860,8 @@ const SERVICO = {
 const COFRE = { presente: () => true, ler: (nome) => nome === "jev" ? "chave-ficticia" : null };
 
 function escuta(t, c, { extras = [], ambiente = {}, segredos = COFRE, roteiro = [...AUMENTAR],
-  aoInterpretar, aoAbrir, carga = { estado: "pronto" }, falharAbertura = [], comHistorico = false, frases = FRASES, json = true, criarBackend, aoEscutar, comando = "escutar" } = {}) {
+  aoInterpretar, aoAbrir, carga = { estado: "pronto" }, falharAbertura = [], comHistorico = false, frases = FRASES,
+  json = true, criarBackend, aoEscutar, comando = "escutar", montarPortas = criarPortasDaSimulacao } = {}) {
   const controle = new AbortController();
   if (comHistorico) ambiente.SOUNDCRAFT_REGISTRO = c.arquivo("historico.jsonl");
   const linhas = [];
@@ -898,6 +900,7 @@ function escuta(t, c, { extras = [], ambiente = {}, segredos = COFRE, roteiro = 
       return Response.json(rodada.answers ? comConfianca(rodada) : responder(corpo, rodada));
     },
     vozResidente: {
+      ...(montarPortas && { montarPortas }),
       criarSessao(opcoes) {
         chamadas.push(opcoes);
         const sessao = {
@@ -1116,6 +1119,38 @@ test("VOZ-ESCUTA-PEDIDO: o pedido entendido aparece só na saída legível, sem 
   }
 });
 
+test("VOZ-SENSIBILIDADE: teste e escuta aceitam a fala baixa só com limiar local e recusam valor inválido", async (t) => {
+  const c = await prepararEscuta(t);
+  for (const comando of ["testar", "escutar"]) {
+    const opcoes = { comando, json: comando === "escutar", frases: { 104: FRASES[1000], 2000: FRASES[2000] } };
+    const invalidos = [
+      ...["5", "-4000", ""].map((valor) => [{ SOUNDCRAFT_VOZ_LIMIAR_DBFS: valor }, /limiar_dbfs_invalido/]),
+      [{ SOUNDCRAFT_VOZ_PERFIL_AUDIO: "desconhecido" }, /perfil_audio_invalido/],
+    ];
+    for (const [ambiente, motivo] of invalidos) {
+      const invalida = escuta(t, c, { ...opcoes, ambiente });
+      assert.equal(await invalida.execucao, 1);
+      assert.match(JSON.stringify(invalida.linhas()), motivo);
+      assert.deepEqual(invalida.chamadas, []);
+    }
+    for (const limiar of [undefined, "-60"]) {
+      const ambiente = limiar ? { SOUNDCRAFT_VOZ_LIMIAR_DBFS: limiar, SOUNDCRAFT_VOZ_PERFIL_AUDIO: "ganho-compressao" } : {};
+      const e = escuta(t, c, { ...opcoes, ambiente });
+      await e.pronto();
+      assert.equal(e.chamadas[0].perfilAudio, ambiente.SOUNDCRAFT_VOZ_PERFIL_AUDIO);
+      await esperar(0);
+      // 104 em PCM16 equivale a aproximadamente −50 dBFS.
+      e.falar("usb", 104);
+      if (!limiar) e.falar("usb", 2000);
+      for (let i = 0; i < 500 && !e.transcritos.length; i += 1) await esperar(2);
+      e.terminar();
+      assert.equal(await e.execucao, 0);
+      assert.deepEqual(e.transcritos, [limiar ? FRASES[1000] : FRASES[2000]]);
+      if (comando === "testar") assert.deepEqual(e.pedidos, []);
+    }
+  }
+});
+
 test("VOZ-TESTE-MICROFONE: mostra o que entendeu sem rede, mesa, credencial, histórico, calendário nem gravação", async (t) => {
   const c = await prepararEscuta(t);
   const pasta = dirname(c.arquivo("cadastro.json"));
@@ -1245,11 +1280,11 @@ test("VOZ-ESCUTA-REAL: faltas, limites misturados e falha do cofre recusam antes
     ambiente: { TYPESAFE_API_KEY: "ficticia" } }, "cofre_indisponivel");
 });
 
-test("VOZ-ESCUTA-REAL: sem mesa, com duas ou fora do loopback recusa antes da captura e --mesa escolhe pelo ID", async (t) => {
+test("VOZ-ESCUTA-REAL: sem mesa, com duas ou em loopback recusa antes da captura e --mesa escolhe pelo ID", async (t) => {
   const c = await preparar(t, { semArquivo: true });
   c.banco.servicoVoz.definir(SERVICO);
   const recusar = async (motivo, extras) => {
-    const e = escuta(t, c, { extras });
+    const e = escuta(t, c, { extras, montarPortas: null });
     assert.equal(await e.execucao, 1);
     assert.deepEqual(e.linhas(), [{ estado: "recusado", motivo }]);
     assert.deepEqual([e.chamadas, e.pedidos, c.simulador.conexoes], [[], [], 0]);
@@ -1261,12 +1296,75 @@ test("VOZ-ESCUTA-REAL: sem mesa, com duas ou fora do loopback recusa antes da ca
   });
   conectar(c.banco, "192.168.0.10", "outra");
   await recusar("mesa_ambigua");
-  await recusar("mesa_fora_da_simulacao", ["--mesa", "outra"]);
-  const e = escuta(t, c, { extras: ["--mesa", MESA], aoAbrir: (parar) => parar(), json: false });
+  await recusar("mesa_simulada_na_escuta", ["--mesa", MESA]);
+  const e = escuta(t, c, { extras: ["--mesa", "outra"], aoAbrir: (parar) => parar(), json: false, montarPortas: null });
   assert.equal(await e.execucao, 0);
-  assert.ok(e.linhas()[0].includes(c.conexao));
+  assert.ok(e.linhas()[0].includes("192.168.0.10"));
   assert.match(e.linhas()[0], /Palavra de aviso.*mesa de som.*Só o texto/);
   assert.deepEqual([e.abertos.size, e.sessoes.size, (await documento(c)).cadastros.sessaoServico], [0, 0, null]);
+});
+
+function redirecionarMesa(t, c, aoConectar) {
+  const endereco = "127.ui24r.invalid";
+  c.banco.conexaoMesa.salvar({ mesa: MESA, endereco, adapter: "fork-fixado", revisao: 1 });
+  const destinos = [];
+  const Socket = globalThis.WebSocket;
+  // Apenas o transporte é substituído. A composição escolhe o endereço antes de chegar ao simulador.
+  t.mock.method(globalThis, "WebSocket", class extends Socket {
+    constructor(url) {
+      destinos.push(url);
+      super("ws://" + c.conexao);
+      if (destinos.length === 1) aoConectar?.();
+    }
+  });
+  return { endereco, destinos };
+}
+
+test("VOZ-ESCUTA-REAL: observa a mesa cadastrada e recusa o ajuste sem capacidade verificada", async (t) => {
+  const c = await prepararEscuta(t, { sobrescritas: { "a.8.matrix": 1 } });
+  const { endereco, destinos } = redirecionarMesa(t, c);
+  const alvos = [];
+  const aplicar = t.mock.fn();
+  const montarPortas = (opcoes) => {
+    const portas = criarPortasDaEscuta(opcoes);
+    const { mesaOperacoes } = portas;
+    return { ...portas, mesaOperacoes: {
+      observar(alvo) { alvos.push(alvo); return mesaOperacoes.observar(alvo); },
+      aplicarNivel: aplicar,
+      aplicarMute: aplicar,
+    } };
+  };
+  const e = escuta(t, c, { montarPortas });
+  await e.pronto();
+  assert.equal(e.linhas()[0].endereco, endereco);
+  assert.deepEqual(destinos, []);
+  e.falar("usb", 1000);
+  assert.equal(await e.execucao, 0);
+  assert.deepEqual(destinos, ["ws://" + endereco, "ws://" + endereco]);
+  assert.deepEqual(e.linhas().find(({ tipo }) => tipo === "pedido"), {
+    tipo: "pedido", pessoa: "bia", via: 29, estado: "escopo_negado", motivo: "capacidade_nao_confirmada",
+  });
+  // A desconexão local precede a entrega dos eventos de fechamento ao servidor.
+  for (let i = 0; i < 500 && c.simulador.clientes; i += 1) await esperar(2);
+  assert.deepEqual(c.simulador.comandos, []);
+  assert.equal(c.simulador.clientes, 0);
+  assert.deepEqual(alvos, [{ mesa: MESA, canal: "canal-4", saida: "aux-10" }]);
+  assert.equal(aplicar.mock.callCount(), 0);
+});
+
+test("VOZ-ESCUTA-REAL: mudança do endereço durante a leitura invalida o alvo sem redirecionar o pedido", async (t) => {
+  const c = await prepararEscuta(t);
+  const { endereco, destinos } = redirecionarMesa(t, c, () => {
+    c.banco.conexaoMesa.salvar({ mesa: MESA, endereco: "outra.invalid", adapter: "fork-fixado", revisao: 2 });
+  });
+  const e = escuta(t, c, { montarPortas: null });
+  await e.pronto();
+  e.falar("usb", 1000);
+  assert.equal(await e.execucao, 0);
+  assert.deepEqual(destinos, ["ws://" + endereco, "ws://" + endereco]);
+  assert.equal(c.banco.conexaoMesa.consultar(MESA).endereco, "outra.invalid");
+  assert.equal(e.linhas().find(({ tipo }) => tipo === "pedido").motivo, "conexao_alterada");
+  assert.deepEqual(c.simulador.comandos, []);
 });
 
 test("VOZ-ESCUTA-REAL: falha no meio da abertura mostra a via recusada e não deixa nada aberto", async (t) => {

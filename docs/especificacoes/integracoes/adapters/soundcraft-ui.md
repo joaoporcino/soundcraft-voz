@@ -2,7 +2,7 @@
 nome: "Adapter Soundcraft Ui"
 resumo: "Especificação proposta de controle e observação da Soundcraft Ui com biblioteca mantida em fork independente."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-27"
 links_referencia: ["README.md", "../../../arquitetura.md", "../../../plano-de-execucao.md", "../porta-mesa.md", "../capacidade-mesa.md", "../../dominio/mesa/equipamento-mesa.md", "../../aplicacao/casos-uso-mesa.md", "../../../referencias/soundcraft-ui-biblioteca-7.0.3.md", "https://github.com/fmalcher/soundcraft-ui", "https://github.com/fmalcher/soundcraft-ui/blob/main/LICENSE"]
 ---
 ## Situação atual
@@ -462,6 +462,8 @@ A solicitação tem `solicitacaoId`, `tentativaId`, `alvo` (`{ tipo: "modelo.env
 `criarPortaOperacoesMesaSoundcraft({ endereco, escritas, prazoObservacaoMs, prazoConfirmacaoMs })`, em `src/integracoes/adapters/soundcraft-ui-operacoes-mesa.js`, atende as [operações de mesa de nível e mute](../../aplicacao/executor-operacoes.md#operações-de-mesa-de-m2-pela-cli-simulado) nas entradas `canal-1` a `canal-24`, na `principal` e nos envios `aux-1` a `aux-10`. A composição (`src/composicao/mesa-operacoes.js`) só a abre em loopback, com o endereço cadastrado para a mesa; fora dele responde `mesa_fora_da_simulacao` sem abrir conexão.
 
 Usa o par de [conexões compartilhadas](#conexões-compartilhadas) da mesa, o mesmo da [porta de processamento](#porta-de-processamento-do-canal). As conexões abrem na primeira observação. A porta não importa adapters de escrita: a composição injeta em `escritas` os mapeamentos de fader de canal, fader de envio, mute de canal e mute de envio.
+
+Para `voz escutar`, a composição usa a variante `somenteLeitura: true` com o endereço da mesa cadastrada, sem `escritas`. A porta observa o mesmo alvo e informa `escrita: "capacidade_nao_confirmada"` quando consegue ler o estado. O executor recusa o ajuste antes do setter. Uma chamada direta de aplicação retorna `conflito` sem emissão. Esta variante não recebe a porta de processamentos nem reabre o destino após troca de conexão.
 
 - **Topologia observada.** Vínculo estéreo do canal e do AUX e modo matriz vêm da [fonte de topologia](../../../../src/integracoes/adapters/soundcraft-ui-topologia.js) sobre a conexão de leitura, e a conexão de escrita precisa concordar com eles. Na principal só o canal é exigido. Observação incompleta, inválida ou de outra geração, inclusive de nível ou mute, dá `topologia.estado = indisponivel`.
 - `observar(alvo)` devolve nível em `pontos` (0 a 100, fader linear vezes 100), mute, topologia e uma revisão opaca, que inclui geração, destino, vínculos, modo matriz, nível e mute.

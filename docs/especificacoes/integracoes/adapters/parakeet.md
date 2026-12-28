@@ -2,7 +2,7 @@
 nome: "Adapter Parakeet local"
 resumo: "Sessão local de transcrição Parakeet pt-BR ONNX INT8 para o piloto simulado."
 status: "em_construcao"
-ultima_alteracao: "2026-12-25"
+ultima_alteracao: "2026-12-28"
 links_referencia: ["../transcritor-audio.md", "../../aplicacao/piloto-voz-retorno.md", "https://huggingface.co/alefiury/parakeet-tdt-v3-ptBR-30s-onnx/tree/467eab0884532adfb9d532c074efa1230962ce34", "https://github.com/istupakov/onnx-asr"]
 ---
 ## Situação atual
@@ -25,7 +25,7 @@ O áudio é um trecho WAV mono PCM16 a 16, 44,1 ou 48 kHz de até 30 s e 3 MiB. 
 - A [via USB DAW](../capturador-audio.md#referências-para-ui24r) chega pós-ganho do pré e antes do processamento, sinal praticamente cru do microfone.
 - O condicionamento do trecho para transcrição é responsabilidade da camada de adapters, do lado da transcrição. Enquanto o Parakeet for o único motor com esse tratamento, ele fica no worker. Com um segundo motor, vira um estágio próprio entre a porta de captura e a porta de transcrição.
 
-A ordem é: a captura entrega o sinal cru; a detecção de fala decide o trecho sobre o sinal sem tratamento; o condicionamento trata somente o trecho; o Parakeet transcreve. O perfil é escolhido pela configuração de inicialização, na composição. Aplicação e domínio não conhecem o tratamento. As composições atuais não informam `perfilAudio` e usam `original`; levar a escolha à configuração delas está pendente.
+A captura entrega o sinal cru ao detector. O condicionamento trata somente o trecho detectado antes da transcrição. Na escuta e no teste de microfone, a composição escolhe `perfilAudio` pela variável `SOUNDCRAFT_VOZ_PERFIL_AUDIO`. Sem a variável, vale `original`. A simulação por WAV usa o perfil original.
 
 Ao criar uma sessão, `perfilAudio` aceita `original` (padrão), `ganho`, `ganho-compressao` ou `adaptativo`. Os perfis `ganho` e `ganho-compressao` aplicam ganho nominal de +6 dB ao PCM validado. `ganho-compressao` também aplica compressão 2:1 acima de −18 dBFS, com ataque de 10 ms e soltura de 100 ms. Se o pico ultrapassar −1 dBFS, o worker reduz o ganho do trecho inteiro até esse limite. O filtro preserva a taxa, o número de quadros e a via. O silêncio digital continua retornando `sem_fala` antes da inferência. Uma opção desconhecida é recusada na criação da sessão.
 

@@ -1,6 +1,6 @@
 {
   "formato": "soundcraft.estado.v1",
-  "atualizado_em": "2026-12-25",
+  "atualizado_em": "2026-12-28",
   "limite_em_andamento": 3,
   "marcos": [
     {
@@ -3863,6 +3863,7 @@
         "ACL-CONCESSOES"
       ],
       "spec": [
+        "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md",
         "docs/especificacoes/aplicacao/executor-operacoes.md",
         "docs/especificacoes/harness-interpretacao.md"
       ],
@@ -3872,12 +3873,26 @@
         "src/integracoes/mesa-operacoes-simulada.js"
       ],
       "testes": [
+        "test/interfaces/cli-voz-residente-e2e.test.js",
         "test/aplicacao/executar-mute-envio.test.js",
         "test/interfaces/cli-mesa-acl-e2e.test.js",
         "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
         "test/interfaces/cli-mesa-controles-e2e.test.js"
       ],
       "rastreabilidade": [
+        {
+          "id": "ESCUTA-MESA-CADASTRADA",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/aplicacao/operacoes/executor-operacoes-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-ESCUTA-REAL: observa a mesa cadastrada e recusa o ajuste sem capacidade verificada"
+            }
+          ]
+        },
         {
           "id": "ACL-MUTE-NO-EXECUTOR",
           "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#autorização-do-mute-por-destino",
@@ -6751,12 +6766,20 @@
       "area": "voz",
       "nivel": "simulado",
       "andamento": "proximo",
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-27",
+          "ref": "scripts/captura-continua.py",
+          "descricao": "Windows, Python 3.12.10, sounddevice 0.5.6. Soundcraft USB Audio ASIO aceitou 48000 Hz na thread principal e falhou com Failed to load ASIO driver na thread de consulta. Com COM inicializado na thread, a listagem retornou [48000]. A CLI confirmou o vínculo de João no ASIO, via 30, canal 20. A consulta de taxas não abriu fluxo."
+        }
+      ],
       "spec": [
         "docs/especificacoes/integracoes/capturador-audio.md",
         "docs/especificacoes/dominio/voz/entrada-audio.md",
         "docs/especificacoes/dominio/voz/canal-captura.md"
       ],
-      "proximo_passo": "Compor o backend contínuo com o consumidor de voz, informando o Python por SOUNDCRAFT_PYTHON_CAPTURA ou SOUNDCRAFT_PYTHON, e, com autorização, abrir um dispositivo real para conferir descoberta, separação das vias, desconexão e encerramento.",
+      "proximo_passo": "Conferir a escuta contínua via ASIO no canal 20, com autorização e sinal de fala, e validar a separação das vias e o encerramento (PU-21).",
       "pendencias_usuario": [
         "PU-21"
       ],
@@ -7013,6 +7036,21 @@
             {
               "arquivo": "test/integracoes/test_captura_continua.py",
               "cenario": "test_fonte_real_consulta_o_formato_sem_criar_fluxo",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_asio_windows_inicializa_com_na_thread_da_consulta[0]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_asio_windows_inicializa_com_na_thread_da_consulta[1]",
+              "executor": "pytest"
+            },
+            {
+              "arquivo": "test/integracoes/test_captura_continua.py",
+              "cenario": "test_asio_windows_inicializa_com_na_thread_da_consulta[-1]",
               "executor": "pytest"
             }
           ]
@@ -10639,6 +10677,7 @@
         "PILOTO-PARAKEET-SIMULADO"
       ],
       "spec": [
+        "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md",
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/interfaces/cli/especificacao.md",
         "docs/especificacoes/aplicacao/casos/voz/testar-voz-piloto.md",
@@ -10662,6 +10701,19 @@
         "test/aplicacao/casos-de-uso/voz/testar-voz-piloto.test.js"
       ],
       "rastreabilidade": [
+        {
+          "id": "ESCUTA-MESA-CADASTRADA",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/composicao/voz-piloto.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-ESCUTA-REAL: observa a mesa cadastrada e recusa o ajuste sem capacidade verificada"
+            }
+          ]
+        },
         {
           "id": "VOZ-CLI-CAPTURA-AJUSTE",
           "secao": "docs/especificacoes/aplicacao/piloto-voz-retorno.md#teste-supervisionado-do-microfone-na-cli",
@@ -13216,6 +13268,7 @@
         "PILOTO-VOZ-CLI"
       ],
       "spec": [
+        "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md",
         "docs/especificacoes/harness-interpretacao.md",
         "docs/especificacoes/aplicacao/piloto-voz-retorno.md",
         "docs/especificacoes/integracoes/adapters/jev.md",
@@ -13389,6 +13442,19 @@
         "As frequências do EQ gráfico por voz são as centrais ISO de 1/3 de oitava, suposição não conferida na mesa; o EQ gráfico por voz só alcança os retornos das pessoas e a master"
       ],
       "rastreabilidade": [
+        {
+          "id": "ESCUTA-MESA-CADASTRADA",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/composicao/voz-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-ESCUTA-REAL: observa a mesa cadastrada e recusa o ajuste sem capacidade verificada"
+            }
+          ]
+        },
         {
           "id": "E3-PROJECAO-PELA-ACL",
           "secao": "docs/especificacoes/harness-interpretacao.md#implementação-da-projeção",
@@ -17094,12 +17160,30 @@
           "data": "2026-12-25",
           "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
           "descricao": "VOZ-ESCUTA-PEDIDO no Windows com captura, transcrição e Jev simulados. O cenário falhou com o texto no --json e com o texto mostrado antes de o pedido fechar, e passou após a restauração."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-27",
+          "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
+          "descricao": "VOZ-ESCUTA-REAL em Windows, Node 24.16.0. A primeira execução viu dois clientes ainda abertos na consulta imediata ao servidor. Com espera limitada pelos eventos de fechamento, os oito cenários passaram. Após revisão, passaram nove cenários de escuta e duas recusas de simulação. A escuta escolheu a conexão por ID. O transporte redirecionou os dois sockets de 127.ui24r.invalid para o simulador. A leitura do canal 4 e AUX 10 resultou em capacidade_nao_confirmada sem chamada a aplicarNivel ou aplicarMute. A troca de endereço durante a leitura invalidou o pedido sem redirecionar. Áudio, transcrição e Jev simulados."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-28",
+          "ref": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md",
+          "descricao": "Na Ui24R, a leitura confirmou a entrada física 20 no canal 20 e na USB 30. O WASAPI 29/30 ficou perto de −95 dBFS. Na comparação de 20 s pelo ASIO, a via 30 foi a mais forte, com RMS máximo de −47,5 dBFS em 20 ms e 1000 blocos sem perda. Após ajustar o limiar para −60 dBFS, a tela do usuário mostrou uma frase transcrita a −52 dBFS, sem reconhecer a palavra de aviso. A medição precedeu a ativação de ganho-compressao. O perfil acrescentou 6 dB a um sinal sintético de −52 dBFS."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-28",
+          "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
+          "descricao": "A sessão real de voz testar ocupava a reserva do Windows. Em execução com nome de reserva isolado por processo, 13 de 14 cenários focados passaram. VOZ-SENSIBILIDADE falhou com lista de transcrições vazia em vez da frase sintética a −49,97 dBFS com limiar −60. A falha persistiu após aguardar a abertura. O detector isolado separou o mesmo trecho. A qualidade completa foi interrompida antes do resultado. Ruff e 114 testes Python passaram antes do último ajuste de capitalização do ASIO."
         }
       ],
       "limitacoes": [
         "A palavra não é alterada por voz",
         "Persistência só no documento JSON; o SQLite não tem o campo, como o limite de horas do calendário",
-        "O detector separa trechos só pelo nível do sinal, com valores não medidos; música conta como fala e trecho acima de 15 s é descartado",
+        "A escuta local aceita SOUNDCRAFT_VOZ_LIMIAR_DBFS e SOUNDCRAFT_VOZ_PERFIL_AUDIO. Os padrões são −45 dBFS e original. Música e ruído acima do limiar contam como fala e trecho acima de 15 s é descartado. O efeito do ganho sobre o reconhecimento da palavra de aviso ainda precisa de validação.",
         "Entrada que cai não é reaberta, e vínculo criado ou alterado só passa a ser escutado ao reiniciar o residente",
         "A capacidade do computador para transcrever vários microfones ao mesmo tempo não foi medida; fila de 8 trechos e espera de 10 s são valores provisórios",
         "O laço recebe 65536 bytes por chamada e não aplica passo máximo, teto nem cota, como no teste de voz",
@@ -17107,13 +17191,17 @@
         "Parakeet e Jev reais não foram executados pelo residente",
         "Com --cadastro true, o texto do pedido de quem pode cadastrar vai ao Jev uma vez a mais, na pergunta do tipo; sem concessão, com negação ou em etapa restrita a pergunta não é feita",
         "O cadastro pelo residente grava no banco local mesmo na simulação; uma pessoa criada ou um vínculo novo só é escutado ao reiniciar o residente",
-        "Nenhum microfone real foi aberto pelos testes. A descoberta, a captura e a transcrição usam portas simuladas. A escrita exige mesa em loopback.",
-        "A captura na taxa do dispositivo não foi conferida em microfone, WASAPI nem ASIO reais, nem a reação do driver à consulta de formato",
+        "A escuta usa a conexão cadastrada para leitura. A escrita na mesa física exige capacidade verificada para a operação e o alvo. Processamentos e controles estão restritos à simulação. Os testes usam descoberta, captura e transcrição simuladas.",
+        "Na Ui24R, a consulta de formato ASIO identificou 48000 Hz. O detector recebeu 1000 blocos sem perdas na via 30 com o limiar padrão e não detectou fala. A medição simultânea das vias registrou máximo RMS de −47,5 dBFS em 20 ms na via 30.",
         "A junção do pedido em partes não foi conferida com microfone real; o prazo de 1,5 s não foi medido no local e atrasa o envio em pelo menos esse tempo"
       ],
       "criterio_promocao": "CI verde em Windows e Linux. Para uso, executar com autorização o roteiro T9 com dispositivo real.",
-      "proximo_passo": "Medir detector e transcrição com vários microfones, com autorização e efeitos desligados, no roteiro T9. Alteração da palavra por voz e palavra no meio da frase (PU-50) dependem de decisão.",
+      "proximo_passo": "Corrigir VOZ-SENSIBILIDADE com a escuta real encerrada e repetir a qualidade Node e Python. No outro computador, configurar o ASIO via 30 e o canal 20 após conferir o roteamento. Repetir voz testar com −60 dBFS e ganho-compressao, comparando a palavra de aviso e os descartes. Conferir a capacidade por alvo e a escala com prova supervisionada e restauração observada (PU-01, PU-10, PU-12, PU-19) antes de compor a escrita física. Medir detector e transcrição com vários microfones, com autorização e efeitos desligados, no roteiro T9. Alteração da palavra por voz e palavra no meio da frase (PU-50) dependem de decisão.",
       "pendencias_usuario": [
+        "PU-01",
+        "PU-10",
+        "PU-12",
+        "PU-19",
         "PU-50",
         "PU-61"
       ],
@@ -17482,6 +17570,19 @@
           ]
         },
         {
+          "id": "VOZ-SENSIBILIDADE",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/composicao/voz-residente.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-SENSIBILIDADE: teste e escuta aceitam a fala baixa só com limiar local e recusam valor inválido"
+            }
+          ]
+        },
+        {
           "id": "VOZ-ESCUTA-REAL",
           "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
           "codigo": [
@@ -17504,7 +17605,15 @@
             },
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
-              "cenario": "VOZ-ESCUTA-REAL: sem mesa, com duas ou fora do loopback recusa antes da captura e --mesa escolhe pelo ID"
+              "cenario": "VOZ-ESCUTA-REAL: sem mesa, com duas ou em loopback recusa antes da captura e --mesa escolhe pelo ID"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-ESCUTA-REAL: observa a mesa cadastrada e recusa o ajuste sem capacidade verificada"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-ESCUTA-REAL: mudança do endereço durante a leitura invalida o alvo sem redirecionar o pedido"
             },
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
@@ -17714,6 +17823,7 @@
         "SOUNDCRAFT-MUTE-ENVIO-ADAPTER"
       ],
       "spec": [
+        "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md",
         "docs/especificacoes/integracoes/adapters/soundcraft-ui.md",
         "docs/especificacoes/aplicacao/executor-operacoes.md"
       ],
@@ -17724,12 +17834,27 @@
         "src/composicao/portas-mesa.js"
       ],
       "testes": [
+        "test/interfaces/cli-voz-residente-e2e.test.js",
         "test/interfaces/cli-mesa-niveis-e2e.test.js",
         "test/interfaces/tui-mesa.test.js",
         "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
         "test/integracoes/portas-mesa-e2e.test.js"
       ],
       "rastreabilidade": [
+        {
+          "id": "ESCUTA-MESA-CADASTRADA",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#critérios-de-aceite",
+          "codigo": [
+            "src/composicao/portas-mesa.js",
+            "src/integracoes/adapters/soundcraft-ui-operacoes-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-ESCUTA-REAL: observa a mesa cadastrada e recusa o ajuste sem capacidade verificada"
+            }
+          ]
+        },
         {
           "id": "QUADRO-UNICO-POR-OPERACAO",
           "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#porta-das-operações-de-nível-e-mute",

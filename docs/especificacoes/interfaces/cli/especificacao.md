@@ -2,7 +2,7 @@
 nome: "Interface de linha de comando"
 resumo: "Especificação proposta da CLI por catálogo de operações, com descoberta, execução e saída para automação."
 status: "em_construcao"
-ultima_alteracao: "2026-12-25"
+ultima_alteracao: "2026-12-27"
 links_referencia: ["../indice.md", "../../aplicacao/piloto-voz-retorno.md", "../../aplicacao/executor-operacoes.md", "../../../arquitetura.md", "https://clig.dev/", "https://azure.github.io/aaz-dev-tools/pages/usage/cli-generator/", "https://github.com/tj/commander.js/blob/master/docs/help-in-depth.md"]
 ---
 
@@ -115,7 +115,9 @@ Nas sessões `simular-sessao` e `controlar-retorno`, a entrada JSONL `restaurar`
 
 `soundcraft voz escutar [--mesa ID] [--cadastro true] [--json]` inicia a [escuta contínua](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#escuta-na-cli). A invocação autoriza a captura local e o envio dos pedidos ao Jev. Com `--cadastro true`, também permite alterações reais no cadastro pela ACL da pessoa. O histórico usa `SOUNDCRAFT_REGISTRO` quando informado. Para cadastro sem essa variável, usa o arquivo do banco com o sufixo `.registro.jsonl`.
 
-A mesa ativa com conexão `fork-fixado` vem do cadastro. Sem conexão, `mesa_sem_conexao`. Com várias, `mesa_ambigua` até escolher por ID. A escrita exige `127.0.0.1:porta`, sob pena de `mesa_fora_da_simulacao`. Outra instância em execução resulta em `residente_ja_iniciado`.
+A mesa ativa com conexão `fork-fixado` vem do cadastro. Sem conexão, `mesa_sem_conexao`. Com várias, `mesa_ambigua` até escolher por ID. A aplicação usa o endereço cadastrado, como `192.168.0.105`, e anuncia o destino antes de abrir a captura. Para a escuta, um endereço de loopback é recusado com `mesa_simulada_na_escuta`. O comando `voz residente simular` exige `127.0.0.1:porta`. Outra instância em execução resulta em `residente_ja_iniciado`.
+
+Na escuta, a porta da mesa cadastrada permite observar nível, mute e topologia. A falta de capacidade de escrita verificada para o alvo impede o ajuste com `capacidade_nao_confirmada`. Processamentos e controles que dependem da porta de simulação ficam fora da escuta. O cadastro local opcional continua sujeito às permissões da pessoa.
 
 A consulta e a ficha mostram o cadastro e os valores efetivos. Confira Configurações da instalação para `configuracao_voz_incompleta` (lista `faltam`) ou `configuracao_voz_invalida` (lista `invalidos`). A credencial vem do cofre, com a variável como alternativa só na ausência da entrada. A falta retorna `credencial_jev_ausente` e a falha do cofre retorna `cofre_indisponivel`.
 
@@ -171,7 +173,7 @@ O pacote expõe `soundcraft` como executável. No repositório, `npm run soundcr
 
 Em modo JSON, erros de argumentos mantêm o envelope dos quatro comandos do piloto. Para `observar` o erro de argumentos conserva o código 1. Em comandos novos, caminho ou argumentos inválidos retornam código 2 e diagnóstico em `stderr`. A ajuda termina com código zero, inclusive para grupos, sem abrir arquivo de configuração, resolver identidade ou despachar.
 
-O contexto do despachante no piloto é o da execução local supervisionada. A pessoa indicada no comando é parte do alvo resolvido pela configuração, que delimita os envios do piloto. A composição lê `SOUNDCRAFT_BANCO` para selecionar o JSON da instalação e cria a identidade do terminal local. A interface não escolhe adapter nem armazenamento; a composição escolhe, também para o histórico de `SOUNDCRAFT_REGISTRO` e a sessão de `SOUNDCRAFT_SESSAO_RETORNO`. A CLI e o terminal partem da mesma [composição](../../../../src/composicao/terminal.js). Opções como `--repositorio`, `--arquivo` e `--config` seguem como parâmetros entregues à composição. Os grupos `papel`, `pessoa`, `equipe`, `equipamento` e `evento` exigem banco disponível. As operações de mesa seguem sem mesa real composta no executável; os [processamentos](#processamentos-de-canal) compõem somente a mesa simulada em loopback.
+O contexto do despachante no piloto é o da execução local supervisionada. A pessoa indicada no comando é parte do alvo resolvido pela configuração, que delimita os envios do piloto. A composição lê `SOUNDCRAFT_BANCO` para selecionar o JSON da instalação e cria a identidade do terminal local. A interface não escolhe adapter nem armazenamento; a composição escolhe, também para o histórico de `SOUNDCRAFT_REGISTRO` e a sessão de `SOUNDCRAFT_SESSAO_RETORNO`. A CLI e o terminal partem da mesma [composição](../../../../src/composicao/terminal.js). Opções como `--repositorio`, `--arquivo` e `--config` seguem como parâmetros entregues à composição. Os grupos `papel`, `pessoa`, `equipe`, `equipamento` e `evento` exigem banco disponível. Os comandos de ajuste do grupo `mesa` e os [processamentos](#processamentos-de-canal) usam a mesa simulada em loopback. A escuta usa a porta de leitura da mesa cadastrada.
 
 Cadastre futuras operações na composição da aplicação, com ID, descrição, parâmetros, autorização, execução e exposição por interface. Acrescente teste da exposição, dos parâmetros e do despacho. O módulo de parsing e ajuda consome o catálogo sem regras por comando. Use `formatoPadrao` e `erroUsoLegado` somente para registrar compatibilidade já contratada. [Catálogo do piloto](../../../../src/aplicacao/operacoes/catalogo-operacoes-piloto.js)
 

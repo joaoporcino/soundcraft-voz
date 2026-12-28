@@ -38,7 +38,7 @@ const harness = {
 
 /**
  * Laço do harness para o teste de voz, selecionado quando entregue como `laco`. Mantém o desfazer de cada
- * pessoa enquanto existir. `mesa` é a porta em pontos; hoje somente simulada, sem travas de passo ou teto.
+ * pessoa enquanto existir. `mesa` é a porta em pontos entregue pela composição, sem travas de passo ou teto.
  * `passo` (PU-28), `confiancaMinima` e os limites (PU-30) vêm do chamador, sem valor padrão.
  * Com a porta `processamentos`, a pessoa também alcança gate, compressor, de-esser e equalizador de canal.
  * `mesaId` é o identificador da mesa nas concessões; sem ele vale o endereço da configuração.

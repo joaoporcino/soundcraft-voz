@@ -13,11 +13,12 @@ import { mesmoDispositivo } from "../dominio/voz/vinculo-entrada-computador.js";
 import { criarBackendArquivosWav, lerPcmWav } from "../integracoes/captura-arquivos-wav.js";
 import { criarCapturadorAudio } from "../integracoes/captura-porta.js";
 import { criarTranscritorLocal } from "../integracoes/transcricao-porta.js";
-import { criarSessaoParakeet } from "../integracoes/adapters/parakeet-local.js";
+import { criarSessaoParakeet, PERFIS_AUDIO_PARAKEET } from "../integracoes/adapters/parakeet-local.js";
 import { consultarTipoDePedidoJev } from "../integracoes/adapters/jev-tipo-pedido.js";
 import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
 import { montarLacoCadastroVoz, limitesDeVozDoAmbiente } from "./voz-cadastro.js";
 import { criarLacoVozMesa } from "./voz-mesa.js";
+import { criarPortasDaEscuta } from "./portas-mesa.js";
 
 const TAXA = 16_000;
 const recusado = (motivo, dados) => ({ estado: "recusado", motivo, ...dados });
@@ -41,11 +42,11 @@ function paraWav(pcm, taxa) {
 }
 
 /** Sessão do modelo carregada uma vez; depois de uma falha, a próxima chamada carrega outra. */
-function criarTranscricao({ criarSessao, python, modelo }) {
+function criarTranscricao({ criarSessao, python, modelo, perfilAudio }) {
   let sessao;
   async function carregar() {
     if (sessao) return { estado: "pronto" };
-    sessao = criarSessao({ python, modelo });
+    sessao = criarSessao({ python, modelo, ...(perfilAudio && { perfilAudio }) });
     const carga = await sessao.iniciar();
     if (carga.estado !== "pronto") await encerrar();
     return carga;
@@ -69,10 +70,25 @@ function criarTranscricao({ criarSessao, python, modelo }) {
   };
 }
 
-const portasDeCaptura = (backend) => ({
+function ajustesDeAudio(ambiente) {
+  const perfilAudio = ambiente.SOUNDCRAFT_VOZ_PERFIL_AUDIO?.trim();
+  if (perfilAudio !== undefined && !PERFIS_AUDIO_PARAKEET.includes(perfilAudio)) {
+    return { falha: recusado("perfil_audio_invalido") };
+  }
+  const valor = ambiente.SOUNDCRAFT_VOZ_LIMIAR_DBFS;
+  if (valor === undefined) return { perfilAudio };
+  const texto = valor.trim();
+  const limiarDbfs = Number(texto);
+  if (!/^-?\d+(?:\.\d+)?$/.test(texto) || limiarDbfs < -90 || limiarDbfs > 0) {
+    return { falha: recusado("limiar_dbfs_invalido") };
+  }
+  return { perfilAudio, limiarDbfs };
+}
+
+const portasDeCaptura = (backend, limiarDbfs) => ({
   descoberta: { listar: (opcoes) => criarCapturadorAudio({ backend }).listarEntradas(opcoes) },
   criarCapturador: () => criarCapturadorAudio({ backend }),
-  criarDetector: criarDetectorDeFala,
+  criarDetector: ({ taxa }) => criarDetectorDeFala({ taxa, ...(limiarDbfs !== undefined && { limiarDbfs }) }),
 });
 
 /** A via declarada no piloto é conferida antes de entregar o pedido ao laço. */
@@ -197,8 +213,11 @@ function lerCredencial(portas) {
 
 export async function escutarMicrofones({ mesa: mesaId, cadastro, sinal }, {
   banco, ambiente, segredos, terminal, caminhoBanco, registro, aoEvento, fetchImpl,
+  montarPortas = criarPortasDaEscuta,
   criarSessao = criarSessaoParakeet, criarBackend = criarBackendSounddevice,
 }) {
+  const { perfilAudio, limiarDbfs, falha } = ajustesDeAudio(ambiente);
+  if (falha) return falha;
   if (!banco?.servicoVoz) return recusado("cadastros_indisponiveis");
   let servico;
   try {
@@ -228,7 +247,7 @@ export async function escutarMicrofones({ mesa: mesaId, cadastro, sinal }, {
       mesaId, cadastro, prazoMs: 5000, maximoNaFila: 8, esperaMaximaMs: 10_000, sinal, banco, registro, aoEvento,
       criarSessao, fetchImpl, credencial, origem: "cli",
       configuracao: { ...configuracao, pythonCaptura: ambiente.SOUNDCRAFT_PYTHON_CAPTURA?.trim() },
-      criarBackend,
+      criarBackend, montarPortas, limiarDbfs, perfilAudio,
     });
   } finally {
     await reserva();
@@ -242,6 +261,8 @@ export async function escutarMicrofones({ mesa: mesaId, cadastro, sinal }, {
 export async function testarMicrofones({ sinal }, {
   banco, ambiente, aoEvento, criarSessao = criarSessaoParakeet, criarBackend = criarBackendSounddevice,
 }) {
+  const { perfilAudio, limiarDbfs, falha } = ajustesDeAudio(ambiente);
+  if (falha) return falha;
   if (!banco?.servicoVoz) return recusado("cadastros_indisponiveis");
   let configuracao;
   try {
@@ -259,7 +280,7 @@ export async function testarMicrofones({ sinal }, {
   const reserva = await reservarEscuta();
   if (!reserva) return recusado("residente_ja_iniciado");
   const { python, modelo } = configuracao;
-  const transcricao = criarTranscricao({ criarSessao, python, modelo });
+  const transcricao = criarTranscricao({ criarSessao, python, modelo, perfilAudio });
   const cancelado = Promise.withResolvers();
   let residente;
   const cancelar = () => {
@@ -277,7 +298,7 @@ export async function testarMicrofones({ sinal }, {
       { autorizarLocal: true, maximoNaFila: 8, esperaMaximaMs: 10_000, origem: "cli" },
       {
         vinculos: { consultar: () => lerOrigens(banco, () => eventoEmUso(banco)) },
-        ...portasDeCaptura(backend),
+        ...portasDeCaptura(backend, limiarDbfs),
         declarado: () => undefined,
         transcrever: transcricao.transcrever,
         novoId: randomUUID,
@@ -314,12 +335,12 @@ async function fecharRecursos(transcricao, mesa, encerrarSessao) {
 
 async function rodarResidente({
   arquivo, mesaId, cadastro, prazoMs, maximoNaFila, esperaMaximaMs, sinal, banco, registro, aoEvento,
-  criarSessao, fetchImpl, credencial, configuracao, backend, criarBackend, origem,
+  criarSessao, fetchImpl, credencial, configuracao, backend, criarBackend, origem, montarPortas, limiarDbfs, perfilAudio,
 }) {
   const { python, pythonCaptura, modelo, passo } = configuracao;
-  const mesa = await criarLacoVozMesa({ arquivo, mesa: mesaId, banco, limites: configuracao, passo });
+  const mesa = await criarLacoVozMesa({ arquivo, mesa: mesaId, banco, limites: configuracao, passo, montarPortas });
   if (mesa.falha) return mesa.falha;
-  const transcricao = criarTranscricao({ criarSessao, python, modelo });
+  const transcricao = criarTranscricao({ criarSessao, python, modelo, perfilAudio });
   let residente;
   let encerrarSessao;
   let escutou = false;
@@ -350,7 +371,7 @@ async function rodarResidente({
       { autorizarLocal: true, autorizarJev: true, maximoNaFila, esperaMaximaMs, origem },
       {
         vinculos: { consultar: () => lerOrigens(banco, () => eventoEmUso(banco)) },
-        ...portasDeCaptura(backend),
+        ...portasDeCaptura(backend, limiarDbfs),
         conferirConexao: mesa.conferirConexao,
         ...portasDoLaco({
           config: mesa.config, laco, prazoMs, autorizarJev: true, fetchImpl, ...credencial,

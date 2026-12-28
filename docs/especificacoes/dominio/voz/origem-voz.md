@@ -2,7 +2,7 @@
 nome: "Origem de comando de voz"
 resumo: "Interface proposta para vínculos de origem de comandos de voz configurados por evento."
 status: "em_construcao"
-ultima_alteracao: "2026-12-25"
+ultima_alteracao: "2026-12-28"
 links_referencia: ["origem-microfone-mesa.md", "../eventos/evento.md", "../acesso/gestao-acesso.md", "../../integracoes/capturador-audio.md"]
 ---
 ## Situação atual
@@ -89,7 +89,7 @@ Sobre a espera da regra 6:
 
 A palavra é um texto de uma a cinco palavras; quanto mais curta ou comum, maior o risco de disparo em conversa. Fica com a configuração da instalação, ao lado do limite de horas do [calendário](../eventos/calendario.md), e muda pela CLI e pelo terminal por quem administra a instalação. Os caminhos e limites ficam na [configuração do serviço de voz](configuracao-servico-voz.md). As operações são `instalacao_palavra_aviso_consultar` e `instalacao_palavra_aviso_definir` (`palavra`, `revisao`), na CLI e no terminal; a alteração por voz ainda não existe. A palavra é gravada no documento JSON de cadastros; sem gravação, vale o padrão, e a consulta não reescreve o arquivo. O SQLite experimental não tem o campo.
 
-O detector atual separa os trechos só pelo nível do sinal: fala acima de -45 dBFS, encerrada por 700 ms de silêncio, com no mínimo 200 ms e no máximo 15 s; o trecho maior é descartado inteiro. Música e ruído acima do limiar contam como fala. Esses valores não foram medidos no local.
+O detector separa os trechos pelo nível do sinal. O limiar padrão é −45 dBFS e a [escuta local](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#escuta-na-cli) permite ajustar a sensibilidade. A fala termina após 700 ms de silêncio, com no mínimo 200 ms de sinal e no máximo 15 s. O trecho maior é descartado inteiro. Música e ruído que atingem o limiar contam como fala.
 
 Está em aberto na PU-50 se a palavra pode aparecer no meio da frase. A capacidade do computador para transcrever todos os microfones ao mesmo tempo ainda não foi medida: a fila é limitada, e um trecho que espere além do limite é descartado com registro da contagem, sem o conteúdo. O [roteiro T9](../../../avaliacoes.md#t9--palavra-de-aviso) mede os disparos falsos.
 

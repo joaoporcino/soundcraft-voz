@@ -34,7 +34,7 @@ function motivoEscopo(retrato, envio) {
   if (!topologia || topologia.estado !== 'resolvida') return retrato?.motivo ?? 'topologia_indisponivel';
   if (envio && topologia.modo_matriz) return 'aux_em_modo_matriz';
   if (topologia.vinculo_estereo) return 'vinculo_estereo';
-  return null;
+  return retrato.escrita ?? null;
 }
 
 function texto(valor) {

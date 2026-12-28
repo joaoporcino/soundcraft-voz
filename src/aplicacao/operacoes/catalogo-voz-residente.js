@@ -14,8 +14,13 @@ export function criarCatalogoVozResidente({ simular, escutar, testar }) {
   const autorizar = (_solicitacao, contexto) => ehTerminalLocal(contexto?.terminal);
   return [{
     id: "voz_escutar",
-    descricao: "Autoriza a escuta dos microfones e o envio ao intérprete do texto após a palavra de aviso. Ctrl+C encerra.",
-    parametros: [mesa, cadastro],
+    descricao: "Autoriza a escuta dos microfones e o envio ao intérprete do texto após a palavra de aviso. "
+      + "A mesa cadastrada está disponível para leitura. Ajustes físicos exigem capacidade verificada. Ctrl+C encerra.",
+    parametros: [
+      parametro("mesa", "texto", "ID da mesa cadastrada para escolher entre várias.", { obrigatorio: false }),
+      parametro("cadastro", "booleano", "true permite pedidos de cadastro no banco local, conforme as permissões da pessoa.",
+        { obrigatorio: false }),
+    ],
     exposicao: { cli: { caminho: ["voz", "escutar"] } },
     autorizar,
     executar: escutar,

@@ -2,7 +2,7 @@
 nome: "Executor de operações autorizadas"
 resumo: "Contrato proposto para aplicar autorização e coordenar operações expostas em qualquer interface."
 status: "em_construcao"
-ultima_alteracao: "2026-12-23"
+ultima_alteracao: "2026-12-27"
 links_referencia: ["../dominio/acesso/gestao-acesso.md", "../dominio/acesso/permissao.md", "../dominio/acesso/regra-acesso.md", "../../arquitetura.md"]
 ---
 ## Situação atual
@@ -38,6 +38,8 @@ Componente de aplicação que envolve operações expostas por CMD, API, MCP, in
 **Decisão atual:** não solicitar confirmação adicional para executar comandos. Solicitações completas e entendidas seguem diretamente para validação, autorização e despacho; dúvidas ou parâmetros ausentes não produzem efeito e a interação de esclarecimento fica para evolução futura. As estruturas de confirmação abaixo são preservadas como histórico documental e não integram o fluxo futuro. O serviço atualmente implementado tem proteções próprias, que não foram alteradas por esta decisão.
 
 **Escopo por topologia observada.** Além da ACL, o alvo só é aceito quando a observação da mesa traz `topologia.estado = resolvida`. Sem topologia resolvida (`topologia_indisponivel`, ou o motivo que a porta informar, como `mesa_fora_da_simulacao` e `conexao_mesa_indisponivel`), com vínculo estéreo (`vinculo_estereo`) ou, em envio, com o AUX em modo matriz (`aux_em_modo_matriz`), a operação conclui com `escopo_negado` e código 1, sem aplicar. Na mesa simulada a topologia é injetada; a CLI e o terminal observam a mesa simulada pela [porta de nível e mute](../integracoes/adapters/soundcraft-ui.md#porta-das-operações-de-nível-e-mute), e a observação da mesa real depende de PU-10.
+
+Na escuta da mesa cadastrada, uma observação com `escrita: "capacidade_nao_confirmada"` informa o estado do alvo, mas impede a execução do ajuste. Depois de validar a topologia, o executor devolve `escopo_negado` com esse motivo sem chamar a aplicação de nível ou mute. A ausência do campo mantém o contrato das portas simuladas.
 
 ### Master fora das operações de envio
 

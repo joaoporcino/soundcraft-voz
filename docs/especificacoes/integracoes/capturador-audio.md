@@ -2,7 +2,7 @@
 nome: "Interface de captura de áudio"
 resumo: "Contrato proposto de captura local multicanal e roteiro de validação USB."
 status: "em_construcao"
-ultima_alteracao: "2026-12-25"
+ultima_alteracao: "2026-12-27"
 links_referencia: ["../dominio/voz/entrada-audio.md", "../dominio/voz/canal-captura.md", "../dominio/voz/origem-voz.md", "../../referencias/Manual.pdf", "https://help.harmanpro.com/en_US/ui24r-multitrack-recording-with-a-daw", "https://help.harmanpro.com/ui-video-manual-series/how-to-set-up-the-ui24r-for-first-recording-with-a-daw-reaper-edition", "https://learn.microsoft.com/en-us/windows/win32/coreaudio/recovering-from-an-invalid-device-error"]
 ---
 ## Situação atual
@@ -97,6 +97,8 @@ A sequência começa em 1 e é contígua. Perda sinalizada, salto ou repetição
 O identificador de entrada reúne índice, API e nome observados na descoberta. A abertura confere os três e responde `dispositivo_ausente` se algum mudou, sem escolher substituto. No ASIO, somente as vias pedidas vão ao driver. Nas outras APIs, o processo abre todos os canais da entrada e extrai as posições pedidas.
 
 Na descoberta, o processo pergunta ao driver, com `check_input_settings` e sem abrir fluxo, quais de 16000, 48000 e 44100 Hz cada entrada aceita em PCM16, e informa a lista em `taxas`. Lista vazia quer dizer que o driver recusou as três. A consulta tem prazo de 1 s por entrada e 8 s no total. Sem resposta, `taxas` fica `null` e a abertura negocia, de modo que um driver preso não trava a listagem. A entrada que o driver aponta como padrão nas APIs Windows WASAPI, Windows DirectSound e MME leva `padrao: true`, que a porta repassa. A abertura não refaz essas consultas.
+
+No Windows, a thread que consulta uma entrada ASIO inicializa o [COM](https://learn.microsoft.com/en-us/windows/win32/learnwin32/initializing-the-com-library) antes de testar os formatos e libera a inicialização na mesma thread. Uma falha de inicialização deixa as taxas desconhecidas. A consulta mantém os prazos por entrada e por listagem.
 
 Quem consome a descoberta escolhe a taxa. A [escuta](../aplicacao/casos/voz/escutar-palavra-de-aviso.md) usa a primeira aceita entre 16000, 48000 e 44100 Hz, e o áudio segue nessa taxa até o detector e o [Parakeet](adapters/parakeet.md), que reamostra para 16 kHz. A captura não reamostra.
 
