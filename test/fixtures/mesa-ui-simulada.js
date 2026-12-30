@@ -60,16 +60,17 @@ function linha(chave, valor) {
  */
 export function criarMesaUiSimulada({
   estado = ESTADO_BASE, sobrescritas = {}, eco = false, atrasoMs = 0, derrubarAposComandos = null,
-  registro = null, persistirEm = null, traco = null, listas = null, semRepasse = false,
+  registro = null, persistirEm = null, traco = null, listas = null, semRepasse = false, reterAcoes = false,
 } = {}) {
   const roteiro = traco === null ? null : carregarReproducao(traco);
-  if (roteiro && (eco || atrasoMs !== 0 || derrubarAposComandos !== null || registro || persistirEm
+  if (roteiro && (eco || atrasoMs !== 0 || derrubarAposComandos !== null || registro || persistirEm || reterAcoes
     || estado !== ESTADO_BASE || Object.keys(sobrescritas).length)) throw new Error("opcoes_incompativeis_com_traco");
   const bruto = roteiro ? {} : typeof estado === "string" ? JSON.parse(readFileSync(estado, "utf8")) : estado;
   const valores = new Map(Object.entries({ ...bruto, ...sobrescritas }).filter(([, v]) => typeof v === "string" || typeof v === "number"));
   const peers = new Set();
   const reproducoes = new Map();
   const comandos = [];
+  const acoesRetidas = [];
   let recebidos = 0;
   let conectados = 0;
   let derrubarApos = derrubarAposComandos;
@@ -157,7 +158,11 @@ export function criarMesaUiSimulada({
       if (efeito) {
         comandos.push(mensagem);
         for (const [chave, valor] of Object.entries(efeito)) gravar(chave, valor);
-        for (const outro of peers) if (!semRepasse) enviar(outro, Object.entries(efeito).map(([chave, valor]) => linha(chave, valor)));
+        const linhas = Object.entries(efeito).map(([chave, valor]) => linha(chave, valor));
+        for (const outro of peers) if (!semRepasse) {
+          if (reterAcoes) acoesRetidas.push(() => enviar(outro, linhas));
+          else enviar(outro, linhas);
+        }
         return;
       }
       const partes = COMANDO.exec(mensagem);
@@ -180,6 +185,7 @@ export function criarMesaUiSimulada({
   return {
     ws,
     comandos,
+    liberarAcoes() { for (const liberar of acoesRetidas.splice(0)) liberar(); },
     /** Resolve quando algum cliente envia o primeiro ALIVE (conexão estabelecida). */
     ativo: ativo.promise,
     get clientes() { return peers.size; },

@@ -205,7 +205,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [vinculo-entrada-computador.md](especificacoes/dominio/voz/vinculo-entrada-computador.md) — 100% (4/4) · 8 critérios declarados
 - **infra/** — 76,9% (10/13) · 32 critérios declarados
   - [aderencia.md](especificacoes/infra/aderencia.md) — 100% (5/5) · 29 critérios declarados
-  - [governanca-agentes.md](especificacoes/infra/governanca-agentes.md) — 50% (3/6) · 2 critérios declarados
+  - [governanca-agentes.md](especificacoes/infra/governanca-agentes.md) — 57,1% (4/7) · 2 critérios declarados
   - [revisao-de-metas.md](especificacoes/infra/revisao-de-metas.md) — 100% (1/1) · 0 critérios declarados
   - [seguranca-repositorio.md](especificacoes/infra/seguranca-repositorio.md) — 100% (1/1) · 1 critério declarado
 - **integracoes/** — 75% (30/40) · 55 critérios declarados

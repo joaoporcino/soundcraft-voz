@@ -26,6 +26,32 @@
             "statusMessage": "Conferindo critérios da meta"
           }
         ]
+      },
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/contexto-hook.mjs\"",
+            "commandWindows": "powershell -NoProfile -Command \"$p = Join-Path (git rev-parse --show-toplevel) 'scripts/contexto-hook.mjs'; node $p\"",
+            "timeout": 10,
+            "statusMessage": "Orientando uso de contexto"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/contexto-hook.mjs\"",
+            "commandWindows": "powershell -NoProfile -Command \"$p = Join-Path (git rev-parse --show-toplevel) 'scripts/contexto-hook.mjs'; node $p\"",
+            "timeout": 10,
+            "statusMessage": "Orientando uso de contexto"
+          }
+        ]
       }
     ]
   }

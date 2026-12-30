@@ -8095,17 +8095,22 @@
       "id": "INFRA-HOOK-METAS",
       "titulo": "Hook consultivo de revisão de metas",
       "area": "infra",
-      "nivel": "ci",
+      "nivel": "simulado",
       "andamento": "concluido",
       "spec": [
-        "docs/especificacoes/infra/revisao-de-metas.md"
+        "docs/especificacoes/infra/revisao-de-metas.md",
+        "docs/especificacoes/infra/governanca-agentes.md"
       ],
       "codigo": [
         "scripts/goal-review-hook.mjs",
+        "scripts/contexto-hook.mjs",
+        ".codex/config.toml",
         ".codex/hooks.json"
       ],
       "testes": [
-        "test/goal-review-hook.test.js"
+        "test/goal-review-hook.test.js",
+        "test/contexto-hook.test.js",
+        "test/scripts/verificar-agentes.test.js"
       ],
       "evidencias": [
         {
@@ -8113,10 +8118,16 @@
           "data": "2026-11-29",
           "descricao": "CI em Windows e Linux (suíte completa) no commit 6a5f8a7",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-29",
+          "descricao": "Os testes focados dos hooks de contexto e metas e da validação estrutural passaram antes da correção do aviso para comandos compostos: 55 testes, incluindo privacidade, entrada inválida e confirmação de término apenas com código de saída. Depois da correção, 51 testes focados de hooks e validação estrutural passaram em Windows; a qualidade completa da árvore de aplicação também passou, sem constituir CI desta entrega isolada.",
+          "ref": "test/contexto-hook.test.js"
         }
       ],
       "limitacoes": [
-        "Consultivo; não intercepta todos os caminhos"
+        "Consultivo; não intercepta todos os caminhos. Aviso de conclusão depende do evento e do código de saída fornecidos pelo cliente."
       ]
     },
     {

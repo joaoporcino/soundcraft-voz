@@ -171,7 +171,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 | [INFRA-GOVERNANCA-P1-VALIDACAO](#infra-governanca-p1-validacao) | Verificação estrutural de regras, agentes e skills | simulado | pausado |
 | [INFRA-GOVERNANCA-P2](#infra-governanca-p2) | Revisores, instruções por área e pesquisa de integrações | simulado | concluido |
 | [INFRA-GOVERNANCA-P3](#infra-governanca-p3) | Avaliação de comportamento dos agentes e estudo do Jev | simulado | pausado |
-| [INFRA-HOOK-METAS](#infra-hook-metas) | Hook consultivo de revisão de metas | ci | concluido |
+| [INFRA-HOOK-METAS](#infra-hook-metas) | Hook consultivo de revisão de metas | simulado | concluido |
 | [INFRA-LINT](#infra-lint) | Lint com ESLint | ci | concluido |
 | [INFRA-SEGURANCA](#infra-seguranca) | Varredura de segredos e auditoria de dependências | ci | concluido |
 | [ORGANIZACAO-APLICACAO](#organizacao-aplicacao) | Organização da camada de aplicação em módulos verificados | simulado | proximo |
@@ -2640,14 +2640,15 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
 ### INFRA-HOOK-METAS
 
 - **Título:** Hook consultivo de revisão de metas
-- **Nível/andamento:** ci / concluido
-- **Especificação:** [docs/especificacoes/infra/revisao-de-metas.md](../especificacoes/infra/revisao-de-metas.md)
-- **Código:** [scripts/goal-review-hook.mjs](../../scripts/goal-review-hook.mjs), [.codex/hooks.json](../../.codex/hooks.json)
-- **Testes:** [test/goal-review-hook.test.js](../../test/goal-review-hook.test.js)
+- **Nível/andamento:** simulado / concluido
+- **Especificação:** [docs/especificacoes/infra/revisao-de-metas.md](../especificacoes/infra/revisao-de-metas.md), [docs/especificacoes/infra/governanca-agentes.md](../especificacoes/infra/governanca-agentes.md)
+- **Código:** [scripts/goal-review-hook.mjs](../../scripts/goal-review-hook.mjs), [scripts/contexto-hook.mjs](../../scripts/contexto-hook.mjs), [.codex/config.toml](../../.codex/config.toml), [.codex/hooks.json](../../.codex/hooks.json)
+- **Testes:** [test/goal-review-hook.test.js](../../test/goal-review-hook.test.js), [test/contexto-hook.test.js](../../test/contexto-hook.test.js), [test/scripts/verificar-agentes.test.js](../../test/scripts/verificar-agentes.test.js)
 - **Evidências:**
   - 2026-11-29 — ci: CI em Windows e Linux (suíte completa) no commit 6a5f8a7 ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306](https://github.com/joaoporcino/soundcraft-voz/actions/runs/46296979306))
+  - 2026-12-29 — teste_local: Os testes focados dos hooks de contexto e metas e da validação estrutural passaram antes da correção do aviso para comandos compostos: 55 testes, incluindo privacidade, entrada inválida e confirmação de término apenas com código de saída. Depois da correção, 51 testes focados de hooks e validação estrutural passaram em Windows; a qualidade completa da árvore de aplicação também passou, sem constituir CI desta entrega isolada. (`test/contexto-hook.test.js`)
 - **Limitações:**
-  - Consultivo; não intercepta todos os caminhos
+  - Consultivo; não intercepta todos os caminhos. Aviso de conclusão depende do evento e do código de saída fornecidos pelo cliente.
 
 ### INFRA-LINT
 

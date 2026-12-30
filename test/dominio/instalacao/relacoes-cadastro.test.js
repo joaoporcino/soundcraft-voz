@@ -31,7 +31,7 @@ function documento() {
     selecaoEvento: { evento: "#evento", ocorrencia: "data-1", selecionadoEm: EM, ultimoPedidoEm: EM },
     sessaoServico: { iniciadaEm: EM },
     limiteInatividadeEventoSemData: { horas: 3, revisao: 1 },
-    palavraDeAviso: { texto: "mesa de som", revisao: 1 },
+    palavraDeAviso: { texto: "mesa de som", fim: "fim do pedido", revisao: 1 },
     etapaAtual: { evento: "#evento", etapa: "#etapa", desde: EM },
     trocasEvento: { observado: { origem: "manual", evento: "#evento", em: EM }, pendentes: [{ id: "troca-1",
       anterior: { origem: "manual", evento: "#evento" }, novo: { origem: "ocorrencia", evento: "#evento" },
