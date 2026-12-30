@@ -137,7 +137,7 @@ test("VOZ-CADASTROS C6: escala existente grava e retira pessoa e uso no evento d
   c.banco.eventos.registrarUltimoEvento(id);
   descartarTrocasPreparo(c.banco);
   await falar("evento_adicionar_equipamento", { equipamento: "Violão", pessoa: "Felipe", canal: "7" },
-    "põe o Violão de Felipe no canal 7", { id, equipamento: "violao", pessoa: "felipe", canal: 7 });
+    "põe o Violão de Felipe no canal 7", { id, equipamento: "violao", pessoa: "felipe" });
   assert.deepEqual((await evento()).usosEquipamento, [
     { id: "culto-domingo-violao-7", evento: id, equipamento: "violao", participante: "culto-domingo-felipe", canal: 7 },
   ]);
@@ -147,7 +147,7 @@ test("VOZ-CADASTROS C6: escala existente grava e retira pessoa e uso no evento d
     { id: "culto-domingo-violao-7", evento: id, equipamento: "violao", canal: 7 },
   ]);
   await falar("evento_remover_equipamento", { id: "culto de domingo", equipamento: "Violão" },
-    "tira o Violão do culto de domingo", { id, equipamento: "violao", canal: 7 });
+    "tira o Violão do culto de domingo", { id, equipamento: "violao" });
   const depois = (await c.conteudo()).cadastros.eventos;
   assert.deepEqual(depois, antes.map((item) => item.id === id
     ? { ...item, revisao: { ...item.revisao, contador: item.revisao.contador + 4 } } : item));
@@ -192,7 +192,7 @@ test("VOZ-CADASTROS C6: escala recusa sem escrita e só retira o canal indicado"
   await recusar(tirar({ pessoa: "Felipe" }), "tira Felipe da escala", "participante_nao_encontrado");
   const { resultado } = await c.falar(uso("8"), { frase: "tira o Violão do canal 8 do culto de domingo" });
   assert.deepEqual(acoes(resultado), [["evento_remover_equipamento", "concluido", undefined,
-    { id, equipamento: "violao", canal: 8 }]]);
+    { id, equipamento: "violao" }]]);
   assert.deepEqual((await c.conteudo()).cadastros.eventos.find((item) => item.id === id).usosEquipamento,
     [{ id: "uso-7", evento: id, equipamento: "violao", canal: 7 }]);
 });
@@ -304,7 +304,7 @@ test("VOZ-CADASTROS C6: pedir para ativar o evento criado grava tudo e o torna a
   assert.equal((await c.atual()).evento.id, "cantata-de-natal");
 });
 
-test("VOZ-CADASTROS C6: falha numa ação do meio mantém o gravado e não tenta o resto", async (t) => {
+test("VOZ-CADASTROS C6: recusa mantém o gravado, pula dependentes e executa independentes", async (t) => {
   const c = await cantata(t);
   c.banco.pessoas.cadastrarPessoa({ id: "outra", nome: "Michele" });
   c.banco.pessoas.inativarPessoa("outra");
@@ -312,9 +312,14 @@ test("VOZ-CADASTROS C6: falha numa ação do meio mantém o gravado e não tenta
 
   assert.deepEqual([resultado.estado, resultado.motivo], ["recusado", "nome_duplicado"]);
   assert.deepEqual(resultado.acoes.map(({ posicao, resultado: desfecho }) => [posicao, desfecho]),
-    [...[1, 2, 3, 4, 5].map((posicao) => [posicao, "concluido"]), [6, "recusado"]]);
+    [...[1, 2, 3, 4, 5].map((posicao) => [posicao, "concluido"]), [6, "recusado"],
+      ...[8, 10, 11].map((posicao) => [posicao, "concluido"])]);
+  assert.deepEqual(resultado.pendentes.map(({ posicao, motivo }) => [posicao, motivo]),
+    [[7, "dependencia_nao_concluida"], [9, "dependencia_nao_concluida"]]);
   const { evento } = await consultar(c.documento, ["evento", "consultar", "--id", "cantata-de-natal"]);
-  assert.deepEqual([evento.participantes, evento.usosEquipamento], [[], []]);
+  assert.deepEqual(evento.participantes.map(({ pessoa, papeis }) => [pessoa, papeis]), [["felipe", ["dirigente"]]]);
+  assert.deepEqual(evento.usosEquipamento.map(({ equipamento, participante, canal }) => [equipamento, participante, canal]),
+    [["violao", "cantata-de-natal-felipe", 7], ["microfone-preto", "cantata-de-natal-felipe", undefined]]);
   assert.equal((await c.atual()).evento.id, "ev-voz");
 });
 

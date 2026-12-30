@@ -9,6 +9,7 @@ import test from "node:test";
 import { setTimeout as esperar } from "node:timers/promises";
 import { cadastrarPerfis, concederEnvios } from "../fixtures/perfis.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
+import { criarPortasDaEscuta, criarPortasDaSimulacao } from "../../src/composicao/portas-mesa.js";
 import { criarBackendSounddevice } from "../../src/integracoes/adapters/captura-continua-sounddevice.js";
 import { amplitudeDe, fala, pcm, wav } from "../fixtures/audio-sintetico.js";
 import { criarBancoJsonTeste, descartarTrocasPreparo } from "../fixtures/banco-local-json.js";
@@ -857,7 +858,9 @@ const SERVICO = {
 const COFRE = { presente: () => true, ler: (nome) => nome === "jev" ? "chave-ficticia" : null };
 
 function escuta(t, c, { extras = [], ambiente = {}, segredos = COFRE, roteiro = [...AUMENTAR],
-  aoInterpretar, aoAbrir, carga = { estado: "pronto" }, falharAbertura = [], comHistorico = false, frases = FRASES, json = true, criarBackend, aoEscutar, comando = "escutar" } = {}) {
+  aoInterpretar, aoAbrir, carga = { estado: "pronto" }, falharAbertura = [], comHistorico = false, frases = FRASES,
+  json = true, criarBackend, aoEscutar, comando = "escutar", montarPortas = criarPortasDaSimulacao, limiteMs = 5000,
+  iniciarObservacaoPatch } = {}) {
   const controle = new AbortController();
   if (comHistorico) ambiente.SOUNDCRAFT_REGISTRO = c.arquivo("historico.jsonl");
   const linhas = [];
@@ -874,7 +877,7 @@ function escuta(t, c, { extras = [], ambiente = {}, segredos = COFRE, roteiro = 
   const terminar = () => controle.abort();
   t.after(terminar);
   const pronto = Promise.withResolvers();
-  const limite = setTimeout(terminar, 5000);
+  const limite = setTimeout(terminar, limiteMs);
   t.after(() => clearTimeout(limite));
   const execucao = executarCli(["voz", comando, ...extras, ...(json ? ["--json"] : [])], {
     terminal: TERMINAL, cadastros: c.banco, sinalAbortar: controle.signal,
@@ -896,6 +899,8 @@ function escuta(t, c, { extras = [], ambiente = {}, segredos = COFRE, roteiro = 
       return Response.json(rodada.answers ? comConfianca(rodada) : responder(corpo, rodada));
     },
     vozResidente: {
+      ...(montarPortas && { montarPortas }),
+      ...(iniciarObservacaoPatch && { iniciarObservacaoPatch }),
       criarSessao(opcoes) {
         chamadas.push(opcoes);
         const sessao = {
@@ -1134,6 +1139,86 @@ test("VOZ-ESCUTA-PEDIDO: o pedido entendido aparece só na saída legível, sem 
   }
 });
 
+test("VOZ-SENSIBILIDADE: teste e escuta aceitam a fala baixa só com limiar local e recusam valor inválido", async (t) => {
+  const c = await prepararEscuta(t);
+  for (const comando of ["testar", "escutar"]) {
+    const opcoes = { comando, json: comando === "escutar", limiteMs: 60_000,
+      frases: { 104: FRASES[1000], 2000: FRASES[2000] } };
+    const invalidos = [
+      ...["5", "-4000", ""].map((valor) => [{ SOUNDCRAFT_VOZ_LIMIAR_DBFS: valor }, /limiar_dbfs_invalido/]),
+      [{ SOUNDCRAFT_VOZ_PERFIL_AUDIO: "desconhecido" }, /perfil_audio_invalido/],
+      [{ SOUNDCRAFT_VOZ_FILTRO_DETECTOR: "desconhecido" }, /filtro_detector_invalido/],
+    ];
+    for (const [ambiente, motivo] of invalidos) {
+      const invalida = escuta(t, c, { ...opcoes, ambiente });
+      assert.equal(await invalida.execucao, 1);
+      assert.match(JSON.stringify(invalida.linhas()), motivo);
+      assert.deepEqual(invalida.chamadas, []);
+    }
+    for (const limiar of [undefined, "-60"]) {
+      // Cada escuta real encerra a seleção manual ao terminar; não reaproveitar o evento de uma sessão anterior.
+      const sessao = await prepararEscuta(t);
+      const ambiente = limiar ? { SOUNDCRAFT_VOZ_LIMIAR_DBFS: limiar, SOUNDCRAFT_VOZ_PERFIL_AUDIO: "ganho-compressao" } : {};
+      const e = escuta(t, sessao, { ...opcoes, ambiente });
+      await e.pronto();
+      assert.equal(e.chamadas[0].perfilAudio, ambiente.SOUNDCRAFT_VOZ_PERFIL_AUDIO);
+      await esperar(0);
+      // 104 em PCM16 equivale a aproximadamente −50 dBFS.
+      e.falar("usb", 104);
+      if (!limiar) e.falar("usb", 2000);
+      for (let i = 0; i < 5000 && !e.transcritos.length; i += 1) await esperar(2);
+      e.terminar();
+      assert.equal(await e.execucao, 0);
+      assert.deepEqual(e.transcritos, [limiar ? FRASES[1000] : FRASES[2000]], JSON.stringify({ comando, limiar }));
+      if (comando === "testar") assert.deepEqual(e.pedidos, []);
+    }
+  }
+});
+
+test("VOZ-SENSIBILIDADE: opções da sessão prevalecem sobre o ambiente sem alterá-lo", async (t) => {
+  for (const comando of ["testar", "escutar"]) {
+    const c = await prepararEscuta(t);
+    const ambiente = { SOUNDCRAFT_VOZ_LIMIAR_DBFS: "-45", SOUNDCRAFT_VOZ_PERFIL_AUDIO: "original",
+      SOUNDCRAFT_VOZ_FILTRO_DETECTOR: "invalido" };
+    const anterior = { ...ambiente };
+    let leituras = 0;
+    Object.defineProperty(ambiente, "TYPESAFE_API_KEY", { get() { leituras += 1; throw new Error("credencial lida"); } });
+    const e = escuta(t, c, { comando, json: comando === "escutar", ambiente, limiteMs: 60_000,
+      extras: ["--limiar-dbfs", "-60", "--perfil-audio", "ganho", "--filtro-detector", "nenhum"],
+      frases: { 104: FRASES[1000] } });
+    await e.pronto();
+    assert.equal(e.chamadas[0].perfilAudio, "ganho");
+    e.falar("usb", 104);
+    for (let i = 0; i < 5000 && !e.transcritos.length; i += 1) await esperar(2);
+    e.terminar();
+    assert.equal(await e.execucao, 0);
+    assert.deepEqual(e.transcritos, [FRASES[1000]]);
+    assert.deepEqual(ambiente, anterior);
+    assert.equal(leituras, 0);
+  }
+});
+
+test("VOZ-FILTRO: teste e escuta aplicam o filtro escolhido antes da transcrição", async (t) => {
+  const grave = Buffer.alloc(16_000 * 2);
+  for (let i = 0; i < 16_000; i += 1) grave.writeInt16LE(Math.round(1200 * Math.sin(2 * Math.PI * 25 * i / 16_000)), i * 2);
+  for (const comando of ["testar", "escutar"]) {
+    for (const filtro of ["nenhum", "passa-altas"]) {
+      const c = await prepararEscuta(t);
+      const e = escuta(t, c, { comando, json: comando === "escutar", limiteMs: 60_000,
+        ambiente: { SOUNDCRAFT_VOZ_FILTRO_DETECTOR: filtro === "nenhum" ? "passa-altas" : "nenhum" },
+        extras: ["--limiar-dbfs", "-40", "--filtro-detector", filtro],
+        frases: { 1200: "ruido grave", 2000: "som de teste" } });
+      await e.pronto();
+      e.enviar("usb", Buffer.concat([grave, pcm(1000), fala(2000), pcm(900)]));
+      const esperados = filtro === "nenhum" ? 2 : 1;
+      for (let i = 0; i < 5000 && e.transcritos.length < esperados; i += 1) await esperar(2);
+      e.terminar();
+      assert.equal(await e.execucao, 0);
+      assert.deepEqual(e.transcritos, filtro === "nenhum" ? ["ruido grave", "som de teste"] : ["som de teste"]);
+    }
+  }
+});
+
 test("VOZ-TESTE-MICROFONE: mostra o que entendeu sem rede, mesa, credencial, histórico, calendário nem gravação", async (t) => {
   const c = await prepararEscuta(t);
   const pasta = dirname(c.arquivo("cadastro.json"));
@@ -1262,11 +1347,11 @@ test("VOZ-ESCUTA-REAL: faltas, limites misturados e falha do cofre recusam antes
     ambiente: { TYPESAFE_API_KEY: "ficticia" } }, "cofre_indisponivel");
 });
 
-test("VOZ-ESCUTA-REAL: sem mesa, com duas ou fora do loopback recusa antes da captura e --mesa escolhe pelo ID", async (t) => {
+test("VOZ-ESCUTA-REAL: sem mesa, com duas ou em loopback recusa antes da captura e --mesa escolhe pelo ID", async (t) => {
   const c = await preparar(t, { semArquivo: true });
   c.banco.servicoVoz.definir(SERVICO);
   const recusar = async (motivo, extras) => {
-    const e = escuta(t, c, { extras });
+    const e = escuta(t, c, { extras, montarPortas: null });
     assert.equal(await e.execucao, 1);
     assert.deepEqual(e.linhas(), [{ estado: "recusado", motivo }]);
     assert.deepEqual([e.chamadas, e.pedidos, c.simulador.conexoes], [[], [], 0]);
@@ -1278,12 +1363,122 @@ test("VOZ-ESCUTA-REAL: sem mesa, com duas ou fora do loopback recusa antes da ca
   });
   conectar(c.banco, "192.168.0.10", "outra");
   await recusar("mesa_ambigua");
-  await recusar("mesa_fora_da_simulacao", ["--mesa", "outra"]);
-  const e = escuta(t, c, { extras: ["--mesa", MESA], aoAbrir: (parar) => parar(), json: false });
+  await recusar("mesa_simulada_na_escuta", ["--mesa", MESA]);
+  const e = escuta(t, c, { extras: ["--mesa", "outra"], aoAbrir: (parar) => parar(), json: false, montarPortas: null });
   assert.equal(await e.execucao, 0);
-  assert.ok(e.linhas()[0].includes(c.conexao));
+  assert.ok(e.linhas()[0].includes("192.168.0.10"));
   assert.match(e.linhas()[0], /Palavra de aviso.*mesa de som.*Só o texto/);
   assert.deepEqual([e.abertos.size, e.sessoes.size, (await documento(c)).cadastros.sessaoServico], [0, 0, null]);
+});
+
+function redirecionarMesa(t, c, aoConectar) {
+  const endereco = "127.ui24r.invalid";
+  c.banco.conexaoMesa.salvar({ mesa: MESA, endereco, adapter: "fork-fixado", revisao: 1 });
+  const destinos = [];
+  const Socket = globalThis.WebSocket;
+  // Apenas o transporte é substituído. A composição escolhe o endereço antes de chegar ao simulador.
+  t.mock.method(globalThis, "WebSocket", class extends Socket {
+    constructor(url) {
+      destinos.push(url);
+      super("ws://" + c.conexao);
+      if (destinos.length === 1) aoConectar?.();
+    }
+  });
+  return { endereco, destinos };
+}
+
+test("VOZ-ESCUTA-REAL: observa a mesa cadastrada e recusa o ajuste sem capacidade verificada", async (t) => {
+  const c = await prepararEscuta(t, { sobrescritas: { "a.8.matrix": 1 } });
+  const { endereco, destinos } = redirecionarMesa(t, c);
+  const alvos = [];
+  const aplicar = t.mock.fn();
+  const montarPortas = (opcoes) => {
+    const portas = criarPortasDaEscuta(opcoes);
+    const { mesaOperacoes } = portas;
+    return { ...portas, mesaOperacoes: {
+      observar(alvo) { alvos.push(alvo); return mesaOperacoes.observar(alvo); },
+      aplicarNivel: aplicar,
+      aplicarMute: aplicar,
+    } };
+  };
+  const e = escuta(t, c, { montarPortas });
+  await e.pronto();
+  assert.equal(e.linhas()[0].endereco, endereco);
+  assert.deepEqual(destinos, []);
+  e.falar("usb", 1000);
+  assert.equal(await e.execucao, 0);
+  assert.deepEqual(destinos, ["ws://" + endereco, "ws://" + endereco]);
+  assert.deepEqual(e.linhas().find(({ tipo }) => tipo === "pedido"), {
+    tipo: "pedido", pessoa: "bia", via: 29, estado: "escopo_negado", motivo: "capacidade_nao_confirmada",
+    acoes: [{ posicao: 1, operacao_id: "ajustar_nivel", estado: "escopo_negado", motivo: "capacidade_nao_confirmada" }],
+  });
+  // A desconexão local precede a entrega dos eventos de fechamento ao servidor.
+  for (let i = 0; i < 500 && c.simulador.clientes; i += 1) await esperar(2);
+  assert.deepEqual(c.simulador.comandos, []);
+  assert.equal(c.simulador.clientes, 0);
+  assert.deepEqual(alvos, [{ mesa: MESA, canal: "canal-4", saida: "aux-10" }]);
+  assert.equal(aplicar.mock.callCount(), 0);
+});
+
+test("PATCH-CONFERENCIA-NAO-BLOQUEIA: a escuta avisa o patch divergente e segue atendendo", async (t) => {
+  const c = await prepararEscuta(t);
+  const mesa = c.banco.relacoesCadastro.ler(({ mesa: id }) => id);
+  let conexao = c.banco.conexaoMesa.consultar(mesa);
+  if (!conexao) {
+    c.banco.conexaoMesa.salvar({ mesa, endereco: "127.0.0.1:9", adapter: "fork-fixado", revisao: 0 });
+    conexao = c.banco.conexaoMesa.consultar(mesa);
+  }
+  c.banco.patchMesa.salvar({ mesa, revisao: c.banco.patchMesa.consultar(mesa).revisao, revisaoConexao: conexao.revisao,
+    rotas: [{ tipo: "entrada", destino: 5, origem: 5 }] });
+  const abertas = [];
+  let encerradas = 0;
+  const e = escuta(t, c, { limiteMs: 20_000, iniciarObservacaoPatch: ({ publicar }) => (recebida) => {
+    abertas.push(recebida.mesa);
+    publicar({ tipo: "geracao_aberta", geracao: "g1" });
+    publicar({ tipo: "rota", geracao: "g1", classe: "entrada", destino: 5, origem: 7, recebidoEm: 1 });
+    return async () => { encerradas += 1; };
+  } });
+  await e.pronto();
+  const avisos = () => e.linhas().filter(({ tipo }) => tipo === "patch_mesa");
+  for (let i = 0; i < 500 && !avisos().length; i += 1) await esperar(10);
+  assert.deepEqual(avisos().map(({ estado, mudancas }) => [estado, mudancas]), [["divergente", [{
+    anterior: { tipo: "entrada", destino: 5, origem: 5 }, nova: { tipo: "entrada", destino: 5, origem: 7 } }]]]);
+  e.falar("usb", 1000);
+  assert.equal(await e.execucao, 0);
+  assert.equal(e.linhas().find(({ tipo }) => tipo === "pedido").pessoa, "bia");
+  assert.equal(e.linhas().at(-1).estado, "cancelado");
+  assert.deepEqual([abertas, encerradas], [[mesa], 1]);
+});
+
+test("PATCH-CONFERENCIA-NAO-BLOQUEIA: a escuta atende com a mesa muda e com o observador em falha", async (t) => {
+  for (const [iniciarObservacaoPatch, motivo] of [
+    [() => { throw new Error("x"); }, "falha_consulta"],
+    [({ aoFalhar }) => () => { aoFalhar(); return async () => { throw new Error("x"); }; }, "falha_consulta"],
+    [() => () => async () => {}, undefined],
+  ]) {
+    const c = await prepararEscuta(t);
+    const e = escuta(t, c, { limiteMs: 20_000, iniciarObservacaoPatch });
+    await e.pronto();
+    e.falar("usb", 1000);
+    assert.equal(await e.execucao, 0);
+    assert.equal(e.linhas().find(({ tipo }) => tipo === "pedido").pessoa, "bia");
+    assert.deepEqual(e.linhas().filter(({ tipo }) => tipo === "patch_mesa").map((linha) => linha.motivo), motivo ? [motivo] : []);
+  }
+});
+
+test("VOZ-ESCUTA-REAL: mudança do endereço durante a leitura invalida o alvo sem redirecionar o pedido", async (t) => {
+  const c = await prepararEscuta(t);
+  const { endereco, destinos } = redirecionarMesa(t, c, () => {
+    c.banco.conexaoMesa.salvar({ mesa: MESA, endereco: "outra.invalid", adapter: "fork-fixado", revisao: 2 });
+  });
+  const e = escuta(t, c, { montarPortas: null });
+  await e.pronto();
+  e.falar("usb", 1000);
+  assert.equal(await e.execucao, 0);
+  assert.deepEqual(destinos, ["ws://" + endereco, "ws://" + endereco]);
+  assert.equal(c.banco.conexaoMesa.consultar(MESA).endereco, "outra.invalid");
+  assert.equal(e.linhas().find(({ tipo }) => tipo === "pedido").motivo, "conexao_alterada");
+  assert.deepEqual(c.simulador.comandos, []);
 });
 
 test("VOZ-ESCUTA-REAL: falha no meio da abertura mostra a via recusada e não deixa nada aberto", async (t) => {

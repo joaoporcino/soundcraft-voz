@@ -3,7 +3,7 @@
  * da palavra de aviso. Com `aoTrecho`, é o teste do microfone: só mostra o que entendeu. Contrato: docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md.
  */
 import {
-  camposVinculoComputador, mesmoDispositivo, situacaoEntradaComputador, taxaDeEscuta,
+  camposVinculoComputador, entradasAdministrativasValidas, mesmoDispositivo, situacaoEntradaComputador, taxaDeEscuta,
 } from "../../../dominio/voz/vinculo-entrada-computador.js";
 import {
   ESPERA_DA_CONTINUACAO_MS, ESPERA_DO_PEDIDO_MS, juntarPartes, pedidoDepoisDaPalavra, separarFimDoPedido,
@@ -21,6 +21,9 @@ const ACEITOS = new Set(["aplicado_simulado", "concluido", "sem_alteracao", "res
 const AVISA_SEMPRE = new Set(["pedido_incompleto", "palavra_sem_pedido"]);
 const recusado = (motivo, dados) => ({ estado: "recusado", motivo, ...dados });
 const assinaturaDe = (vinculo) => JSON.stringify(camposVinculoComputador(vinculo));
+const entradaSelecionada = (politica, vinculo) => politica?.habilitada === true && typeof politica.revisao === "string"
+  && politica.revisao.length > 0 && entradasAdministrativasValidas(politica.entradas)
+  && politica.entradas.some((entrada) => entrada.via === vinculo.via && mesmoDispositivo(entrada, vinculo));
 /** A fala começou no prazo contado do fim da anterior, na posição do áudio da via. */
 const noPrazo = (fimMs, prazoMs, inicioMs) => inicioMs - fimMs <= prazoMs;
 
@@ -28,7 +31,8 @@ export function escutarPalavraDeAviso(
   { autorizarLocal, autorizarJev, maximoNaFila, esperaMaximaMs, origem, encerramento = "automatico" },
   {
     vinculos, descoberta, criarCapturador, criarDetector, declarado, palavra, eventoAtual, transcrever,
-    interpretar, executar, conferirConexao, abrirHistorico, marcarPedido, novoId, agora, antesDeAbrir, aoEvento,
+    interpretar, executar, conferirConexao, autorizarEntradaPadrao, abrirHistorico, marcarPedido, novoId, agora, antesDeAbrir, aoEvento,
+    apresentarConfirmacao,
     aoDescarte = () => {}, aoTrecho, aoPedido,
   },
 ) {
@@ -96,22 +100,42 @@ export function escutarPalavraDeAviso(
       const dita = atual.palavra ?? palavra();
       const evento = atual.evento ?? eventoAtual();
       let vinculo = via.vinculo;
-      if (via.microfone) {
+      const politicaEntrada = via.administrativa ? autorizarEntradaPadrao?.() : undefined;
+      const entradaPadrao = via.administrativa && entradaSelecionada(politicaEntrada, vinculo);
+      if (via.administrativa && !entradaPadrao) return undefined;
+      if (via.administrativa) {
+        vinculo = { dispositivo: vinculo.dispositivo, api: vinculo.api, via: vinculo.via };
+      } else if (via.microfone) {
         const origemAtual = atual.origens?.find(({ microfone }) => microfone === via.microfone);
         if (!origemAtual || origemAtual.via !== vinculo.via || !mesmoDispositivo(atual.entradaUsbMesa, vinculo)
           || atual.entradaUsbMesa.mesa !== vinculo.mesa) return undefined;
         if (origemAtual.situacao === "via_repetida") return { motivo: "via_repetida" };
-        if (!origemAtual.pessoa) return { semPessoa: true };
+        if (!origemAtual.pessoa && (origemAtual.situacao !== "sem_pessoa" || !entradaPadrao)) return { semPessoa: true };
         vinculo = { ...vinculo, pessoa: origemAtual.pessoa, canalMesa: origemAtual.canalMesa };
-        const motivo = motivoDoPiloto(vinculo);
+        const motivo = !entradaPadrao && vinculo.pessoa && motivoDoPiloto(vinculo);
         if (motivo) return { motivo };
       } else {
         const salvo = atual.vinculos.find(({ pessoa }) => pessoa === via.pessoa);
         if (!salvo?.pessoaAtiva || ["substituido_pelo_microfone", "via_repetida"].includes(salvo.situacao)
           || assinaturaDe(salvo) !== via.assinatura) return undefined;
       }
+      if (entradaPadrao) {
+        const dados = { tipo: "entrada", dispositivo: vinculo.dispositivo, api: vinculo.api, via: vinculo.via,
+          ...(via.microfone && { microfone: via.microfone }), ...(vinculo.mesa && { mesa: vinculo.mesa }),
+          ...(vinculo.pessoa && { pessoa: vinculo.pessoa }) };
+        const ligacoes = via.administrativa ? [atual.revisoes,
+          atual.vinculos.filter((item) => item.via === vinculo.via && mesmoDispositivo(item, vinculo)),
+          (atual.origens ?? []).filter((item) => item.via === vinculo.via && mesmoDispositivo(atual.entradaUsbMesa, vinculo))] : undefined;
+        const assinatura = JSON.stringify([dados, ligacoes]);
+        if (via.assinaturaAtor !== assinatura) {
+          via.assinaturaAtor = assinatura;
+          via.atorEntrada = Object.freeze(dados);
+        }
+        vinculo = { ...vinculo, ator: via.atorEntrada };
+      }
       const { palavraFim } = atual;
-      const chave = JSON.stringify([evento, dita, palavraFim, vinculo, via.microfone && atual.revisoes]);
+      const chave = JSON.stringify([evento, dita, palavraFim, vinculo, via.microfone && atual.revisoes,
+        entradaPadrao && politicaEntrada.revisao]);
       return { chave, palavra: dita, palavraFim, vinculo };
     } catch {
       return undefined;
@@ -145,10 +169,24 @@ export function escutarPalavraDeAviso(
     const parametros = structuredClone(dados.parametros);
     const { pessoa, via: numero } = retrato(via).vinculo;
     const { promise, resolve } = Promise.withResolvers();
-    confirmacao = { via, chave: origemDoPedido.chave, desdeMs: via.posicaoMs, resolver: resolve };
+    const pendente = { via, chave: origemDoPedido.chave, desdeMs: apresentarConfirmacao ? Infinity : via.posicaoMs, resolver: resolve };
+    confirmacao = pendente;
+    const evento = { tipo: "confirmacao_solicitada", pessoa, via: numero, pedido_id: pedidoId,
+      posicao: dados.posicao, operacao: dados.operacao, parametros };
+    if (apresentarConfirmacao) {
+      Promise.resolve().then(() => apresentarConfirmacao(evento, { sinal: controle.signal })).then((exibido) => {
+        if (confirmacao !== pendente) return;
+        if ((exibido !== true && (exibido?.exibido !== true || typeof exibido.vigente !== "function"))
+          || !vigente(origemDoPedido) || conexaoCaiu()) return concluirConfirmacao(false);
+        pendente.apresentacaoVigente = exibido === true ? () => true : exibido.vigente;
+        pendente.desdeMs = via.posicaoMs;
+        iniciarConsumoConfirmacao();
+      }, () => { if (confirmacao === pendente) concluirConfirmacao(false); });
+      iniciarConsumoConfirmacao();
+      return promise;
+    }
     try {
-      if (aoEvento?.({ tipo: "confirmacao_solicitada", pessoa, via: numero, pedido_id: pedidoId,
-        posicao: dados.posicao, operacao: dados.operacao, parametros }) !== true) concluirConfirmacao(false);
+      if (aoEvento?.(evento) !== true) concluirConfirmacao(false);
     } catch {
       concluirConfirmacao(false);
     }
@@ -292,6 +330,11 @@ export function escutarPalavraDeAviso(
         escolha = await interpretar({
           pessoa, vinculo: item.vinculo, texto: pedido, sinal: controle.signal, pedidoId,
           conferirOrigem: () => vigente(origemDoPedido),
+          conferirEntrada: (ator) => {
+            const atual = retrato(item.via);
+            return vigente(origemDoPedido) && item.vinculo.ator === ator && atual?.vinculo?.ator === ator
+              ? { situacao: pessoa ? "disponivel" : "sem_pessoa", revisao: origemDoPedido.chave } : undefined;
+          },
           renovarOrigem() { origemDoPedido.chave = retrato(item.via)?.chave; },
         });
       }
@@ -354,7 +397,9 @@ export function escutarPalavraDeAviso(
     if (confirmacao?.via === via) {
       // Fala anterior ao desafio nunca pode ser usada como resposta nem como outro pedido.
       if (item.inicioMs < confirmacao.desdeMs) return;
-      const autorizada = vigente({ via, chave: confirmacao.chave }) && !conexaoCaiu()
+      let visivel = true;
+      try { if (apresentarConfirmacao) visivel = confirmacao.apresentacaoVigente?.() === true; } catch { visivel = false; }
+      const autorizada = vigente({ via, chave: confirmacao.chave }) && !conexaoCaiu() && visivel
         && somenteAPalavra(texto, "confirmo");
       concluirConfirmacao(autorizada);
       return;
@@ -496,9 +541,10 @@ export function escutarPalavraDeAviso(
     const grupos = new Map();
     const situacoes = [];
     const salvos = vinculos.consultar();
+    const politicaEntrada = autorizarEntradaPadrao?.();
     let listagem;
     const descobertaUnica = { listar: () => (listagem ??= descoberta.listar({ sinal: controle.signal })) };
-    function incluir(entrada, vinculo, microfone) {
+    function incluir(entrada, vinculo, microfone, administrativa = false) {
       const taxa = taxaDeEscuta(entrada.taxas);
       if (taxa === undefined) {
         const { pessoa, via: numero } = vinculo;
@@ -508,13 +554,27 @@ export function escutarPalavraDeAviso(
         return;
       }
       const via = {
-        pessoa: vinculo.pessoa, vinculo, microfone, assinatura: assinaturaDe(vinculo), taxa,
+        pessoa: vinculo.pessoa, vinculo, microfone, administrativa, assinatura: assinaturaDe(vinculo), taxa,
         detector: criarDetector({ taxa }), posicaoMs: 0, falando: false, pendentes: new Set(), falhas: [],
       };
       if (!grupos.has(entrada.identificador)) grupos.set(entrada.identificador, []);
       grupos.get(entrada.identificador).push(via);
     }
+    if (politicaEntrada?.habilitada && entradasAdministrativasValidas(politicaEntrada.entradas)) {
+      const resposta = await descobertaUnica.listar();
+      const entradas = resposta.estado === "ok" ? resposta.entradas : null;
+      for (const vinculo of politicaEntrada.entradas) {
+        if (!entradaSelecionada(politicaEntrada, vinculo)) continue;
+        const situacao = situacaoEntradaComputador(vinculo, entradas);
+        if (situacao !== "disponivel") {
+          situacoes.push({ via: vinculo.via, estado: "recusada", motivo: "entrada_computador_" + situacao });
+          continue;
+        }
+        incluir(entradas.find((entrada) => mesmoDispositivo(vinculo, entrada)), vinculo, undefined, true);
+      }
+    }
     for (const salvo of salvos.vinculos) {
+      if (entradaSelecionada(politicaEntrada, salvo)) continue;
       if (!salvo.pessoaAtiva || salvo.situacao === "substituido_pelo_microfone") continue;
       const { pessoa, via: numero } = salvo;
       if (salvo.situacao === "via_repetida") {
@@ -538,6 +598,7 @@ export function escutarPalavraDeAviso(
       const entradas = resposta.estado === "ok" ? resposta.entradas : null;
       for (const { microfone, via, pessoa, canalMesa, situacao: estado } of origens) {
         const vinculo = { ...salvos.entradaUsbMesa, via, pessoa, canalMesa };
+        if (entradaSelecionada(politicaEntrada, vinculo)) continue;
         const motivo = estado === "via_repetida" ? estado : pessoa && motivoDoPiloto(vinculo);
         if (motivo) {
           situacoes.push({ microfone, via, estado: "recusada", motivo });

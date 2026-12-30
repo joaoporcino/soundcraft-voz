@@ -1,9 +1,11 @@
 import { spawn as spawnProcess } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PERFIS_AUDIO_PARAKEET } from "../../dominio/voz/configuracao-servico-voz.js";
+
+export { PERFIS_AUDIO_PARAKEET };
 
 export const LIMITE_AUDIO_PARAKEET = 3 * 1024 * 1024;
-export const PERFIS_AUDIO_PARAKEET = Object.freeze(["original", "ganho", "ganho-compressao", "adaptativo"]);
 const WORKER = fileURLToPath(new URL("./parakeet-worker.py", import.meta.url));
 const LIMITE_SAIDA = 16 * 1024;
 const VARIAVEIS_AMBIENTE = new Set([

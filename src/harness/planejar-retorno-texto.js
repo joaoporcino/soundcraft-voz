@@ -4,10 +4,10 @@ import { erroReferenciaDeAcao } from "./resolver-referencias-acoes.js";
 import { validarSemanticaLote } from "./validar-semantica-lote.js";
 
 /** Opção oferecida do mesmo tipo, ou item que uma ação anterior do plano cria. */
-function referenciaValida(valor, tipoEsperado, { opcoes, acoes, catalogo }) {
+function referenciaValida(valor, tipoEsperado, { opcoes, acoes, catalogo, operacao }) {
   if (typeof valor !== "object") return opcoes.has(valor) && (opcoes.get(valor)?.tipo ?? tipoEsperado) === tipoEsperado;
   return valor !== null && valor.tipo === tipoEsperado
-    && erroReferenciaDeAcao(valor, acoes.length + 1, acoes, catalogo) === null;
+    && erroReferenciaDeAcao(valor, acoes.length + 1, acoes, catalogo, operacao) === null;
 }
 
 /**
@@ -42,7 +42,7 @@ export async function planejarRetornoTexto({ catalogo, opcoes, trechos = [] }, {
     if (argumentos.estado !== "argumentos") return argumentos;
     const { parametros } = argumentos;
     const regra = Object.hasOwn(regras, operacao.id) && regras[operacao.id];
-    if (!argumentosValidos(operacao, parametros, { catalogo, opcoes, trechos, acoes }, regra)) {
+    if (!argumentosValidos(operacao, parametros, { catalogo, opcoes, trechos, acoes, operacao: operacao.id }, regra)) {
       return { estado: "interpretacao_invalida" };
     }
     // Homônimo: a opção escolhida não se distingue de outra pelas palavras ditas.

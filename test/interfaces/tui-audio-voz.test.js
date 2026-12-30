@@ -307,7 +307,7 @@ test('Áudio e voz mostra as faltas e envia a limpeza e os limites pela ficha do
     instalacao_servico_voz_definir: { estado: 'servico_salvo' },
   }));
   await c.ir(/> Serviço de voz/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO);
-  await c.ir(/python-efetivo[\s\S]*Credencial Jev\s+ausente[\s\S]*Faltam para escutar.*Passo[\s\S]*Faltam para cadastrar.*Limiar de não[\s\S]*Para escutar, rode voz escutar/, ENTER);
+  await c.ir(/python-efetivo[\s\S]*Credencial Jev\s+ausente[\s\S]*Faltam para escutar.*Passo[\s\S]*Faltam para cadastrar.*Limiar de não[\s\S]*Inicie e acompanhe pelo painel de escuta/, ENTER);
   assert.doesNotMatch(c.tela(), /Máximo de ações/);
   await c.ir(/ALTERAR SERVIÇO DE VOZ/, ENTER);
   assert.doesNotMatch(c.tela(), /Máximo de ações/);
@@ -315,6 +315,28 @@ test('Áudio e voz mostra as faltas e envia a limpeza e os limites pela ficha do
   assert.deepEqual(c.fronteira.escritas(), [['instalacao_servico_voz_definir', {
     revisao: 2, limpar: ['python'], modelo: 'modelo-ficticio', 'confianca-minima': 0.5,
   }]]);
+});
+
+test('TUI-VOZ: painel inicia o residente escolhido, mostra eventos e solicita parada', async (t) => {
+  const servico = { revisao: 0, transcricao: {}, interpretacao: {}, credencialJev: 'ausente',
+    faltam: { escutar: [], cadastrar: [] } };
+  const fronteira = porta({ instalacao_servico_voz_consultar: { estado: 'lido', servico } });
+  const pedidos = [];
+  let observar;
+  fronteira.observarVoz = (funcao) => { observar = funcao; funcao({ estado: 'parado', linhas: [] }); return () => {}; };
+  fronteira.iniciarVoz = (parametros) => {
+    pedidos.push(['iniciar', parametros]);
+    observar({ estado: 'escutando', linhas: ['pedido · ana · concluido'] });
+  };
+  fronteira.pararVoz = async () => { pedidos.push(['parar']); observar({ estado: 'parado', linhas: [] }); };
+  const c = await abrir(t, fronteira);
+  await c.ir(/> Serviço de voz/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO);
+  await c.ir(/> Alterar serviço/, ENTER);
+  await c.ir(/> Painel de escuta/, SETA_BAIXO);
+  await c.ir(/PAINEL DE ESCUTA[\s\S]*Estado: parado/, ENTER);
+  await c.ir(/Estado: escutando[\s\S]*pedido · ana · concluido/, 'e');
+  await c.ir(/Estado: parado/, 'p');
+  assert.deepEqual(pedidos, [['iniciar', { cadastro: true, encerramento: 'explicito' }], ['parar']]);
 });
 
 test('CAPTURA-TAXA: a escolha do dispositivo marca o padrão do Windows e não escolhe a entrada indisponível', async (t) => {

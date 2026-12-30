@@ -18,6 +18,9 @@ const RECUSAS = new Set([
   "etapa_nao_encontrada", "evento_nao_e_o_atual", "sem_evento_atual",
   "nao_encontrado",
   "campos_nao_autorizados",
+  "equipamento_inexistente", "equipamento_inativo", "porta_inexistente", "sentido_invalido",
+  "extremidades_iguais", "conexao_ja_existe", "porta_ja_conectada",
+  "escopo_invalido", "revisao_invalida", "alcance_invalido", "papel_invalido", "evento_invalido",
   // Etapa com configurações sem porta de mesa composta: nada é trocado.
   "mesa_indisponivel",
 ]);
@@ -36,7 +39,8 @@ const EXIGEM_CONFIRMACAO = new Set([
   "papel_excluir", "equipe_excluir", "evento_excluir", "equipe_remover_integrante", "evento_remover_participante",
   "pessoa_associar_papel", "pessoa_remover_papel", "pessoa_inativar", "equipamento_inativar",
   "pessoa_reativar", "equipamento_reativar",
-  "conexao_mesa_salvar",
+  "conexao_mesa_salvar", "conexao_portas_conectar",
+  "acl_conceder", "acl_revogar",
 ]);
 const ACESSO_POR_PAPEL = new Set([
   "equipe_adicionar_integrante", "evento_adicionar_participante",
@@ -104,7 +108,8 @@ function classificar({ sucesso, motivo, estado, tentativas = [] } = {}) {
 export async function executarAcaoCadastro({ acao, criados }, portas) {
   const { operacao_id: operacao, posicao } = acao;
   if (!Object.hasOwn(PARAMETROS_LOCAIS, operacao)) return recusado("operacao_sem_voz");
-  const escala = ehEscala(operacao);
+  const etapaEscrita = ["evento_etapa_criar", "evento_etapa_renomear"].includes(operacao);
+  const escala = ehEscala(operacao) || etapaEscrita || operacao === "conexao_portas_conectar";
   const conferir = async (contextoEstrito = escala) => {
     if (portas.sinal?.aborted) return recusado("cancelado");
     if (await portas.vigente(contextoEstrito) !== true) return recusado("contexto_obsoleto");
@@ -112,12 +117,27 @@ export async function executarAcaoCadastro({ acao, criados }, portas) {
       const recusa = portas.motivoDaNegacao?.();
       return typeof recusa === "object" && recusa !== null ? { estado: "recusado", ...recusa } : recusado(recusa ?? "negado");
     }
+    if (etapaEscrita && await portas.vigente(contextoEstrito) !== true) {
+      return recusado("contexto_obsoleto");
+    }
     return portas.sinal?.aborted ? recusado("cancelado") : null;
   };
   const recusaInicial = await conferir();
   if (recusaInicial) return recusaInicial;
   const ditos = resolverReferencias(acao.parametros, criados);
   if (!ditos) return { estado: "falha", motivo: "referencia_invalida" };
+  if (operacao === "evento_etapa_renomear") {
+    const etapa = acao.parametros.id;
+    if (!etapa || typeof etapa !== "object" || etapa.tipo !== "modelo.etapa_em_evento"
+      || typeof etapa.escopo !== "string" || etapa.escopo !== ditos.evento) return recusado("etapa_nao_encontrada");
+  }
+  if (operacao === "conexao_portas_conectar") {
+    for (const sufixo of ["a", "b"]) {
+      const porta = acao.parametros[`porta-${sufixo}`];
+      if (!porta || typeof porta !== "object" || porta.tipo !== "modelo.porta_equipamento"
+        || typeof porta.escopo !== "string" || porta.escopo !== ditos[`equipamento-${sufixo}`]) return recusado("porta_inexistente");
+    }
+  }
   const preparado = PARAMETROS_LOCAIS[operacao](ditos, portas);
   if (preparado.estado) return preparado;
 
@@ -142,6 +162,8 @@ export async function executarAcaoCadastro({ acao, criados }, portas) {
   } else portas.atualizarRevisao?.();
   // O plano só aceita referência à ação que cria; guardar o ID das demais não tem efeito.
   if (parametros.id !== undefined) criados.set(posicao, parametros.id);
-  return { ...resposta, referencias: parametros,
+  let referencias = {};
+  try { referencias = portas.referenciasPublicaveis?.(operacao, parametros) ?? {}; } catch { /* falha fechada */ }
+  return { ...resposta, referencias,
     ...(publicado?.consulta && { consulta: structuredClone(publicado.consulta) }) };
 }

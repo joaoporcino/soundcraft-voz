@@ -24,8 +24,8 @@ O pedido de cadastro dito por uma pessoa executa em ordem e deixa o [desfecho co
 ## Fluxo
 
 1. Abre o registro. Sem ele, recusa com `registro_indisponivel`.
-2. Para dúvida ou interpretação sem proposta, não executa. Se qualquer operação do plano estiver bloqueada por política local conhecida, recusa o plano inteiro antes da primeira ação e informa todas as posições como pendentes.
-3. Executa as ações em ordem, conferindo novamente vigência e permissão em cada tentativa. Na primeira recusa, falha, perda de vigência ou cancelamento, as demais ficam pendentes. Uma alteração concluída da conexão da mesa também encerra o plano: o residente precisa ser reiniciado para carregar a nova configuração. Continuar somente ações independentes é uma decisão do usuário ainda pendente de representação e validação das dependências semânticas do pedido.
+2. Para dúvida ou interpretação sem proposta, não executa. Uma operação bloqueada por política local conhecida é recusada na sua posição, sem chamá-la; as demais seguem a regra de continuação e dependências.
+3. Executa as ações em ordem, conferindo novamente vigência e permissão em cada tentativa. Por decisão do usuário, após uma recusa local comprovadamente sem efeito pode tentar automaticamente as demais que não dependem tecnicamente de ação não concluída. Referências a posições anteriores criam dependências; se a origem não concluiu, a ação fica pendente, inclusive transitivamente. A ausência de referência não prova independência semântica: o usuário autorizou esse critério técnico em 27/12/2026. Falha de efeito desconhecido, cancelamento, confirmação não obtida ou negada, mudança de contexto e conexão interrompem o restante, sem repetir ações. Uma alteração concluída da conexão da mesa também encerra o plano: o residente precisa ser reiniciado para carregar a nova configuração.
 4. Grava uma linha `cadastro_voz` e devolve o resultado.
 
 ## Autorização
@@ -34,7 +34,9 @@ Fica na porta `executar`, a cada ação. A abertura do registro exige o terminal
 
 ## Resultado e falhas
 
-`concluido`, `recusado`, `duvida` ou `falha`, com `motivo`, `pedido_id` e `acoes`. O resultado preserva o primeiro desfecho que interrompeu a execução e informa as posições não tentadas em `pendentes`. O histórico contém somente ações tentadas. Exceção do executor vira `falha` com `resultado_desconhecido`, sem repetição. Falha ao gravar acrescenta `registro: "falha_registro"`.
+`concluido`, `recusado`, `duvida` ou `falha`, com `motivo`, `pedido_id` e `acoes`. O resultado conserva a primeira recusa quando o plano termina após tentar ações independentes; uma falha posterior ou outro motivo que interrompa tudo prevalece no resultado geral. Informa posições não tentadas em `pendentes`. O histórico contém somente ações tentadas. Exceção do executor vira `falha` com `resultado_desconhecido`, sem repetição. Falha ao gravar acrescenta `registro: "falha_registro"`.
+
+Identificadores locais só aparecem na resposta quando a leitura de cada ID está autorizada; referências não classificadas são omitidas. A autorização e o retrato são conferidos de novo antes da publicação, e uma alteração posterior oculta as referências sem mudar o desfecho de uma escrita concluída. Neste recorte, o histórico guarda posição, operação e desfecho, mas não IDs de alvo, pois sua consulta ainda não filtra cada campo pela ACL do leitor. O mapa interno do plano conserva os IDs criados necessários às ações seguintes.
 
 ## Casos de uso usados
 

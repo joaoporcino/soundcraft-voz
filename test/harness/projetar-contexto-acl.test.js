@@ -37,3 +37,15 @@ test('entrada inválida e dependência indisponível recusam sem projeção', as
   assert.deepEqual(await projetarContextoPelaAcl({ ...base(), permite: () => { throw new Error('x'); } }), indisponivel);
   assert.deepEqual(await projetarContextoPelaAcl({ ...base(), lerRevisoes: () => ({ fonte: 'f1' }) }), indisponivel);
 });
+
+test('ator de entrada conserva marca local e mudança da marca invalida a projeção', async () => {
+  const entrada = { ...base(), destinos: [{ id: 'a', rotulo: 'retorno' }],
+    lerRevisoes: () => ({ fonte: 'f1', acl: 'acl:1', origem_entrada: true }) };
+  const resultado = await projetarContextoPelaAcl(entrada);
+  assert.deepEqual(resultado.revisoes, { fonte: 'f1', acl: 'acl:1', origem_entrada: true });
+  assert.doesNotMatch(JSON.stringify(resultado.projecao), /origem_entrada/);
+  let leituras = 0;
+  const conflito = await projetarContextoPelaAcl({ ...entrada, lerRevisoes: () => ({ fonte: 'f1', acl: 'acl:1',
+    ...(leituras++ === 0 && { origem_entrada: true }) }) });
+  assert.deepEqual(conflito, { valido: false, erro: 'conflito' });
+});

@@ -17,6 +17,10 @@ test("ACL-ADMINISTRADOR-EFETIVO: por voz, o papel indicado como administrador ex
     papel: "tocador", permissao, contexto: "ev-voz", escopo: { cadastro },
   });
   conceder("gestao_evento_adicionar_participante", "evento");
+  for (const permissao of ["ler_evento_nome", "ler_evento_id", "ler_evento_padrao", "ler_pessoa_nome",
+    "ler_pessoa_id", "ler_pessoa_ativa", "ler_papel_nome", "ler_papel_id"]) {
+    banco.acesso.conceder({ papel: "tocador", permissao, contexto: "ev-voz", escopo: { alcance: "qualquer" } });
+  }
   const roteiro = ["evento_adicionar_participante",
     { id: "Evento ev-voz", pessoa: "Maria Souza", papel: "Cantor" }, "fim"];
   const opcoes = { pessoa: "musico", frase: "põe a Maria Souza no Evento ev-voz como Cantor" };

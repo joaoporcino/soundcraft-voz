@@ -5,20 +5,21 @@ import { configuracaoEfetivaServicoVoz, consultarServicoEfetivo } from "./config
 import { obterCredencialJev } from "./segredos.js";
 import { criarComposicaoRegistroPiloto } from "./registro-piloto.js";
 import { randomUUID } from "node:crypto";
-import { eventoEmUso } from "../aplicacao/casos-de-uso/eventos/index.js";
+import { consultarEventoAtual, eventoEmUso } from "../aplicacao/casos-de-uso/eventos/index.js";
 import { escutarPalavraDeAviso, lerOrigens, rotearPedidoPorTipo } from "../aplicacao/casos-de-uso/voz/index.js";
 import { ENDPOINT, MODELO } from "./escolha-comando-jev.js";
-import { criarDetectorDeFala } from "../dominio/voz/detector-de-fala.js";
+import { criarDetectorDeFala, FILTROS_DETECTOR_FALA } from "../dominio/voz/detector-de-fala.js";
 import { FIM_PADRAO } from "../dominio/voz/palavra-de-aviso.js";
 import { mesmoDispositivo } from "../dominio/voz/vinculo-entrada-computador.js";
 import { criarBackendArquivosWav, lerPcmWav } from "../integracoes/captura-arquivos-wav.js";
 import { criarCapturadorAudio } from "../integracoes/captura-porta.js";
 import { criarTranscritorLocal } from "../integracoes/transcricao-porta.js";
-import { criarSessaoParakeet } from "../integracoes/adapters/parakeet-local.js";
+import { criarSessaoParakeet, PERFIS_AUDIO_PARAKEET } from "../integracoes/adapters/parakeet-local.js";
 import { consultarTipoDePedidoJev } from "../integracoes/adapters/jev-tipo-pedido.js";
 import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
 import { montarLacoCadastroVoz, limitesDeVozDoAmbiente } from "./voz-cadastro.js";
 import { criarLacoVozMesa } from "./voz-mesa.js";
+import { criarPortasDaEscuta } from "./portas-mesa.js";
 
 const TAXA = 16_000;
 const recusado = (motivo, dados) => ({ estado: "recusado", motivo, ...dados });
@@ -42,11 +43,11 @@ function paraWav(pcm, taxa) {
 }
 
 /** Sessão do modelo carregada uma vez; depois de uma falha, a próxima chamada carrega outra. */
-function criarTranscricao({ criarSessao, python, modelo }) {
+function criarTranscricao({ criarSessao, python, modelo, perfilAudio }) {
   let sessao;
   async function carregar() {
     if (sessao) return { estado: "pronto" };
-    sessao = criarSessao({ python, modelo });
+    sessao = criarSessao({ python, modelo, ...(perfilAudio && { perfilAudio }) });
     const carga = await sessao.iniciar();
     if (carga.estado !== "pronto") await encerrar();
     return carga;
@@ -70,10 +71,25 @@ function criarTranscricao({ criarSessao, python, modelo }) {
   };
 }
 
-const portasDeCaptura = (backend) => ({
+function ajustesDeAudio(ambiente) {
+  const perfilAudio = ambiente.SOUNDCRAFT_VOZ_PERFIL_AUDIO?.trim();
+  if (perfilAudio !== undefined && !PERFIS_AUDIO_PARAKEET.includes(perfilAudio)) return { falha: recusado("perfil_audio_invalido") };
+  const filtroDetector = ambiente.SOUNDCRAFT_VOZ_FILTRO_DETECTOR?.trim();
+  if (filtroDetector !== undefined && !FILTROS_DETECTOR_FALA.includes(filtroDetector)) return { falha: recusado("filtro_detector_invalido") };
+  const valor = ambiente.SOUNDCRAFT_VOZ_LIMIAR_DBFS;
+  if (valor === undefined) return { perfilAudio, filtroDetector };
+  const texto = valor.trim();
+  const limiarDbfs = Number(texto);
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(texto)
+    || !Number.isFinite(limiarDbfs) || limiarDbfs < -90 || limiarDbfs > 0) return { falha: recusado("limiar_dbfs_invalido") };
+  return { perfilAudio, limiarDbfs, filtroDetector };
+}
+
+const portasDeCaptura = (backend, limiarDbfs, filtroDetector) => ({
   descoberta: { listar: (opcoes) => criarCapturadorAudio({ backend }).listarEntradas(opcoes) },
   criarCapturador: () => criarCapturadorAudio({ backend }),
-  criarDetector: criarDetectorDeFala,
+  criarDetector: ({ taxa }) => criarDetectorDeFala({ taxa, ...(limiarDbfs !== undefined && { limiarDbfs }),
+    ...(filtroDetector !== undefined && { filtroDetector }) }),
 });
 
 /** A via declarada no piloto é conferida antes de entregar o pedido ao laço. */
@@ -84,8 +100,8 @@ function portasDoLaco({ config, laco, prazoMs, autorizarJev, fetchImpl, obterCre
       const declarada = config.pessoas.find(({ id }) => id === pessoa);
       return declarada ? { via: declarada.canal_usb, canalMesa: declarada.canal_microfone } : null;
     },
-    interpretar({ pessoa, vinculo, texto, sinal, pedidoId, conferirOrigem, renovarOrigem }) {
-      const pedido = { pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId, conferirOrigem, renovarOrigem };
+    interpretar({ pessoa, vinculo, texto, sinal, pedidoId, conferirOrigem, conferirEntrada, renovarOrigem }) {
+      const pedido = { pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId, conferirOrigem, conferirEntrada, renovarOrigem };
       const transporte = { fetchImpl, obterCredencial };
       return laco.interpretar({ ...pedido, vinculo, config }, transporte);
     },
@@ -198,9 +214,12 @@ function lerCredencial(portas) {
 }
 
 export async function escutarMicrofones({ mesa: mesaId, cadastro, sinal, encerramento }, {
-  banco, ambiente, segredos, terminal, caminhoBanco, registro, aoEvento, fetchImpl,
+  banco, ambiente, segredos, terminal, caminhoBanco, registro, aoEvento, apresentarConfirmacao, fetchImpl,
+  montarPortas = criarPortasDaEscuta,
   criarSessao = criarSessaoParakeet, criarBackend = criarBackendSounddevice,
 }) {
+  const { perfilAudio, limiarDbfs, filtroDetector, falha } = ajustesDeAudio(ambiente);
+  if (falha) return falha;
   if (!banco?.servicoVoz) return recusado("cadastros_indisponiveis");
   let servico;
   try {
@@ -227,10 +246,10 @@ export async function escutarMicrofones({ mesa: mesaId, cadastro, sinal, encerra
       registro = criarComposicaoRegistroPiloto({ caminho: caminhoBanco + ".registro.jsonl", banco, terminal });
     }
     return await rodarResidente({
-      mesaId, cadastro, prazoMs: 5000, maximoNaFila: 8, encerramento, sinal, banco, registro, aoEvento,
+      mesaId, cadastro, prazoMs: 5000, maximoNaFila: 8, encerramento, sinal, banco, registro, aoEvento, apresentarConfirmacao,
       criarSessao, fetchImpl, credencial, origem: "cli",
       configuracao: { ...configuracao, pythonCaptura: ambiente.SOUNDCRAFT_PYTHON_CAPTURA?.trim() },
-      criarBackend,
+      criarBackend, montarPortas, limiarDbfs, perfilAudio, filtroDetector,
     });
   } finally {
     await reserva();
@@ -244,6 +263,8 @@ export async function escutarMicrofones({ mesa: mesaId, cadastro, sinal, encerra
 export async function testarMicrofones({ sinal, encerramento }, {
   banco, ambiente, aoEvento, criarSessao = criarSessaoParakeet, criarBackend = criarBackendSounddevice,
 }) {
+  const { perfilAudio, limiarDbfs, filtroDetector, falha } = ajustesDeAudio(ambiente);
+  if (falha) return falha;
   if (!banco?.servicoVoz) return recusado("cadastros_indisponiveis");
   let configuracao;
   try {
@@ -261,7 +282,7 @@ export async function testarMicrofones({ sinal, encerramento }, {
   const reserva = await reservarEscuta();
   if (!reserva) return recusado("residente_ja_iniciado");
   const { python, modelo } = configuracao;
-  const transcricao = criarTranscricao({ criarSessao, python, modelo });
+  const transcricao = criarTranscricao({ criarSessao, python, modelo, perfilAudio });
   const cancelado = Promise.withResolvers();
   let residente;
   const cancelar = () => {
@@ -279,7 +300,7 @@ export async function testarMicrofones({ sinal, encerramento }, {
       { autorizarLocal: true, maximoNaFila: 8, encerramento, origem: "cli" },
       {
         vinculos: { consultar: () => lerOrigens(banco, () => eventoEmUso(banco)) },
-        ...portasDeCaptura(backend),
+        ...portasDeCaptura(backend, limiarDbfs, filtroDetector),
         declarado: () => undefined,
         transcrever: transcricao.transcrever,
         novoId: randomUUID,
@@ -317,13 +338,17 @@ async function fecharRecursos(transcricao, mesa, encerrarSessao) {
 
 async function rodarResidente({
   encerramento,
-  arquivo, mesaId, cadastro, prazoMs, maximoNaFila, esperaMaximaMs, sinal, banco, registro, aoEvento,
-  criarSessao, fetchImpl, credencial, configuracao, backend, criarBackend, origem,
+  arquivo, mesaId, cadastro, prazoMs, maximoNaFila, esperaMaximaMs, sinal, banco, registro, aoEvento, apresentarConfirmacao,
+  criarSessao, fetchImpl, credencial, configuracao, backend, criarBackend, origem, montarPortas, limiarDbfs, perfilAudio, filtroDetector,
 }) {
   const { python, pythonCaptura, modelo, passo } = configuracao;
-  const mesa = await criarLacoVozMesa({ arquivo, mesa: mesaId, banco, limites: configuracao, passo });
+  const mesa = await criarLacoVozMesa({ arquivo, mesa: mesaId, banco, limites: configuracao, passo, montarPortas });
   if (mesa.falha) return mesa.falha;
-  const transcricao = criarTranscricao({ criarSessao, python, modelo });
+  if (sinal?.aborted) {
+    await mesa.encerrar();
+    return { estado: "cancelado" };
+  }
+  const transcricao = criarTranscricao({ criarSessao, python, modelo, perfilAudio });
   let residente;
   let encerrarSessao;
   let escutou = false;
@@ -354,11 +379,20 @@ async function rodarResidente({
       { autorizarLocal: true, autorizarJev: true, maximoNaFila, esperaMaximaMs, origem, encerramento },
       {
         vinculos: { consultar: () => lerOrigens(banco, () => eventoEmUso(banco)) },
-        ...portasDeCaptura(backend),
+        ...portasDeCaptura(backend, limiarDbfs, filtroDetector),
         conferirConexao: mesa.conferirConexao,
+        autorizarEntradaPadrao: () => banco.relacoesCadastro.ler(() => {
+          const origemAtual = consultarEventoAtual(banco);
+          const politica = banco.acesso.consultarPoliticaEntradaPadrao();
+          if (origemAtual.estado !== "recuperado" || !["padrao", "manual", "ocorrencia"].includes(origemAtual.origem)
+            || !politica.papel || !banco.pessoas.consultarPapel(politica.papel)) return undefined;
+          return { habilitada: true, entradas: politica.entradas,
+            revisao: JSON.stringify([politica.revisao, banco.calendario.revisaoOrigem()]) };
+        }),
         ...portasDoLaco({
           config: mesa.config, laco, prazoMs, autorizarJev: true, fetchImpl, ...credencial,
         }),
+        apresentarConfirmacao,
         transcrever: transcricao.transcrever,
         abrirHistorico: registro && (() => registro.iniciarGravacaoCadastro()),
         marcarPedido: () => banco.calendario?.iniciarPedido(),
@@ -382,8 +416,8 @@ async function rodarResidente({
               posicao, ...(operacao && { operacao }), ...(operacao_id && { operacao_id }),
               ...(resultado && { resultado }), ...(situacao && { estado: situacao }), ...(razao && { motivo: razao }),
               ...(consulta && { consulta }),
-            })) }), ...(pendentes && { pendentes: pendentes.map(({ posicao, operacao, operacao_id }) => ({
-              posicao, ...(operacao && { operacao }), ...(operacao_id && { operacao_id }),
+            })) }), ...(pendentes && { pendentes: pendentes.map(({ posicao, operacao, operacao_id, motivo }) => ({
+              posicao, ...(operacao && { operacao }), ...(operacao_id && { operacao_id }), ...(motivo && { motivo }),
             })) }) }) : aoEvento,
       },
     );

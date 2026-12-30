@@ -15,6 +15,16 @@ export const mesmoDispositivo = (a, b) => texto(a?.dispositivo ?? a?.nome) && te
   && texto(b?.api) && normalizar(a.dispositivo ?? a.nome) === normalizar(b.dispositivo ?? b.nome)
   && chaveApi(a.api) === chaveApi(b.api);
 
+/** Entradas administrativas não precisam de pessoa, e nunca são deduzidas do nome do dispositivo. */
+export function entradasAdministrativasValidas(entradas) {
+  return Array.isArray(entradas) && entradas.every((entrada, indice) => entrada && typeof entrada === "object"
+    && !Array.isArray(entrada) && Object.keys(entrada).every((campo) => ["dispositivo", "api", "via"].includes(campo))
+    && texto(entrada.dispositivo) && entrada.dispositivo === entrada.dispositivo.trim()
+    && texto(entrada.api) && entrada.api === entrada.api.trim()
+    && Number.isSafeInteger(entrada.via) && entrada.via >= 1 && entrada.via <= VIA_COMPUTADOR_MAXIMA
+    && entradas.findIndex((outra) => outra?.via === entrada.via && mesmoDispositivo(outra, entrada)) === indice);
+}
+
 export function camposVinculoComputador({ pessoa, dispositivo, api, via, canalMesa }) {
   return { pessoa, dispositivo, api, via, ...(canalMesa === undefined ? {} : { canalMesa }) };
 }

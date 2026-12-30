@@ -1,13 +1,22 @@
-import { createElement as h, useState } from "react";
-import { Box, Text } from "ink";
-import { DetalheAcoes, ListaCadastro, useLayout } from "./componentes.js";
+import { createElement as h, useEffect, useRef, useState } from "react";
+import { Box, Text, useInput } from "ink";
+import { DetalheAcoes, ListaCadastro, Quadro, Tela, useLayout } from "./componentes.js";
 import { FormularioOperacao } from "./formulario.js";
-import { useConsulta } from "./contexto.js";
+import { useConsulta, useOperacoes } from "./contexto.js";
 import { classificar, limpar } from "./desfechos.js";
 import { TELAS_PEDIDOS_VOZ } from "./pedidos-voz.js";
 
 const PROCURANDO = "procurando dispositivos…";
 const VIAS_MAXIMAS = 64;
+export const LIMIARES_SESSAO = Object.freeze([undefined, -45, -50, -55, -60, -65, -70]);
+export const PERFIS_SESSAO = Object.freeze([undefined, "original", "ganho", "ganho-compressao", "adaptativo"]);
+export const FILTROS_DETECTOR_SESSAO = Object.freeze([undefined, "nenhum", "passa-altas"]);
+const proximaOpcao = (opcoes, atual) => opcoes[(opcoes.indexOf(atual) + 1) % opcoes.length];
+export const proximoLimiarSessao = (atual) => proximaOpcao(LIMIARES_SESSAO, atual);
+export const proximoPerfilSessao = (atual) => proximaOpcao(PERFIS_SESSAO, atual);
+export const proximoFiltroDetectorSessao = (atual) => proximaOpcao(FILTROS_DETECTOR_SESSAO, atual);
+const rotuloLimiar = (valor) => valor === undefined ? "ambiente/padrão" : `${valor} dBFS`;
+const rotuloPerfil = (valor) => valor ?? "ambiente/padrão";
 const SITUACOES = {
   disponivel: "disponível",
   substituido_pelo_microfone: "substituído pelo microfone",
@@ -253,12 +262,112 @@ const ServicoVoz = (props) => h(DetalheAcoes, {
       ["Credencial Jev", situacaoCredencialJev(servico)], ["Faltam para escutar", faltantes(servico.faltam.escutar)],
       ["Faltam para cadastrar", faltantes(servico.faltam.cadastrar)],
       ...(servico.invalidos?.length ? [["Inválidos", faltantes(servico.invalidos)]] : []),
-      ["Escuta", "Para escutar, rode voz escutar"],
+      ["Escuta", "Inicie e acompanhe pelo painel de escuta"],
     ],
     itens: [{ chave: "alterar", rotulo: "Alterar serviço", operacao: "instalacao_servico_voz_definir",
-      tela: "servico-voz-alteracao", params: { servico } }],
+      tela: "servico-voz-alteracao", params: { servico } },
+    { chave: "escuta", rotulo: "Painel de escuta", operacao: "voz_escutar", tela: "servico-voz-escuta" }],
   }),
 });
+
+/** Os eventos ficam em memória somente durante a sessão da TUI. */
+export function PainelEscuta({ ativo, voltar }) {
+  const { porta } = useOperacoes();
+  const { linhas, largura, compacto } = useLayout();
+  const [retrato, setRetrato] = useState({ estado: "parado", linhas: [] });
+  const [desafio, setDesafio] = useState();
+  const [limiarDbfs, setLimiarDbfs] = useState();
+  const [perfilAudio, setPerfilAudio] = useState();
+  const [filtroDetector, setFiltroDetector] = useState();
+  const pendente = useRef();
+  const atual = useRef();
+  atual.current = { ativo, linhas, largura, compacto, desafio };
+  useEffect(() => porta.observarVoz(setRetrato), [porta]);
+  useEffect(() => {
+    if (!ativo) return undefined;
+    const cancelar = () => {
+      const anterior = pendente.current;
+      pendente.current = undefined;
+      anterior?.resolver(false);
+    };
+    const remover = porta.apresentarConfirmacaoVoz?.((evento, { sinal }) => {
+      if (pendente.current || sinal?.aborted) return Promise.resolve(false);
+      let texto;
+      try {
+        texto = `Via ${evento.via} · ação ${evento.posicao} · ${evento.operacao} · parâmetros ${JSON.stringify(evento.parametros)}`
+          .replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, " ");
+      } catch { return Promise.resolve(false); }
+      if (!Number.isSafeInteger(evento.via) || !Number.isSafeInteger(evento.posicao)
+        || typeof evento.operacao !== "string" || !evento.operacao || !evento.parametros
+        || typeof evento.parametros !== "object") return Promise.resolve(false);
+      const dimensoes = atual.current;
+      const porLinha = Math.floor((dimensoes.largura - 2) / 2);
+      if (!dimensoes.ativo || dimensoes.compacto || porLinha < 1) return Promise.resolve(false);
+      const caracteres = Array.from(texto);
+      const partes = [];
+      while (caracteres.length) partes.push(caracteres.splice(0, porLinha).join(""));
+      if (partes.length > dimensoes.linhas - 12) return Promise.resolve(false);
+      return new Promise((resolver) => {
+        const aoAbortar = () => { if (pendente.current === item) cancelar(); };
+        const item = { partes, sinal, resolver: (resultado) => {
+          sinal?.removeEventListener("abort", aoAbortar);
+          resolver(resultado);
+        } };
+        pendente.current = item;
+        sinal?.addEventListener("abort", aoAbortar, { once: true });
+        if (sinal?.aborted) return cancelar();
+        setDesafio(item);
+      });
+    }) ?? (() => {});
+    return () => { atual.current = { ...atual.current, ativo: false }; remover(); cancelar(); };
+  }, [porta, ativo]);
+  useEffect(() => {
+    if (!desafio || pendente.current !== desafio) return;
+    void porta.aguardarRenderVoz().then((exibido) => {
+      if (pendente.current !== desafio) return;
+      const dimensoes = atual.current;
+      const cabe = dimensoes.ativo && !dimensoes.compacto && !desafio.sinal?.aborted
+        && desafio.partes.length <= dimensoes.linhas - 12
+        && desafio.partes.every((parte) => Array.from(parte).length * 2 <= dimensoes.largura - 2);
+      pendente.current = undefined;
+      const visivel = () => {
+        const agora = atual.current;
+        return agora.ativo && agora.desafio === desafio && !agora.compacto && !desafio.sinal?.aborted
+          && desafio.partes.length <= agora.linhas - 12
+          && desafio.partes.every((parte) => Array.from(parte).length * 2 <= agora.largura - 2);
+      };
+      desafio.resolver(exibido === true && cabe ? { exibido: true, vigente: visivel } : false);
+    }, () => { if (pendente.current === desafio) { pendente.current = undefined; desafio.resolver(false); } });
+  }, [desafio, porta]);
+  const ajustes = { ...(limiarDbfs !== undefined && { "limiar-dbfs": limiarDbfs }),
+    ...(perfilAudio !== undefined && { "perfil-audio": perfilAudio }),
+    ...(filtroDetector !== undefined && { "filtro-detector": filtroDetector }) };
+  const iniciar = (opcoes) => porta.iniciarVoz({ ...opcoes, ...ajustes });
+  useInput((entrada, tecla) => {
+    if (tecla.escape) return voltar();
+    if (entrada === "s") iniciar({ cadastro: false });
+    if (entrada === "c") iniciar({ cadastro: true });
+    if (entrada === "d") iniciar({ cadastro: false, encerramento: "explicito" });
+    if (entrada === "e") iniciar({ cadastro: true, encerramento: "explicito" });
+    if (entrada === "l") setLimiarDbfs((atual) => proximoLimiarSessao(atual));
+    if (entrada === "f") setPerfilAudio((atual) => proximoPerfilSessao(atual));
+    if (entrada === "g") setFiltroDetector((atual) => proximoFiltroDetectorSessao(atual));
+    if (entrada === "p") void porta.pararVoz();
+  }, { isActive: ativo });
+  const visiveis = desafio ? [] : retrato.linhas.slice(-Math.max(1, linhas - 16));
+  return h(Tela, { teclas: "s/c: som/som e cadastros · d/e: idem com fim explícito · l: limiar · f: perfil · g: filtro · p: parar · Esc: voltar" },
+    h(Quadro, { titulo: "PAINEL DE ESCUTA" },
+      h(Text, null, `Estado: ${retrato.estado}`),
+      h(Text, null, "Iniciar autoriza captura local e envio do pedido ao intérprete."),
+      ...(desafio ? [] : [
+        h(Text, { key: "limiar" }, `Limiar na próxima escuta: ${rotuloLimiar(limiarDbfs)} · limiar menor capta mais ruído.`),
+        h(Text, { key: "perfil" }, `Perfil na próxima escuta: ${rotuloPerfil(perfilAudio)} · não altera o sinal da mesa.`),
+        h(Text, { key: "filtro" }, `Filtro do detector na próxima escuta: ${filtroDetector ?? "ambiente/padrão"} · experimental; atua só na detecção e pode alterar a sensibilidade da fala.`),
+      ]),
+      ...(desafio ? [h(Text, { key: "confirmar" }, "Confirme pela mesma entrada: diga confirmo ou cancelo."),
+        ...desafio.partes.map((parte, i) => h(Text, { key: `desafio-${i}`, wrap: "truncate-end" }, parte))] : []),
+      ...visiveis.map((linha, i) => h(Text, { key: i, wrap: "truncate-end" }, limpar(linha)))));
+}
 
 export function valorInicial(valor) {
   if (typeof valor !== "number") return limpar(valor ?? "");
@@ -288,5 +397,6 @@ export const TELAS_AUDIO_VOZ = Object.freeze({
   "voz-usb": UsbMesa, "voz-usb-definir": DefinirUsbMesa,
   voz: Lista, "voz-pessoa": Pessoa, "voz-definir": Definir, ...TELAS_PEDIDOS_VOZ,
   "servico-voz": ServicoVoz, "servico-voz-alteracao": AlteracaoServico,
+  "servico-voz-escuta": PainelEscuta,
   "palavra-aviso": PalavraAviso, "palavra-aviso-alteracao": AlteracaoPalavra,
 });

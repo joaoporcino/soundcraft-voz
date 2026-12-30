@@ -33,6 +33,10 @@ async function cenario(t, { mesaCadastrada = true } = {}) {
   }
   banco.pessoas.removerOpcaoPapel("operador", "administrador");
   banco.pessoas.associarOpcaoPapel("operador", "dirigente");
+  for (const permissao of ["ler_pessoa_nome", "ler_pessoa_id", "ler_pessoa_ativa", "ler_papel_nome", "ler_papel_id", "ler_evento_id",
+    "ler_equipamento_nome", "ler_equipamento_modelo", "ler_equipamento_ativo", "ler_instalacao_mesa"]) {
+    banco.acesso.conceder({ papel: "dirigente", permissao, contexto: "todos-os-eventos", escopo: { alcance: "qualquer" } });
+  }
   banco.pessoas.cadastrarPapel({ id: "musico", codigo: "musico", nome: "Músico" });
   banco.equipamentos.cadastrarEquipamento({
     id: "fone", nome: "Fone verde", tipo: "fone", portas: [{ codigo: "p", nome: "p", funcaoAudio: "entrada" }],

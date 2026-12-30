@@ -2,12 +2,12 @@
 nome: "Roteamento da mesa"
 resumo: "Modelo de domínio proposto para roteamento da mesa."
 status: "em_construcao"
-ultima_alteracao: "2026-12-13"
+ultima_alteracao: "2026-12-30"
 links_referencia: ["equipamento-mesa.md"]
 ---
 ## Situação atual
 
-- Entregas: SOUNDCRAFT-FX-PATCH-MATRIZ, MESA-PATCH-CADASTRO
+- Entregas: SOUNDCRAFT-FX-PATCH-MATRIZ, MESA-PATCH-CADASTRO, MESA-PATCH-CONFERENCIA-ABERTURA
 
 # Roteamento da mesa
 
@@ -88,6 +88,83 @@ O adapter identifica as chaves de fonte `i.N.src` e `hwoutaux.N.src` no protocol
 O [adapter JSON](../../aplicacao/cadastro-instalacao.md#cadastros-e-acl-no-json) guarda o conjunto de rotas confirmadas por ID de mesa e revisão. Alterações preservam destinos desconhecidos, e a consulta de um patch ainda ausente retorna revisão zero. Falha ou recusa preservam o último cadastro.
 
 No adapter SQLite experimental, a primeira gravação válida do patch migra o schema v4 para v5 na mesma transação.
+
+## Conferência do patch salvo
+
+**Decisão do usuário (30/12/2026).** O sistema confere o patch salvo com a mesa ao iniciar e avisa a diferença. A voz continua com o patch salvo, mesmo divergente ou não conferido: o risco de atribuir a fala a outra pessoa foi aceito (PU-65). O caso de uso é [conferir o patch salvo](../../aplicacao/casos/mesa/conferir-patch-salvo.md).
+
+### Quando ocorre
+
+- Ao abrir o terminal administrativo (`tui`) e quando `voz escutar` começa a escutar. Uma escuta recusada não abre essa conexão. A simulação por arquivos WAV e os demais comandos não abrem essa conexão.
+- Na reconexão da mesa, quando uma rota muda durante o uso e depois de uma confirmação do patch.
+- Vale para a mesa do documento da instalação. Cada processo mantém no máximo uma observação para a conferência; a voz iniciada pelo terminal usa a que ele já mantém.
+- A observação só lê a mesa. Nenhuma rota é enviada, e a divergência nunca é corrigida na mesa.
+
+A leitura inicial chega em partes. A comparação ocorre após 1 segundo sem nova rota, com limite de 6 segundos desde a abertura da geração. Sem geração em 6 segundos, o resultado é `nao_conferido`, e a observação segue tentando conectar. Os dois prazos são constantes do caso de uso.
+
+### Comparação
+
+Para cada destino de `entrada` e `aux` do recorte Ui24R:
+
+| Salvo | Observado na geração atual | Classificação |
+| --- | --- | --- |
+| rota | mesma origem, inclusive `null` | igual |
+| rota | outra origem reconhecida, inclusive `null` | diferença |
+| sem rota | origem reconhecida, inclusive `null` | diferença, com `anterior: null` |
+| rota | recebido com origem não reconhecida | não reconhecida |
+| rota | não recebido | não recebida |
+| sem rota | não reconhecido ou não recebido | ignorado |
+
+Origem não reconhecida pode ser uma mudança real, como um canal ligado à entrada de linha. Ela entra no aviso, mas não pode ser salva por este cadastro.
+
+### Resultados
+
+| Estado | Condição | Aviso |
+| --- | --- | --- |
+| `conferindo` | aguardando a leitura | não |
+| `conferido` | todas as rotas salvas são iguais, sem diferença | não |
+| `divergente` | ao menos uma diferença | sim, com as rotas |
+| `parcial` | nenhuma diferença, com rota salva não reconhecida ou não recebida | sim, com os destinos |
+| `sem_patch_salvo` | revisão 0 do cadastro | orienta revisar e salvar |
+| `nao_conferido` | não houve comparação válida | sim, com o motivo |
+
+Os motivos de `nao_conferido` são `conexao_nao_cadastrada`, `mesa_indisponivel`, `conexao_alterada` e `falha_consulta`. A perda da conexão muda o resultado para `nao_conferido` com `mesa_indisponivel`: uma conferência anterior não vale para a conexão nova. Se a revisão da conexão cadastrada mudar, a composição encerra a observação e abre outra com o endereço atual. O início do terminal relê o cadastro ao abrir e a cada volta, o que também retoma uma observação que falhou.
+
+O resultado contém `mesa`, `revisao` do patch salvo e, quando houver, `mudancas` (`anterior` e `nova`, no formato de `revisar_patch`), `naoReconhecidas` e `naoRecebidas` (listas de `tipo` e `destino`). O endereço da mesa não aparece. O resultado fica em memória e não é gravado.
+
+```json
+{"estado":"divergente","mesa":"mesa-ui24r","revisao":3,"mudancas":[{"anterior":{"tipo":"entrada","destino":5,"origem":5},"nova":{"tipo":"entrada","destino":5,"origem":7}}],"naoReconhecidas":[],"naoRecebidas":[]}
+```
+
+```json
+{"estado":"nao_conferido","mesa":"mesa-ui24r","motivo":"mesa_indisponivel"}
+```
+
+### Responsabilidades
+
+- O domínio, em `src/dominio/mesa/patch-mesa.js`, compara as rotas. O cadastro do patch observado usa a mesma função.
+- O caso de uso, em `src/aplicacao/casos-de-uso/mesa/conferir-patch-salvo.js`, recebe a conexão cadastrada e as portas `consultarPatchSalvo`, `consultarConexao`, `consultarObservacoes`, `agendar` e `publicar`. Relê o patch e a revisão da conexão a cada comparação. Exceção de porta vira `falha_consulta`.
+- A composição, em `src/composicao/conferencia-patch.js`, exige o terminal local antes de abrir a observação, mantém a sessão e oferece a revisão do cadastro. A conferência não é operação de catálogo nem é exposta à voz.
+
+### Efeito na voz
+
+A [entrada física informada no vínculo](../voz/entrada-usb-mesa.md#da-entrada-física-à-via) define a via do microfone sem usar o patch. O patch salvo define a via só quando essa entrada não foi informada e define o canal da mesa associado ao microfone. Uma divergência pode, portanto, atribuir a fala a outra pessoa, com os acessos dela, somente nos microfones sem entrada física informada. A conferência não altera origens, vias, ACL nem pedidos em andamento.
+
+### Aviso e confirmação
+
+- No terminal, a situação aparece no [início](../../interfaces/tui/especificacao.md#tui-01-início-e-diagnóstico), e a pessoa pode abrir a revisão.
+- Em `voz escutar`, o resultado sai como evento `{"tipo":"patch_mesa", ...}`, com os campos acima, para cada aviso novo e na volta a `conferido` depois de um aviso. `conferindo` e a primeira conferência sem diferença não são anunciados. A revisão é feita no terminal ou por `mesa acompanhar`.
+- O mesmo aviso não se repete, inclusive após reconexão com as mesmas diferenças. `conferindo` e a perda da conexão não zeram essa memória.
+- A revisão e a gravação usam o [cadastro do patch observado](#cadastro-do-patch-observado), com suas recusas. Dispensar a revisão mantém o patch salvo e o aviso na tela. Nenhum resultado grava sozinho.
+
+Ao encerrar, o processo fecha a observação no prazo já definido para a [sessão contínua](../../aplicacao/piloto-voz-retorno.md#sessão-contínua-de-observação). Falha nesse encerramento não impede o da voz.
+
+### Critérios da conferência
+
+- `PATCH-CONFERENCIA-RESULTADO`: com a mesa simulada, cada linha das tabelas de comparação e de resultados produz a classificação descrita. Patch igual não avisa. Origem não reconhecida nunca resulta em `conferido`.
+- `PATCH-CONFERENCIA-NAO-BLOQUEIA`: com a mesa desligada, a conexão ausente ou uma porta que falha, o terminal abre e a voz escuta. Com patch divergente, as origens de voz são idênticas às calculadas sem a conferência. Nenhuma mensagem de alteração chega à mesa simulada.
+- `PATCH-CONFERENCIA-ACOMPANHA`: mudança de rota por outro cliente e reconexão atualizam o resultado. Diferença igual não repete o aviso, evento de geração anterior não muda o resultado e nada é publicado após o encerramento.
+- `PATCH-CONFERENCIA-CONFIRMACAO`: o arquivo de cadastro não muda sem confirmação. Após confirmar, a nova comparação resulta em `conferido` quando não restam diferenças nem rotas pendentes. Proposta vencida ou conflito de revisão é recusado e mantém o aviso.
 
 ## Ciclo de vida, ressincronização e invalidação
 

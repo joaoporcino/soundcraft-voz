@@ -3,6 +3,8 @@
  * as portas. Contrato: docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md.
  */
 import { ehTerminalLocal } from "../casos-de-uso/acesso/index.js";
+import { PERFIS_AUDIO_PARAKEET } from "../../dominio/voz/configuracao-servico-voz.js";
+import { FILTROS_DETECTOR_FALA } from "../../dominio/voz/detector-de-fala.js";
 
 const parametro = (nome, tipo, descricao, extras = {}) => ({ nome, tipo, descricao, obrigatorio: true, ...extras });
 
@@ -14,17 +16,23 @@ export function criarCatalogoVozResidente({ simular, escutar, testar }) {
     "true para o pedido também poder ser um cadastro, gravado de verdade no banco local; só a mesa é simulada.",
     { obrigatorio: false });
   const autorizar = (_solicitacao, contexto) => ehTerminalLocal(contexto?.terminal);
+  const audio = [
+    parametro("limiar-dbfs", "numero", "Limiar do detector em dBFS para esta sessão.", { obrigatorio: false, minimo: -90, maximo: 0 }),
+    parametro("perfil-audio", "enum", "Condicionamento do áudio para transcrição nesta sessão.", { obrigatorio: false, valores: PERFIS_AUDIO_PARAKEET }),
+    parametro("filtro-detector", "enum", "Filtro opcional para detecção de fala nesta sessão.", { obrigatorio: false, valores: FILTROS_DETECTOR_FALA }),
+  ];
   return [{
     id: "voz_escutar",
-    descricao: "Autoriza a escuta dos microfones e o envio ao intérprete do texto após a palavra de aviso. Ctrl+C encerra.",
-    parametros: [mesa, cadastro, encerramento],
-    exposicao: { cli: { caminho: ["voz", "escutar"] } },
+    descricao: "Autoriza a escuta e o envio do pedido ao intérprete. A mesa cadastrada é somente leitura; ajustes físicos exigem capacidade verificada.",
+    parametros: [parametro("mesa", "texto", "ID da mesa cadastrada para escolher entre várias.", { obrigatorio: false }),
+      parametro("cadastro", "booleano", "true permite pedidos de cadastro conforme a ACL.", { obrigatorio: false }), encerramento, ...audio],
+    exposicao: { cli: { caminho: ["voz", "escutar"] }, tui: { validarParametros: true } },
     autorizar,
     executar: escutar,
   }, {
     id: "voz_testar",
     descricao: "Testa os microfones e mostra o que foi entendido, sem gravar nem enviar. Ctrl+C encerra.",
-    parametros: [encerramento],
+    parametros: [encerramento, ...audio],
     exposicao: { cli: { caminho: ["voz", "testar"], somenteTexto: true } },
     semEscritaLocal: true,
     autorizar,

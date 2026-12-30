@@ -41,7 +41,7 @@ function respostaDaFila(operacao, resultado) {
  * Os processamentos de canal só são registrados quando a porta deles é entregue, e os controles de canal,
  * envio, efeito e grupo de mute quando ela também os lê.
  */
-export function criarComposicaoFilaHarness({ operacoesMesa, revalidarContexto, processamentos } = {}) {
+export function criarComposicaoFilaHarness({ operacoesMesa, revalidarContexto, processamentos, continuarNegados = false } = {}) {
   if (typeof revalidarContexto !== 'function') throw new TypeError('revalidarContexto deve ser função');
   const controles = typeof processamentos?.observarControles === 'function';
   const registros = criarCatalogoOperacoesMesa().filter(({ id, exposicao }) => exposicao.harness
@@ -73,7 +73,10 @@ export function criarComposicaoFilaHarness({ operacoesMesa, revalidarContexto, p
       };
       const parametros = preparados.get(acao.posicao);
       const solicitacao = { ator: contexto.operador, operacao: registro.id, parametros: structuredClone(parametros) };
-      if (await registro.autorizar(solicitacao, contexto) !== true) return { estado: 'negado' };
+      if (await registro.autorizar(solicitacao, contexto) !== true) {
+        execucoes.push({ posicao: acao.posicao, operacao_id: registro.id, resultado: { estado: 'negado' } });
+        return { estado: 'negado' };
+      }
       const resultado = await registro.executar(parametros, contexto);
       // Por voz o phantom só liga com o pedido dito: o desfazer nunca o religa.
       if (registro.id === CONTROLES_MESA.phantom_canal.operacao && resultado?.estado === 'aplicado_simulado') {
@@ -85,6 +88,7 @@ export function criarComposicaoFilaHarness({ operacoesMesa, revalidarContexto, p
     const fila = await executarFilaSimulada(preflight, {
       despachantes,
       signal,
+      continuarNegados,
       autorizarAcao: async (acao) => (await revalidarContexto(acao))?.valido === true,
     });
     return { ...fila, execucoes };

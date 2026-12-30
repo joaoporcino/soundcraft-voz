@@ -9,7 +9,7 @@ import { substituirUsosEquipamentoEvento } from "../eventos/uso-equipamento-even
 import { configuracaoDeEtapaValida } from "../eventos/etapa.js";
 import { ID_EVENTO_PADRAO, NOME_EVENTO_PADRAO, temConteudo } from "../eventos/evento-padrao.js";
 import { dataHoraLocalValida } from "../eventos/ocorrencia.js";
-import { vinculosComputadorValidos } from "../voz/vinculo-entrada-computador.js";
+import { entradasAdministrativasValidas, vinculosComputadorValidos } from "../voz/vinculo-entrada-computador.js";
 import { servicoVozValido } from "../voz/configuracao-servico-voz.js";
 import { palavraValida } from "../voz/palavra-de-aviso.js";
 import { limiteValido } from "./limite-evento.js";
@@ -136,6 +136,7 @@ export function cadastrosLocaisInvalidos(banco, equipamentos) {
   if (banco === undefined) return false;
   try {
     if (banco?.formato !== FORMATO || !natural(banco.ultimaEncarnacao) || !natural(banco.acl?.revisao)) return true;
+    if (banco.revisaoOrigemEvento !== undefined && !natural(banco.revisaoOrigemEvento)) return true;
     const pessoas = ids(banco.pessoas);
     const papeis = ids(banco.papeis);
     const eventos = ids(banco.eventos);
@@ -168,6 +169,9 @@ export function cadastrosLocaisInvalidos(banco, equipamentos) {
       || new Set(banco.eventos.map(({ revisao }) => revisao.encarnacao)).size !== banco.eventos.length) return true;
 
     if (banco.acl.inicializada !== undefined && banco.acl.inicializada !== true) return true;
+    if (Object.hasOwn(banco.acl, "politicaEntradaPadrao") && banco.acl.politicaEntradaPadrao !== null
+      && (!texto(banco.acl.politicaEntradaPadrao) || banco.acl.politicaEntradaPadrao.trim() !== banco.acl.politicaEntradaPadrao)) return true;
+    if (banco.acl.entradasAdministrativas !== undefined && !entradasAdministrativasValidas(banco.acl.entradasAdministrativas)) return true;
     const regras = banco.acl.regras.map((regra) => JSON.stringify(validarRegra(regra)));
     if (new Set(regras).size !== regras.length) return true;
     referencias([...ids(banco.conexoesMesa, "mesa"), ...ids(banco.patchesMesa, "mesa")], equipamentos);

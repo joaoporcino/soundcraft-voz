@@ -5,6 +5,7 @@
 export const AJUSTES_DETECTOR_DE_FALA = Object.freeze({
   limiarDbfs: -45, minimoFalaMs: 200, silencioMs: 700, maximoMs: 15_000, margemMs: 300,
 });
+export const FILTROS_DETECTOR_FALA = Object.freeze(["nenhum", "passa-altas"]);
 
 const QUADRO_MS = 20;
 
@@ -25,6 +26,25 @@ function potencia(quadro) {
   return soma / (quadro.byteLength / 2);
 }
 
+function criarPotenciaPassaAltas(taxa) {
+  const rc = 1 / (2 * Math.PI * 80);
+  const alpha = rc / (rc + 1 / taxa);
+  let anterior = 0;
+  let filtradaAnterior = 0;
+  return (quadro) => {
+    const amostras = new DataView(quadro.buffer, quadro.byteOffset, quadro.byteLength);
+    let soma = 0;
+    for (let i = 0; i < quadro.byteLength; i += 2) {
+      const atual = amostras.getInt16(i, true) / 32768;
+      const filtrada = alpha * (filtradaAnterior + atual - anterior);
+      anterior = atual;
+      filtradaAnterior = filtrada;
+      soma += filtrada ** 2;
+    }
+    return soma / (quadro.byteLength / 2);
+  };
+}
+
 /**
  * `trecho.nivelDbfs` é o nível médio só dos quadros com fala.
  * `receber` devolve, na ordem, `inicio` quando a fala começa e `trecho` (com `pcm`) ou `descartado` (com
@@ -32,7 +52,9 @@ function potencia(quadro) {
  * fim da fala. Uma fala contínua pode ter vários blocos de transcrição. Só o último encerra o trecho.
  */
 export function criarDetectorDeFala({ taxa, ...ajustes }) {
-  const { limiarDbfs, minimoFalaMs, silencioMs, maximoMs, margemMs } = { ...AJUSTES_DETECTOR_DE_FALA, ...ajustes };
+  const { limiarDbfs, minimoFalaMs, silencioMs, maximoMs, margemMs, filtroDetector = "nenhum" } = { ...AJUSTES_DETECTOR_DE_FALA, ...ajustes };
+  if (!FILTROS_DETECTOR_FALA.includes(filtroDetector)) throw new TypeError("filtroDetector inválido");
+  const potenciaFiltrada = filtroDetector === "passa-altas" ? criarPotenciaPassaAltas(taxa) : null;
   const bytesDoQuadro = Math.round((taxa * QUADRO_MS) / 1000) * 2;
   const limiar = 10 ** (limiarDbfs / 10);
   let resto = new Uint8Array(0);
@@ -42,7 +64,7 @@ export function criarDetectorDeFala({ taxa, ...ajustes }) {
 
   function processar(quadro, eventos) {
     const nivel = potencia(quadro);
-    const fala = nivel >= limiar;
+    const fala = (potenciaFiltrada ? potenciaFiltrada(quadro) : nivel) >= limiar;
     posicaoMs += QUADRO_MS;
     if (!trecho) {
       if (!fala) {

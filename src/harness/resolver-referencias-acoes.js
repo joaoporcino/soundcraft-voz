@@ -19,9 +19,10 @@ function falha(erro, posicao, parametro) {
 
 /**
  * Referência `{ tipo, acao }` ao item que outra ação do plano cria: só vale para trás e quando a
- * operação daquela posição declara `cria` com o mesmo tipo. Retorna o código do erro ou `null`.
+ * operação daquela posição declara `cria` com o mesmo tipo, ou a compatibilidade restrita de consulta
+ * de equipamento. Retorna o código do erro ou `null`.
  */
-export function erroReferenciaDeAcao(referencia, posicao, acoes, catalogo) {
+export function erroReferenciaDeAcao(referencia, posicao, acoes, catalogo, operacaoDestino) {
   const { tipo, acao } = referencia;
   if (Object.keys(referencia).length !== 2 || !textoNaoVazio(tipo) || !Number.isInteger(acao) || acao < 1) {
     return "referencia_invalida";
@@ -29,7 +30,9 @@ export function erroReferenciaDeAcao(referencia, posicao, acoes, catalogo) {
   if (acao === posicao) return "referencia_a_propria_acao";
   if (acao > posicao) return "referencia_a_acao_posterior";
   const alvo = catalogo.operacoes.find((operacao) => operacao.id === acoes[acao - 1]?.operacao_id);
-  return alvo?.cria === tipo ? null : "referencia_a_acao_incompativel";
+  const equipamentoConsultavel = operacaoDestino === "equipamento_consultar"
+    && tipo === "modelo.equipamento_consultavel" && alvo?.cria === "modelo.equipamento";
+  return alvo?.cria === tipo || equipamentoConsultavel ? null : "referencia_a_acao_incompativel";
 }
 
 /** Resolve somente os parâmetros explicitamente tipados como referência no catálogo. */
@@ -86,7 +89,7 @@ export function resolverReferenciasAcoes(acoes, catalogo, contexto) {
       }
 
       if (Object.hasOwn(referencia, "acao")) {
-        const erro = erroReferenciaDeAcao(referencia, numeroAcao, acoes, catalogo);
+        const erro = erroReferenciaDeAcao(referencia, numeroAcao, acoes, catalogo, acao.operacao_id);
         if (erro) return falha(erro, numeroAcao, definicao.nome);
         referenciasResolvidas.push({ parametro: definicao.nome, referencia, acao: referencia.acao });
         continue;

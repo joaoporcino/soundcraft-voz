@@ -349,6 +349,7 @@ Para os [cadastros por voz](../../harness-interpretacao.md#cadastros-por-voz). I
 | `local` | Nenhuma | Preenchido pela aplicação. |
 
 - A opção é a posição do candidato. O valor é copiado da tabela local montada com a mesma rodada, nunca de texto do modelo.
+- Para o parâmetro `modelo.equipamento_consultavel` de `equipamento_consultar`, uma posição anterior que cria `modelo.equipamento` também é oferecida. A direção inversa e outras operações não recebem essa exceção; a referência traduzida usa o tipo esperado pelo parâmetro e a posição, nunca o ID local.
 - O `state` leva `pedido`, `plano`, `operacao` e `posicao`. Trechos e candidatos vão somente como opções.
 - `indefinido` resulta em `duvida`. `nao_informado` em parâmetro obrigatório resulta em `duvida`; no opcional, o parâmetro é omitido.
 - No trecho, Noul e Choice precisam concordar. `limiaresNoul` (`{ sim, nao }`, com `0 <= nao < sim <= 1`) não tem padrão (PU-30): sem ele, ou com probabilidade entre os dois, o resultado é `duvida`. A [documentação do Noul](https://docs.typesafe.ai/primitives/noul.md) não traz `confidence`, e `confiancaMinima` vale só para Choice.

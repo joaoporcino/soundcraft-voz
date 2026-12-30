@@ -42,6 +42,36 @@ test("conectar grava o par com sentido desconhecido quando omitido e conserva o 
   ]);
 });
 
+test("conectar revalida a autorização dentro da alteração antes de gravar", () => {
+  const porta = topologia();
+  const alterar = porta.alterar;
+  let dentroDaAlteracao = false;
+  porta.alterar = (transformar) => alterar((atual) => {
+    dentroDaAlteracao = true;
+    try { return transformar(atual); } finally { dentroDaAlteracao = false; }
+  });
+  let permitido = false;
+  const pedido = { extremidadeA: MIC, extremidadeB: MEDUSA_1 };
+  const autorizar = () => { assert.equal(dentroDaAlteracao, true); return permitido; };
+
+  assert.deepEqual(conectarPortas(porta, pedido, autorizar), { estado: "recusado", motivo: "acesso_negado" });
+  assert.equal(porta.estado.gravacoes, 0);
+  assert.deepEqual(porta.estado.conexoes, []);
+  permitido = true;
+  assert.equal(conectarPortas(porta, pedido, autorizar).estado, "portas_conectadas");
+  assert.equal(porta.estado.gravacoes, 1);
+});
+
+test("conectar falha fechado com autorização inválida, assíncrona ou com exceção", () => {
+  const porta = topologia();
+  const pedido = { extremidadeA: MIC, extremidadeB: MEDUSA_1 };
+  for (const autorizar of [null, false, () => false, () => 1, () => Promise.resolve(true), () => { throw new Error("falha"); }]) {
+    assert.deepEqual(conectarPortas(porta, pedido, autorizar), { estado: "recusado", motivo: "acesso_negado" });
+  }
+  assert.equal(porta.estado.gravacoes, 0);
+  assert.deepEqual(porta.estado.conexoes, []);
+});
+
 test("conectar recusa porta ocupada, par repetido, extremidades iguais, inexistentes e inativas sem gravar", () => {
   const porta = topologia({ inativos: ["cabo"] });
   conectar(porta, MIC, MEDUSA_1);

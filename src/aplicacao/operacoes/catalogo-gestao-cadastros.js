@@ -1,4 +1,4 @@
-import { administrarConcessoesLocais, permissoesDaAcl } from './administracao-acl-local.js';
+import { administrarConcessoesAutorizadas, administrarConcessoesLocais, permissoesDaAcl } from './administracao-acl-local.js';
 import {
   consultarEventoAtual, definirPapeisNoEvento, eventoEmUso, trocarEtapaComConfiguracoes, vincularEventosAPessoa,
   vincularPessoasAoEvento,
@@ -357,7 +357,7 @@ export function criarCatalogoGestaoCadastros() {
     naVoz(naTui(operacao('equipamento_consultar', ['equipamento', 'consultar'], 'Consulta um equipamento e suas portas.',
       [ID('Identificador do equipamento.')],
       'lido', (b, v) => { const equipamento = b.equipamentos.consultarEquipamento(v.id); return equipamento && { equipamento }; })),
-    { origens: { id: 'referencia' }, referencias: { id: 'modelo.equipamento' } }),
+    { origens: { id: 'referencia' }, referencias: { id: 'modelo.equipamento_consultavel' } }),
     naVoz(naTui(operacao('equipamento_atualizar', ['equipamento', 'atualizar'], 'Altera o nome, o tipo e os atributos descritivos de um equipamento.',
       [ID('Identificador do equipamento.'), opcional(NOME('Novo nome.')), opcional(parametro('tipo', 'texto', 'Novo tipo.')),
         ...ATRIBUTOS_EQUIPAMENTO],
@@ -527,16 +527,23 @@ export function criarCatalogoGestaoCadastros() {
       opcional(parametro(nome, 'texto', 'Identificador do alvo fixo.'))),
     parametro('revisao', 'inteiro', 'Revisão retornada pela consulta da ACL.', { minimo: 0 }),
   ];
-  const administrar = (acao) => (b, v, { terminal }) => administrarConcessoesLocais(b, terminal, acao, v, permissoes);
+  const administrar = (acao) => (b, v, { terminal, autorizarAclVoz }) => ehTerminalLocal(terminal)
+    ? administrarConcessoesLocais(b, terminal, acao, v, permissoes)
+    : administrarConcessoesAutorizadas(b, acao, v, permissoes, () => autorizarAclVoz?.(acao, v) === true);
+  const exposicaoAcl = {
+    origens: { papel: 'referencia', permissao: 'fechado', alcance: 'fechado', evento: 'referencia', mesa: 'local',
+      canal: 'local', saida: 'local', destino: 'local', efeito: 'local', grupo: 'local', fonte: 'local', revisao: 'local' },
+    referencias: { papel: 'modelo.papel', evento: 'modelo.evento' }, valores: { alcance: ['qualquer'] }, revisao: true,
+  };
   return [
     naTui(operacao('acl_permissoes', ['acl', 'permissoes'], 'Lista as permissões e seus alcances.', [], 'consultado',
       () => ({ permissoes }))),
     naTui(operacao('acl_consultar', ['acl', 'consultar'], 'Consulta as concessões do papel em todos os eventos.',
       [papel], 'consultado', administrar('consultar'))),
-    naTui(operacao('acl_conceder', ['acl', 'conceder'], 'Concede uma permissão ao perfil.',
-      alvoAcl, ['alterada', 'inalterada'], administrar('conceder'))),
-    naTui(operacao('acl_revogar', ['acl', 'revogar'], 'Revoga uma concessão exata do perfil.',
-      alvoAcl, ['alterada', 'inalterada'], administrar('revogar'))),
+    naVoz(naTui(operacao('acl_conceder', ['acl', 'conceder'], 'Concede uma permissão ao perfil.',
+      alvoAcl, ['alterada', 'inalterada'], administrar('conceder'))), exposicaoAcl),
+    naVoz(naTui(operacao('acl_revogar', ['acl', 'revogar'], 'Revoga uma concessão exata do perfil.',
+      alvoAcl, ['alterada', 'inalterada'], administrar('revogar'))), exposicaoAcl),
     ...registros,
   ];
 }
@@ -637,7 +644,7 @@ function catalogoVinculosEmLote() {
   ];
 }
 
-/** Conexões externas entre portas, na CLI e no terminal; registro da instalação, fora da voz. */
+/** Conexões externas entre portas; o registro não comanda a mesa. */
 function catalogoConexoesPortas() {
   const texto = (nome, descricao) => parametro(nome, 'texto', descricao);
   const extremidades = [texto('equipamento-a', 'Equipamento da primeira extremidade.'),
@@ -652,10 +659,16 @@ function catalogoConexoesPortas() {
     acao('consultar', 'Consulta as conexões entre portas, de um equipamento ou de todos.',
       [opcional(texto('equipamento', 'Equipamento; sem ele, todas as conexões.'))],
       'lido', (b, v) => consultarConexoesPortas(b.conexoesPortas, v)),
-    acao('conectar', 'Registra a conexão entre duas portas; não comanda a mesa.',
+    naVoz(acao('conectar', 'Registra a conexão entre duas portas; não comanda a mesa.',
       [...extremidades, opcional(parametro('sentido', 'enum', 'Sentido do sinal; sem ele, desconhecido.',
         { valores: [...SENTIDOS_SINAL] }))],
-      'portas_conectadas', (b, v) => conectarPortas(b.conexoesPortas, { ...par(v), sentidoSinal: v.sentido })),
+      'portas_conectadas', (b, v, contexto) => conectarPortas(b.conexoesPortas, { ...par(v), sentidoSinal: v.sentido },
+        () => ehTerminalLocal(contexto.terminal) || contexto.permitirCadastro?.('conexao_portas_conectar') === true)), {
+      origens: { 'equipamento-a': 'referencia', 'porta-a': 'referencia', 'equipamento-b': 'referencia',
+        'porta-b': 'referencia', sentido: 'local' },
+      referencias: { 'equipamento-a': 'modelo.equipamento_consultavel', 'porta-a': 'modelo.porta_equipamento',
+        'equipamento-b': 'modelo.equipamento_consultavel', 'porta-b': 'modelo.porta_equipamento' },
+    }),
     acao('desconectar', 'Remove o registro da conexão entre duas portas.', extremidades,
       'portas_desconectadas', (b, v) => desconectarPortas(b.conexoesPortas, par(v))),
   ];
@@ -843,7 +856,18 @@ function catalogoEtapasEvento() {
         [evento, id, posicao, mesa, tipo, show, item, ...revisao], ['alterada', 'inalterada']],
       ['desvincular_configuracao', 'Retira da etapa a configuração de uma posição.', [evento, id, posicao, ...revisao],
         'alterada'],
-    ].map(registrar),
+    ].map((definicao) => {
+      const registro = registrar(definicao);
+      if (definicao[0] === 'criar') return naVoz(registro, {
+        origens: { evento: 'referencia', id: 'local', nome: 'trecho', encarnacao: 'local', revisao: 'local' },
+        referencias: { evento: 'modelo.evento' }, revisao: true,
+      });
+      if (definicao[0] === 'renomear') return naVoz(registro, {
+        origens: { evento: 'referencia', id: 'referencia', nome: 'trecho', encarnacao: 'local', revisao: 'local' },
+        referencias: { evento: 'modelo.evento', id: 'modelo.etapa_em_evento' }, revisao: true,
+      });
+      return registro;
+    }),
     naVoz(trocar, { origens: { evento: 'local', id: 'referencia' }, referencias: { id: 'modelo.etapa_evento' } }),
   ];
 }

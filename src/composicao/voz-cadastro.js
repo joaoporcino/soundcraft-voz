@@ -6,14 +6,14 @@ import { comporAcessoPessoa } from "./acesso-pessoa.js";
 import { motivoDosLimitesDeVoz } from "../dominio/voz/configuracao-servico-voz.js";
 import { eventoEmUso } from "../aplicacao/casos-de-uso/eventos/index.js";
 import {
-  executarAcaoCadastro, executarCadastroVoz, interpretarPedidoNoLaco, listarCandidatosCadastro,
+  executarAcaoCadastro, executarCadastroVoz, FILTROS_CANDIDATO, interpretarPedidoNoLaco, listarCandidatosCadastro,
   motivoDaDuvidaNoCadastro, selecionarCandidatosCadastro, temNegacao,
 } from "../aplicacao/casos-de-uso/voz/index.js";
 import { criarCatalogoGestaoCadastros } from "../aplicacao/operacoes/catalogo-gestao-cadastros.js";
 import { CAMPOS_CONSULTA_VOZ } from "../aplicacao/operacoes/administracao-acl-local.js";
 import { filtrarCamposAutorizados } from "../aplicacao/operacoes/acesso-campos.js";
 import { ENDPOINT, MODELO } from "./escolha-comando-jev.js";
-import { montarContextoCadastro, traduzirReferenciasCadastro } from "../harness/contexto-cadastro.js";
+import { conferirParesDePortas, montarContextoCadastro, traduzirReferenciasCadastro } from "../harness/contexto-cadastro.js";
 import { planejarRetornoTexto } from "../harness/planejar-retorno-texto.js";
 import { criarEtapasInterpretacao, criarPortaInterpretacaoAcl } from "../harness/porta-interpretacao-acl.js";
 import { preflightLoteProposto } from "../harness/preflight-lote-proposto.js";
@@ -25,27 +25,30 @@ import { criarComposicaoPortasMesa } from "./portas-mesa.js";
 
 /** O residente entrega a via já conferida quando a execução usa os cadastros. */
 export function atorDaEntradaDoPiloto(config, pessoa, vinculo) {
+  if (vinculo?.ator?.tipo === "entrada") return vinculo.ator;
   const declarada = config?.pessoas.find(({ id }) => id === pessoa);
   if (config && !declarada) return undefined;
   if (declarada?.canal_usb !== undefined || (vinculo?.via && vinculo.pessoa === pessoa)) return pessoa;
 }
 
-export function criarPermissaoCadastroVoz({ banco, pessoa, conferirOrigem }) {
-  const { operacoesMesa, acl, podeAtribuirAdministrador } = comporAcessoPessoa({ banco, operador: pessoa, conferirOrigem });
+export function criarPermissaoCadastroVoz({ banco, pessoa, conferirOrigem, conferirEntrada }) {
+  const { operacoesMesa, acl, podeAtribuirAdministrador } = comporAcessoPessoa({ banco, operador: pessoa, conferirOrigem, conferirEntrada });
   const { fabricaAcesso } = operacoesMesa;
   const consultar = (acesso, registro) => acesso.permite({
     ator: pessoa, operacao: "gestao_" + registro.id, alvo: { cadastro: registro.exposicao.cli.caminho[0] },
   });
+  const lerCampo = (acesso, tipo, campo) => acesso.permite({
+    ator: pessoa, operacao: `ler_${tipo}_${campo}`, alvo: { cadastro: tipo },
+  });
   const permitir = (registro) => consultar(fabricaAcesso(), registro);
   permitir.projetar = () => {
     const retrato = fabricaAcesso.retratar(pessoa);
-    return { revisoes: retrato.revisoes, permitido: (registro) => consultar(retrato, registro) };
+    return { revisoes: retrato.revisoes, permitido: (registro) => consultar(retrato, registro),
+      podeLerCampo: (tipo, campo) => lerCampo(retrato, tipo, campo) };
   };
   permitir.motivoDaRecusa = fabricaAcesso.motivoDaRecusa;
   permitir.podeAtribuirAdministrador = podeAtribuirAdministrador;
-  permitir.podeLerCampo = (tipo, campo) => fabricaAcesso().permite({
-    ator: pessoa, operacao: `ler_${tipo}_${campo}`, alvo: { cadastro: tipo },
-  });
+  permitir.podeLerCampo = (tipo, campo) => lerCampo(fabricaAcesso(), tipo, campo);
   permitir.fabricaAcesso = fabricaAcesso;
   permitir.acl = acl;
   return permitir;
@@ -143,6 +146,19 @@ const CONSULTAS_VOZ = Object.freeze({
   evento_consultar: ["evento", "evento"], evento_listar: ["eventos", "evento"],
 });
 
+const FILTROS_DE_CONSULTA = Object.freeze({
+  pessoa_listar: ["pessoa", "ativa"], equipamento_listar: ["equipamento", "ativo"], evento_listar: ["evento", "padrao"],
+});
+
+const TIPOS_DE_CANDIDATO = Object.freeze({
+  "modelo.pessoa": "pessoa", "modelo.pessoa_inativa": "pessoa",
+  "modelo.equipamento": "equipamento", "modelo.equipamento_mesa": "equipamento",
+  "modelo.equipamento_inativo": "equipamento", "modelo.equipamento_consultavel": "equipamento",
+  "modelo.evento": "evento", "modelo.equipe": "equipe", "modelo.papel": "papel",
+  "modelo.etapa_evento": "etapa", "modelo.etapa_em_evento": "etapa",
+  "modelo.porta_equipamento": "porta",
+});
+
 /** Campos básicos: relações e dados de terceiros dependem de política de leitura própria. */
 function consultaLocal(id, publicado, camposPermitidos) {
   const declaracao = CONSULTAS_VOZ[id];
@@ -162,9 +178,49 @@ function portasDeExecucao({
 }) {
   const registroDe = (id) => registros.find((registro) => registro.id === id);
   const permitido = (id) => permitir(registroDe(id));
+  const podeDivulgarIdsAcl = () => permitir.podeLerCampo("papel", "id") === true
+    && permitir.podeLerCampo("evento", "id") === true;
+  const podeLerExtremidades = () => [["equipamento", "id"], ["equipamento", "nome"],
+    ["equipamento", "ativo"], ["equipamento", "modelo"], ["porta", "codigo"], ["porta", "equipamento"]]
+    .every(([tipo, campo]) => permitir.podeLerCampo(tipo, campo) === true);
+  const podeDivulgarDesafio = ({ operacao, parametros }) => {
+    if (operacao === "conexao_portas_conectar" && !podeLerExtremidades()) return false;
+    const exposicao = registroDe(operacao)?.exposicao.harness;
+    if (!exposicao) return false;
+    const padroes = { evento: "modelo.evento", pessoa: "modelo.pessoa", papel: "modelo.papel",
+      equipe: "modelo.equipe", equipamento: "modelo.equipamento", mesa: "modelo.equipamento" };
+    const tipos = { ...padroes, ...exposicao.referencias, ...(exposicao.cria ? { id: exposicao.cria } : {}) };
+    for (const campo of ["id", "evento", "pessoa", "papel", "equipe", "equipamento", "mesa"]) {
+      if (typeof parametros[campo] !== "string") continue;
+      const cadastro = TIPOS_DE_CANDIDATO[tipos[campo]];
+      if (!cadastro || permitir.podeLerCampo(cadastro, "id") !== true) return false;
+    }
+    return true;
+  };
+  const confirmarSeguro = typeof confirmar !== "function" ? undefined : async (desafio) => {
+    try {
+      if (sinal?.aborted || vigente(true) !== true || permitido(desafio.operacao) !== true || !podeDivulgarDesafio(desafio)) return false;
+    } catch { return false; }
+    return confirmar(desafio);
+  };
   return {
-    vigente, permitido, atualizarRevisao, confirmar, sinal,
+    vigente, permitido, atualizarRevisao, confirmar: confirmarSeguro, sinal,
     motivoDaNegacao: permitir.motivoDaRecusa,
+    podeLerCampo: permitir.podeLerCampo,
+    referenciasPublicaveis(id, parametros) {
+      if (["acl_conceder", "acl_revogar"].includes(id)) return {};
+      const exposicao = registroDe(id)?.exposicao.harness;
+      const tipos = { ...exposicao?.referencias, ...(exposicao?.cria ? { id: exposicao.cria } : {}) };
+      const referencias = {};
+      for (const [campo, tipo] of Object.entries(tipos)) {
+        const cadastro = TIPOS_DE_CANDIDATO[tipo];
+        if (cadastro && typeof parametros[campo] === "string" && permitir.podeLerCampo(cadastro, "id") === true) {
+          referencias[campo] = parametros[campo];
+        }
+      }
+      if (Object.keys(referencias).length) consultasRegistradas.push({ id, revisoes: revisaoConsulta() });
+      return referencias;
+    },
     etapas: (evento) => banco.etapas.listar(evento),
     existentes: (tipo) => ({
       "modelo.pessoa": () => banco.pessoas.listarPessoas({ incluirInativas: true }),
@@ -174,9 +230,12 @@ function portasDeExecucao({
       "modelo.evento": () => banco.eventos.listarEventos(),
     })[tipo](),
     eventoAtual: () => eventoEmUso(banco),
+    revisaoAcl: () => banco.acesso.revisaoAtual(),
+    podeAtribuirAdministrador: permitir.podeAtribuirAdministrador,
     mesaAtiva: (id) => banco.equipamentos.estaAtivo(id),
     conexaoMesa: (id) => banco.conexaoMesa.consultar(id),
     evento: (id) => banco.eventos.consultarEvento(id),
+    eventoComRevisao: (id) => banco.eventos.consultarEventoComRevisao(id),
     mesa: () => banco.vinculosEntrada.mesa(),
     portasDeSaida: (id) => (banco.equipamentos.consultarEquipamento(id)?.portas ?? [])
       .filter(({ funcaoAudio }) => funcaoAudio === undefined || ["saida", "ambas"].includes(funcaoAudio))
@@ -194,15 +253,29 @@ function portasDeExecucao({
       let camposPermitidos;
       if (CONSULTAS_VOZ[id]) {
         const tipo = CONSULTAS_VOZ[id][1];
-        try { camposPermitidos = new Set(CAMPOS_CONSULTA_VOZ[tipo].filter((campo) => permitir.podeLerCampo(tipo, campo))); }
-        catch { return { motivo: "campos_nao_autorizados" }; }
+        try {
+          const filtro = FILTROS_DE_CONSULTA[id];
+          if (filtro && permitir.podeLerCampo(...filtro) !== true) return { motivo: "campos_nao_autorizados" };
+          camposPermitidos = new Set(CAMPOS_CONSULTA_VOZ[tipo].filter((campo) => permitir.podeLerCampo(tipo, campo)));
+          if (tipo === "equipamento" && camposPermitidos.has("nome") && !permitir.podeLerCampo("equipamento", "modelo")) {
+            camposPermitidos.delete("nome");
+          }
+        } catch { return { motivo: "campos_nao_autorizados" }; }
         if (!camposPermitidos.size) return { motivo: "campos_nao_autorizados" };
       }
       let publicado;
+      const parametrosAutorizados = structuredClone(parametros);
       const contexto = {
         ...carregamento,
         cadastros: banco, podeAtribuirAdministrador: permitir.podeAtribuirAdministrador,
-        permitirCadastro: () => concedido, publicar: (resultado) => { publicado = resultado; },
+        permitirCadastro: () => ["evento_etapa_criar", "evento_etapa_renomear", "conexao_portas_conectar"].includes(id)
+          ? !sinal?.aborted && vigente(true) === true && permitido(id) === true
+            && (id !== "conexao_portas_conectar" || podeLerExtremidades()) : concedido,
+        publicar: (resultado) => { publicado = resultado; },
+        autorizarAclVoz: (acao, valores) => !sinal?.aborted && id === `acl_${acao}`
+          && JSON.stringify(valores) === JSON.stringify(parametrosAutorizados) && vigente(true) === true && permitido(id) === true
+          && podeDivulgarIdsAcl()
+          && (valores.permissao !== "atribuir_perfil_administrador" || permitir.podeAtribuirAdministrador() === true),
       };
       if (registro.autorizar({ operacao: id, parametros }, contexto) !== true) return { motivo: "negado" };
       const codigo = await registro.executar(parametros, contexto);
@@ -233,10 +306,10 @@ export function criarLacoCadastroVoz({
 
   return Object.freeze({
     /** Se este pedido pode virar cadastro: sem negação e com alguma operação concedida agora. Não consulta provedor. */
-    async podeAtender({ config, pessoa, texto, vinculo, conferirOrigem }) {
+    async podeAtender({ config, pessoa, texto, vinculo, conferirOrigem, conferirEntrada }) {
       const ator = resolverAtor(config, pessoa, vinculo);
       if (!ator || temNegacao(texto)) return false;
-      const permitir = criarPermissaoCadastroVoz({ banco, pessoa: ator, conferirOrigem });
+      const permitir = criarPermissaoCadastroVoz({ banco, pessoa: ator, conferirOrigem, conferirEntrada });
       try {
         return registros.some(permitir.projetar().permitido);
       } catch {
@@ -244,7 +317,7 @@ export function criarLacoCadastroVoz({
       }
     },
     async interpretar(
-      { config, pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId, vinculo: entrada, conferirOrigem, renovarOrigem },
+      { config, pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId, vinculo: entrada, conferirOrigem, conferirEntrada, renovarOrigem },
       { fetchImpl, obterCredencial },
     ) {
       const iniciadoEm = new Date().toISOString();
@@ -255,7 +328,7 @@ export function criarLacoCadastroVoz({
       // Conferido antes de consultar cadastros e de enviar nomes; o caso de uso confere de novo ao executar.
       try { await abrirRegistro(); } catch { return recusado("registro_indisponivel"); }
 
-      const permitir = criarPermissaoCadastroVoz({ banco, pessoa: ator, conferirOrigem });
+      const permitir = criarPermissaoCadastroVoz({ banco, pessoa: ator, conferirOrigem, conferirEntrada });
       let projecao;
       try {
         projecao = permitir.projetar();
@@ -268,7 +341,18 @@ export function criarLacoCadastroVoz({
         canal_usb: declarada?.canal_usb ?? entrada?.via, canal_microfone: declarada?.canal_microfone ?? entrada?.canalMesa,
       };
       const selecao = await selecionarCandidatosCadastro({ operacoes }, {
-        permitido: (id) => projecao.permitido(registros.find((registro) => registro.id === id)), listar,
+        permitido: (id) => projecao.permitido(registros.find((registro) => registro.id === id)),
+        campos: (tipo) => {
+          const cadastro = TIPOS_DE_CANDIDATO[tipo];
+          if (!cadastro) return new Set();
+          const campos = new Set(["id", "nome"].filter((campo) => projecao.podeLerCampo(cadastro, campo)));
+          for (const campo of [...(FILTROS_CANDIDATO[tipo] ?? []), ...(cadastro === "equipamento" ? ["equipamento.modelo"] : [])]) {
+            const [entidade, nome] = campo.split(".");
+            if (projecao.podeLerCampo(entidade, nome)) campos.add(campo);
+          }
+          return campos;
+        },
+        listar,
       });
       if (selecao.estado !== "selecionado") {
         const pelaEtapa = permitir.motivoDaRecusa();
@@ -318,6 +402,7 @@ export function criarLacoCadastroVoz({
       });
 
       let plano;
+      if (escolha.comando && !conferirParesDePortas(escolha.comando.acoes, contexto)) return duvida("referencia_ambigua", ciclos);
       const motivoDaGuarda = escolha.comando && motivoDaDuvidaNoCadastro(texto, escolha.comando.acoes,
         rotulosCitados(contexto, escolha.comando.acoes), contexto.projecao.candidatos["modelo.evento"]);
       if (motivoDaGuarda) return duvida(motivoDaGuarda, ciclos);
@@ -348,12 +433,16 @@ export function criarLacoCadastroVoz({
       const consultasRegistradas = [];
       const portas = portasDeExecucao({ banco, registros, permitir, carregamento, confirmar, sinal, consultasRegistradas, ...vigenciaDoPedido });
       const criados = new Map();
-      const resultado = await executarCadastroVoz({ pedidoId, iniciadoEm, pessoa: ator, canal, plano, ciclos }, {
+      const pessoaHistorico = typeof ator === "object" ? ator.pessoa : ator;
+      const resultado = await executarCadastroVoz({ pedidoId, iniciadoEm, pessoa: pessoaHistorico, canal, plano, ciclos }, {
         abrirRegistro,
-        executar: (acao) => (sinal?.aborted
-          ? { estado: "recusado", motivo: "cancelado" } : executarAcaoCadastro({ acao, criados }, portas)),
+        async executar(acao) {
+          if (sinal?.aborted) return { estado: "recusado", motivo: "cancelado" };
+          const resposta = await executarAcaoCadastro({ acao, criados }, portas);
+          return resposta.estado === "recusado" ? { ...resposta, semEfeito: true } : resposta;
+        },
       });
-      if (!resultado.acoes?.some(({ consulta }) => consulta)) return resultado;
+      if (!resultado.acoes?.some(({ consulta, referencias }) => consulta || Object.keys(referencias ?? {}).length)) return resultado;
       return { ...resultado, verificarConsulta: () => !sinal?.aborted && consultasRegistradas.length > 0
         && consultasRegistradas.every(({ id, revisoes }) => permitir.acl.revalidar(revisoes) === true
           && portas.permitido(id) === true) };

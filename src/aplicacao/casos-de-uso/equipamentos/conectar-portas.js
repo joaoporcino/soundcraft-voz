@@ -16,8 +16,18 @@ function recusaDaExtremidade({ equipamentos, inativos }, { equipamento, porta })
   return undefined;
 }
 
-export function conectarPortas(topologia, pedido) {
+export function conectarPortas(topologia, pedido, autorizar) {
   return topologia.alterar((atual) => {
+    if (autorizar !== undefined) {
+      try {
+        if (typeof autorizar !== "function") return recusar("acesso_negado");
+        const decisao = autorizar();
+        if (decisao instanceof Promise) decisao.catch(() => {});
+        if (decisao !== true) return recusar("acesso_negado");
+      } catch {
+        return recusar("acesso_negado");
+      }
+    }
     for (const extremidade of [pedido.extremidadeA, pedido.extremidadeB]) {
       const recusa = recusaDaExtremidade(atual, extremidade);
       if (recusa) return { resultado: { estado: "recusado", ...recusa } };

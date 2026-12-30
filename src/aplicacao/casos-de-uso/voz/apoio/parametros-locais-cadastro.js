@@ -92,6 +92,22 @@ function removerEquipamento(parametros, evento) {
 
 const vinculo = (parametros) => ({ parametros });
 
+/** A voz exige o evento dito e o alcance; não transforma silêncio em regra global. */
+function administrarAcl(ditos, portas) {
+  const { papel, permissao, alcance, evento } = ditos;
+  if (portas.podeLerCampo?.("papel", "id") !== true || portas.podeLerCampo?.("evento", "id") !== true) {
+    return recusado("campos_nao_autorizados");
+  }
+  if (!evento || evento !== portas.eventoAtual()) return recusado("evento_nao_e_o_atual");
+  if (alcance !== "qualquer") return recusado("escopo_invalido");
+  if (permissao === "atribuir_perfil_administrador" && portas.podeAtribuirAdministrador?.() !== true) {
+    return { ...recusado("acesso_negado"), permissao: "atribuir_perfil_administrador" };
+  }
+  const revisao = portas.revisaoAcl?.();
+  if (!Number.isSafeInteger(revisao) || revisao < 0) return recusado("revisao_invalida");
+  return { parametros: { papel, permissao, alcance, evento, revisao } };
+}
+
 function selecionarEvento({ id }, portas) {
   return portas.evento(id) ? { parametros: { id } } : recusado("evento_nao_encontrado");
 }
@@ -112,7 +128,37 @@ function trocarEtapa({ id }, { eventoAtual, etapas }) {
     ? { parametros: { evento: atual, id } } : recusado("etapa_nao_encontrada");
 }
 
+/** A etapa é criada somente no evento resolvido e com a revisão obtida localmente. */
+function criarEtapa({ evento, nome }, portas) {
+  if (evento === undefined) return recusado("evento_nao_informado");
+  const retrato = portas.eventoComRevisao(evento);
+  if (!retrato?.evento) return recusado("evento_nao_encontrado");
+  const { encarnacao, contador } = retrato.revisao ?? {};
+  if (!Number.isSafeInteger(encarnacao) || encarnacao < 1 || !Number.isSafeInteger(contador) || contador < 0) {
+    return recusado("revisao_invalida");
+  }
+  const novo = itemNovo("modelo.etapa_evento", { nome }, { existentes: () => portas.etapas(evento) });
+  return novo.estado ? novo : { parametros: { evento, ...novo.parametros, encarnacao, revisao: contador } };
+}
+
+function renomearEtapa({ evento, id, nome }, portas) {
+  if (evento === undefined) return recusado("evento_nao_informado");
+  const retrato = portas.eventoComRevisao(evento);
+  if (!retrato?.evento) return recusado("evento_nao_encontrado");
+  const { encarnacao, contador } = retrato.revisao ?? {};
+  if (!Number.isSafeInteger(encarnacao) || encarnacao < 1 || !Number.isSafeInteger(contador) || contador < 0) {
+    return recusado("revisao_invalida");
+  }
+  const etapas = portas.etapas(evento);
+  if (!etapas.some((etapa) => etapa.id === id)) return recusado("etapa_nao_encontrada");
+  const valido = renomear("modelo.etapa_em_evento", { id, nome }, { existentes: () => etapas });
+  return valido.estado ? valido : { parametros: { evento, id, nome, encarnacao, revisao: contador } };
+}
+
 export const PARAMETROS_LOCAIS = Object.freeze({
+  conexao_portas_conectar: (parametros) => ({ parametros: { ...parametros, sentido: "desconhecido" } }),
+  acl_conceder: administrarAcl,
+  acl_revogar: administrarAcl,
   pessoa_consultar: (parametros) => ({ parametros }),
   pessoa_listar: () => ({ parametros: { inativas: false } }),
   equipe_consultar: (parametros) => ({ parametros }),
@@ -176,6 +222,8 @@ export const PARAMETROS_LOCAIS = Object.freeze({
   evento_selecionar: selecionarEvento,
   evento_encerrar: encerrarEvento,
   evento_etapa_trocar: trocarEtapa,
+  evento_etapa_criar: criarEtapa,
+  evento_etapa_renomear: renomearEtapa,
 });
 
 /** A mesma regra que recusa o despacho informa o bloqueio antes de qualquer ação do plano. */

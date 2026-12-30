@@ -45,6 +45,7 @@ function preparar(t, ambiente = {}, relogio, processoReal) {
   for (const nome of processoReal ? [] : ["programas", "node", "python", "modelo"]) {
     instalador.passos[nome] = { consultar: () => pronto, executar: () => assert.fail(nome) };
   }
+  instalador.passos.patch = { consultar: () => pronto, executar: () => assert.fail("patch") };
   const comando = comandoLocal(raiz);
   function abrir() {
     const app = render(h(Assistente, { porta, instalador, comando, cor: false }));
@@ -86,6 +87,27 @@ test("abrir e reler os passos do assistente preserva o último pedido do evento"
   assert.equal(marca(), antes);
 });
 
+test("INSTALADOR-ENTRADA: cria perfil inicial só por confirmação e escolhe via administrativa", async (t) => {
+  const { abrir, banco } = preparar(t);
+  const c = abrir();
+  await c.ir(/> Conexão da mesa\s+falta/);
+  await c.ir(/> Provedor\s+falta/, "p");
+  await c.ir(/> Microfones\s+falta/, "p");
+  await c.ir(/Nenhum papel cadastrado/, ENTER);
+  assert.equal(banco.pessoas.consultarPapel("administrador"), undefined);
+  await c.ir(/Escolha dispositivo, via e papel/, ENTER);
+  assert.ok(banco.pessoas.consultarPapel("administrador"));
+  assert.deepEqual(banco.acesso.consultarPoliticaEntradaPadrao().entradas, []);
+  await c.ir(/Escolha o dispositivo/, ENTER);
+  await c.ir(/Escolha a via/, ENTER);
+  await c.ir(/Escolha o papel da ACL/, ENTER);
+  await c.ir(/Qualquer pessoa que use esta entrada/, ENTER);
+  assert.deepEqual(banco.acesso.consultarPoliticaEntradaPadrao().entradas, []);
+  await c.ir(/Microfones\s+pronto/, ENTER);
+  const politica = banco.acesso.consultarPoliticaEntradaPadrao();
+  assert.deepEqual([politica.papel, politica.entradas], ["administrador", [{ dispositivo: "Mic", api: "ASIO", via: 1 }]]);
+});
+
 test("abrir o assistente só consulta programas, bibliotecas, modelo e cadastro", async (t) => {
   const processos = [];
   const { abrir, arquivo, banco, chamadas, comando, cofre, raiz } = preparar(t, {}, undefined, (_exe, args) => {
@@ -125,6 +147,22 @@ test("o assistente recusa testar a mesa alterada desde a exibição e relê o en
   assert.deepEqual(chamadas, []);
   await c.ir(/> Provedor\s+falta/, ENTER);
   assert.deepEqual(chamadas, [{ mesa: "mesa-topologia", endereco: "nova.local" }]);
+});
+
+test("INSTALADOR-UI24R-INICIAL: o assistente pede confirmação e oferece endereço depois do cadastro", async (t) => {
+  const { abrir, banco, chamadas, arquivo } = preparar(t);
+  banco.equipamentos.inativarEquipamento("mesa-topologia");
+  const antes = readFileSync(arquivo);
+  const c = abrir();
+  await c.ir(/Enter cadastra uma Soundcraft Ui24R; P pula/);
+  assert.deepEqual(readFileSync(arquivo), antes);
+  assert.deepEqual(chamadas, []);
+  await c.ir(/Mesa Ui24R cadastrada\. Informe o endereço/ , ENTER);
+  assert.equal(banco.equipamentos.consultarEquipamento("mesa-ui24r").modelo, "Ui24R");
+  assert.equal(banco.conexaoMesa.consultar("mesa-ui24r"), undefined);
+  assert.deepEqual(chamadas, []);
+  await c.ir(/CONEXÃO DA MESA/, ENTER);
+  assert.deepEqual(chamadas, []);
 });
 
 test("o assistente mantém os caminhos com P e autoriza a troca com Enter", async (t) => {
@@ -206,7 +244,8 @@ test("o assistente retoma, mostra o download, repete só por Enter e pula sem ef
   const outra = abrir();
   await outra.ir(/> Conexão da mesa\s+falta/);
   assert.match(outra.tela(), /Modelo de transcrição\s+pronto/);
-  await outra.ir(/Criar o comando/, "p", "p", ENTER);
+  await outra.ir(/Nenhum papel cadastrado/, "p", "p", ENTER);
+  await outra.ir(/Criar o comando/, "p");
   assert.deepEqual(chamadas, ["modelo", "modelo", "microfones"]);
   assert.equal(comando.existe(), false);
   await outra.ir(/Comando soundcraft criado/, ENTER);

@@ -7,7 +7,7 @@ links_referencia: ["https://github.com/joaoporcino/soundcraft-voz/blob/sistema-a
 ---
 ## Situação atual
 
-- Entregas: PERSIST-EQUIPAMENTOS, DOMINIO-EQUIPAMENTOS, GESTAO-CADASTROS-CLI, INTERFACE-TUI
+- Entregas: PERSIST-EQUIPAMENTOS, DOMINIO-EQUIPAMENTOS, GESTAO-CADASTROS-CLI, INTERFACE-TUI, CADASTRO-APELIDOS-CONJUNTOS
 
 # Equipamento
 
@@ -42,6 +42,8 @@ Servem para identificar um equipamento por descrição numa frase, como em "o mi
 - **Mesa da instalação:** `marca` e `modelo` dela pertencem ao levantamento. Os quatro atributos não são publicados para a mesa, e alterá-los é recusado com `atributo_da_instalacao`.
 - **Dados anteriores:** equipamentos gravados sem os campos continuam válidos, e a consulta os omite. Um valor já presente no documento que não atenda à regra também é omitido, sem invalidar o banco. Não há migração.
 - **Limites:** o adapter SQLite, que a aplicação não compõe, não grava os atributos. A lista de equipamentos não os devolve. A cápsula do sistema anterior não foi incluída.
+
+Os [apelidos](../../aplicacao/identificacao-cadastro.md#apelidos), o uso destes atributos para reconhecer o equipamento em um pedido e o [conjunto de equipamentos](conjunto-equipamentos.md) têm contrato próprio, a implementar.
 
 ## Contrato estruturado de Equipamento
 
@@ -166,6 +168,12 @@ A estrutura a seguir detalha o campo `portas` do contrato futuro acima, em uma *
 | `funcaoAudio` | Entrada, saída ou ambas | Função de áudio em relação ao equipamento. Como representar portas sem função de áudio está pendente. |
 
 A representação do tipo físico do conector ainda não foi decidida. Não há campo definido para conectores ou plugues neste contrato. A função de áudio não determina a direção de alimentação ou dados.
+
+### Conector físico configurável — proposta
+
+Para o recorte da medusa informado pelo usuário, propõe-se acrescentar opcionalmente a cada porta `conector: { tipo, genero }`. `tipo` é texto não vazio informado no cadastro, como `XLR`, e `genero` é `macho`, `femea` ou `desconhecido`. Quando presente, o objeto exige exatamente esses dois campos. Campos ausentes no registro anterior continuam significando informação não cadastrada; `null`, tipos inválidos, campos adicionais e valores fora dessa lista devem ser recusados, sem inferir ou preencher gênero pela posição ou número de canal. O conector é um atributo da porta do equipamento, não um cadastro global.
+
+O campo deve ser preservado na criação, leitura e alteração do JSON e em importação/exportação compatíveis. O SQLite e registros antigos não ganham valores presumidos. O gênero físico, a função de áudio e o sentido de uma conexão são dados distintos: nenhuma dessas propriedades, isoladamente, comprova compatibilidade, percurso ou direção de sinal. A identificação de ambas as pontas e a atualização de conexões existentes exigem dados confirmados. O domínio e o banco JSON já aceitam o campo; a persistência ainda não tem prova automatizada, e o SQLite não o grava.
 
 Equipamentos de entrada e de saída têm respectivamente uma porta padrão local de saída e de entrada criada automaticamente pelas funções nas especificações [entrada](equipamento-entrada.md) e [saída](equipamento-saida.md). Os nomes e códigos adotados são convenções locais, sem indicar conectores físicos. Mesa e medusa podem possuir várias conexões, sem presumir uma única porta padrão. A representação completa de conexões e vias, exclusão de equipamento com conexões e persistência permanecem em aberto.
 

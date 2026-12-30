@@ -19,18 +19,19 @@ Código: [listar-candidatos-cadastro.js](../../../../../src/aplicacao/casos-de-u
 
 ## Entrada
 
-Portas `pessoas`, `equipes`, `equipamentos`, `eventos`, `mesa()` e `eventoAtual()` e `etapas(evento)`. `listar(tipo)` aceita `modelo.pessoa`, `modelo.equipamento`, `modelo.evento`, `modelo.papel`, `modelo.equipe` e `modelo.etapa_evento`.
+Portas `pessoas`, `equipes`, `equipamentos`, `eventos`, `mesa()`, `eventoAtual()` e `etapas(evento)`. `listar(tipo, campos)` recebe o tipo de referência e um `Set` com os campos `nome` e/ou `id` cuja leitura foi autorizada para o ator. Ausência ou formato diferente de `Set`, assim como um conjunto sem esses campos, retorna lista vazia sem consultar as portas. Aceita os tipos de pessoa e equipamento ativos e inativos, mesa ativa, equipamento consultável ativo, evento, papel, equipe e etapa de evento.
+
+O conjunto inclui também os identificadores qualificados das permissões dos filtros usados para o tipo. Sem todas elas a lista é vazia antes de acessar as portas. O nome público de equipamento pode ser derivado do modelo legado; só é usado com `equipamento.modelo` além da concessão de nome.
 
 ## Fluxo
 
-1. Pessoas, equipes, eventos e papéis usam o nome.
-2. Equipamento junta nome, `cor`, `conexao` ("sem fio" ou "com fio"), `modelo`, `fabricante` e o nome de quem o tem como opção ou o usa no evento atual. A mesa não é candidata.
-3. Etapa usa o nome e só lista as do evento atual, inclusive a passagem de som; sem evento atual a lista é vazia.
-4. Outro tipo devolve lista vazia.
+1. Cada rótulo contém somente os valores dos campos `nome` e/ou `id` autorizados e disponíveis. A identidade local ainda acompanha o resultado para resolução interna, mas não autoriza sua divulgação.
+2. `modelo.equipamento` exclui a mesa da instalação, como antes. `modelo.equipamento_consultavel` inclui os equipamentos ativos, inclusive a mesa. `modelo.equipamento_mesa` inclui somente mesas ativas; as variantes inativas incluem somente registros inativos. Nenhum rótulo contém cor, conexão, fabricante, modelo ou relações com pessoas.
+3. Etapa só lista as do evento atual, inclusive a passagem de som; sem evento atual a lista é vazia. Outro tipo devolve lista vazia.
 
 ## Autorização
 
-Nenhuma própria: a seleção só consulta os tipos que uma operação concedida referencia.
+A seleção confere a operação e determina os campos autorizados antes de chamar esta porta. A lista nunca presume autorização quando os campos não foram informados. A revisão de ACL é revalidada pela composição antes de divulgar resultados.
 
 ## Resultado e falhas
 
@@ -42,4 +43,4 @@ Nenhum.
 
 ## Critérios de aceite
 
-- `VOZ-CADASTRO-ATOR-ACL`: só o ativo entra, sem a mesa, com o nome de quem usa no rótulo local.
+- `VOZ-CADASTRO-ATOR-ACL`: os rótulos usam somente campos autorizados; não há leitura de cadastros sem campo elegível, a mesa aparece para consulta mas permanece fora dos candidatos de escrita.

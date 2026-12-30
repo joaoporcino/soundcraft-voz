@@ -94,7 +94,8 @@ test("VOZ-CADASTROS C5: falha no meio do plano mantém o gravado e não tenta o 
   const { pessoas, vinculos } = await c.cadastrado();
   assert.ok(pessoas.some(({ id }) => id === "maria-souza"));
   assert.deepEqual(vinculos, []);
-  assert.deepEqual((await c.linhas()).at(-1).acoes, resultado.acoes);
+  assert.deepEqual((await c.linhas()).at(-1).acoes,
+    resultado.acoes.map((acao) => ({ ...acao, referencias: {} })));
 });
 
 test("VOZ-CADASTROS C5: perda de confirmação vira resultado desconhecido, sem reenvio", async (t) => {

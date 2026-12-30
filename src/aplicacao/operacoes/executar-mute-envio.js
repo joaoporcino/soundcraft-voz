@@ -1,10 +1,11 @@
 import {
   aplicarMuteContribuicao, normalizarMuteContribuicao, prepararMuteContribuicao,
 } from '../casos-de-uso/mesa/index.js';
+import { atorDeAcessoValido } from '../casos-de-uso/acesso/index.js';
 
 // O executor autoriza a leitura e revalida a intenção preparada antes da escrita.
 export async function executarMuteEnvio({ ator, alvo, mute, sinal, acesso, mesa }) {
-  if (typeof ator !== 'string' || !ator.trim()) return { estado: 'invalido' };
+  if (!atorDeAcessoValido(ator)) return { estado: 'invalido' };
   const pedido = normalizarMuteContribuicao(alvo, mute);
   if (!pedido) return { estado: 'invalido' };
 

@@ -1,5 +1,5 @@
 import { acessoDoTerminal, alvosDaPessoa, criarAcessoPeloEventoAtual } from '../casos-de-uso/acesso/index.js';
-import { eventoEmUso } from '../casos-de-uso/eventos/index.js';
+import { consultarEventoAtual, eventoEmUso } from '../casos-de-uso/eventos/index.js';
 import { ID_EVENTO_PADRAO } from '../../dominio/eventos/evento-padrao.js';
 import { tokenRevisaoEvento } from '../../dominio/eventos/revisao-evento.js';
 import { papeisDaPessoa } from './acesso-local-persistido.js';
@@ -17,12 +17,14 @@ function revisoesDoCadastro(banco, evento, retrato) {
 }
 
 /** A identidade vem da composição. O SQLite experimental não tem vínculos de instalação. */
-export function criarComposicaoOperacoesMesa({ banco, mesa, operador, terminal, conferirOrigem, historico = new Map() }) {
+export function criarComposicaoOperacoesMesa({ banco, mesa, operador, terminal, conferirOrigem, conferirEntrada, historico = new Map() }) {
   if (terminal !== undefined) {
     const acesso = acessoDoTerminal(terminal);
     return Object.freeze({ terminal, mesa, fabricaAcesso: () => acesso, historico });
   }
-  if (typeof operador !== 'string' || operador.trim() === '') throw new TypeError('operador deve ser informado');
+  const entrada = operador !== null && typeof operador === 'object' && operador.tipo === 'entrada';
+  if ((!entrada && (typeof operador !== 'string' || operador.trim() === ''))
+    || (entrada && typeof conferirEntrada !== 'function')) throw new TypeError('operador deve ser informado');
   const fabricaAcesso = criarAcessoPeloEventoAtual({
     ler: conferirOrigem ? (consultar) => banco.relacoesCadastro.ler((retrato) => {
       // A origem e a ACL precisam ler o mesmo documento, inclusive entre ações do lote.
@@ -39,6 +41,10 @@ export function criarComposicaoOperacoesMesa({ banco, mesa, operador, terminal, 
       : { canais: [], saidas: [] },
     nomeDoPerfil: (id) => banco.pessoas.consultarPapel(id)?.nome ?? id,
     revisoes: (evento, etapa, retrato) => revisoesDoCadastro(banco, evento, retrato),
+    origemEventoAtual: entrada ? () => ({ ...consultarEventoAtual(banco), revisao: banco.calendario?.revisaoOrigem() }) : undefined,
+    conferirEntrada: entrada ? conferirEntrada : undefined,
+    politicaEntradaPadrao: entrada ? () => banco.acesso.consultarPoliticaEntradaPadrao() : undefined,
+    papelCadastrado: entrada ? (id) => Boolean(banco.pessoas.consultarPapel(id)) : undefined,
   });
   return Object.freeze({ operador, mesa, fabricaAcesso, historico });
 }

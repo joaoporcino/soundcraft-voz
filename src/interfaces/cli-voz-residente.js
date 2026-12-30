@@ -1,4 +1,6 @@
 /** Entrada da CLI para o residente de voz. */
+import { linhaConferenciaPatch } from "./tui/conferencia-patch-texto.js";
+
 const DESCARTES = Object.freeze({
   sem_palavra: "a frase não começou com a palavra de aviso",
   palavra_sem_pedido: "ouvi só a palavra de aviso e o pedido não veio a tempo",
@@ -70,6 +72,7 @@ function linhaDeEscuta(evento) {
       .map(([chave, valor]) => `${chave}: ${typeof valor === "object" ? JSON.stringify(valor) : valor}`).join(", ");
     return texto(`Confirme a ação ${evento.posicao} (${evento.operacao}), ${parametros}. Diga “confirmo” ou “cancelo” na mesma via.`);
   }
+  if (tipo === "patch_mesa") return texto(linhaConferenciaPatch(evento));
   if (tipo === "descarte") return `Descartado: ${DESCARTES[motivo] ?? motivo}.`;
   if (tipo === "pedido_entendido") return `Pedido de ${texto(pessoa)}: “${texto(evento.pedido)}”.`;
   if (tipo === "pedido" && estado === "duvida") {
@@ -80,7 +83,7 @@ function linhaDeEscuta(evento) {
   if (tipo === "pedido" && (evento.acoes?.length || evento.pendentes?.length)) {
     const detalhes = [
       ...(evento.acoes ?? []).map((acao) => `  ${acao.posicao}. ${acao.operacao ?? acao.operacao_id}: ${acao.resultado ?? acao.estado}${acao.motivo ? ` (${acao.motivo})` : ""}${acao.consulta ? ` · ${JSON.stringify(acao.consulta)}` : ""}`),
-      ...(evento.pendentes ?? []).map((acao) => `  ${acao.posicao}. ${acao.operacao ?? acao.operacao_id}: não tentada`),
+      ...(evento.pendentes ?? []).map((acao) => `  ${acao.posicao}. ${acao.operacao ?? acao.operacao_id}: não tentada${acao.motivo === "dependencia_nao_concluida" ? " (depende de ação não concluída)" : ""}`),
     ];
     const mudouConexao = evento.acoes?.some((acao) => (acao.operacao ?? acao.operacao_id) === "conexao_mesa_salvar"
       && (acao.resultado ?? acao.estado) === "concluido");
@@ -92,29 +95,76 @@ function linhaDeEscuta(evento) {
   if (contadores) return `${estado} · ${Object.entries(contadores).map(([nome, n]) => nome + "=" + n).join(" ")}`;
   return JSON.stringify(evento);
 }
-export async function executarCliEscuta({ mesa, cadastro, encerramento }, {
+function ambienteDaSessao(ambiente, { limiarDbfs, perfilAudio, filtroDetector }) {
+  const original = ambiente ?? {};
+  const ajustes = {
+    ...(limiarDbfs !== undefined && { SOUNDCRAFT_VOZ_LIMIAR_DBFS: String(limiarDbfs) }),
+    ...(perfilAudio !== undefined && { SOUNDCRAFT_VOZ_PERFIL_AUDIO: perfilAudio }),
+    ...(filtroDetector !== undefined && { SOUNDCRAFT_VOZ_FILTRO_DETECTOR: filtroDetector }),
+  };
+  if (!Object.keys(ajustes).length) return original;
+  return new Proxy({}, {
+    get: (_alvo, nome) => Object.hasOwn(ajustes, nome) ? ajustes[nome] : Reflect.get(original, nome, original),
+    has: (_alvo, nome) => Object.hasOwn(ajustes, nome) || Reflect.has(original, nome),
+    getOwnPropertyDescriptor: (_alvo, nome) => {
+      const descritor = Object.getOwnPropertyDescriptor(Object.hasOwn(ajustes, nome) ? ajustes : original, nome);
+      return descritor && { ...descritor, configurable: true };
+    },
+    ownKeys: () => [...new Set([...Reflect.ownKeys(original), ...Reflect.ownKeys(ajustes)])],
+  });
+}
+
+/** A escuta anuncia o que é novo: um aviso ainda não dado ou a volta ao patch conferido. */
+export function anunciarConferencia(anunciar) {
+  let avisado = false;
+  return (resultado, { avisar }) => {
+    if (avisar) avisado = true;
+    else if (resultado.estado !== "conferido" || !avisado) return;
+    else avisado = false;
+    anunciar({ tipo: "patch_mesa", ...resultado });
+  };
+}
+
+export async function executarCliEscuta({ mesa, cadastro, encerramento, "limiar-dbfs": limiarDbfs,
+  "perfil-audio": perfilAudio, "filtro-detector": filtroDetector }, {
   publicar, ambiente, fetchJev, sinalAbortar, registro, cadastros, vozResidente, segredos, terminal, instalacao,
 }) {
   const { escutarMicrofones } = await import("../composicao/voz-residente.js");
+  const { criarConferenciaPatch } = await import("../composicao/conferencia-patch.js");
+  const { iniciarObservacaoEmProcesso } = await import("./observacao-mesa-processo.js");
   // O texto do pedido é só da linha legível: o evento publicado, que é o do `--json`, sai sem ele.
   const anunciar = (evento) => {
     const publicado = { ...evento };
     delete publicado.pedido;
     publicar(publicado, linhaDeEscuta(evento));
+    // Só confere quando a escuta começou: uma recusa não abre conexão com a mesa.
+    if (evento.tipo === "escutando") conferencia.iniciar();
     return true;
   };
-  const resultado = await escutarMicrofones({ mesa, cadastro, encerramento, sinal: sinalAbortar }, {
-    ...vozResidente, banco: cadastros, ambiente, fetchImpl: fetchJev, registro, aoEvento: anunciar, segredos, terminal, caminhoBanco: instalacao.caminhoPadrao,
+  const conferencia = criarConferenciaPatch({
+    banco: cadastros, terminal, iniciarFonte: vozResidente?.iniciarObservacaoPatch ?? iniciarObservacaoEmProcesso,
   });
-  anunciar(resultado);
-  return resultado.estado === "cancelado" ? 0 : 1;
+  conferencia.observar(anunciarConferencia(anunciar));
+  try {
+    const resultado = await escutarMicrofones({ mesa, cadastro, encerramento, sinal: sinalAbortar }, {
+      ...vozResidente, banco: cadastros, ambiente: ambienteDaSessao(ambiente, { limiarDbfs, perfilAudio, filtroDetector }),
+      fetchImpl: fetchJev, registro, aoEvento: anunciar, segredos, terminal, caminhoBanco: instalacao.caminhoPadrao,
+    });
+    const fechamento = conferencia.encerrar();
+    anunciar(resultado);
+    await fechamento;
+    return resultado.estado === "cancelado" ? 0 : 1;
+  } finally {
+    await conferencia.encerrar();
+  }
 }
 
-export async function executarCliTesteEscuta({ encerramento }, { publicar, ambiente, sinalAbortar, cadastros, vozResidente }) {
+export async function executarCliTesteEscuta({ encerramento, "limiar-dbfs": limiarDbfs, "perfil-audio": perfilAudio,
+  "filtro-detector": filtroDetector }, { publicar, ambiente, sinalAbortar, cadastros, vozResidente }) {
   const { testarMicrofones } = await import("../composicao/voz-residente.js");
   const anunciar = (evento) => publicar(evento, linhaDeTeste(evento));
   const resultado = await testarMicrofones({ sinal: sinalAbortar, encerramento }, {
-    ...vozResidente, banco: cadastros, ambiente, aoEvento: anunciar,
+    ...vozResidente, banco: cadastros, ambiente: ambienteDaSessao(ambiente, { limiarDbfs, perfilAudio, filtroDetector }), aoEvento: anunciar,
   });
   anunciar(resultado);
   return resultado.estado === "cancelado" ? 0 : 1;

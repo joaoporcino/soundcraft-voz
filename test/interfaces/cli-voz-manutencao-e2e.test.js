@@ -93,7 +93,7 @@ test("VOZ-CADASTROS: cria equipe e usa seu ID no mesmo pedido, depois atualiza e
     "evento_atualizar", { id: "Evento ev-voz", nome: "Ensaio" }];
   assert.deepEqual(await c.feito(alterar,
     "renomeia a equipe Coral Aurora para Vozes com código VZ e muda o nome do Evento ev-voz para Ensaio"), [
-    ["equipe_atualizar", { id: "coral-aurora" }], ["evento_atualizar", { id: "ev-voz" }],
+    ["equipe_atualizar", {}], ["evento_atualizar", {}],
   ]);
   assert.deepEqual(equipe(), {
     id: "coral-aurora", nome: "Vozes", codigo: "VZ", integrantes: [{ pessoa: "maria-souza", papeis: [] }],
@@ -130,9 +130,10 @@ test("VOZ-PAPEIS: bloqueia criação com ACL pendente e altera papel existente",
   const { resultado } = await c.falar([...criar, "fim"],
     { frase: "cadastra o papel Voz Guia com código VG e associa à Maria Souza" });
   assert.deepEqual([resultado.estado, resultado.motivo], ["recusado", "politica_acl_pendente"]);
-  assert.deepEqual(resultado.acoes, []);
+  assert.deepEqual(resultado.acoes.map(({ posicao, resultado: desfecho, motivo }) => [posicao, desfecho, motivo]),
+    [[1, "recusado", "politica_acl_pendente"]]);
   assert.deepEqual(resultado.pendentes, [
-    { posicao: 1, operacao: "papel_cadastrar" }, { posicao: 2, operacao: "pessoa_associar_papel" },
+    { posicao: 2, operacao: "pessoa_associar_papel", motivo: "dependencia_nao_concluida" },
   ]);
   assert.equal(c.banco.pessoas.consultarPapel("voz-guia"), undefined);
   assert.deepEqual(c.banco.pessoas.consultarPessoa("maria-souza").papeis, []);
@@ -347,7 +348,7 @@ test("VOZ-CADASTROS C7: vínculos de pessoa e equipe seguem a CLI sem duplicar",
     { ...antes[0], papeis: ["tocador"], equipamentos: ["mic-azul"] },
     { ...antes[1], integrantes: [{ pessoa: "maria-souza", papeis: ["tocador"] }] },
   ]);
-  associar[3].equipamento = "Microfone azul Maria Souza";
+  associar[3].equipamento = "Microfone azul";
   const gravado = await readFile(c.documento, "utf8");
   for (const [indice, motivo] of [[0, "papel_duplicado"], [2, "equipamento_duplicado"], [4, "integrante_duplicado"]]) {
     const resultado = indice === 2 ? (await c.falar([...associar.slice(indice, indice + 2), "fim"],
@@ -360,7 +361,7 @@ test("VOZ-CADASTROS C7: vínculos de pessoa e equipe seguem a CLI sem duplicar",
   }
   const removida = await c.falar([
     "pessoa_remover_papel", { ...pessoa, papel: "Tocador" },
-    "pessoa_remover_equipamento", { ...pessoa, equipamento: "Microfone azul Maria Souza" },
+    "pessoa_remover_equipamento", { ...pessoa, equipamento: "Microfone azul" },
     "equipe_remover_integrante", equipe, "fim",
   ], { frase: "tira o papel Tocador e o Microfone azul da Maria Souza e tira Maria Souza do Coral" });
   assert.deepEqual([removida.resultado.estado, removida.resultado.motivo], ["recusado", "confirmacao_ausente"]);
@@ -371,7 +372,7 @@ test("VOZ-CADASTROS C7: vínculos de pessoa e equipe seguem a CLI sem duplicar",
   assert.equal((await acaoConfirmada(c, "pessoa_remover_papel", {
     id: referencia("pessoa", "maria-souza"), papel: referencia("papel", "tocador"),
   })).estado, "concluido");
-  assert.deepEqual(await c.feito(["pessoa_remover_equipamento", { ...pessoa, equipamento: "Microfone azul Maria Souza" }],
+  assert.deepEqual(await c.feito(["pessoa_remover_equipamento", { ...pessoa, equipamento: "Microfone azul" }],
     "tira o Microfone azul da Maria Souza"), [["pessoa_remover_equipamento", { id: "maria-souza", equipamento: "mic-azul" }]]);
   assert.equal((await acaoConfirmada(c, "equipe_remover_integrante", {
     id: referencia("equipe", "coral"), pessoa: referencia("pessoa", "maria-souza"),
@@ -399,6 +400,9 @@ test("VOZ-CADASTROS C7: vínculos protegem administrador e respeitam a concessã
   c.banco.acesso.conceder({
     papel: "tocador", permissao: "gestao_pessoa_associar_papel", contexto: "ev-voz", escopo: { cadastro: "pessoa" },
   });
+  for (const permissao of ["ler_pessoa_nome", "ler_pessoa_ativa", "ler_papel_nome"]) {
+    c.banco.acesso.conceder({ papel: "tocador", permissao, contexto: "ev-voz", escopo: { alcance: "qualquer" } });
+  }
   const antes = await readFile(c.documento, "utf8");
   const papel = { id: "Maria Souza", papel: "Administrador" };
   const locais = { "Coral": "coral", "Operador": "operador", "Maria Souza": "maria-souza", "Administrador": "administrador" };
@@ -519,6 +523,7 @@ test("VOZ-CONSULTA: lista e consulta pessoas e equipes autorizadas sem gravar o 
   const conteudo = async () => {
     const documento = JSON.parse(await readFile(c.documento, "utf8"));
     delete documento.cadastros.selecaoEvento.ultimoPedidoEm;
+    delete documento.cadastros.revisaoOrigemEvento;
     return documento;
   };
   const antes = await conteudo();
@@ -565,6 +570,54 @@ test("VOZ-CONSULTA: lista e consulta pessoas e equipes autorizadas sem gravar o 
     ["recusado", "nada_concedido", 0]);
 });
 
+test("VOZ-CONSULTA: consulta o equipamento criado na ação anterior sem enviar seu ID local", async (t) => {
+  const c = await preparado(t);
+  const frase = "cadastra o microfone Reluzente e consulta o equipamento criado";
+  const roteiro = ["equipamento_cadastrar", { nome: "Reluzente", tipo: "microfone" },
+    "equipamento_consultar", { id: { chave: "a1" } }, "fim"];
+  const { codigo, resultado, corpos } = await c.falar(roteiro, { frase });
+  assert.equal(codigo, 0, JSON.stringify(resultado));
+  assert.deepEqual(resultado.acoes.map(({ operacao }) => operacao), ["equipamento_cadastrar", "equipamento_consultar"]);
+  assert.equal(resultado.acoes[1].consulta.equipamento.nome, "Reluzente");
+  assert.equal(c.banco.equipamentos.consultarEquipamento("reluzente").nome, "Reluzente");
+  assert.doesNotMatch(JSON.stringify(corpos), /"reluzente"/);
+});
+
+test("VOZ-CONSULTA: mesa ativa exige permissão e retorna somente campos autorizados", async (t) => {
+  const c = await preparado(t);
+  const frase = "consulta a Mesa base";
+  const conteudo = async () => {
+    const documento = JSON.parse(await readFile(c.documento, "utf8"));
+    delete documento.cadastros.selecaoEvento.ultimoPedidoEm;
+    delete documento.cadastros.revisaoOrigemEvento;
+    return documento;
+  };
+  let antes = await conteudo();
+  const semOperacao = await c.falar([], { pessoa: "musico", frase });
+  assert.deepEqual([semOperacao.resultado.estado, semOperacao.resultado.motivo, semOperacao.corpos.length],
+    ["recusado", "nada_concedido", 0]);
+  assert.deepEqual(await conteudo(), antes);
+
+  c.banco.acesso.conceder({ papel: "tocador", permissao: "gestao_equipamento_consultar", contexto: "ev-voz",
+    escopo: { alcance: "qualquer" } });
+  antes = await conteudo();
+  const semCampo = await c.falar(["equipamento_consultar", {}, "fim"], { pessoa: "musico", frase });
+  assert.notEqual(semCampo.resultado.estado, "concluido");
+  assert.ok((semCampo.resultado.acoes ?? []).every((acao) => !Object.hasOwn(acao, "consulta")));
+  assert.deepEqual(await conteudo(), antes);
+
+  for (const permissao of ["ler_equipamento_nome", "ler_equipamento_modelo", "ler_equipamento_ativo"]) {
+    c.banco.acesso.conceder({ papel: "tocador", permissao, contexto: "ev-voz", escopo: { alcance: "qualquer" } });
+  }
+  antes = await conteudo();
+  const { codigo, resultado } = await c.falar(["equipamento_consultar", { id: "Mesa base" }, "fim"],
+    { pessoa: "musico", frase });
+  assert.equal(codigo, 0, JSON.stringify(resultado));
+  assert.deepEqual(resultado.acoes[0].consulta, { equipamento: { nome: "Mesa base" } });
+  assert.deepEqual(resultado.acoes[0].referencias, {});
+  assert.deepEqual(await conteudo(), antes);
+});
+
 test("VOZ-CONSULTA: mudança de acesso durante o histórico impede divulgação", async (t) => {
   const c = await preparado(t);
   const inicio = Promise.withResolvers();
@@ -594,18 +647,19 @@ test("VOZ-CONSULTA: concessão da operação não autoriza campos não concedido
   assert.deepEqual([semCampos.resultado.estado, semCampos.resultado.motivo], ["recusado", "campos_nao_autorizados"]);
   assert.doesNotMatch(JSON.stringify(semCampos.resultado), /Maria Souza|maria-souza/);
   c.banco.acesso.conceder({ papel: "tocador", permissao: "ler_pessoa_id", contexto: "ev-voz", escopo: { alcance: "qualquer" } });
+  c.banco.acesso.conceder({ papel: "tocador", permissao: "ler_pessoa_ativa", contexto: "ev-voz", escopo: { alcance: "qualquer" } });
   const { codigo, resultado, corpos } = await c.falar(["pessoa_listar", "fim"],
     { pessoa: "musico", frase: "lista as pessoas" });
   assert.equal(codigo, 0, JSON.stringify(resultado));
   const pessoas = resultado.acoes[0].consulta.pessoas;
   assert.ok(pessoas.some(({ id }) => id === "maria-souza"));
-  assert.ok(pessoas.every((pessoa) => Object.keys(pessoa).join(",") === "id"));
+  assert.ok(pessoas.every((pessoa) => Object.keys(pessoa).every((campo) => ["id", "ativa"].includes(campo))));
   assert.doesNotMatch(JSON.stringify([resultado, corpos]), /Maria Souza/);
 });
 
 test("VOZ-CONSULTA: referência interna não divulga ID sem concessão de leitura", async (t) => {
   const c = await preparado(t);
-  for (const permissao of ["gestao_pessoa_consultar", "ler_pessoa_nome"]) {
+  for (const permissao of ["gestao_pessoa_consultar", "ler_pessoa_nome", "ler_pessoa_ativa"]) {
     c.banco.acesso.conceder({ papel: "tocador", permissao, contexto: "ev-voz", escopo: { alcance: "qualquer" } });
   }
   const { codigo, resultado, corpos } = await c.falar(["pessoa_consultar", { id: "Maria Souza" }, "fim"],
@@ -622,7 +676,7 @@ test("VOZ-CONSULTA: troca posterior de evento não divulga campos autorizados so
     { id: "ensaio-musico", evento: "ensaio", pessoa: "musico", papeis: ["tocador"] },
   ] });
   for (const contexto of ["ev-voz", "ensaio"]) {
-    for (const permissao of ["gestao_pessoa_consultar", "gestao_evento_selecionar"]) {
+    for (const permissao of ["gestao_pessoa_consultar", "gestao_evento_selecionar", "ler_pessoa_ativa", "ler_evento_nome", "ler_evento_padrao"]) {
       c.banco.acesso.conceder({ papel: "tocador", permissao, contexto, escopo: { alcance: "qualquer" } });
     }
   }
@@ -715,10 +769,10 @@ test("RETORNO-VINCULO: voz define e remove o retorno do fone citado, com a mesa 
     [remover("Fone verde"), { frase: "tira o Fone verde do auxiliar" }, ["recusado", "vinculo_nao_encontrado"]],
   ]);
   assert.deepEqual(await c.feito(definir("Fone verde", "3"), "o Fone verde está no auxiliar três"),
-    [["vinculo_retorno_definir", { mesa: "mesa-topologia", equipamento: "fone-verde" }]]);
+    [["vinculo_retorno_definir", { equipamento: "fone-verde" }]]);
   assert.deepEqual(await retornos(), [{ equipamento: "fone-verde", auxiliares: [3] }]);
   assert.deepEqual(await c.feito(remover("Fone verde"), "tira o Fone verde do auxiliar"),
-    [["vinculo_retorno_remover", { mesa: "mesa-topologia", equipamento: "fone-verde" }]]);
+    [["vinculo_retorno_remover", { equipamento: "fone-verde" }]]);
   assert.deepEqual(await retornos(), []);
 });
 
@@ -734,10 +788,10 @@ test("VOZ-CADASTROS C7: trocar e remover o vínculo usam a porta e a revisão lo
     [trocar("preto", "5"), { frase: "põe o preto na entrada 5" }, ["recusado", "entrada_ocupada"]],
   ]);
   assert.deepEqual(await c.feito(trocar("azul", "8"), "passa o azul para a entrada 8"),
-    [["vinculo_entrada_definir", { mesa: "mesa-topologia", equipamento: "mic-azul", entrada: 8 }]]);
+    [["vinculo_entrada_definir", { equipamento: "mic-azul" }]]);
   assert.deepEqual(await c.vinculos(), [["mic-azul", "saida", 8]]);
 
   assert.deepEqual(await c.feito(remover("azul"), "tira o azul da entrada"),
-    [["vinculo_entrada_remover", { mesa: "mesa-topologia", equipamento: "mic-azul" }]]);
+    [["vinculo_entrada_remover", { equipamento: "mic-azul" }]]);
   assert.deepEqual(await c.vinculos(), []);
 });

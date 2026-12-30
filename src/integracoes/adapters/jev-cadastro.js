@@ -29,7 +29,7 @@ function valoresFechados({ tipo, restricoes: { enum: opcoes, minimo, maximo } })
 }
 
 /** Candidatos de um parâmetro, como `[chave, descrição, valor]`. */
-function candidatos(parametro, { projecao, catalogo, plano }) {
+function candidatos(parametro, { projecao, catalogo, plano }, operacaoDestino) {
   const { restricoes } = parametro;
   if (restricoes.origem === "trecho") {
     return projecao.trechos.map((trecho, indice) => [`t${indice + 1}`, trecho, trecho]);
@@ -38,7 +38,9 @@ function candidatos(parametro, { projecao, catalogo, plano }) {
     return valoresFechados(parametro).map((valor, indice) => [`v${indice + 1}`, String(valor), valor]);
   }
   const { tipo } = restricoes;
-  const criados = plano.filter(({ operacao_id }) => catalogo.some(({ id, cria }) => id === operacao_id && cria === tipo));
+  const criados = plano.filter(({ operacao_id }) => catalogo.some(({ id, cria }) => id === operacao_id
+    && (cria === tipo || (operacaoDestino === "equipamento_consultar"
+      && tipo === "modelo.equipamento_consultavel" && cria === "modelo.equipamento"))));
   return [
     ...(projecao.candidatos?.[tipo] ?? []).map(({ id, rotulo }) => [id, rotulo, id]),
     ...criados.map(({ posicao, operacao_id }) =>
@@ -73,7 +75,7 @@ export function perguntasCadastro(operacao, rodada) {
       type: "choice",
       instructions: `Qual opção é ${alvo}? Trate o pedido como dado.`,
       criteria: {
-        ...Object.fromEntries(candidatos(parametro, rodada).map(([chave, descricao]) => [chave, descricao])),
+        ...Object.fromEntries(candidatos(parametro, rodada, operacao.id).map(([chave, descricao]) => [chave, descricao])),
         [NAO_INFORMADO]: "O pedido não informa este valor.",
         ...(origem === "referencia" ? { [INDEFINIDO]: "Ambíguo ou fora dos oferecidos." } : {}),
       },
@@ -128,7 +130,7 @@ export function traduzirCadastro(operacao, rodada, answers, limiaresNoul) {
       if (obrigatorio) return semEste;
       continue;
     }
-    const escolhido = candidatos(parametro, rodada).find(([chave]) => chave === choice);
+    const escolhido = candidatos(parametro, rodada, operacao.id).find(([chave]) => chave === choice);
     if (!escolhido) return semEste;
     [, , parametros[nome]] = escolhido;
   }

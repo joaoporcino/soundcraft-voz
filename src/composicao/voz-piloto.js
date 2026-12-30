@@ -59,7 +59,7 @@ export function criarLacoVozPiloto({
     const { fetchImpl, obterCredencial } = transporte;
     const { operacoesMesa, acl } = comporAcessoPessoa({
       banco, mesa, operador, historico, processamentos: processamentos !== undefined, controles,
-      conferirOrigem: pedido.conferirOrigem,
+      conferirOrigem: pedido.conferirOrigem, conferirEntrada: pedido.conferirEntrada,
     });
     const porta = criarPortaInterpretacaoAcl({
       provedores: { jev: criarAdapterJevInterpretacao({
@@ -95,6 +95,7 @@ export function criarLacoVozPiloto({
         operacoesMesa: { ...operacoesMesa, fabricaAcesso: () => operacoesMesa.fabricaAcesso(comando.contexto.revisoes) },
         processamentos,
         revalidarContexto: () => ({ valido: acl.revalidarEfeito(comando.contexto.revisoes) }),
+        continuarNegados: true,
       });
       return executarPlanoDoLaco(
         { ...comando, provedor: "jev", geradoEm: new Date().toISOString(), sinal },

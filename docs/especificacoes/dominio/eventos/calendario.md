@@ -72,6 +72,14 @@ O evento atual não é gravado. Ele é calculado a partir da seleção manual, d
 - Toda ocorrência e a seleção manual apontam para evento existente. Excluir o evento remove, na mesma escrita, as ocorrências dele e a seleção manual que o cite. A exclusão continua recusada quando há etapas.
 - Criar, alterar ou remover ocorrência não muda o contador nem a encarnação da [revisão do evento](evento.md#token-de-revisão-durável).
 
+## Revisão da origem do evento
+
+O calendário JSON mantém uma revisão própria, independente da revisão do evento, para detectar alterações da seleção e das ocorrências. O token local da origem combina essa revisão com o último marco temporal de ocorrência ou expiração já atravessado. Assim, mesmo que uma ocorrência comece e termine entre duas verificações e o evento volte ao padrão, um retrato de entrada anterior não permanece válido. Marcos que não alteram a origem podem invalidar conservadoramente. Falha de leitura, horário inválido ou ausência de token válido recusam a autorização. Alterações da ACL, da origem de áudio e do cadastro têm revisões próprias e também precisam ser revalidadas.
+
+A renovação de `ultimoPedidoEm` de uma seleção ainda vigente não altera por si só a origem nem incrementa essa revisão; a expiração efetiva é coberta pelos marcos temporais. Seleção, encerramento e mudanças de ocorrência continuam incrementando a revisão quando alteram o contexto.
+
+O token é local e não substitui a resolução do evento: somente `origem: padrao` recuperada com sucesso permite usar a política de entrada do evento padrão. O residente usa essa revisão para invalidar o pedido quando a origem muda.
+
 ## Fuso horário e relógio
 
 `inicio` e `fim` são o horário local da instalação, sem deslocamento no valor gravado. Os instantes do sistema (`vigenteDesde`, `encerradaEm`, `selecionadoEm`, `ultimoPedidoEm`) são UTC em ISO 8601 com `Z`. Um horário local inexistente por mudança de horário de verão é recusado com `horario_inexistente`. Um horário repetido vale na primeira vez.

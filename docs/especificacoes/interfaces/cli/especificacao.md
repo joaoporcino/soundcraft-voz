@@ -75,6 +75,8 @@ Os comandos `instalacao vinculo consultar --mesa ID`, `instalacao vinculo defini
 
 Os comandos `instalacao retorno consultar --mesa ID`, `instalacao retorno definir --mesa ID --equipamento ID --auxiliar N [--auxiliar-direito N] --revisao N` e `instalacao retorno remover --mesa ID --equipamento ID --revisao N` usam o [vínculo de retorno](../../dominio/instalacao/vinculo-retorno.md#operações), com a mesma revisão do vínculo de entrada.
 
+`audio entrada-administrativa consultar`, `audio entrada-administrativa definir --dispositivo NOME --api API --via N --papel ID --revisao N` e `audio entrada-administrativa remover --dispositivo NOME --api API --via N --revisao N` consultam ou configuram, pelo terminal local, as entradas administrativas de voz. Definir seleciona uma via e configura o papel de todas as vias selecionadas; remover tira somente a via. A revisão pertence à ACL e mudanças concorrentes são recusadas. O canal escolhido pode ser um microfone do computador; não autentica o locutor.
+
 Os comandos `instalacao portas consultar [--equipamento ID]`, `instalacao portas conectar --equipamento-a ID --porta-a CODIGO --equipamento-b ID --porta-b CODIGO [--sentido VALOR]` e `instalacao portas desconectar --equipamento-a ID --porta-a CODIGO --equipamento-b ID --porta-b CODIGO` usam a [conexão entre portas](../../dominio/instalacao/conexao-portas.md#operações).
 
 Os comandos `pessoa|equipamento|evento|papel|equipe vinculos --id ID` mostram a [ficha com os vínculos nos dois sentidos](../../aplicacao/vinculos-cadastro.md#consultas-de-ficha), e os comandos `vincular-*` e `evento definir-papeis` são os da [tabela de operações](../../aplicacao/vinculos-cadastro.md#operações-de-vínculo).
@@ -114,6 +116,18 @@ Nas sessões `simular-sessao` e `controlar-retorno`, a entrada JSONL `restaurar`
 ### Escuta dos microfones
 
 `soundcraft voz escutar [--encerramento automatico|explicito] [--mesa ID] [--cadastro true] [--json]` inicia a [escuta contínua](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#escuta-na-cli). A invocação autoriza a captura local e o envio dos pedidos ao Jev. Com `--cadastro true`, também permite alterações reais no cadastro pela ACL da pessoa. O histórico usa `SOUNDCRAFT_REGISTRO` quando informado. Para cadastro sem essa variável, usa o arquivo do banco com o sufixo `.registro.jsonl`.
+
+`voz escutar` publica o evento `patch_mesa` com os avisos da [conferência do patch salvo](../../dominio/mesa/roteamento-mesa.md#conferência-do-patch-salvo). O aviso não encerra nem suspende a escuta e não muda o código de saída.
+
+Tanto `voz escutar` quanto `voz testar` aceitam `--limiar-dbfs` (número entre −90 e 0), `--perfil-audio` (`original`, `ganho`, `ganho-compressao` ou `adaptativo`) e `--filtro-detector` (`nenhum` ou `passa-altas`). Quando informados, substituem os ajustes de ambiente somente para essa sessão. O limiar e o filtro opcional alteram a detecção de fala; o perfil atua depois dela. Nenhum altera a mesa ou o driver.
+
+Por exemplo, para testar uma entrada fraca sem enviar pedidos ao intérprete:
+
+```powershell
+npm run soundcraft -- voz testar --limiar-dbfs -60 --filtro-detector passa-altas --perfil-audio ganho
+```
+
+Um limiar mais negativo pode detectar mais ruído; o filtro experimental reduz graves e também pode atenuar a fala. Avalie os resultados no ambiente de uso.
 
 A mesa ativa com conexão `fork-fixado` vem do cadastro. Sem conexão, `mesa_sem_conexao`. Com várias, `mesa_ambigua` até escolher por ID. A escrita exige `127.0.0.1:porta`, sob pena de `mesa_fora_da_simulacao`. Outra instância em execução resulta em `residente_ja_iniciado`.
 

@@ -1,3 +1,5 @@
+import { PAPEL_ADMINISTRADOR } from "../../../dominio/acesso/perfis.js";
+
 const pronto = (motivo) => ({ estado: "pronto", motivo });
 const falta = (motivo) => ({ estado: "falta", motivo });
 const falhou = (motivo) => ({ estado: "falhou", motivo });
@@ -90,7 +92,19 @@ function passoMesa({ porta, lerMesa }) {
     && a.revisao === b.revisao && a.endereco === b.endereco;
   return passo(porta, async ({ mesa, endereco, revisao }, executar) => {
     const item = await atual(mesa, executar);
-    if (item?.semMesa) return falta("Nenhuma mesa ativa. Cadastre a mesa em Equipamentos e volte, ou use P para pular.");
+    if (item?.semMesa) {
+      if (!executar) return falta("Nenhuma mesa ativa. Enter cadastra uma Soundcraft Ui24R; P pula.");
+      if (mesa !== undefined || endereco !== undefined || revisao !== undefined) {
+        return falhou("A conexão mudou. Confira o endereço e tente de novo.");
+      }
+      const criada = await porta.despachar("equipamento_cadastrar", {
+        id: "mesa-ui24r", tipo: "mesa_digital", nome: "Soundcraft Ui24R", fabricante: "Soundcraft", modelo: "Ui24R",
+        porta: "INPUT1", "funcao-audio": "entrada",
+      });
+      return criada.estado === "equipamento_cadastrado"
+        ? falta("Mesa Ui24R cadastrada. Informe o endereço para testar a conexão.")
+        : falhou("Não foi possível cadastrar a Ui24R. Confira os cadastros e tente novamente.");
+    }
     const conexao = item?.conexao;
     if (executar && !mesmaConexao(conexao, { mesa, endereco, revisao })) {
       return falhou("A conexão mudou. Confira o endereço e tente de novo.");
@@ -107,6 +121,52 @@ function passoMesa({ porta, lerMesa }) {
     const depois = await atual(item.mesa, true);
     return mesmaConexao(depois?.conexao, confirmada) ? pronto("Conexão confirmada.") : falhou("A conexão mudou durante a leitura.");
   }, "Confira a conexão e o cadastro da mesa.");
+}
+
+function passoPatch(porta) {
+  let pendente;
+  let confirmado;
+  const mesma = (a, b) => a && b && a.mesa === b.mesa && a.endereco === b.endereco && a.revisao === b.revisao;
+  const controle = passo(porta, async ({ mesa, proposta }, executar) => {
+    const { conexoes } = await configuracoes(porta, executar);
+    const item = conexoes.find((x) => x.mesa === mesa) ?? (mesa === undefined && conexoes.length === 1 ? conexoes[0] : undefined);
+    const conexao = item?.conexao;
+    if (!conexao) return falta("Configure a conexão da mesa antes de revisar o patch.");
+    if (mesma(conexao, confirmado)) return pronto("Patch observado revisado.");
+    if (!executar) return pendente && mesma(conexao, pendente.conexao) ? pendente.resultado
+      : falta("Leia o patch da mesa para revisar as diferenças; P pula.");
+    if (proposta !== undefined) {
+      if (!pendente || !mesma(conexao, pendente.conexao) || proposta !== pendente.resultado.proposta) {
+        await porta.encerrarObservacaoInstalador?.();
+        pendente = undefined;
+        return falhou("A revisão mudou. Leia o patch novamente.");
+      }
+      const resultado = await porta.confirmarPatchInstalador(proposta);
+      await porta.encerrarObservacaoInstalador();
+      pendente = undefined;
+      if (resultado.estado !== "patch_salvo") return falhou("O patch mudou ou não pôde ser salvo. Leia novamente.");
+      confirmado = conexao;
+      return pronto("Patch observado revisado e salvo.");
+    }
+    await porta.encerrarObservacaoInstalador?.();
+    pendente = undefined;
+    const inicio = await porta.iniciarObservacaoInstalador?.(conexao);
+    if (inicio?.estado !== "pronta") return falhou("Não foi possível observar o patch da mesa.");
+    const revisado = await porta.revisarPatchInstalador();
+    if (revisado.estado === "patch_inalterado") {
+      await porta.encerrarObservacaoInstalador();
+      confirmado = conexao;
+      return pronto("O patch observado já está cadastrado.");
+    }
+    if (revisado.estado !== "patch_revisado") {
+      await porta.encerrarObservacaoInstalador();
+      return falhou("Não foi possível revisar o patch observado.");
+    }
+    const resultado = { ...falta("Revise as diferenças e confirme antes de gravar."), ...revisado, estado: "falta" };
+    pendente = { conexao, resultado };
+    return resultado;
+  }, "Não foi possível revisar o patch da mesa.");
+  return { ...controle, async cancelar() { pendente = undefined; await porta.encerrarObservacaoInstalador?.(); } };
 }
 
 function passoProvedor({ porta }, ficha) {
@@ -130,14 +190,42 @@ function passoProvedor({ porta }, ficha) {
 }
 
 function passoMicrofones(porta) {
-  let confirmado = false;
-  const consultar = () => confirmado ? pronto("Entrada de áudio encontrada.") : falta("Liste as entradas de áudio.");
-  return passo(porta, async (_dados, executar) => {
-    if (!executar || confirmado) return consultar();
-    const resposta = await porta.despachar("entrada_computador_listar");
-    if (resposta.estado !== "lido") return falhou("Confira o driver de áudio e o Python da captura.");
-    confirmado = resposta.entradas.some(({ ambigua, canais }) => !ambigua && canais > 0);
-    return confirmado ? consultar() : falta("Conecte uma entrada de áudio identificável.");
+  return passo(porta, async (dados, executar) => {
+    const atual = await porta.despachar("entrada_administrativa_consultar", {}, { carregamentoDeTela: !executar });
+    if (atual.estado !== "lido") return falhou("Não foi possível consultar as entradas administrativas.");
+    if (!executar) return atual.papel && atual.entradas?.length
+      ? pronto("Entrada administrativa e papel configurados.") : falta("Escolha a entrada administrativa de voz.");
+    const descoberta = await porta.despachar("entrada_computador_listar");
+    if (descoberta.estado !== "lido") return falhou("Confira o driver de áudio e o Python da captura.");
+    const entradas = descoberta.entradas.filter(({ nome, api, ambigua, indisponivel, canais }) =>
+      typeof nome === "string" && nome.trim() && typeof api === "string" && api.trim()
+      && !ambigua && !indisponivel && Number.isInteger(canais) && canais > 0);
+    if (!entradas.length) return falta("Conecte uma entrada de áudio identificável.");
+    let resposta = await porta.despachar("papel_listar");
+    if (resposta.estado !== "lido") return falhou("Não foi possível consultar os papéis.");
+    let papeis = resposta.papeis.filter(({ id, nome }) => typeof id === "string" && id && typeof nome === "string");
+    if (!papeis.length && dados.criarPapel === true) {
+      const criado = await porta.despachar("papel_cadastrar", PAPEL_ADMINISTRADOR);
+      if (criado.estado !== "papel_cadastrado") return falhou("Não foi possível cadastrar o papel administrador.");
+      resposta = await porta.despachar("papel_listar");
+      if (resposta.estado !== "lido") return falhou("Não foi possível consultar os papéis.");
+      papeis = resposta.papeis.filter(({ id, nome }) => typeof id === "string" && id && typeof nome === "string");
+    }
+    if (!papeis.length) return { ...falta("Nenhum papel cadastrado. Enter cria Administrador; P pula."), criarPapel: true };
+    if (dados.dispositivo === undefined) return {
+      ...falta("Escolha dispositivo, via e papel; depois confirme."), entradas, papeis,
+      papel: atual.papel, revisao: atual.revisao,
+    };
+    const entrada = entradas.find(({ nome, api }) => nome === dados.dispositivo && api === dados.api);
+    if (dados.revisao !== atual.revisao || !entrada || !Number.isSafeInteger(dados.via)
+      || dados.via < 1 || dados.via > Math.min(64, entrada.canais) || !papeis.some(({ id }) => id === dados.papel)) {
+      return falhou("A entrada ou a configuração mudou. Descubra e escolha novamente.");
+    }
+    const salvo = await porta.despachar("entrada_administrativa_definir", {
+      dispositivo: dados.dispositivo, api: dados.api, via: dados.via, papel: dados.papel, revisao: dados.revisao,
+    });
+    return ["alterada", "inalterada"].includes(salvo.estado)
+      ? pronto("Entrada administrativa e papel configurados.") : falhou("Não foi possível salvar a entrada administrativa.");
   }, "Falha ao listar as entradas de áudio.");
 }
 
@@ -154,6 +242,7 @@ export function criarPassosInstalacao(portas) {
     python: bibliotecas(porta, programas.verificarPython, programas.instalarPython, "Python"),
     modelo: passoModelo(portas, ficha("transcricao")),
     mesa: passoMesa(portas),
+    patch: passoPatch(porta),
     provedor: passoProvedor(portas, ficha("interpretacao")),
     microfones: passoMicrofones(porta),
   };

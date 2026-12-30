@@ -1,4 +1,4 @@
-import { chaveRotaPatch, normalizarRotasPatch } from "../../../dominio/mesa/patch-mesa.js";
+import { chaveRotaPatch, compararPatch, normalizarRotasPatch } from "../../../dominio/mesa/patch-mesa.js";
 
 const recusar = (motivo) => ({ estado: "recusado", motivo });
 
@@ -13,16 +13,8 @@ export function criarCadastroPatchObservado({ conexao, repositorio, consultarObs
       const atual = repositorio.consultar(conexao.mesa);
       if (!atual) return recusar("mesa_nao_encontrada");
       const rotas = new Map(atual.rotas.map((rota) => [chaveRotaPatch(rota), rota]));
-      const mudancas = [];
-      for (const { tipo, destino, origem } of conhecidas) {
-        const rota = { tipo, destino, origem };
-        const chave = chaveRotaPatch(rota);
-        const anterior = rotas.get(chave);
-        if (anterior?.origem !== origem) {
-          rotas.set(chave, rota);
-          mudancas.push({ anterior: anterior ?? null, nova: rota });
-        }
-      }
+      const { mudancas } = compararPatch(atual.rotas, conhecidas);
+      for (const { nova } of mudancas) rotas.set(chaveRotaPatch(nova), nova);
       const resumo = { mesa: conexao.mesa, revisao: atual.revisao, mudancas,
         destinosIndisponiveis: observado.observacoes.length - conhecidas.length };
       if (!mudancas.length) return { estado: "patch_inalterado", ...resumo };

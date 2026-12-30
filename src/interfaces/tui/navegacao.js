@@ -7,7 +7,7 @@ export const inicial = Object.freeze({
 
 /** Nome de cada tela no caminho do cabeçalho; função usa os parâmetros da entrada. */
 const NOMES = {
-  inicio: "Início", pessoas: "Pessoas", pessoa: ({ pessoa }) => pessoa.nome, "pessoa-cadastro": "Cadastrar",
+  inicio: "Início", "patch-revisao": "Patch da mesa", pessoas: "Pessoas", pessoa: ({ pessoa }) => pessoa.nome, "pessoa-cadastro": "Cadastrar",
   "pessoa-alteracao": "Alterar", equipamentos: "Equipamentos e conexões",
   equipamento: ({ equipamento }) => equipamento.nome, "equipamento-cadastro": "Cadastrar",
   "equipamento-alteracao": "Alterar", "equipamento-porta": ({ porta }) => `Porta ${porta.codigo}`,

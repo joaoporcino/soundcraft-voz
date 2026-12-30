@@ -85,11 +85,11 @@ test("VOZ-CADASTROS C4: cada desfecho é consultável pelo registro com a ACL do
   }
   const [parcial] = (await composicao.consultar({ pedido: "p-recusado" })).registros;
   assert.deepEqual(parcial.acoes, [
-    { posicao: 1, operacao: "equipamento_cadastrar", resultado: "concluido", referencias: { id: "eq-1", canal: 7 } },
+    { posicao: 1, operacao: "equipamento_cadastrar", resultado: "concluido", referencias: {} },
     { posicao: 2, operacao: "evento_adicionar_participante", resultado: "recusado", motivo: "nome_duplicado",
-      referencias: { pessoa: "bia" } },
+      referencias: {} },
   ]);
-  assert.doesNotMatch(readFileSync(c.historico, "utf8"), /Michele/);
+  assert.doesNotMatch(readFileSync(c.historico, "utf8"), /Michele|eq-1|"bia"/);
 });
 
 test("VOZ-CADASTROS C4: sem registro disponível nada é executado nem gravado", async (t) => {
@@ -124,6 +124,29 @@ test("VOZ-CADASTROS C4: falha ao gravar o desfecho é publicada sem repetir a ex
 const registroEmMemoria = { iniciarGravacaoCadastro: async () => async () => {} };
 const pessoa = (nome) => acao("pessoa_cadastrar", { nome });
 const equipe = (nome) => acao("equipe_criar", { nome });
+test("VOZ-CADASTROS: após recusa sem efeito tenta independentes e deixa dependentes pendentes", async () => {
+  const plano = proposta(equipe("Coral"), pessoa("Bia"),
+    acao("equipe_adicionar_integrante", { id: { tipo: "modelo.equipe", acao: 1 }, pessoa: { tipo: "modelo.pessoa", acao: 2 } }),
+    acao("pessoa_atualizar", { id: { tipo: "modelo.pessoa", acao: 2 }, nome: "Beatriz" }));
+  const { saida, chamadas } = await pedido(registroEmMemoria, plano, [
+    { estado: "recusado", motivo: "nome_duplicado", semEfeito: true }, { estado: "concluido" }, { estado: "concluido" },
+  ]);
+  assert.deepEqual(chamadas, ["equipe_criar", "pessoa_cadastrar", "pessoa_atualizar"]);
+  assert.deepEqual([saida.estado, saida.motivo], ["recusado", "nome_duplicado"]);
+  assert.deepEqual(saida.acoes.map(({ posicao, resultado }) => [posicao, resultado]), [[1, "recusado"], [2, "concluido"], [4, "concluido"]]);
+  assert.deepEqual(saida.pendentes, [{ posicao: 3, operacao: "equipe_adicionar_integrante", motivo: "dependencia_nao_concluida" }]);
+});
+
+test("VOZ-CADASTROS: cancelamento, confirmação negada ou contexto obsoleto interrompem mesmo sem efeito", async () => {
+  for (const motivo of ["cancelado", "confirmacao_negada", "confirmacao_nao_obtida", "contexto_obsoleto", "origem_alterada"]) {
+    const { saida, chamadas } = await pedido(registroEmMemoria, proposta(pessoa("A"), equipe("B")),
+      [{ estado: "recusado", motivo, semEfeito: true }]);
+    assert.deepEqual(chamadas, ["pessoa_cadastrar"]);
+    assert.deepEqual([saida.estado, saida.motivo], ["recusado", motivo]);
+    assert.deepEqual(saida.pendentes, [{ posicao: 2, operacao: "equipe_criar" }]);
+  }
+});
+
 test("VOZ-CADASTROS: recusa interrompe o plano mesmo com alvos distintos e lista as posições pendentes", async () => {
   const gravados = [];
   const composicao = { iniciarGravacaoCadastro: async () => async (item) => gravados.push(item) };
@@ -193,18 +216,17 @@ test("VOZ-CADASTROS: revalida autorização por ação e interrompe o plano na p
   assert.deepEqual(saida.pendentes, [{ posicao: 3, operacao: "pessoa_cadastrar" }]);
 });
 
-test("VOZ-ACL-PENDENTE: operação bloqueada recusa todo o plano antes de qualquer efeito", async () => {
+test("VOZ-ACL-PENDENTE: operação bloqueada não é despachada e ações independentes continuam", async () => {
   const plano = proposta(pessoa("Ana"), { operacao_id: "papel_cadastrar", parametros: { nome: "Técnico" } });
   let despachos = 0;
   const saida = await executarCadastroVoz({ pedidoId: "bloqueado", iniciadoEm: INICIO, pessoa: "ana", plano }, {
     abrirRegistro: registroEmMemoria.iniciarGravacaoCadastro,
     executar: () => { despachos += 1; return { estado: "concluido" }; },
   });
-  assert.deepEqual([saida.estado, saida.motivo, saida.acoes], ["recusado", "politica_acl_pendente", []]);
-  assert.deepEqual(saida.pendentes, [
-    { posicao: 1, operacao: "pessoa_cadastrar" }, { posicao: 2, operacao: "papel_cadastrar" },
-  ]);
-  assert.equal(despachos, 0);
+  assert.deepEqual([saida.estado, saida.motivo], ["recusado", "politica_acl_pendente"]);
+  assert.deepEqual(saida.acoes.map(({ posicao, resultado, motivo }) => [posicao, resultado, motivo]),
+    [[1, "concluido", undefined], [2, "recusado", "politica_acl_pendente"]]);
+  assert.equal(despachos, 1);
 });
 
 test("VOZ-CONEXAO: alteração concluída interrompe o plano e conserva as ações pendentes", async () => {

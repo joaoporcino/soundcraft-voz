@@ -171,6 +171,30 @@ test("VOZ-CONFIRMACAO: fala da mesma via aprova uma ação, sem interromper a tr
   assert.deepEqual(c.estado.interpretados, [["bia", "aumenta meu retorno"]]);
 });
 
+test("VOZ-CONFIRMACAO: apresentação assíncrona exige painel ainda visível ao confirmar", async (t) => {
+  for (const visivelAoConfirmar of [true, false]) {
+    const exibido = Promise.withResolvers();
+    const pediu = Promise.withResolvers();
+    const efeitos = [];
+    let visivel = true;
+    const c = await escutando(t, { portas: {
+      apresentarConfirmacao: () => { pediu.resolve(); return exibido.promise; },
+      async executar(_comando, _sinal, _pedidoId, confirmar) {
+        if (await confirmar({ posicao: 1, operacao: "equipe_excluir", parametros: { id: "coral" } })) efeitos.push("coral");
+        return { estado: efeitos.length ? "concluido" : "recusado" };
+      },
+    } });
+    c.falar("d1", { 1: Buffer.concat([dito(1000), pcm(900)]) });
+    await pediu.promise;
+    exibido.resolve({ exibido: true, vigente: () => visivel });
+    await esperar(20);
+    visivel = visivelAoConfirmar;
+    c.falar("d1", { 1: dito(9000) });
+    await c.residente.ocioso();
+    assert.deepEqual(efeitos, visivelAoConfirmar ? ["coral"] : []);
+  }
+});
+
 test("VOZ-CONFIRMACAO: uma resposta anterior ao desafio não autoriza nem vira pedido", async (t) => {
   let liberar;
   let entrou;
@@ -368,6 +392,78 @@ test("ORIGEM-SEM-PESSOA: vias ociosas e ambíguas são descartadas antes da tran
   await c.residente.ocioso();
   assert.equal(c.residente.contadores().sem_pessoa, 3);
   assert.deepEqual([c.estado.transcricoes, c.estado.interpretados, c.estado.historico, c.estado.eventos], [[], [], [], []]);
+});
+
+test("ORIGEM-SEM-PESSOA: política no padrão entrega ator da via sem inventar pessoa", async (t) => {
+  const entradaUsbMesa = { mesa: "ui", dispositivo: "Interface", api: "ASIO" };
+  const origem = { microfone: "verde", via: 11, situacao: "sem_pessoa" };
+  let evento = "evento-padrao";
+  const recebidos = [];
+  const c = await escutando(t, { entradas: [{ ...ENTRADAS[0], canais: 30 }], portas: {
+    vinculos: { consultar: () => ({ vinculos: [], entradaUsbMesa, origens: [origem], evento, revisoes: [1] }) },
+    autorizarEntradaPadrao: () => ({ habilitada: true, revisao: "politica-1",
+      entradas: [{ dispositivo: "Interface", api: "ASIO", via: 11 }] }),
+    async interpretar({ pessoa, vinculo, conferirEntrada }) {
+      recebidos.push({ pessoa, ator: vinculo.ator, confirmada: conferirEntrada(vinculo.ator) });
+      return { estado: "comando", comando: {} };
+    },
+    async executar() { return { estado: "concluido" }; },
+  } });
+  c.falar("d1", { 11: Buffer.concat([dito(1000), pcm(900)]) });
+  await c.residente.ocioso();
+  assert.equal(recebidos.length, 1);
+  assert.equal(recebidos[0].pessoa, undefined);
+  assert.deepEqual(recebidos[0].ator, { tipo: "entrada", dispositivo: "Interface", api: "ASIO", via: 11 });
+  assert.equal(recebidos[0].confirmada.situacao, "sem_pessoa");
+  evento = "evento-real";
+  c.falar("d1", { 11: Buffer.concat([dito(1000), pcm(900)]) });
+  await c.residente.ocioso();
+  assert.equal(recebidos.length, 2);
+});
+
+test("ORIGEM-SEM-PESSOA: renovar origem não mantém ator anterior quando pessoa da via muda", async (t) => {
+  const entradaUsbMesa = { mesa: "ui", dispositivo: "Interface", api: "ASIO" };
+  const origem = { microfone: "verde", via: 11, situacao: "sem_pessoa" };
+  let depois;
+  let interpretacoes = 0;
+  const c = await escutando(t, { entradas: [{ ...ENTRADAS[0], canais: 30 }], portas: {
+    vinculos: { consultar: () => ({ vinculos: [], entradaUsbMesa, origens: [origem], evento: "evento-padrao", revisoes: [1] }) },
+    autorizarEntradaPadrao: () => ({ habilitada: true, revisao: "politica-1",
+      entradas: [{ dispositivo: "Interface", api: "ASIO", via: 11 }] }),
+    async interpretar({ vinculo, conferirEntrada, renovarOrigem }) {
+      interpretacoes += 1;
+      origem.pessoa = "caio";
+      origem.situacao = "disponivel";
+      renovarOrigem();
+      depois = conferirEntrada(vinculo.ator);
+      return { estado: "recusado" };
+    },
+  } });
+  c.falar("d1", { 11: Buffer.concat([dito(1000), pcm(900)]) });
+  await c.residente.ocioso();
+  assert.equal(interpretacoes, 1);
+  assert.equal(depois, undefined);
+  assert.deepEqual(c.estado.executados, []);
+});
+
+test("ORIGEM-SEM-PESSOA: no padrão a via vinculada não depende da lista de pessoas do piloto", async (t) => {
+  let recebido;
+  const c = await escutando(t, { portas: {
+    vinculos: { consultar: () => ({ revisao: 1, vinculos: structuredClone(VINCULOS), evento: "evento-padrao" }) },
+    autorizarEntradaPadrao: () => ({ habilitada: true, revisao: "politica-1",
+      entradas: [{ dispositivo: "Interface", api: "ASIO", via: 1 }] }),
+    declarado: () => null,
+    async interpretar({ pessoa, vinculo, conferirEntrada }) {
+      recebido = { pessoa, ator: vinculo.ator, validada: conferirEntrada(vinculo.ator) };
+      return { estado: "comando", comando: {} };
+    },
+    async executar() { return { estado: "concluido" }; },
+  } });
+  c.falar("d1", { 1: Buffer.concat([dito(1000), pcm(900)]) });
+  await c.residente.ocioso();
+  assert.equal(recebido.pessoa, undefined);
+  assert.equal(recebido.ator.pessoa, undefined);
+  assert.equal(recebido.validada.situacao, "sem_pessoa");
 });
 
 test("ORIGEM-SEM-PESSOA: a captura exclui todas as identidades da via repetida mesmo sem marcação prévia", async (t) => {

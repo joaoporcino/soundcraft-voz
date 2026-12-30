@@ -1,3 +1,5 @@
+export const PERFIS_AUDIO_PARAKEET = Object.freeze(["original", "ganho", "ganho-compressao", "adaptativo"]);
+
 const caminho = (valor) => typeof valor === "string" && valor.trim() !== "" && valor.length <= 4096
   && !/[\p{Cc}\u2028\u2029]/u.test(valor);
 const fracao = (valor) => Number.isFinite(valor) && valor >= 0 && valor <= 1;

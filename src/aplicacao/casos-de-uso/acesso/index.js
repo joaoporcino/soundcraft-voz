@@ -2,6 +2,7 @@
 export {
   CONTEXTO_EVENTO_PADRAO, contextoPermiteSeguir, criarAcessoPeloEventoAtual, revisoesDoContexto,
 } from "./avaliar-acesso-pelo-evento-atual.js";
+export { atorDeAcessoValido } from "../../../dominio/acesso/ator.js";
 export {
   darPerfil, prepararPerfilAdministrador, retirarPerfil,
 } from "./atribuir-perfil-administrador.js";

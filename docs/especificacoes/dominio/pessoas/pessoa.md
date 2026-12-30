@@ -7,7 +7,7 @@ links_referencia: ["../../../historico/sistema-anterior/dominio/pessoas/pessoa.m
 ---
 ## Situação atual
 
-- Entregas: PERSIST-PESSOAS, DOMINIO-PESSOAS
+- Entregas: PERSIST-PESSOAS, DOMINIO-PESSOAS, CADASTRO-APELIDOS-CONJUNTOS
 
 # Pessoa
 
@@ -94,6 +94,8 @@ O nome e as listas de opções de papéis e equipamentos têm persistência prop
 
 
 A associação de pessoas a presets é modelada separadamente em [vínculo de pessoa e preset](vinculo-pessoa-preset.md); a existência desse vínculo não altera a escala nem aplica configuração.
+
+Os [apelidos da pessoa](../../aplicacao/identificacao-cadastro.md#apelidos) têm contrato próprio, a implementar.
 
 ## Limites e regras
 

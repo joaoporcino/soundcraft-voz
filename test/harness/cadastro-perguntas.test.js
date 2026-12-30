@@ -1,18 +1,101 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { montarContextoCadastro, traduzirReferenciasCadastro } from "../../src/harness/contexto-cadastro.js";
+import { conferirParesDePortas, montarContextoCadastro, traduzirReferenciasCadastro } from "../../src/harness/contexto-cadastro.js";
 import { planejarRetornoTexto } from "../../src/harness/planejar-retorno-texto.js";
 import { criarEtapasInterpretacao, criarPortaInterpretacaoAcl } from "../../src/harness/porta-interpretacao-acl.js";
 import { preflightLoteProposto } from "../../src/harness/preflight-lote-proposto.js";
 import { projetarOperacoesHarness } from "../../src/harness/projetar-catalogo.js";
 import { validarSemanticaLote } from "../../src/harness/validar-semantica-lote.js";
 import { criarAdapterJevInterpretacao } from "../../src/integracoes/adapters/jev-interpretacao.js";
+import { perguntasCadastro, traduzirCadastro } from "../../src/integracoes/adapters/jev-cadastro.js";
 import { criarTransporteJev } from "../../src/integracoes/adapters/jev-transporte.js";
 import { criarFachadaOperacoes } from "../../src/interfaces/dispatch-operacoes.js";
 
 const FRASE = "cadastra a Maria Souza, cadastra o microfone dela, um SM58, e põe na entrada 5";
 const PESSOA = "modelo.pessoa";
 const EQUIPAMENTO = "modelo.equipamento";
+
+test("VOZ-PORTAS: exige código e equipamento completos e mantém escopo local", () => {
+  const tipo = "modelo.porta_equipamento";
+  const catalogo = [{ parametros: [{ tipo: "referencia", restricoes: { tipo } }] }];
+  const lista = [
+    { id: "AUX1", escopo: "segredo-mesa", rotulo: "AUX1 — Mesa principal", rotuloPorta: "AUX1", rotuloEquipamento: "Mesa principal" },
+    { id: "IN13", escopo: "segredo-medusa", rotulo: "IN13 — Medusa", rotuloPorta: "IN13", rotuloEquipamento: "Medusa" },
+  ];
+  const contexto = (pedido) => montarContextoCadastro({ pedido, catalogo, cadastros: { [tipo]: lista } });
+  const valido = contexto("conecte porta AUX1 do equipamento Mesa principal à porta IN13 do equipamento Medusa");
+  assert.equal(valido.projecao.candidatos[tipo].length, 2);
+  assert.deepEqual(Object.values(valido.mapa.referencias).map(({ escopo }) => escopo), ["segredo-mesa", "segredo-medusa"]);
+  assert.doesNotMatch(JSON.stringify(valido.projecao), /segredo-mesa|segredo-medusa|rotuloPorta|rotuloEquipamento/);
+  for (const pedido of ["conecte Mesa principal", "conecte porta AUX1", "porta AUX10 do equipamento Mesa principal",
+    "porta AUX1 do equipamento Mesa", "porta AUX1 do equipamento Mesa principal extra",
+    "porta AUX1 de Mesa principal", "porta AUX1 do equipamento Mesa principal e algo"]) {
+    assert.deepEqual(contexto(pedido).projecao.candidatos[tipo], [], pedido);
+  }
+});
+
+test("VOZ-PORTAS: plano cobre pares ditos sem cruzar, duplicar ou omitir", () => {
+  const tipo = "modelo.porta_equipamento";
+  const catalogo = [{ parametros: [{ tipo: "referencia", restricoes: { tipo } }] }];
+  const itens = [["A1", "Alpha"], ["B2", "Beta"], ["C3", "Gama"], ["D4", "Delta"]]
+    .map(([codigo, equipamento]) => ({ id: codigo, escopo: equipamento.toLowerCase(), rotulo: `${codigo} — ${equipamento}`,
+      rotuloPorta: codigo, rotuloEquipamento: equipamento }));
+  const pedido = "conecte porta A1 do equipamento Alpha com porta B2 do equipamento Beta, conecte porta C3 do equipamento Gama com porta D4 do equipamento Delta";
+  const contexto = montarContextoCadastro({ pedido, catalogo, cadastros: { [tipo]: itens } });
+  const id = (codigo) => Object.entries(contexto.mapa.referencias).find(([, ref]) => ref.id === codigo)?.[0];
+  const acao = (a, b) => ({ operacao_id: "conexao_portas_conectar", parametros: { "porta-a": id(a), "porta-b": id(b) } });
+  assert.equal(conferirParesDePortas([acao("A1", "B2"), acao("C3", "D4")], contexto), true);
+  assert.equal(conferirParesDePortas([acao("A1", "D4"), acao("C3", "B2")], contexto), false);
+  assert.equal(conferirParesDePortas([acao("A1", "B2")], contexto), false);
+  assert.equal(conferirParesDePortas([acao("A1", "B2"), acao("A1", "B2")], contexto), false);
+  for (const texto of ["conecte porta A1 do equipamento Alpha com porta B2 do equipamento Beta e porta C3 do equipamento Gama",
+    "conecte o computador e verifique a porta A1 do equipamento Alpha com porta B2 do equipamento Beta"]) {
+    const invalido = montarContextoCadastro({ pedido: texto, catalogo, cadastros: { [tipo]: itens } });
+    assert.equal(conferirParesDePortas([], invalido), false, texto);
+  }
+});
+
+test("VOZ-ETAPA-RENOMEAR: exige menções distintas e completas antes do nome novo", () => {
+  const tipo = "modelo.etapa_em_evento";
+  const catalogo = [{ parametros: [{ tipo: "referencia", restricoes: { origem: "referencia", tipo } }] }];
+  const candidato = { id: "ensaio", escopo: "culto", rotulo: "Ensaio — Culto especial",
+    rotuloEtapa: "Ensaio", rotuloEvento: "Culto especial" };
+  const candidatos = (pedido, item = candidato) => montarContextoCadastro({ pedido, catalogo,
+    cadastros: { [tipo]: [item] } }).projecao.candidatos[tipo];
+  assert.equal(candidatos("no evento Culto especial renomeie a etapa Ensaio para Louvor").length, 1);
+  for (const frase of ["no evento Culto especial renomeie a etapa para Oferta",
+    "no evento Culto especial renomeie a etapa para Ensaio",
+    "renomeie a etapa Ensaio para Louvor", "no Culto especial renomeie Ensaio para Louvor",
+    "no evento Culto especial jovem renomeie a etapa Ensaio para Louvor",
+    "no evento Culto especial renomeie a etapa Ensaio geral para Louvor"]) {
+    assert.deepEqual(candidatos(frase), [], frase);
+  }
+  assert.deepEqual(candidatos("no evento Ensaio renomeie a etapa Ensaio para Louvor", {
+    ...candidato, rotulo: "Ensaio — Ensaio", rotuloEvento: "Ensaio",
+  }), []);
+});
+
+test("VOZ-REFERENCIA: adapter oferece item criado só à consulta de equipamento compatível", () => {
+  const CONSULTAVEL = "modelo.equipamento_consultavel";
+  const operacao = { id: "equipamento_consultar", parametros: [{
+    nome: "id", tipo: "referencia", obrigatorio: true, restricoes: { origem: "referencia", tipo: CONSULTAVEL },
+  }] };
+  const rodada = { projecao: { candidatos: {} },
+    catalogo: [{ id: "equipamento_cadastrar", cria: EQUIPAMENTO }],
+    plano: [{ posicao: 1, operacao_id: "equipamento_cadastrar" }] };
+  assert.ok(Object.hasOwn(perguntasCadastro(operacao, rodada).id.criteria, "a1"));
+  assert.deepEqual(traduzirCadastro(operacao, rodada, { id: { choice: "a1" } }),
+    { estado: "argumentos", parametros: { id: { tipo: CONSULTAVEL, acao: 1 } } });
+
+  const outra = { ...operacao, id: "equipamento_alterar" };
+  assert.equal(Object.hasOwn(perguntasCadastro(outra, rodada).id.criteria, "a1"), false);
+  assert.equal(traduzirCadastro(outra, rodada, { id: { choice: "a1" } }).estado, "duvida");
+  const inversa = { ...operacao, id: "equipamento_alterar", parametros: [{ ...operacao.parametros[0],
+    restricoes: { origem: "referencia", tipo: EQUIPAMENTO } }] };
+  const rodadaInversa = { ...rodada, catalogo: [{ id: "equipamento_cadastrar", cria: CONSULTAVEL }] };
+  assert.equal(Object.hasOwn(perguntasCadastro(inversa, rodadaInversa).id.criteria, "a1"), false);
+  assert.equal(traduzirCadastro(inversa, rodadaInversa, { id: { choice: "a1" } }).estado, "duvida");
+});
 
 /** Registros fictícios: nenhuma operação real é exposta ao harness nesta etapa. */
 function registro(id, parametros, { origens, referencias = {}, valores = {}, cria }) {

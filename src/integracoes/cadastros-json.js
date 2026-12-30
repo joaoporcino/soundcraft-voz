@@ -5,7 +5,7 @@ import { adicionarIntegrante, criarEquipe, substituirPapeisHabituais } from "../
 import {
   ATRIBUTOS_DESCRITIVOS, atributosDescritivosGravados, validarAtributosDescritivos,
 } from "../dominio/equipamentos/atributos-descritivos.js";
-import { criarPortaEmbutida, localizarPorta } from "../dominio/equipamentos/porta-embutida.js";
+import { criarPortaEmbutida, localizarPorta, validarConector } from "../dominio/equipamentos/porta-embutida.js";
 import { validarFuncaoAudio } from "../dominio/equipamentos/funcao-audio.js";
 import { validarTextoNaoVazio } from "../dominio/pessoas/validacao.js";
 
@@ -34,9 +34,10 @@ export function catalogoEquipamentos({ mesa, equipamentos }) { return [mesa, ...
 function retirar(lista, id) { return lista.filter((valor) => valor !== id); }
 function ordenar(lista) { return [...lista].sort((a, b) => a.id < b.id ? -1 : Number(a.id > b.id)); }
 
-function portaPublica({ codigo, id, nome, funcaoAudio }) {
+function portaPublica({ codigo, id, nome, funcaoAudio, ...atributos }) {
   const porta = { codigo: codigo ?? id, nome: nome ?? id };
   if (funcaoAudio !== undefined) porta.funcaoAudio = validarFuncaoAudio(funcaoAudio);
+  if (Object.hasOwn(atributos, "conector")) porta.conector = validarConector(atributos.conector);
   return porta;
 }
 
@@ -182,12 +183,15 @@ export function criarCadastrosJson(ler, alterar) {
       Object.assign(item, atributos);
       return equipamentoPublico(item, documento.mesa);
     }),
-    atualizarPorta: (id, codigo, { nome, funcaoAudio }) => alterar((_banco, documento) => {
+    atualizarPorta: (id, codigo, alteracoes) => alterar((_banco, documento) => {
+      const { nome, funcaoAudio } = alteracoes;
+      const conector = Object.hasOwn(alteracoes, "conector") ? validarConector(alteracoes.conector) : undefined;
       const item = exigir(catalogoEquipamentos(documento), id, "equipamento");
       const porta = item.portas?.find((porta) => (porta.codigo ?? porta.id) === codigo);
       if (!porta) throw new ReferenceError("porta não encontrada");
       if (nome !== undefined) porta.nome = validarTextoNaoVazio(nome, "nome");
       if (funcaoAudio !== undefined) porta.funcaoAudio = validarFuncaoAudio(funcaoAudio);
+      if (conector !== undefined) porta.conector = conector;
       return equipamentoPublico(item, documento.mesa);
     }),
   };
@@ -195,6 +199,9 @@ export function criarCadastrosJson(ler, alterar) {
   const exclusoes = {
     excluirPapel: (id) => alterar((banco) => {
       if (!buscar(banco.papeis, id)) return false;
+      if (banco.acl.politicaEntradaPadrao === id && banco.acl.entradasAdministrativas?.length) {
+        return { estado: "recusado", motivo: "papel_em_uso_na_entrada" };
+      }
       const etapas = banco.eventos.flatMap((evento) => evento.etapas
         .filter((etapa) => etapa.perfis?.some(({ papel, perfil }) => papel === id || perfil === id))
         .map((etapa) => ({ evento: evento.id, etapa: etapa.id })));

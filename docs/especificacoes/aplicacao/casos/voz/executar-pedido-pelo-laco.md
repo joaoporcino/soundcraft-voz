@@ -56,7 +56,7 @@ Toda `duvida` traz o [motivo](../../../harness-interpretacao.md#motivo-da-dúvid
 - Sem chamada ao Jev: via sem vínculo, falta de autorização, `recusado` com `nada_concedido` (inclui pessoa fora do evento), `conflito` ou `indisponivel`, e `duvida` com `rotulo_ambiguo`.
 - Também sem chamada ao Jev: `duvida` quando o nome dito de playlist, faixa, snapshot ou cue não tem coincidência única.
 - Sem escrita: `sem_comando`, `duvida`, falha ou recusa da porta, `contexto_obsoleto` e lote inválido.
-- Uma ação que não conclui interrompe a fila e dá o estado do pedido, como `negado`, `conflito` ou `resultado_desconhecido`. Nada é reenviado, as ações anteriores permanecem e não há rollback.
+- A fila de voz pode continuar após `negado` comprovadamente anterior a qualquer efeito, tentando as ações sem dependência técnica não concluída e revalidando cada uma. A primeira recusa permanece no resultado geral; as tentativas e pendências mantêm suas posições. Cancelamento, contexto obsoleto, falha ou resultado desconhecido interrompem a fila. Nada é reenviado, as ações anteriores permanecem e não há rollback.
 - O desfazer vale por pessoa enquanto o mesmo laço existir.
 - O histórico registra estado e motivo do pedido. O resultado da execução informa os desfechos das ações tentadas; o plano e o resultado por ação ainda não são gravados no histórico de som.
 

@@ -1,11 +1,10 @@
 /**
- * Composição do pedido de som por voz pelo laço, para o teste de voz e o residente. Somente mesa simulada em loopback: a
- * recusa acontece antes de abrir a captura e de chamar o provedor. O ator é a pessoa da entrada de áudio.
+ * A composição resolve o destino e entrega as portas ao laço. O ator é a pessoa da entrada de áudio.
  */
 import { criarLacoVozPiloto } from "./voz-piloto.js";
 import { lerConfigPiloto } from "../integracoes/configuracao-piloto.js";
 import { enderecoSimulado } from "./mesa-operacoes.js";
-import { criarComposicaoPortasMesa } from "./portas-mesa.js";
+import { criarPortasDaSimulacao } from "./portas-mesa.js";
 import { limitesDeVozDoAmbiente } from "./voz-cadastro.js";
 import { motivoDosLimitesDeVoz } from "../dominio/voz/configuracao-servico-voz.js";
 
@@ -38,6 +37,7 @@ async function origemDaMesa(banco, arquivo, escolhida) {
   const { config, ...falha } = await lerConfigPiloto(arquivo);
   if (!config) return { falha };
   const { endereco } = config.mesa;
+  if (!enderecoSimulado(endereco)) return recusa("mesa_fora_da_simulacao");
   return { config, endereco };
 }
 
@@ -47,19 +47,18 @@ async function origemDaMesa(banco, arquivo, escolhida) {
  */
 export async function criarLacoVozMesa({
   arquivo, mesa: escolhida, banco, ambiente, limites = limitesDeVozDoAmbiente(ambiente), passo, registrarUso = () => {},
+  montarPortas = criarPortasDaSimulacao,
 } = {}) {
   if (!banco) return recusa("cadastros_indisponiveis");
   const motivo = motivoDosLimitesDeVoz(limites, false);
   if (motivo) return recusa(motivo);
   const { config, mesa: cadastrada, endereco, revisao, adapter, falha } = await origemDaMesa(banco, arquivo, escolhida);
   if (falha) return { falha };
-  if (!enderecoSimulado(endereco)) return recusa("mesa_fora_da_simulacao");
 
   const { mesa, falha: semMesa } = config ? mesaDoEndereco(banco, endereco) : { mesa: cadastrada };
   if (semMesa) return { falha: semMesa };
 
-  // A troca de etapa divide as portas e pode pedir outras mesas, sempre pela conexão cadastrada em loopback.
-  const conexoes = { consultarConexao: (id) => (id === mesa ? { endereco } : banco.conexaoMesa?.consultar(id)) };
+  const consultarConexao = (id) => (id === mesa ? { endereco } : banco.conexaoMesa?.consultar(id));
   const conferirConexao = config ? undefined : () => {
     try {
       const atual = banco.conexaoMesa.consultar(mesa);
@@ -78,7 +77,10 @@ export async function criarLacoVozMesa({
     emitiu = true;
     return true;
   }
-  const portas = criarComposicaoPortasMesa({ ...conexoes, conferirConexao: config ? undefined : antesDeEnviar });
+  const portas = montarPortas({
+    mesa, endereco, consultarConexao, conferirConexao, antesDeEnviar: config ? undefined : antesDeEnviar,
+  });
+  if (portas.falha) return portas;
   const { mesaOperacoes: operacoes, processamentos } = portas;
   const historico = new Map();
   const laco = criarLacoVozPiloto({

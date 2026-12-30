@@ -2,7 +2,7 @@
 nome: "Mapa gerado dos contratos"
 resumo: "Diagrama gerado dos contratos de domínio, componentes e persistência com referências declaradas."
 status: "em_construcao"
-ultima_alteracao: "2026-12-25"
+ultima_alteracao: "2026-12-30"
 links_referencia: ["formato.md"]
 ---
 # Mapa gerado dos contratos
@@ -37,6 +37,7 @@ flowchart LR
     n307de46997c145e4["modelo.compressor"]
     n2382a9e107c54d23["modelo.conexao_mesa"]
     n61d1ca640319ebf9["modelo.configuracao_salva_mesa"]
+    nb919efd8d7b4871d["modelo.conjunto_equipamentos"]
     n91b14b2df30c017b["modelo.de_esser"]
     n6e4e45723985a85f["modelo.entrada_audio_sistema"]
     nad1e925c2cbcf597["modelo.entrada_digital"]
@@ -144,6 +145,7 @@ flowchart LR
   n587bfde8e4903ac3 -. "entidade" .-> n3f4a94c555a401e6
   n61d1ca640319ebf9 -. "entidade" .-> n62e78c85b41f60a9
   n61d1ca640319ebf9 -. "entidade" .-> n7e0f9265a8f523f9
+  nb919efd8d7b4871d -. "entidade" .-> n3f4a94c555a401e6
   n91b14b2df30c017b -. "entidade" .-> n8f434f15e56a4898
   n6e4e45723985a85f -. "entidade" .-> n6a9166d572a9d52a
   n6e4e45723985a85f -. "entidade" .-> n3f4a94c555a401e6
@@ -300,6 +302,7 @@ flowchart LR
 | [modelo.conexao_portas](instalacao/conexao-portas.md) | implementado_json | extremidadeA: objeto de referencia a porta embutida<br>extremidadeA.equipamento: referencia a modelo.equipamento<br>extremidadeA.porta: identificador local<br>extremidadeB: objeto de referencia a porta embutida<br>extremidadeB.equipamento: referencia a modelo.equipamento<br>extremidadeB.porta: identificador local<br>sentidoSinal: A_para_B, B_para_A, bidirecional ou desconhecido |
 | [modelo.configuracao_salva_mesa](mesa/configuracao-salva.md) | proposto | mesa: referencia a modelo.equipamento_mesa<br>identificacaoNativa: identificador<br>nome: texto<br>tipoNativo: texto<br>escopo: descricao estruturada a definir<br>colecaoNativa: referencia a definir |
 | [modelo.confirmacao_operacao](../aplicacao/executor-operacoes.md) | substituido | confirmacaoId: texto<br>solicitacaoId: texto<br>ator: referencia confiavel<br>operacao: texto<br>alvo: referencia tipada ou nulo<br>parametros: objeto<br>revisoes: lista de objeto<br>estado: enum<br>expiraEm: data-hora ou nulo |
+| [modelo.conjunto_equipamentos](equipamentos/conjunto-equipamentos.md) | proposto | id: texto<br>nome: texto<br>itens: colecao de objetos<br>revisao: inteiro |
 | [modelo.de_esser](mesa/processamentos/de-esser.md) | proposto | ativo: booleano<br>frequenciaHz: numero<br>thresholdDb: numero<br>ratio: numero ou infinito |
 | [modelo.entrada_audio_sistema](voz/entrada-audio.md) | proposto | identificador: identificador<br>nome: texto<br>tipo: texto<br>canais: colecao de referencias a modelo.canal_captura<br>equipamento: referencia a modelo.equipamento<br>provider: referencia a contrato de captura |
 | [modelo.entrada_digital](mesa/entrada-digital.md) | proposto | id: identificador<br>codigo: texto<br>nome: texto |
