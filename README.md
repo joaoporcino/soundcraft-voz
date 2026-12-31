@@ -2,7 +2,7 @@
 nome: "Soundcraft por voz — reconstrução"
 resumo: "Entrada para especificações da reconstrução e referência ao sistema anterior."
 status: "em_construcao"
-ultima_alteracao: "2026-12-17"
+ultima_alteracao: "2026-12-31"
 links_referencia: ["AGENTS.md", "docs/arquitetura.md", "docs/plano-de-execucao.md", "docs/README.md", "https://github.com/joaoporcino/soundcraft-voz/blob/sistema-anterior-final/sistema-anterior/README.md"]
 ---
 # Soundcraft por voz
@@ -16,6 +16,30 @@ O [sistema anterior](https://github.com/joaoporcino/soundcraft-voz/tree/sistema-
 Use Node.js 22.13 ou superior e rode `npm ci`. Consulte a CLI com `npm run soundcraft -- --help`. O terminal administrativo abre com `npm run soundcraft -- tui`, com o banco e o operador da CLI ([contrato](docs/especificacoes/interfaces/tui/especificacao.md)). Para exercitar o controle com a mesa simulada, rode `node --test test/interfaces/cli-controle-e2e.test.js`. Os cenários usam loopback e cobrem ajuste, restauração e queda da conexão.
 
 Consulte `npm run planejamento` para identificar o marco atual, os aceites e as lacunas de rastreabilidade. Depois de alterar o estado, execute `npm run estado`. Para mudanças de contrato em especificações, execute `npm run docs:map`.
+
+## Comandos por voz
+
+Abra o terminal administrativo com `npm run soundcraft -- tui`. Antes da primeira escuta, cadastre em "Áudio e voz" o microfone de cada pessoa e o serviço de voz, e salve a chave do Jev. Para conferir o microfone sem enviar nada ao intérprete, rode `npm run soundcraft -- voz testar`.
+
+| Onde | Tecla | O que faz |
+| --- | --- | --- |
+| Início | `v` | inicia a escuta e abre o painel |
+| Início | `x` | para a escuta |
+| Painel | `a` | mostra ou esconde as etapas de cada pedido |
+| Painel | `u` | escolhe o áudio da próxima escuta: não grava, só os pedidos ou sessão de 20 minutos |
+| Painel | `k` | para a gravação de áudio; a escuta continua |
+| Painel | `o` | abre "Dados da voz", com a escuta parada |
+
+O painel acompanha escuta, transcrição, análise local, envio ao Jev, resposta, conferência e execução, com tempos e códigos, sem a frase nem nomes. Pela CLI, a escuta começa com `npm run soundcraft -- voz escutar`.
+
+### O que a voz guarda
+
+- **Resultado dos pedidos:** ligado. Desfecho, ações, tempos, tokens e motivo da falha, sem o que foi dito.
+- **Frase, contexto do Jev e áudio:** desligados. Só são guardados de pessoa maior de idade com consentimento registrado, por 30 dias e até 2 GB, neste computador e sem criptografia própria. Revogar o consentimento apaga as gravações da pessoa.
+
+As escolhas, os consentimentos, as gravações e a limpeza ficam em "Dados da voz". A limpeza mostra o que sairia antes de apagar. Na CLI, use `registro escolhas`, `registro limpar` e `voz gravacoes`, com `--help`. Os detalhes estão no [contrato do registro](docs/especificacoes/aplicacao/avaliacao-comandos-voz.md) e na [especificação da TUI](docs/especificacoes/interfaces/tui/especificacao.md#dados-da-voz).
+
+A gravação e a avaliação foram testadas só com áudio sintético, intérprete falso e mesa simulada. Consentimento, prazo e espaço ainda dependem da sua confirmação em [suas pendências](docs/suas-pendencias.md).
 
 ## Qualidade
 
