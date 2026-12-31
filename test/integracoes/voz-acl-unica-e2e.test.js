@@ -33,6 +33,10 @@ async function cenario(t, { mesaCadastrada = true } = {}) {
   }
   banco.pessoas.removerOpcaoPapel("operador", "administrador");
   banco.pessoas.associarOpcaoPapel("operador", "dirigente");
+  for (const permissao of ["ler_pessoa_nome", "ler_pessoa_id", "ler_pessoa_ativa", "ler_papel_nome", "ler_papel_id", "ler_evento_id",
+    "ler_equipamento_nome", "ler_equipamento_modelo", "ler_equipamento_ativo", "ler_instalacao_mesa"]) {
+    banco.acesso.conceder({ papel: "dirigente", permissao, contexto: "todos-os-eventos", escopo: { alcance: "qualquer" } });
+  }
   banco.pessoas.cadastrarPapel({ id: "musico", codigo: "musico", nome: "Músico" });
   banco.equipamentos.cadastrarEquipamento({
     id: "fone", nome: "Fone verde", tipo: "fone", portas: [{ codigo: "p", nome: "p", funcaoAudio: "entrada" }],
@@ -61,7 +65,7 @@ async function prepararPessoa(banco) {
     obterCredencial: () => "credencial-de-teste",
     fetchImpl: async (_url, { body }) => Response.json(responder(JSON.parse(body), roteiro.shift())),
   });
-  return laco.executar(comando);
+  return laco.executar(comando, undefined, undefined, async () => true);
 }
 
 test("ACL-VOZ: o dirigente prepara a pessoa no evento padrão e ela passa a ajustar só o próprio retorno", async (t) => {
@@ -121,7 +125,7 @@ test("ACL-VOZ: músico e dirigente não alcançam a master, o perfil de administ
     obterCredencial: () => "credencial-de-teste",
     fetchImpl: async (_url, { body }) => Response.json(responder(JSON.parse(body), roteiro.shift())),
   });
-  const recusa = await laco.executar(comando);
+  const recusa = await laco.executar(comando, undefined, undefined, async () => true);
   assert.deepEqual([recusa.estado, recusa.motivo, recusa.permissao],
     ["recusado", "acesso_negado", "atribuir_perfil_administrador"], JSON.stringify(recusa));
   assert.equal(documento(), antes);

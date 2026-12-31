@@ -126,3 +126,15 @@ test("CLI lista alcances do catálogo e recusa combinações inválidas sem grav
   assert.equal((await executar("consultar", "--papel", "dirigente")).resultado.regras
     .some(r => r.permissao === "atribuir_perfil_administrador"), false);
 });
+
+test("CLI administra separadamente a leitura de campos básicos das consultas por voz", async (t) => {
+  const { banco } = preparar(t);
+  const executar = (...args) => cli(banco, "tecnico", "acl", ...args);
+  const { permissoes } = (await executar("permissoes")).resultado;
+  assert.deepEqual(permissoes.find(({ permissao }) => permissao === "ler_pessoa_nome").alcances, ["qualquer"]);
+  const alvo = ["--papel", "dirigente", "--permissao", "ler_pessoa_nome", "--alcance", "qualquer"];
+  assert.deepEqual((await executar("conceder", ...alvo, "--revisao", "0")).resultado, { estado: "alterada", revisao: 1 });
+  assert.ok((await executar("consultar", "--papel", "dirigente")).resultado.regras
+    .some(({ permissao }) => permissao === "ler_pessoa_nome"));
+  assert.deepEqual((await executar("revogar", ...alvo, "--revisao", "1")).resultado, { estado: "alterada", revisao: 2 });
+});

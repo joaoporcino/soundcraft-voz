@@ -5,6 +5,7 @@ atrás de uma fonte injetável com `listar()` e `abrir(...)`; o sounddevice só 
 """
 
 import argparse
+import ctypes
 import importlib.util
 import json
 import os
@@ -87,7 +88,18 @@ def consultar_taxas(fonte, entrada, prazo):
 
     def consultar():
         try:
-            resposta.append([taxa for taxa in TAXAS_ESCUTA if fonte.aceita(entrada, taxa)])
+            # O driver ASIO do Windows carrega o dispositivo via COM na própria thread da consulta.
+            com = None
+            api = entrada.get("api")
+            if sys.platform == "win32" and isinstance(api, str) and api.casefold() == "asio":
+                com = ctypes.WinDLL("ole32")
+                if com.CoInitializeEx(None, 2) not in (0, 1):  # COINIT_APARTMENTTHREADED
+                    return
+            try:
+                resposta.append([taxa for taxa in TAXAS_ESCUTA if fonte.aceita(entrada, taxa)])
+            finally:
+                if com is not None:
+                    com.CoUninitialize()
         except Exception:  # noqa: BLE001 - sem resposta, a capacidade fica desconhecida
             pass
 

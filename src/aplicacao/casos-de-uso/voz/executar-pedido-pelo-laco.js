@@ -132,19 +132,20 @@ export async function interpretarPedidoPiloto({ config, pessoa, vinculo: entrada
   banco, processamentos, harness, montarContexto,
 }) {
   const vinculo = config ? config.pessoas.find(({ id }) => id === pessoa) : undefined;
-  const viaConferida = entrada?.pessoa === pessoa ? entrada.via : undefined;
-  const via = config && !vinculo ? undefined : vinculo?.canal_usb ?? viaConferida;
+  const atorEntrada = entrada?.ator?.tipo === "entrada" ? entrada.ator : undefined;
+  const viaConferida = atorEntrada || entrada?.pessoa === pessoa ? entrada?.via : undefined;
+  const via = config && !vinculo && !atorEntrada ? undefined : vinculo?.canal_usb ?? viaConferida;
   if (!via) return { estado: "recusado", motivo: "vinculo_microfone_usb_ausente" };
   const controles = typeof processamentos?.observarControles === "function";
   const consentimentoId = `autorizar-jev:${pedidoId}`;
   const { projetar, planejar, pelaEtapa, operacoesMesa, acl } = montarContexto({
-    operador: pessoa, controles, consentimentoId,
+    operador: atorEntrada ?? pessoa, controles, consentimentoId,
     autorizarEnvio: (envio) => autorizarJev === true && envio.pedidoId === pedidoId,
   });
   let candidatos;
   const escolha = await interpretarPedidoNoLaco({ texto, sinal }, {
     async projetar(pedido) {
-      if (config) {
+      if (config && vinculo) {
         candidatos = candidatosDoPiloto(config, vinculo, mesaId);
         return projetar({ pedido, ...candidatos });
       }
@@ -161,7 +162,7 @@ export async function interpretarPedidoPiloto({ config, pessoa, vinculo: entrada
       return contexto;
     },
     planejar(contexto) {
-      const proprio = config ? vinculo.aux_retorno : candidatos.proprio && Number(candidatos.proprio.slice(4));
+      const proprio = config && vinculo ? vinculo.aux_retorno : candidatos.proprio && Number(candidatos.proprio.slice(4));
       const dito = controles ? harness.analisarPedidoControle(texto, { canais: candidatos.canais, proprio }) : undefined;
       const citado = processamentos && harness.analisarPedidoProcessamento(restoDosControles(dito, texto));
       return planejarPiloto(contexto, { candidatos, processamentos, dito, citado, planejar, harness });
@@ -222,6 +223,6 @@ export async function executarPlanoDoLaco({ sinal, pelaEtapa, ...pedido }, { val
   const acoes = fila.execucoes.map(({ posicao, operacao_id, resultado }) => ({
     posicao, operacao_id, estado: resultado.estado, ...(resultado.motivo && { motivo: resultado.motivo }),
   }));
-  const resultado = { ...desfecho(fila, acoes), acoes };
+  const resultado = { ...desfecho(fila, acoes), acoes, ...(fila.pendentes?.length && { pendentes: fila.pendentes }) };
   return resultado.estado === "negado" ? { ...resultado, ...pelaEtapa?.() } : resultado;
 }

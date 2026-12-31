@@ -11,6 +11,9 @@ const FRASES = {
   1000: "mesa de som, aumenta meu retorno", 2000: "Mesa de som! abaixa o violão", 3000: "o violão está alto demais",
   4000: "atenção equipe, muta o baixo", 5000: "mesa de som",
   6000: "Aumentar o volume.", 6100: "do meu auxiliar", 6200: "do microfone verde",
+  6300: "fim do pedido", 6400: "do microfone verde, fim do pedido", 6500: "finalizar agora",
+  6600: "mesa de som, cadastrar João. Fim", 6700: "do", 6800: "pedido.",
+  9000: "confirmo", 9100: "cancelo", 9200: "não confirmo",
 };
 const ENTRADAS = [
   { identificador: "d1", nome: "Interface", api: "ASIO", canais: 2 },
@@ -45,7 +48,7 @@ function preparar({ ajustes, portas, vinculos = VINCULOS, entradas = ENTRADAS } 
   const residente = escutarPalavraDeAviso(
     { autorizarLocal: true, autorizarJev: true, maximoNaFila: 8, esperaMaximaMs: 1000, origem: "simulacao", ...ajustes },
     {
-      vinculos: { consultar: () => ({ revisao: 1, vinculos: structuredClone(estado.vinculos) }) },
+      vinculos: { consultar: () => ({ revisao: 1, palavraFim: estado.palavraFim, vinculos: structuredClone(estado.vinculos) }) },
       descoberta: { listar: () => criarCapturadorAudio({ backend }).listarEntradas() },
       criarCapturador: () => criarCapturadorAudio({ backend }),
       criarDetector: criarDetectorDeFala,
@@ -73,7 +76,7 @@ function preparar({ ajustes, portas, vinculos = VINCULOS, entradas = ENTRADAS } 
       marcarPedido: () => ({ confirmar: () => { estado.marcas += 1; } }),
       novoId: () => `pedido-${estado.eventos.length + 1}`,
       agora: () => estado.relogio,
-      aoEvento: (evento) => estado.eventos.push(evento),
+      aoEvento: (evento) => { estado.eventos.push(evento); return true; },
       ...portas,
     },
   );
@@ -118,6 +121,187 @@ const partida = (amplitude) => [pcm(400, amplitude), pcm(800)];
 const dito = (amplitude, antes = 200) => Buffer.concat([pcm(antes), pcm(400, amplitude), pcm(800)]);
 const PEDIDO = 3000;
 const CINCO = 5000;
+
+async function esperarConfirmacao(c, quantidade = 1) {
+  for (let i = 0; i < 500; i += 1) {
+    const eventos = c.estado.eventos.filter(({ tipo }) => tipo === "confirmacao_solicitada");
+    if (eventos.length >= quantidade) return eventos;
+    await esperar(2);
+  }
+  assert.fail("desafio de confirmação não anunciado");
+}
+
+test("VOZ-CONFIRMACAO: desafio não publicado impede a ação", async (t) => {
+  for (const aoEvento of [undefined, () => false, () => { throw new Error("saida_indisponivel"); }]) {
+    const efeitos = [];
+    const c = await escutando(t, { portas: {
+      aoEvento,
+      async executar(_comando, _sinal, _pedidoId, confirmar) {
+        if (await confirmar({ posicao: 1, operacao: "equipe_excluir", parametros: { id: "coral" } })) efeitos.push("coral");
+        return { estado: "recusado" };
+      },
+    } });
+    c.falar("d1", { 1: Buffer.concat([dito(1000), pcm(900)]) });
+    await c.residente.ocioso();
+    c.falar("d1", { 1: dito(9000) });
+    await c.residente.ocioso();
+    assert.deepEqual(efeitos, []);
+  }
+});
+
+test("VOZ-CONFIRMACAO: fala da mesma via aprova uma ação, sem interromper a transcrição", async (t) => {
+  const efeitos = [];
+  const c = await escutando(t, { portas: {
+    async executar(_comando, _sinal, _pedidoId, confirmar) {
+      if (await confirmar({ posicao: 1, operacao: "equipe_excluir", parametros: { id: "coral" } })) efeitos.push("coral");
+      return { estado: efeitos.length ? "concluido" : "recusado" };
+    },
+  } });
+  c.falar("d1", { 1: Buffer.concat([dito(1000), pcm(900)]) });
+  const [desafio] = await esperarConfirmacao(c);
+  assert.deepEqual({ pessoa: desafio.pessoa, via: desafio.via, posicao: desafio.posicao,
+    operacao: desafio.operacao, parametros: desafio.parametros },
+  { pessoa: "bia", via: 1, posicao: 1, operacao: "equipe_excluir", parametros: { id: "coral" } });
+  c.falar("d1", { 2: dito(9000) });
+  for (let i = 0; i < 500 && !c.estado.transcricoes.includes("confirmo"); i += 1) await esperar(2);
+  assert.deepEqual(efeitos, []);
+  c.falar("d1", { 1: dito(9000) });
+  await c.residente.ocioso();
+  assert.deepEqual(efeitos, ["coral"]);
+  assert.deepEqual(c.estado.interpretados, [["bia", "aumenta meu retorno"]]);
+});
+
+test("VOZ-CONFIRMACAO: apresentação assíncrona exige painel ainda visível ao confirmar", async (t) => {
+  for (const visivelAoConfirmar of [true, false]) {
+    const exibido = Promise.withResolvers();
+    const pediu = Promise.withResolvers();
+    const efeitos = [];
+    let visivel = true;
+    const c = await escutando(t, { portas: {
+      apresentarConfirmacao: () => { pediu.resolve(); return exibido.promise; },
+      async executar(_comando, _sinal, _pedidoId, confirmar) {
+        if (await confirmar({ posicao: 1, operacao: "equipe_excluir", parametros: { id: "coral" } })) efeitos.push("coral");
+        return { estado: efeitos.length ? "concluido" : "recusado" };
+      },
+    } });
+    c.falar("d1", { 1: Buffer.concat([dito(1000), pcm(900)]) });
+    await pediu.promise;
+    exibido.resolve({ exibido: true, vigente: () => visivel });
+    await esperar(20);
+    visivel = visivelAoConfirmar;
+    c.falar("d1", { 1: dito(9000) });
+    await c.residente.ocioso();
+    assert.deepEqual(efeitos, visivelAoConfirmar ? ["coral"] : []);
+  }
+});
+
+test("VOZ-CONFIRMACAO: uma resposta anterior ao desafio não autoriza nem vira pedido", async (t) => {
+  let liberar;
+  let entrou;
+  const aguardando = new Promise((resolve) => { liberar = resolve; });
+  const iniciou = new Promise((resolve) => { entrou = resolve; });
+  const efeitos = [];
+  const c = await escutando(t, { portas: {
+    async interpretar() { entrou(); await aguardando; return { estado: "comando", comando: {} }; },
+    async executar(_comando, _sinal, _pedidoId, confirmar) {
+      if (await confirmar({ posicao: 1, operacao: "evento_excluir", parametros: { id: "culto" } })) efeitos.push("culto");
+      return { estado: "concluido" };
+    },
+  } });
+  c.falar("d1", { 1: Buffer.concat([dito(1000), pcm(900)]) });
+  await iniciou;
+  c.falar("d1", { 1: dito(9000) });
+  liberar();
+  await esperarConfirmacao(c);
+  await esperar(20);
+  assert.deepEqual(efeitos, []);
+  c.falar("d1", { 1: dito(9000) });
+  await c.residente.ocioso();
+  assert.deepEqual(efeitos, ["culto"]);
+});
+
+test("VOZ-CONFIRMACAO: cada ação exige nova resposta e o cancelamento não produz efeito", async (t) => {
+  const efeitos = [];
+  const c = await escutando(t, { portas: {
+    async executar(_comando, _sinal, _pedidoId, confirmar) {
+      for (const [posicao, id] of [[1, "coral"], [2, "louvor"]]) {
+        if (await confirmar({ posicao, operacao: "equipe_excluir", parametros: { id } })) efeitos.push(id);
+        else break;
+      }
+      return { estado: "recusado" };
+    },
+  } });
+  c.falar("d1", { 1: Buffer.concat([dito(1000), pcm(900)]) });
+  await esperarConfirmacao(c);
+  c.falar("d1", { 1: dito(9000) });
+  await esperarConfirmacao(c, 2);
+  assert.deepEqual(efeitos, ["coral"]);
+  c.falar("d1", { 1: dito(9100) });
+  await c.residente.ocioso();
+  assert.deepEqual(efeitos, ["coral"]);
+});
+
+test("VOZ-CONFIRMACAO: outro pedido é transcrito, mas aguarda a execução em curso", async (t) => {
+  const efeitos = [];
+  const c = await escutando(t, { portas: {
+    async executar(comando, _sinal, _pedidoId, confirmar) {
+      if (comando.pessoa === "bia"
+        && !await confirmar({ posicao: 1, operacao: "evento_excluir", parametros: { id: "culto" } })) {
+        return { estado: "recusado" };
+      }
+      efeitos.push(comando.pessoa);
+      return { estado: "concluido" };
+    },
+  } });
+  c.falar("d1", { 1: Buffer.concat([dito(1000), pcm(900)]) });
+  await esperarConfirmacao(c);
+  c.falar("d1", { 2: Buffer.concat([dito(2000), pcm(900)]) });
+  for (let i = 0; i < 500 && !c.estado.transcricoes.includes(FRASES[2000]); i += 1) await esperar(2);
+  assert.deepEqual(efeitos, []);
+  assert.deepEqual(c.estado.interpretados, [["bia", "aumenta meu retorno"]]);
+  c.falar("d1", { 1: dito(9000) });
+  await c.residente.ocioso();
+  assert.deepEqual(efeitos, ["bia", "caio"]);
+});
+
+test("VOZ-CONFIRMACAO: negação explícita não é interpretada como confirmação", async (t) => {
+  const efeitos = [];
+  const c = await escutando(t, { portas: {
+    async executar(_comando, _sinal, _pedidoId, confirmar) {
+      if (await confirmar({ posicao: 1, operacao: "evento_excluir", parametros: { id: "culto" } })) efeitos.push("culto");
+      return { estado: "recusado" };
+    },
+  } });
+  c.falar("d1", { 1: Buffer.concat([dito(1000), pcm(900)]) });
+  await esperarConfirmacao(c);
+  c.falar("d1", { 1: dito(9200) });
+  await c.residente.ocioso();
+  assert.deepEqual(efeitos, []);
+  assert.deepEqual(c.estado.interpretados, [["bia", "aumenta meu retorno"]]);
+});
+
+test("VOZ-CONFIRMACAO: troca de vínculo, queda e encerramento recusam sem efeito", async (t) => {
+  for (const modo of ["origem", "queda", "encerramento"]) {
+    const efeitos = [];
+    const c = await escutando(t, { portas: {
+      async executar(_comando, _sinal, _pedidoId, confirmar) {
+        if (await confirmar({ posicao: 1, operacao: "evento_excluir", parametros: { id: "culto" } })) efeitos.push("culto");
+        return { estado: "recusado" };
+      },
+    } });
+    c.falar("d1", { 1: Buffer.concat([dito(1000), pcm(900)]) });
+    await esperarConfirmacao(c);
+    if (modo === "origem") {
+      c.estado.vinculos[0].canalMesa = 8;
+      c.falar("d1", { 1: pcm(100) });
+      await c.residente.ocioso();
+    } else if (modo === "queda") {
+      c.derrubar("d1");
+      await c.residente.ocioso();
+    } else await c.residente.encerrar();
+    assert.deepEqual(efeitos, [], modo);
+  }
+});
 
 test("PALAVRA-PAUSA: a fala seguinte da mesma via é o pedido, uma vez, se começar em até 5 s", async (t) => {
   const c = await escutando(t);
@@ -208,6 +392,78 @@ test("ORIGEM-SEM-PESSOA: vias ociosas e ambíguas são descartadas antes da tran
   await c.residente.ocioso();
   assert.equal(c.residente.contadores().sem_pessoa, 3);
   assert.deepEqual([c.estado.transcricoes, c.estado.interpretados, c.estado.historico, c.estado.eventos], [[], [], [], []]);
+});
+
+test("ORIGEM-SEM-PESSOA: política no padrão entrega ator da via sem inventar pessoa", async (t) => {
+  const entradaUsbMesa = { mesa: "ui", dispositivo: "Interface", api: "ASIO" };
+  const origem = { microfone: "verde", via: 11, situacao: "sem_pessoa" };
+  let evento = "evento-padrao";
+  const recebidos = [];
+  const c = await escutando(t, { entradas: [{ ...ENTRADAS[0], canais: 30 }], portas: {
+    vinculos: { consultar: () => ({ vinculos: [], entradaUsbMesa, origens: [origem], evento, revisoes: [1] }) },
+    autorizarEntradaPadrao: () => ({ habilitada: true, revisao: "politica-1",
+      entradas: [{ dispositivo: "Interface", api: "ASIO", via: 11 }] }),
+    async interpretar({ pessoa, vinculo, conferirEntrada }) {
+      recebidos.push({ pessoa, ator: vinculo.ator, confirmada: conferirEntrada(vinculo.ator) });
+      return { estado: "comando", comando: {} };
+    },
+    async executar() { return { estado: "concluido" }; },
+  } });
+  c.falar("d1", { 11: Buffer.concat([dito(1000), pcm(900)]) });
+  await c.residente.ocioso();
+  assert.equal(recebidos.length, 1);
+  assert.equal(recebidos[0].pessoa, undefined);
+  assert.deepEqual(recebidos[0].ator, { tipo: "entrada", dispositivo: "Interface", api: "ASIO", via: 11 });
+  assert.equal(recebidos[0].confirmada.situacao, "sem_pessoa");
+  evento = "evento-real";
+  c.falar("d1", { 11: Buffer.concat([dito(1000), pcm(900)]) });
+  await c.residente.ocioso();
+  assert.equal(recebidos.length, 2);
+});
+
+test("ORIGEM-SEM-PESSOA: renovar origem não mantém ator anterior quando pessoa da via muda", async (t) => {
+  const entradaUsbMesa = { mesa: "ui", dispositivo: "Interface", api: "ASIO" };
+  const origem = { microfone: "verde", via: 11, situacao: "sem_pessoa" };
+  let depois;
+  let interpretacoes = 0;
+  const c = await escutando(t, { entradas: [{ ...ENTRADAS[0], canais: 30 }], portas: {
+    vinculos: { consultar: () => ({ vinculos: [], entradaUsbMesa, origens: [origem], evento: "evento-padrao", revisoes: [1] }) },
+    autorizarEntradaPadrao: () => ({ habilitada: true, revisao: "politica-1",
+      entradas: [{ dispositivo: "Interface", api: "ASIO", via: 11 }] }),
+    async interpretar({ vinculo, conferirEntrada, renovarOrigem }) {
+      interpretacoes += 1;
+      origem.pessoa = "caio";
+      origem.situacao = "disponivel";
+      renovarOrigem();
+      depois = conferirEntrada(vinculo.ator);
+      return { estado: "recusado" };
+    },
+  } });
+  c.falar("d1", { 11: Buffer.concat([dito(1000), pcm(900)]) });
+  await c.residente.ocioso();
+  assert.equal(interpretacoes, 1);
+  assert.equal(depois, undefined);
+  assert.deepEqual(c.estado.executados, []);
+});
+
+test("ORIGEM-SEM-PESSOA: no padrão a via vinculada não depende da lista de pessoas do piloto", async (t) => {
+  let recebido;
+  const c = await escutando(t, { portas: {
+    vinculos: { consultar: () => ({ revisao: 1, vinculos: structuredClone(VINCULOS), evento: "evento-padrao" }) },
+    autorizarEntradaPadrao: () => ({ habilitada: true, revisao: "politica-1",
+      entradas: [{ dispositivo: "Interface", api: "ASIO", via: 1 }] }),
+    declarado: () => null,
+    async interpretar({ pessoa, vinculo, conferirEntrada }) {
+      recebido = { pessoa, ator: vinculo.ator, validada: conferirEntrada(vinculo.ator) };
+      return { estado: "comando", comando: {} };
+    },
+    async executar() { return { estado: "concluido" }; },
+  } });
+  c.falar("d1", { 1: Buffer.concat([dito(1000), pcm(900)]) });
+  await c.residente.ocioso();
+  assert.equal(recebido.pessoa, undefined);
+  assert.equal(recebido.ator.pessoa, undefined);
+  assert.equal(recebido.validada.situacao, "sem_pessoa");
 });
 
 test("ORIGEM-SEM-PESSOA: a captura exclui todas as identidades da via repetida mesmo sem marcação prévia", async (t) => {
@@ -590,38 +846,30 @@ test("PALAVRA-CONTINUACAO: som curto e sem fala não prolongam o prazo", async (
 });
 
 test("PALAVRA-CONTINUACAO: a primeira parte perdida encerra a espera, e o fim da frase não vira pedido", async (t) => {
-  for (const [contador, falha] of [
-    ["trecho_longo", parte(6000, 1200, 16_000)], ["falha_transcricao", parte(8000)],
-  ]) {
-    const avisos = [];
-    const c = await escutando(t, { portas: { aoDescarte: (motivo) => avisos.push(motivo) } });
-    for (let vez = 1; vez <= 2; vez += 1) {
-      c.falar("d1", { 1: Buffer.concat([dito(CINCO), falha, parte(6100)]) });
-      await c.fechar("d1");
-      const contadores = c.residente.contadores();
-      assert.deepEqual([textos(c), contadores[contador], contadores.pedido_incompleto, contadores.sem_palavra],
-        [[], vez, vez, vez], contador);
-    }
-    // A perda do pedido é avisada todas as vezes; os outros descartes, só na primeira.
-    assert.deepEqual(avisos.toSorted(), [contador, "pedido_incompleto", "pedido_incompleto", "sem_palavra"].toSorted());
-    // Depois da perda, a palavra vale de novo.
-    c.falar("d1", { 1: Buffer.concat([dito(CINCO), parte(6100)]) });
+  const avisos = [];
+  const c = await escutando(t, { portas: { aoDescarte: (motivo) => avisos.push(motivo) } });
+  for (let vez = 1; vez <= 2; vez += 1) {
+    c.falar("d1", { 1: Buffer.concat([dito(CINCO), parte(8000), parte(6100)]) });
     await c.fechar("d1");
-    assert.equal(textos(c).length, 1);
+    const contadores = c.residente.contadores();
+    assert.deepEqual([textos(c), contadores.falha_transcricao, contadores.pedido_incompleto, contadores.sem_palavra],
+      [[], vez, vez, vez]);
   }
+  // A perda do pedido é avisada todas as vezes; os outros descartes, só na primeira.
+  assert.deepEqual(avisos.toSorted(), ["falha_transcricao", "pedido_incompleto", "pedido_incompleto", "sem_palavra"].toSorted());
+  // Depois da perda, a palavra vale de novo.
+  c.falar("d1", { 1: Buffer.concat([dito(CINCO), parte(6100)]) });
+  await c.fechar("d1");
+  assert.equal(textos(c).length, 1);
 });
 
 test("PALAVRA-CONTINUACAO: a falha de uma parte descarta o pedido inteiro sem chamar o intérprete", async (t) => {
-  for (const [contador, falha] of [
-    ["trecho_longo", parte(6100, 1200, 16_000)], ["falha_transcricao", parte(8000)],
-  ]) {
-    const c = await escutando(t);
-    c.falar("d1", { 1: Buffer.concat([dito(CINCO), parte(6000), falha]) });
-    await c.fechar("d1");
-    const contadores = c.residente.contadores();
-    assert.deepEqual([textos(c), c.estado.historico, contadores[contador], contadores.pedido_incompleto, contadores.pedidos],
-      [[], [], 1, 1, 0], contador);
-  }
+  const falha = await escutando(t);
+  falha.falar("d1", { 1: Buffer.concat([dito(CINCO), parte(6000), parte(8000)]) });
+  await falha.fechar("d1");
+  const contadores = falha.residente.contadores();
+  assert.deepEqual([textos(falha), falha.estado.historico, contadores.falha_transcricao, contadores.pedido_incompleto, contadores.pedidos],
+    [[], [], 1, 1, 0]);
   // Fila cheia: a perda é conhecida antes de a primeira parte ser transcrita.
   const cheia = transcricaoPresa();
   const c = await escutando(t, { ajustes: { maximoNaFila: 1 }, portas: { transcrever: cheia.transcrever } });
@@ -638,13 +886,130 @@ test("PALAVRA-CONTINUACAO: a falha de uma parte descarta o pedido inteiro sem ch
   assert.deepEqual([textos(d), d.residente.contadores().espera_excedida, d.residente.contadores().pedido_incompleto], [[], 1, 1]);
 });
 
-test("PALAVRA-CONTINUACAO: o pedido em partes não passa de 15 s", async (t) => {
-  for (const [pausa, enviados, longos] of [[1000, 1, 0], [1200, 0, 1]]) {
+test("PALAVRA-CONTINUACAO: o pedido em partes pode passar de 15 s", async (t) => {
+  const c = await escutando(t);
+  c.falar("d1", { 1: Buffer.concat([dito(CINCO), parte(6000, 1200, 7000), parte(6100, 1200, 9000)]) });
+  await c.fechar("d1");
+  assert.deepEqual(textos(c), ["Aumentar o volume do meu auxiliar"]);
+  assert.equal(c.estado.executados.length, 1);
+});
+
+test("PALAVRA-CONTINUACAO: fala contínua longa é transcrita em blocos e vira um único pedido", async (t) => {
+  const c = await escutando(t);
+  c.falar("d1", { 1: Buffer.concat([pcm(300), pcm(14_700, 1000), pcm(15_000, 6100)]) });
+  await c.residente.ocioso();
+  assert.deepEqual(c.estado.transcricoes, [FRASES[1000], FRASES[6100]]);
+  assert.deepEqual(textos(c), []);
+  c.falar("d1", { 1: pcm(800) });
+  await c.fechar("d1");
+  assert.deepEqual(textos(c), ["aumenta meu retorno do meu auxiliar"]);
+  assert.equal(c.estado.executados.length, 1);
+  assert.equal(c.estado.historico.length, 1);
+  assert.equal(c.estado.transcricoes.length, 2);
+});
+
+test("PALAVRA-CONTINUACAO: o fim entre blocos só fecha o pedido depois do silêncio", async (t) => {
+  const c = await escutando(t, {
+    ajustes: { encerramento: "explicito" },
+    portas: {
+      async transcrever({ pcm: audio }) {
+        const texto = amplitudeDe(audio) === 1000 ? "mesa de som, aumenta meu retorno. Fim do" : "pedido.";
+        return { estado: "transcrito", texto };
+      },
+    },
+  });
+  c.falar("d1", { 1: Buffer.concat([pcm(300), pcm(14_700, 1000), pcm(15_000, 6100)]) });
+  await c.residente.ocioso();
+  assert.deepEqual([textos(c), c.estado.executados, c.estado.historico], [[], [], []]);
+  c.falar("d1", { 1: pcm(700) });
+  await c.residente.ocioso();
+  assert.deepEqual(textos(c), ["aumenta meu retorno"]);
+  assert.deepEqual(c.estado.executados, [["bia", "aumenta meu retorno"]]);
+  assert.equal(c.estado.historico.length, 1);
+});
+
+test("PALAVRA-CONTINUACAO: falha de um bloco descarta a fala inteira sem enviar o restante", async (t) => {
+  for (const amplitude of [8000, 7000]) {
     const c = await escutando(t);
-    c.falar("d1", { 1: Buffer.concat([dito(CINCO), parte(6000, 1200, 7000), parte(6100, pausa, 7000)]) });
+    c.falar("d1", { 1: Buffer.concat([
+      dito(CINCO), parte(6000), pcm(200), pcm(14_700, 6100), pcm(15_000, amplitude), pcm(1000, 2000), pcm(800),
+    ]) });
     await c.fechar("d1");
-    assert.deepEqual([textos(c).length, c.residente.contadores().trecho_longo], [enviados, longos], String(pausa));
+    assert.deepEqual([textos(c), c.estado.executados, c.estado.historico], [[], [], []]);
+    assert.equal(c.residente.contadores().pedido_incompleto, 1);
+    assert.ok(!c.estado.transcricoes.includes(FRASES[2000]));
+    c.falar("d1", { 1: dito(2000) });
+    await c.fechar("d1");
+    assert.deepEqual(textos(c), ["abaixa o violão"]);
   }
+  const lenta = transcricaoPresa();
+  const cheia = await escutando(t, { ajustes: { maximoNaFila: 1 }, portas: { transcrever: lenta.transcrever } });
+  cheia.falar("d1", { 1: Buffer.concat([pcm(300), pcm(14_700, 1000), pcm(15_000, 6100), pcm(1000, 2000), pcm(3000)]) });
+  lenta.liberar();
+  await cheia.residente.ocioso();
+  assert.equal(cheia.residente.contadores().fila_cheia, 1);
+  assert.deepEqual([textos(cheia), cheia.estado.executados], [[], []]);
+
+  const trocada = await escutando(t);
+  trocada.falar("d1", { 1: Buffer.concat([pcm(300), pcm(14_700, 1000)]) });
+  await trocada.residente.ocioso();
+  trocada.estado.evento = "ensaio";
+  trocada.falar("d1", { 1: Buffer.concat([pcm(1000, 2000), pcm(800)]) });
+  await trocada.fechar("d1");
+  assert.deepEqual([textos(trocada), trocada.estado.executados, trocada.estado.historico], [[], [], []]);
+  assert.equal(trocada.residente.contadores().invalidado, 1);
+});
+
+test("PALAVRA-CONTINUACAO: o fim dividido por pausas só conclui o pedido da mesma via", async (t) => {
+  const c = await escutando(t, { ajustes: { encerramento: "explicito" } });
+  c.falar("d1", { 1: dito(6600) });
+  await c.residente.ocioso();
+  assert.deepEqual([textos(c), c.estado.executados, c.estado.historico], [[], [], []]);
+  c.falar("d1", { 1: parte(6700, 9000), 2: dito(6800) });
+  await c.residente.ocioso();
+  assert.deepEqual([textos(c), c.estado.executados, c.estado.historico], [[], [], []]);
+  c.falar("d1", { 1: parte(6800, 6000) });
+  await c.residente.ocioso();
+  assert.deepEqual(textos(c), ["cadastrar João"]);
+  assert.deepEqual(c.estado.executados, [["bia", "cadastrar João"]]);
+  assert.equal(c.estado.historico.length, 1);
+});
+
+test("PALAVRA-CONTINUACAO: o fim sem conteúdo ou com nova palavra de aviso não executa a montagem antiga", async (t) => {
+  const c = await escutando(t, { ajustes: { encerramento: "explicito" } });
+  c.falar("d1", { 1: Buffer.concat([dito(CINCO), parte(6300), dito(6600), dito(CINCO), parte(6700), parte(6800)]) });
+  await c.residente.ocioso();
+  assert.deepEqual([textos(c), c.estado.executados, c.estado.historico], [[], [], []]);
+  assert.equal(c.residente.contadores().pedido_incompleto, 2);
+});
+
+test("PALAVRA-CONTINUACAO: encerramento explícito admite pausas livres e exige fim do pedido", async (t) => {
+  const c = await escutando(t, { ajustes: { encerramento: "explicito" } });
+  c.falar("d1", { 1: dito(CINCO) });
+  await c.residente.ocioso();
+  c.falar("d1", { 1: parte(6000, 12_000) });
+  await c.residente.ocioso();
+  c.falar("d1", { 1: parte(6100, 18_000), 2: dito(6300) });
+  await c.fechar("d1");
+  assert.deepEqual(textos(c), []);
+  c.falar("d1", { 1: parte(6400, 10_000) });
+  await c.residente.ocioso();
+  assert.deepEqual(textos(c), [EM_PARTES]);
+  c.falar("d1", { 1: Buffer.concat([dito(1000), parte(2000), parte(6300)]) });
+  await c.residente.ocioso();
+  assert.deepEqual(textos(c), [EM_PARTES, "abaixa o violão"]);
+  assert.equal(c.residente.contadores().pedido_incompleto, 1);
+  c.estado.palavraFim = "finalizar agora";
+  c.falar("d1", { 1: Buffer.concat([dito(1000), parte(6500)]) });
+  await c.residente.ocioso();
+  assert.deepEqual(textos(c), [EM_PARTES, "abaixa o violão", "aumenta meu retorno"]);
+  c.falar("d1", { 1: dito(1000) });
+  await c.residente.ocioso();
+  c.estado.palavraFim = "fim do pedido";
+  c.falar("d1", { 1: dito(6300) });
+  await c.residente.ocioso();
+  assert.equal(c.residente.contadores().invalidado, 1);
+  assert.equal(c.estado.executados.length, 3);
 });
 
 test("PALAVRA-CONTINUACAO: troca de origem ou de conexão entre as partes cancela o pedido", async (t) => {

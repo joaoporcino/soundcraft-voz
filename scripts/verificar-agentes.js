@@ -295,6 +295,11 @@ export function verificarAgentes(raiz = process.cwd()) {
       }
       if (corpo) textos.push({ ...contexto, corpo, deslocamento });
     } else if (arquivo === HOOKS) verificarHooks(lerJson(ler, arquivo), inventario, donos, ler, erro);
+    else if (arquivo === '.codex/config.toml') {
+      if (!/^\s*model_post_turn_compact_threshold_percent\s*=\s*(?:100|[1-9]?\d)\s*$/.test(conteudo)) {
+        erro('configuracao-codex', 'Use apenas model_post_turn_compact_threshold_percent com inteiro de 0 a 100.');
+      }
+    }
     else if (/^\.githooks\/(?:pre-commit|pre-push)$/.test(arquivo)) {
       if (!conteudo.startsWith('#!/bin/sh\n')) erro('hook-git', 'Use a entrada portátil com shebang /bin/sh.');
       textos.push({ ...contexto, corpo: conteudo });

@@ -149,7 +149,7 @@ Nos dois tipos, `pedido_id` identifica o registro e é aceito pelo filtro `--ped
 
 As ações seguem a ordem e param na primeira não concluída. O `resultado` do pedido é o dessa ação, e as posições concluídas antes continuam em `acoes`, o que representa o desfecho parcial. Ações não tentadas não aparecem.
 
-`referencias` guarda somente `id`, `evento`, `pessoa`, `equipamento`, `participante`, `papel`, `equipe`, `uso`, `ocorrencia`, `mesa` e `dono` (IDs) e `canal` e `entrada` (números). Qualquer outro parâmetro é descartado.
+O formato aceita em `referencias` somente `id`, `evento`, `pessoa`, `equipamento`, `participante`, `papel`, `equipe`, `uso`, `ocorrencia`, `mesa` e `dono` (IDs) e `canal` e `entrada` (números). Qualquer outro parâmetro é descartado. Novos registros de cadastro por voz gravam esse objeto vazio: a consulta do histórico ainda não filtra cada referência pela ACL do leitor. Linhas anteriores continuam legíveis no formato existente.
 
 Sem registro disponível o pedido é `recusado` com `registro_indisponivel`, sem executar nada e sem linha. Disponível significa: histórico configurado, evento atual lido com sucesso, terminal local (a mesma condição de gravação do piloto) e arquivo e trava que aceitam escrita. Falha ao gravar depois da execução mantém o resultado, acrescenta `registro: falha_registro` e não repete a ação. A gestão local pela CLI e pela TUI não depende do registro. O caso de uso é [executar cadastro por voz](../../aplicacao/casos/voz/executar-cadastro-voz.md).
 
@@ -207,7 +207,7 @@ Na mesma escrita protegida por trava, o [documento de cadastros](../eventos/cale
 
 ### Dados pessoais
 
-Entram `pessoa_id`, os IDs de papéis e os IDs e números listados em `referencias`. Nomes, apelidos, contatos, descrições, transcrição, áudio e resposta bruta do provedor não entram. Os IDs seguem a mesma retenção de 30 dias.
+Entram `pessoa_id` e os IDs de papéis; linhas anteriores também podem conter os IDs e números listados em `referencias`. Nomes, apelidos, contatos, descrições, transcrição, áudio e resposta bruta do provedor não entram. Os IDs seguem a mesma retenção de 30 dias.
 
 ## Consulta e análise
 

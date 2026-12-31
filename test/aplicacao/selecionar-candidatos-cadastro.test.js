@@ -44,9 +44,15 @@ async function selecionar(banco, pessoa) {
   const permitir = criarPermissaoCadastroVoz({ banco, pessoa });
   const consultados = [];
   const listar = listaDeCandidatos(banco);
+  const retrato = permitir.projetar();
   const resultado = await selecionarCandidatosCadastro({ operacoes: PROJETADAS }, {
-    permitido: (id) => permitir(REGISTROS.find((registro) => registro.id === id)),
-    listar: (tipo) => { consultados.push(tipo); return listar(tipo); },
+    permitido: (id) => retrato.permitido(REGISTROS.find((registro) => registro.id === id)),
+    campos: () => new Set([
+      ...["nome", "id"].filter((campo) => retrato.podeLerCampo("equipamento", campo)),
+      ...["ativo", "modelo"].filter((campo) => retrato.podeLerCampo("equipamento", campo)).map((campo) => `equipamento.${campo}`),
+      ...(retrato.podeLerCampo("instalacao", "mesa") ? ["instalacao.mesa"] : []),
+    ]),
+    listar: (tipo, campos) => { consultados.push(tipo); return listar(tipo, campos); },
   });
   return { resultado, consultados };
 }
@@ -58,19 +64,46 @@ test("VOZ-CADASTROS C2: o ator é a pessoa da via capturada, nunca outra", () =>
   assert.equal(atorDaEntradaDoPiloto(config, "bia"), undefined);
 });
 
+test("VOZ-PORTAS: código autorizado permite seleção sem liberar id do equipamento", async () => {
+  const tipo = "modelo.porta_equipamento";
+  const operacoes = [{ id: "conectar", parametros: [{ tipo: "referencia", restricoes: { tipo } }] }];
+  const campos = new Set(["porta.codigo", "porta.equipamento", "equipamento.nome", "equipamento.ativo", "equipamento.modelo"]);
+  let leituras = 0;
+  const selecionar = () => selecionarCandidatosCadastro({ operacoes }, {
+    permitido: () => true, campos: () => campos,
+    listar: () => { leituras += 1; return [{ id: "AUX1", rotulo: "AUX1 Mesa" }]; },
+  });
+  assert.equal((await selecionar()).cadastros[tipo].length, 1);
+  campos.delete("porta.equipamento");
+  assert.deepEqual((await selecionar()).cadastros[tipo], []);
+  assert.equal(leituras, 1);
+});
+
 test("VOZ-CADASTROS C2: a ACL do evento decide operações e candidatos pelos perfis iniciais", async (t) => {
   const banco = preparar(t);
   const administrador = await selecionar(banco, "ana");
   assert.equal(administrador.resultado.estado, "selecionado");
   assert.deepEqual(administrador.resultado.operacoes.map(({ id }) => id), OPERACOES);
-  // Só o ativo, sem a mesa, com o nome de quem o usa no rótulo local.
+  // Só o ativo, sem a mesa, com os campos de identificação autorizados.
   assert.deepEqual(administrador.resultado.cadastros,
-    { "modelo.equipamento": [{ id: "mic", rotulo: "Microfone azul sem fio Bia Dias" }] });
+    { "modelo.equipamento": [{ id: "mic", rotulo: "Microfone mic" }] });
 
   for (const pessoa of ["davi", "bia"]) {
     const { resultado, consultados } = await selecionar(banco, pessoa);
     assert.deepEqual(resultado, { estado: "recusado", motivo: "nada_concedido" }, pessoa);
     assert.deepEqual(consultados, []);
+  }
+});
+
+test("VOZ-CANDIDATOS: sem concessão de campo, erro ou porta ausente não lê candidatos", async () => {
+  for (const campos of [() => new Set(), () => { throw new Error("acl indisponível"); }, undefined]) {
+    let leituras = 0;
+    const resultado = await selecionarCandidatosCadastro({ operacoes: PROJETADAS }, {
+      permitido: () => true, campos, listar: () => { leituras += 1; return []; },
+    });
+    assert.equal(resultado.estado, "selecionado");
+    assert.deepEqual(resultado.cadastros, { "modelo.equipamento": [] });
+    assert.equal(leituras, 0);
   }
 });
 

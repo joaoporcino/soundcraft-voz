@@ -59,6 +59,21 @@ test("aplica nível absoluto apenas ao envio autorizado", async () => {
   assert.equal(c.estado().escritas, 1);
 });
 
+test("ator de entrada passa pela ACL antes de ler e escrever; ator malformado não chama portas", async () => {
+  const c = cenario();
+  const ator = Object.freeze({ tipo: "entrada", dispositivo: "Interface", api: "ASIO", via: 2 });
+  const chamadas = [];
+  c.acesso.permite = async (pedido) => { chamadas.push(pedido); return pedido.ator === ator; };
+  assert.equal((await executarFaderEnvioSimulado({ ...c.pedido(), ator })).estado, "aplicado_simulado");
+  assert.deepEqual(chamadas.map(({ ator: recebido, operacao, alvo: destino }) => [recebido, operacao, destino]),
+    [[ator, "nivel_envio", alvo], [ator, "nivel_envio", alvo]]);
+  const recusado = cenario();
+  const malformado = { tipo: "entrada", dispositivo: "Interface", api: "ASIO", via: 0 };
+  assert.equal((await executarFaderEnvioSimulado({ ...recusado.pedido(), ator: malformado })).estado, "invalido");
+  assert.deepEqual(recusado.etapas, []);
+  assert.equal(recusado.estado().escritas, 0);
+});
+
 test("recusa dados inválidos, permissão ausente e falha do acesso sem leitura/escrita", async () => {
   const c = cenario();
   for (const alteracao of [

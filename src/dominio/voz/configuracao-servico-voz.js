@@ -1,3 +1,5 @@
+export const PERFIS_AUDIO_PARAKEET = Object.freeze(["original", "ganho", "ganho-compressao", "adaptativo"]);
+
 const caminho = (valor) => typeof valor === "string" && valor.trim() !== "" && valor.length <= 4096
   && !/[\p{Cc}\u2028\u2029]/u.test(valor);
 const fracao = (valor) => Number.isFinite(valor) && valor >= 0 && valor <= 1;
@@ -5,6 +7,7 @@ const positivo = (valor) => Number.isSafeInteger(valor) && valor > 0;
 
 const transcricao = { python: caminho, modelo: caminho };
 const interpretacao = {
+  // maximoAcoes permanece no documento para leitura e edição pela CLI legada.
   confiancaMinima: fracao, maximoAcoes: positivo, limiarSim: fracao, limiarNao: fracao,
   passo: (valor) => positivo(valor) && valor <= 100,
 };
@@ -26,8 +29,8 @@ export function camposInvalidosVoz(valores) {
   return invalidos;
 }
 
-export function motivoDosLimitesDeVoz({ limiaresNoul, confiancaMinima, maximoAcoes } = {}, cadastro = true) {
-  const valores = { confiancaMinima, maximoAcoes };
+export function motivoDosLimitesDeVoz({ limiaresNoul, confiancaMinima } = {}, cadastro = true) {
+  const valores = { confiancaMinima };
   if (cadastro) Object.assign(valores, { limiarSim: limiaresNoul?.sim, limiarNao: limiaresNoul?.nao });
   if (Object.values(valores).includes(undefined)) return "limites_de_voz_ausentes";
   return camposInvalidosVoz(valores).length ? "limites_de_voz_invalidos" : null;
@@ -68,7 +71,7 @@ export function alterarServicoVoz(atual, { revisao, limpar = [], ...valores }) {
 export function descreverServicoVoz(servico, credencialJev, efetiva = servico) {
   const valores = { ...efetiva.transcricao, ...efetiva.interpretacao };
   const invalidos = camposInvalidosVoz(valores);
-  const comuns = ["python", "modelo", "confiancaMinima", "maximoAcoes"].filter((nome) => valores[nome] === undefined);
+  const comuns = ["python", "modelo", "confiancaMinima"].filter((nome) => valores[nome] === undefined);
   if (credencialJev !== "presente") comuns.push("credencialJev");
   const faltam = (campos) => [...comuns, ...campos.filter((nome) => valores[nome] === undefined)];
   return { ...servico, credencialJev, invalidos, faltam: { escutar: faltam(["passo"]), cadastrar: faltam(["limiarSim", "limiarNao"]) } };

@@ -2,7 +2,7 @@
 nome: "Plano de execução"
 resumo: "Marcos, frentes em andamento, bloqueios e próximos passos da reconstrução, gerados a partir de docs/estado/estado.json."
 status: "em_construcao"
-ultima_alteracao: "2026-12-25"
+ultima_alteracao: "2026-12-30"
 links_referencia: ["estado/estado.json","estado/README.md","estado/entregas.md","suas-pendencias.md","arquitetura.md","historico/README.md"]
 ---
 
@@ -17,11 +17,14 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado/estado.json
 | M1 | 27 | 25 | 4 | 0 | 25 | 1 | 0/6 |
 | M2 | 13 | 13 | 2 | 0 | 10 | 6 | 4/5 |
 | M3 | 10 | 10 | 0 | 0 | 10 | 0 | 1/5 |
-| M4 | 9 | 7 | 0 | 0 | 9 | 0 | 0/4 |
+| M4 | 10 | 8 | 0 | 0 | 10 | 0 | 0/4 |
 | M5 | 1 | 1 | 0 | 0 | 1 | 0 | 0/4 |
 | M6 | 8 | 2 | 0 | 0 | 2 | 0 | 0/7 |
+| M7 | 4 | 0 | 0 | 0 | 0 | 0 | 0/4 |
 
 Implementada indica nível simulado ou superior. As colunas se sobrepõem. O aceite exige revisão das evidências de cada critério.
+
+Entregas legadas sem marco e sem justificativa (47) — SOUNDCRAFT-CONEXAO, SOUNDCRAFT-PONTOS-ENVIO, SOUNDCRAFT-MUTE-ENVIO-ADAPTER, SOUNDCRAFT-PAN, SOUNDCRAFT-PROCESSAMENTOS, SOUNDCRAFT-FX-PATCH-MATRIZ, MESA-SIMULADA, MESA-FADER-ENVIO-SIMULADO, MESA-PREPOS-SIMULADO, ACL-CAMPOS, PERSIST-PESSOAS, PERSIST-EQUIPES, PERSIST-EQUIPAMENTOS, CADASTRO-PESSOAS-EQUIPES, CADASTRO-EQUIPAMENTOS, CADASTRO-EVENTOS, DOMINIO-PESSOAS, DOMINIO-EQUIPAMENTOS, DOMINIO-EVENTOS, INTERFACE-WEB, HARNESS-PROPOSTA-MUTE, JEV-RETORNO-EXPERIMENTAL, INSTALADOR, INFRA-GOVERNANCA, INFRA-GOVERNANCA-P0, INFRA-GOVERNANCA-P1-SKILLS, INFRA-GOVERNANCA-P1-VALIDACAO, INFRA-GOVERNANCA-P2, INFRA-GOVERNANCA-P3, INFRA-CI, INFRA-DOCS-CHECK, INFRA-HOOK-METAS, INFRA-ESTADO, INFRA-EAP-DOCS, INFRA-ADERENCIA, INFRA-FRONTEIRAS, INFRA-ANCORAS, INFRA-SEGURANCA, INFRA-LINT, PILOTO-DIAG-PEDAL, PILOTO-CAPTURA-PEDAL, PILOTO-MUTE-FALA, ORGANIZACAO-APLICACAO, SOUNDCRAFT-CONTROLES, SOUNDCRAFT-CONTROLES-MESA, API-LOCAL, HOLYRICS-MODULO.
 
 **M1 em foco** · Pendências abertas vinculadas ao trabalho restante — PU-01, PU-04, PU-10, PU-12, PU-19, PU-20, PU-21, PU-27.
 
@@ -116,7 +119,7 @@ A aplicação registra operações tipadas de mute e fader de canal e envio. A C
 | [EXECUTOR-MUTE-ENVIO](estado/entregas.md#executor-mute-envio) | Executor isolado de mute de envio | ci | bloqueado |
 | [INTERFACE-DISPATCH](estado/entregas.md#interface-dispatch) | Despachante de operações das interfaces | ci | pausado |
 | [MESA-MUTE-CONTRIBUICOES](estado/entregas.md#mesa-mute-contribuicoes) | Mute de um canal nas mixagens selecionadas | ci | proximo |
-| [GESTAO-CADASTROS-CLI](estado/entregas.md#gestao-cadastros-cli) | Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI | ci | concluido |
+| [GESTAO-CADASTROS-CLI](estado/entregas.md#gestao-cadastros-cli) | Gestão de papéis, pessoas, equipes, equipamentos e eventos pela CLI | simulado | concluido |
 | [MESA-PATCH-CADASTRO](estado/entregas.md#mesa-patch-cadastro) | Cadastro confirmado do patch observado | ci | proximo |
 | [SOUNDCRAFT-PORTA-OPERACOES](estado/entregas.md#soundcraft-porta-operacoes) | Porta de nível e mute sobre a mesa simulada, na CLI e no terminal | simulado | proximo |
 
@@ -167,6 +170,7 @@ Estender o piloto aos músicos do evento com captura pela porta comum, origem de
 | [ACL-UNICA](estado/entregas.md#acl-unica) | ACL como única regra de acesso, com alcance resolvido pelos cadastros | simulado | proximo |
 | [VOZ-PALAVRA-DE-AVISO](estado/entregas.md#voz-palavra-de-aviso) | Escuta contínua dos microfones com palavra de aviso configurável | simulado | proximo |
 | [VOZ-ORIGEM](estado/entregas.md#voz-origem) | Voz pelo USB da mesa segue quem usa o microfone no evento | simulado | proximo |
+| [MESA-PATCH-CONFERENCIA-ABERTURA](estado/entregas.md#mesa-patch-conferencia-abertura) | Conferência do patch salvo com a mesa na abertura | simulado | proximo |
 
 ### M5 — Terminal administrativo em Ink (proximo)
 
@@ -208,6 +212,24 @@ Ajudar o operador a equalizar os canais em modo sugestão, com aprovação e des
 | [EQ-AVISO-MICROFONIA](estado/entregas.md#eq-aviso-microfonia) | Aviso de microfonia por detector clássico (etapa 4) | simulado | proximo |
 | [EQ-EXPERIMENTO-REDE](estado/entregas.md#eq-experimento-rede) | Experimento com rede para ajuste de EQ (etapa 5) | proposto | proximo |
 
+### M7 — Preparação do evento por voz e presets por pessoa (proximo)
+
+Preparar um evento com um único comando de voz, com pessoas, microfones, retornos e instrumentos resolvidos sem ambiguidade pelo cadastro, e guardar e reaplicar o som de cada pessoa por microfone. Registrado por pedido explícito do usuário em 30/12/2026; não muda a prioridade do marco atual.
+
+**Critérios de saída:**
+
+- [ ] **CADASTRO-SEM-AMBIGUIDADE** — Pessoa e equipamento resolvidos por nome completo, apelido, atributo e conjunto, com aviso ao salvar nome ambíguo e dúvida sem escrita quando restar mais de um alvo (Evidência exigida — ci)
+- [ ] **COMANDO-LONGO** — A frase de referência e suas variações, com nome ausente, homônimo, ordem trocada e erro de transcrição, geram o plano correto ou pendências explícitas, sem gravar alvo errado (Evidência exigida — ci)
+- [ ] **PRESET-PESSOA** — Preset capturado, vinculado a pessoa e microfone, aplicado com resumo e desfeito, com falha parcial informada; conferido na Ui24R com restauração observada (Evidência exigida — ci, fisico)
+- [ ] **PRESET-NATIVO-DECISAO** — Protocolo dos presets nativos documentado com captura e decisão de expandir o fork ou descartar (Evidência exigida — documental)
+
+| ID | Título | Nível | Andamento |
+| --- | --- | --- | --- |
+| [CADASTRO-APELIDOS-CONJUNTOS](estado/entregas.md#cadastro-apelidos-conjuntos) | Apelidos e conjuntos de equipamentos no cadastro | contrato | proximo |
+| [VOZ-COMANDO-LONGO](estado/entregas.md#voz-comando-longo) | Preparação do evento em um único comando de voz | proposto | proximo |
+| [PRESET-PESSOA-MICROFONE](estado/entregas.md#preset-pessoa-microfone) | Preset do sistema por pessoa e microfone | proposto | proximo |
+| [SOUNDCRAFT-PRESETS-NATIVOS](estado/entregas.md#soundcraft-presets-nativos) | Pesquisa dos presets nativos da Ui24R para o fork | proposto | proximo |
+
 ## Próximos fora de marcos
 
 | ID | Título | Nível | Depende de |
@@ -220,7 +242,7 @@ Ajudar o operador a equalizar os canais em modo sugestão, com aprovação e des
 | [INFRA-ADERENCIA](estado/entregas.md#infra-aderencia) | Verificação de aderência entre contrato, código e testes | ci | INFRA-ESTADO, JEV-TRANSPORTE |
 | [INFRA-CI](estado/entregas.md#infra-ci) | Integração contínua em Windows e Linux | ci |  |
 | [INFRA-EAP-DOCS](estado/entregas.md#infra-eap-docs) | EAP de implementação por documento | ci | INFRA-ESTADO |
-| [INFRA-ESTADO](estado/entregas.md#infra-estado) | Verificador de estado e vistas geradas | ci |  |
+| [INFRA-ESTADO](estado/entregas.md#infra-estado) | Verificador de estado e vistas geradas | simulado |  |
 | [INFRA-GOVERNANCA](estado/entregas.md#infra-governanca) | Governança dos quatro pilares no CI e no desenvolvimento com agentes | proposto | INFRA-CI, INFRA-ADERENCIA, INFRA-FRONTEIRAS |
 | [INSTALACAO-CONEXAO-PORTAS](estado/entregas.md#instalacao-conexao-portas) | Conexão entre portas de equipamentos na CLI e no terminal | simulado | CADASTRO-INSTALACAO-JSON, GESTAO-CADASTROS-CLI, INTERFACE-TUI |
 | [INSTALACAO-VINCULO-ENTRADA](estado/entregas.md#instalacao-vinculo-entrada) | Vínculo de equipamento com a entrada da mesa na CLI e no terminal | ci | CADASTRO-INSTALACAO-JSON, GESTAO-CADASTROS-CLI, MESA-PATCH-CADASTRO, INTERFACE-TUI |

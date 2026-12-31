@@ -1,4 +1,5 @@
 import { criarIntencaoNivel } from "../../../dominio/mesa/envio.js";
+import { atorDeAcessoValido } from "../../../dominio/acesso/ator.js";
 
 function texto(valor) {
   return typeof valor === "string" && valor.trim() !== "";
@@ -12,7 +13,7 @@ function alvoValido(alvo) {
 // Acesso e mesa chegam por portas injetadas. Consumidores: o executor de operações e o ajuste do retorno simulado.
 export async function executarFaderEnvioSimulado({ ator, alvo, nivel, sinal, acesso, mesa } = {}) {
   const relativo = nivel?.variacao !== undefined;
-  if (!texto(ator) || !alvoValido(alvo) || nivel === null || typeof nivel !== "object"
+  if (!atorDeAcessoValido(ator) || !alvoValido(alvo) || nivel === null || typeof nivel !== "object"
     || Array.isArray(nivel) || !Number.isFinite(relativo ? nivel.variacao : nivel.valor) || !texto(nivel.unidade)) {
     return { estado: "invalido" };
   }

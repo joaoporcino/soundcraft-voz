@@ -7,7 +7,7 @@ links_referencia: ["../equipamentos/equipamento-conector.md", "conexao-portas.md
 ---
 ## Situação atual
 
-- Estado: Modelo proposto; classe e persistência não implementadas.
+- Estado: O cadastro JSON aceita dados legados `vias` com `numero`, `pontoPalco` e `pontoLadoMesa` e valida a referência às portas. Operações genéricas de via, a representação neutra e o cálculo de percurso continuam propostos.
 - Integração: Relacionado aos contratos indicados; não comprova mudança no sistema existente.
 - Validação: Conferência documental das decisões do usuário e fontes referenciadas; sem teste físico, driver ou verificação funcional.
 
@@ -74,6 +74,8 @@ Correspondência proposta entre portas de um equipamento conector, para represen
 ## Regras e pendências
 
 Uma via pode envolver mais de duas portas, como em uma derivação, sem assumir que sinais de várias fontes possam ser combinados. Percorrer a relação em ambos os sentidos para consulta não comprova transporte nos dois sentidos. Associação entre porta e via, caminhos, isolamento, compatibilidade e compartilhamento precisam ser definidos por tipo de equipamento.
+
+Para o primeiro recorte da medusa descrita pelo usuário, propõe-se `vias: [{ numero, extremidadeA, extremidadeB }]`, com número inteiro positivo único por equipamento e duas referências textuais a códigos de portas distintas do mesmo equipamento, além de dados opcionais do conector em cada porta. `A` e `B` são identificadores neutros, sem significado de localização ou sentido. Os dados legados com `pontoPalco` e `pontoLadoMesa` continuam legíveis; cada via usa exatamente uma das duas formas, sem misturá-las. Uma migração explícita pode preservar os IDs antigos como A e B, mas não deve inferir gênero ou localização física a partir deles. Uma via neutra não contém direção permanente, e omissão de dados continua significando desconhecido. A representação proposta ainda não está implementada.
 
 Tipos são conceituais: identidade, obrigatoriedade, nulidade, operações, mecanismo/esquema de persistência e transações não estão prontos para implementação. Ausência de informação não comprova estado, permissão ou ligação.
 

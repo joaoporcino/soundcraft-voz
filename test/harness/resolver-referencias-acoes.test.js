@@ -106,3 +106,30 @@ test("não altera ações, catálogo ou contexto", () => {
   resolverReferenciasAcoes(acoes, catalogo, contexto);
   assert.deepEqual({ acoes, catalogo, contexto }, originals);
 });
+
+test("VOZ-REFERENCIA: equipamento criado serve à consulta, mas não ao tipo inverso ou outra operação", () => {
+  const criar = { id: "equipamento_cadastrar", cria: "modelo.equipamento", parametros: [] };
+  const consulta = { id: "equipamento_consultar", parametros: [
+    { nome: "id", tipo: "referencia", obrigatorio: true, restricoes: { tipo: "modelo.equipamento_consultavel" } },
+  ] };
+  const acao = (operacao_id, tipo) => ({ posicao: 2, operacao_id, parametros: { id: { tipo, acao: 1 } } });
+  const origem = { posicao: 1, operacao_id: criar.id, parametros: {} };
+  const contexto = { entidades: [] };
+  const catalogo = { operacoes: [criar, consulta] };
+  const boa = resolverReferenciasAcoes([origem, acao(consulta.id, "modelo.equipamento_consultavel")], catalogo, contexto);
+  assert.equal(boa.valido, true);
+  assert.equal(boa.acoes[1].referencias[0].acao, 1);
+
+  const outra = { ...consulta, id: "equipamento_alterar" };
+  const indevida = resolverReferenciasAcoes([origem, acao(outra.id, "modelo.equipamento_consultavel")],
+    { operacoes: [criar, outra] }, contexto);
+  assert.equal(indevida.erro, "referencia_a_acao_incompativel");
+
+  const criadorInvertido = { ...criar, cria: "modelo.equipamento_consultavel" };
+  const escrita = { ...consulta, id: "equipamento_alterar", parametros: [
+    { nome: "id", tipo: "referencia", obrigatorio: true, restricoes: { tipo: "modelo.equipamento" } },
+  ] };
+  const inversa = resolverReferenciasAcoes([origem, acao(escrita.id, "modelo.equipamento")],
+    { operacoes: [criadorInvertido, escrita] }, contexto);
+  assert.equal(inversa.erro, "referencia_a_acao_incompativel");
+});

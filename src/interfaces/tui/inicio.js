@@ -1,7 +1,8 @@
-import { createElement as h, useState } from "react";
+import { createElement as h, useEffect, useState } from "react";
 import { Box, Text, useApp, useInput } from "ink";
 import { Menu, mover, passoDeFoco, posicaoDigitada, Quadro, Tela, Titulo, useLayout } from "./componentes.js";
 import { useConsulta, useOperacoes } from "./contexto.js";
+import { situacaoConferenciaPatch } from "./conferencia-patch-texto.js";
 import { situacaoEventoAtual } from "./calendario.js";
 import { operacoesDaMesa } from "./mesa.js";
 import { classificar, limpar } from "./desfechos.js";
@@ -48,6 +49,13 @@ export function TelaInicio({ ativo, aviso: recebido, abrir }) {
   const { compacto, linhas, moldura } = useLayout();
   const [cursor, setCursor] = useState(0);
   const [aviso, setAviso] = useState("");
+  const [patch, setPatch] = useState();
+  useEffect(() => {
+    // Ao voltar de outra tela, o cadastro do patch ou da conexão pode ter mudado.
+    porta.reconferirPatch?.();
+    return porta.observarPatch?.((resultado) => setPatch(resultado));
+  }, [porta]);
+  const revisavel = ["divergente", "sem_patch_salvo"].includes(patch?.estado);
 
   const motivoIndisponivel = (area) => {
     const disponivel = area.chave === "mesa" ? operacoesDaMesa(porta).length > 0
@@ -77,6 +85,7 @@ export function TelaInicio({ ativo, aviso: recebido, abrir }) {
       return setCursor((atual) => mover(atual, passo, itens.length));
     }
     if (entrada === "a") return abrir("evento-atual");
+    if (entrada === "p" && revisavel) return abrir("patch-revisao");
     const posicao = posicaoDigitada(entrada, AREAS.length);
     if (posicao >= 0) {
       setAviso("");
@@ -95,14 +104,15 @@ export function TelaInicio({ ativo, aviso: recebido, abrir }) {
     cabecalho: h(Box, { flexDirection: compacto ? "column" : "row", columnGap: 4 },
       h(Titulo, null, "SOUNDCRAFT — INÍCIO"),
       h(Text, null, "Terminal local: acesso administrativo")),
-    teclas: "Setas/Tab: mover · Enter ou número: abrir · a: evento atual · Esc ou q: sair",
+    teclas: `Setas/Tab: mover · Enter ou número: abrir · a: evento atual${revisavel ? " · p: revisar patch" : ""} · Esc ou q: sair`,
     mensagens: [resposta?.explicacao && { tipo: "erro", texto: limpar(resposta.explicacao) },
       recebido, aviso && { tipo: "aviso", texto: aviso }],
   },
   h(Quadro, { titulo: compacto ? undefined : "SITUAÇÃO" },
     situacao("Cadastros", cadastros),
     situacao("Evento atual", situacaoEventoAtual(atual)),
+    patch && situacao("Patch da mesa", situacaoConferenciaPatch(patch)),
     compacto ? h(Text, null, "Mesa, áudio e voz: desconhecido")
       : [situacao("Mesa", desconhecido), situacao("Áudio e voz", desconhecido)]),
-  h(Menu, { itens, cursor, numerado: true, linhas: Math.max(3, linhas - (moldura ? 14 : 10)) }));
+  h(Menu, { itens, cursor, numerado: true, linhas: Math.max(3, linhas - (moldura ? 14 : 10) - (patch ? 1 : 0)) }));
 }

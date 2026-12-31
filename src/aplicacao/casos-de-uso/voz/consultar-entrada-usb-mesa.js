@@ -7,10 +7,9 @@ export function lerOrigens(banco, eventoAtual, aoIdentificar) {
   return banco.relacoesCadastro.ler((retrato) => {
     const salvos = banco.entradasComputador.consultar();
     const evento = eventoAtual();
-    const palavra = banco.palavraDeAviso.consultar().palavra;
+    const { palavra, fim: palavraFim } = banco.palavraDeAviso.consultar();
     const { entradaUsbMesa } = salvos;
-    if (!entradaUsbMesa) return { ...salvos, evento, palavra, origens: [] };
-    if (entradaUsbMesa.mesa !== retrato.mesa) return { ...salvos, evento, palavra, origens: [] };
+    if (!entradaUsbMesa || entradaUsbMesa.mesa !== retrato.mesa) return { ...salvos, evento, palavra, palavraFim, origens: [] };
     const patch = banco.patchMesa.consultar(entradaUsbMesa.mesa);
     const atual = banco.eventos.consultarEventoComRevisao(evento);
     const origens = origensDoMomento(retrato, atual.evento, patch, aoIdentificar);
@@ -23,7 +22,7 @@ export function lerOrigens(banco, eventoAtual, aoIdentificar) {
       }
     }
     const revisoes = [atual.revisao, retrato.revisaoVinculos, patch?.revisao, salvos.revisao];
-    return { ...salvos, evento, palavra, origens, revisoes };
+    return { ...salvos, evento, palavra, palavraFim, origens, revisoes };
   });
 }
 

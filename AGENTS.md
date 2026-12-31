@@ -31,6 +31,8 @@ Instruções explícitas do usuário prevalecem. Análise, parecer ou proposta s
 
 ## Fluxo de alteração
 
+Para economizar contexto, localize arquivos e trechos pertinentes antes de ler documentos extensos. Em comandos de saída volumosa, como suítes de testes e builds, grave a saída em arquivo local ignorado pelo Git e examine primeiro o resultado, o primeiro diagnóstico útil e seu entorno; amplie a leitura quando necessário. Preserve o comando e o código de saída. Não grave credenciais nem dados sensíveis. Comandos curtos podem retornar diretamente. Hooks consultivos ajudam a identificar leituras amplas, mas não substituem o julgamento nem garantem cobertura de todas as ferramentas.
+
 1. Identifique a entrega ou registre uma proposta. Priorize o primeiro marco aberto na ordem de suas entregas e fases. Trabalhe fora dele por pedido explícito ou para destravá-lo. Respeite `limite_em_andamento` e use uma branch por entrega ou frente.
 2. Confira fontes, contratos e decisões. Registre arquitetura e contratos antes do código quando mudarem. Se faltar decisão indispensável, registre PU, consulte o usuário e prossiga no escopo independente. Uma PU só se resolve com confirmação ou evidência do usuário.
 3. Reuse os mecanismos existentes. Ao mudar escrita, acesso, interpretação ou recuperação, vincule o critério em `rastreabilidade` e verifique a recusa ou falha. Em voz, verifique deterministicamente ferramenta, destino e parâmetros. Arquivo novo de `src/aplicacao` nasce no módulo declarado ou em `src/composicao/`, com o documento do caso de uso; a migração gradual vale só para o que já está na `main`. O plano da entrega diz o destino de cada arquivo novo antes do código ([organização](docs/arquitetura.md#organização-da-camada-de-aplicação)).

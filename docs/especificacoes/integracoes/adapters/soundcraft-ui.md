@@ -463,6 +463,8 @@ A solicitação tem `solicitacaoId`, `tentativaId`, `alvo` (`{ tipo: "modelo.env
 
 Usa o par de [conexões compartilhadas](#conexões-compartilhadas) da mesa, o mesmo da [porta de processamento](#porta-de-processamento-do-canal). As conexões abrem na primeira observação. A porta não importa adapters de escrita: a composição injeta em `escritas` os mapeamentos de fader de canal, fader de envio, mute de canal e mute de envio.
 
+Para `voz escutar`, a composição usa a variante `somenteLeitura: true` com o endereço da mesa cadastrada, sem `escritas`. A porta observa o mesmo alvo e informa `escrita: "capacidade_nao_confirmada"` quando consegue ler o estado. O executor recusa o ajuste antes do setter. Uma chamada direta de aplicação retorna `conflito` sem emissão. Esta variante não recebe a porta de processamentos nem reabre o destino após troca de conexão.
+
 - **Topologia observada.** Vínculo estéreo do canal e do AUX e modo matriz vêm da [fonte de topologia](../../../../src/integracoes/adapters/soundcraft-ui-topologia.js) sobre a conexão de leitura, e a conexão de escrita precisa concordar com eles. Na principal só o canal é exigido. Observação incompleta, inválida ou de outra geração, inclusive de nível ou mute, dá `topologia.estado = indisponivel`.
 - `observar(alvo)` devolve nível em `pontos` (0 a 100, fader linear vezes 100), mute, topologia e uma revisão opaca, que inclui geração, destino, vínculos, modo matriz, nível e mute.
 - `aplicarNivel` e `aplicarMute` comparam a revisão sem intervalo assíncrono até a emissão. Revisão diferente, queda, nova geração, vínculo ou matriz dão `conflito`, sem quadro. Valor igual ao observado devolve `aplicado_simulado` sem escrever.

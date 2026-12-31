@@ -204,10 +204,11 @@ Fontes indicadas no contrato (não relidas nesta revisão): [DWP, Add another th
 - **Finalidade:** escolher a área e ver a disponibilidade conhecida.
 - **Navegação:** é a tela de entrada. Enter em Pessoas abre TUI-02, em Equipamentos e conexões, TUI-03, em Equipes e eventos, TUI-04, em Perfis e acessos, TUI-05, em Mesa, [TUI-06](#tui-06-mesa), em Áudio e voz, [TUI-07](#tui-07-áudio-e-voz) e, em Instalação, o [levantamento cadastrado](#instalação-levantamento-cadastrado). `a` abre o [evento atual](#tui-04-equipes-e-eventos), onde se encerra o evento; a volta mostra o aviso e consulta de novo. `Sair`, Esc ou `q` encerram. As áreas de cadastro ficam juntas sob `CADASTROS`, com Configurações da instalação em 7 e Mesa, no grupo próprio, em 8.
 - **Dados:** situação dos cadastros, pela consulta `pessoa_listar` feita ao entrar. Mesa e áudio e voz não têm fonte e aparecem como `desconhecido`. Evento atual e [origem](../../dominio/eventos/calendario.md#resolução-do-evento-atual), pela consulta `evento_atual` feita ao entrar: `ocorrência:` ou `seleção manual:` seguido do nome (ou do identificador) do evento, ou `nenhum (padrão)`. A origem vem antes para não ser cortada em tela estreita. Negação, falha e referência inválida têm texto próprio e não aparecem como padrão.
+- **Patch da mesa:** linha com o resultado da [conferência do patch salvo](../../dominio/mesa/roteamento-mesa.md#conferência-do-patch-salvo), atualizada enquanto a tela está aberta: `conferindo…`; `OK: conferido`; `AVISO: diferente da mesa (N rotas)`; `AVISO: conferido em parte (N destinos)`; `AVISO: nenhum patch salvo`; `AVISO: não conferido` com o motivo. Em `divergente` e `sem_patch_salvo`, `p` abre a revisão, com a mesma lista e as mesmas teclas do [passo de patch do instalador](../instalador.md). A voz não depende desse resultado.
 - **Estados dos cadastros:** `consultando…`; `OK: disponível`, quando a consulta respondeu; `ERRO: indisponível` com o motivo; `AVISO: desconhecido` quando a consulta é negada ou falha. Nada aparece como conectado.
 - **Áreas:** Pessoas, Equipamentos e conexões, Equipes e eventos, Perfis e acessos, Instalação, Áudio e voz, Mesa, Configurações da instalação. A área Mesa exige ao menos uma operação de mesa no catálogo. As que não têm tela aparecem como `(indisponível)`, e Enter explica o motivo sem sair do início.
 - **Autorização:** a tela não concede acesso; a fachada e a operação decidem.
-- **Fora:** atualização periódica, estado da mesa e dos serviços, login. A tela não se atualiza sozinha na troca de evento pelo relógio: a origem é a do momento da consulta.
+- **Fora:** atualização periódica, estado da mesa além da conferência do patch, estado dos serviços, login. A tela não se atualiza sozinha na troca de evento pelo relógio: a origem é a do momento da consulta.
 
 ## TUI-02 Pessoas
 
@@ -437,7 +438,7 @@ O envio é a própria solicitação, um por vez, sem confirmação e sem reenvio
 | Escolha do dispositivo | nome, API, número de vias e marcas `[padrão do Windows]`, `[nome repetido]` e `[indisponível: taxa não aceita]` | abrir ou `r`: `entrada_computador_listar` | nenhum |
 | Via e canal | pessoa, dispositivo, API e revisão fixos; via e canal da mesa opcional | Salvar: `entrada_computador_definir` | `pessoa`, `dispositivo`, `api`, `via`, `canal-mesa`, `revisao` |
 | Serviço de voz | caminhos, limites, passo, presença da credencial e campos faltantes | abrir ou `r`: `instalacao_servico_voz_consultar` | nenhum |
-| Palavra de aviso | palavra, origem (padrão ou configurada) | abrir ou `r`: `instalacao_palavra_aviso_consultar` | nenhum |
+| Palavra de aviso e de fim | palavra, origem (padrão ou configurada) | abrir ou `r`: `instalacao_palavra_aviso_consultar` | nenhum |
 | Alteração da palavra | revisão fixa e palavra | Salvar: `instalacao_palavra_aviso_definir` | `palavra`, `revisao` |
 
 - **Lista:** as pessoas ativas, com ou sem vínculo (`sem vínculo`), e as inativas que ainda têm vínculo. Vínculo sem canal aparece como `não passa pela mesa`. Abaixo de 70 colunas, ficam o nome e a situação. A busca `/` vale sobre as colunas mostradas.
@@ -477,6 +478,27 @@ O envio é a própria solicitação, um por vez, sem confirmação e sem reenvio
 A ficha do início usa [instalacao_configuracoes_consultar](../../dominio/instalacao/configuracoes-instalacao.md) para mostrar a rede de cada mesa ativa, palavra de aviso, limite sem pedido e serviço de voz. Enter abre a edição correspondente, também acessível pelos caminhos originais. A ficha também mostra a origem da credencial Jev e oferece [gravação oculta no cofre](../instalador.md#credencial-do-jev). Recuperação segue indisponível.
 
 Em Áudio e voz, Serviço de voz mostra os campos salvos e o que falta para escutar e cadastrar. O formulário comum envia a revisão e limpa os campos apagados. A aplicação grava os únicos adapters disponíveis.
+
+### Painel da escuta
+
+A TUI inicia e interrompe o residente da própria sessão e consulta pedidos já registrados. O painel e as recusas foram verificados com dependências simuladas; o uso com captura física, mesa real e provedor requer autorização e validação separados.
+
+O painel permite iniciar pelo registro comum `voz_escutar`, escolher som ou som e cadastros e o modo de encerramento, acompanhar eventos e interromper. O início é uma ação explícita de um terminal local; o cancelamento aguarda a liberação dos recursos e sair da TUI encerra a escuta. Um único início pode ficar em curso por vez, e a exclusividade entre processos continua sendo conferida pelo residente. O estado só passa a escutando quando o residente confirma a abertura. O painel não controla nem acompanha um residente iniciado por outro processo.
+
+Os eventos da sessão devem ficar apenas em memória, em uma janela limitada; transcrições não devem ser gravadas no histórico. Um desafio de confirmação administrativa só pode ser aceito para apresentação enquanto o painel de escuta estiver visível e ativo; caso não possa ser apresentado, a ação deve ser recusada. A confirmação continua sendo falada na mesma via e não identifica o locutor. Ao sair da tela, o serviço pode permanecer ativo, mas confirmações administrativas devem ficar recusadas até o painel ser reaberto. Terminal pequeno, erro de exibição ou encerramento da interface também devem negar o desafio. Nenhum texto pode introduzir controles de terminal. O desenho e os testes ainda precisam confirmar que essas condições são observáveis e efetivas antes de integrar o recurso.
+
+O painel de escuta permite selecionar, antes da próxima inicialização, um limiar de detecção, um perfil de tratamento e o filtro opcional do detector entre as opções do [contrato da escuta](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#ajuste-por-sessão). As opções ambiente/padrão não sobrescrevem a configuração do processo; as escolhas explícitas valem apenas para a próxima sessão. A tela informa que reduzir o limiar também pode captar ruído, que o filtro é experimental e pode atenuar fala, e que nenhum dos ajustes altera o sinal da mesa.
+
+A porta de apresentação assíncrona confirma a renderização completa e fornece uma verificação de vigência do painel. O residente verifica essa vigência de novo ao receber a resposta falada; sair da tela, trocá-la ou reduzir o terminal antes da resposta invalida a confirmação. A porta da CLI mantém a apresentação síncrona anterior. Falha de apresentação, renderização ou verificação nega sem efeito.
+
+O painel ao vivo deve distinguir o registro operacional da sessão corrente da consulta de pedidos anteriores. Deve indicar início, vias ativas ou recusadas, pedido e desfecho das ações e posições pendentes, além de motivo e orientação nas falhas. O áudio bruto, as credenciais e os dados não autorizados não aparecem nos eventos. A transcrição exibida na tela não se torna, por isso, um registro persistente; os contratos de autorização e histórico continuam em vigor.
+
+Critérios propostos para a entrega, a comprovar com dependências simuladas:
+
+- Iniciar, receber a confirmação de abertura e parar pelo terminal, aguardando a liberação; impedir início simultâneo e garantir limpeza ao sair, sem controlar uma sessão de outro processo.
+- Mostrar uma solicitação administrativa com operação, alvo, parâmetros e via; negar sem efeito se estiver ausente, incompleta, invisível ou não puder ser exibida. A resposta continua exigindo confirmação na via de origem e revalidação de ACL.
+- Exibir ações tentadas e pendentes com a posição e o resultado, sem ocultar uma recusa anterior nem representar entrega desconhecida como sucesso. Escapar controles de terminal e não revelar credenciais, áudio nem campos recusados pela ACL.
+- Verificar modos automático e explícito e seus termos de início e fim configurados. Fazer os testes com captura, intérprete e mesa simulados; o projeto não autoriza teste real apenas pela existência desta proposta.
 
 ## Instalação: levantamento cadastrado
 

@@ -121,11 +121,16 @@ test("quem pode trocar mas não pode carregar é recusado sem enviar nem trocar"
 });
 
 test("configuração vinculada durante a carga impede confirmar a etapa", async (t) => {
-  const c = await preparado(t, { atrasoMs: 400 });
+  const c = await preparado(t, { reterAcoes: true, prazoConfirmacaoMs: 30_000 });
   await c.vincular(1, "snapshot", "Louvor");
   const troca = c.trocar();
-  while (!c.simulador.comandos.length) await esperar(5, undefined, { signal: t.signal });
+  let trocaTerminou = false;
+  troca.then(() => { trocaTerminou = true; }, () => { trocaTerminou = true; });
+  const limite = Date.now() + 20_000;
+  while (!c.simulador.comandos.length && !trocaTerminou && Date.now() < limite) await esperar(5, undefined, { signal: t.signal });
+  assert.ok(c.simulador.comandos.length, "a carga não chegou à mesa simulada");
   await c.vincular(2, "cue", "Palavra");
+  c.simulador.liberarAcoes();
   const resposta = await troca;
   assert.deepEqual([resposta.estado, resposta.motivo, resposta.etapaConfirmada],
     ["nao_confirmada", "conflito_revisao", "passagem-de-som"]);

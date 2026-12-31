@@ -19,17 +19,18 @@ A pessoa que fala recebe somente as operações que a ACL lhe concede e os candi
 
 ## Entrada
 
-`operacoes`, projetadas do catálogo para o harness. Portas: `permitido(id)`, que confere `gestao_<id>` do ator, e `listar(tipo)`, que devolve `{ id, rotulo }` dos cadastros ativos.
+`operacoes`, projetadas do catálogo para o harness. Portas: `permitido(id)`, que confere `gestao_<id>` do ator, `campos(tipo)`, que fornece os campos de identificação autorizados no mesmo retrato de ACL, e `listar(tipo, campos)`, que devolve `{ id, rotulo }` usando somente os campos autorizados.
 
 ## Fluxo
 
 1. Mantém as operações concedidas.
 2. Sem nenhuma, recusa sem consultar cadastro.
-3. Consulta somente os tipos referenciados pelas operações concedidas.
+3. Para cada tipo referenciado, consulta somente campos de identificação permitidos. Sem campo permitido, não consulta nem oferece candidatos daquele tipo. Nome e ID exigem concessões de leitura independentes; outros atributos e relações não compõem o rótulo.
+4. Antes de listar, exige também as permissões dos campos e relações usados pelos filtros da lista: atividade da pessoa ou equipamento, vínculo da mesa, tipo da mesa, evento da etapa e condição de evento padrão quando aplicáveis. O nome público do equipamento pode vir do modelo legado; por isso identificá-lo pelo nome também exige leitura do modelo enquanto essa origem não distinguir os campos.
 
 ## Autorização
 
-A porta `permitido` usa o ator da entrada de áudio. A execução confere a concessão de novo.
+As portas de operação e de campo usam o ator da entrada de áudio e o mesmo retrato. Antes de cada envio ao provedor, a revisão desse retrato é revalidada. A execução confere a concessão de novo. Essas regras valem também quando uma operação de escrita referencia o mesmo tipo de cadastro.
 
 ## Resultado e falhas
 

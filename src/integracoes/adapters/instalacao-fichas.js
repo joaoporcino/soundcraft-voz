@@ -11,7 +11,7 @@ export const fichasInstalacao = [
   {
     id: "jev", tipo: "interpretacao", nome: "Jev",
     operacao: "instalacao_servico_voz_definir",
-    campos: ["confianca-minima", "maximo-acoes", "limiar-sim", "limiar-nao", "passo"],
+    campos: ["confianca-minima", "limiar-sim", "limiar-nao", "passo"],
     segredos: ["jev"], requisitos: { bibliotecas: [], arquivos: [] },
     teste: "provedor",
   },

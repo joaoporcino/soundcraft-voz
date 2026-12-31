@@ -68,11 +68,13 @@ Uma integração experimental de teste poderá compor um vínculo explícito de 
 
 **Decisão do usuário (24/12/2026):** o sistema "vai sempre iniciar com o evento atual vazio ou já escolhido pelo calendário, o que permite poucas pessoas com perfis mais elevados fazem algumas configuracoes". Substitui a decisão de 23/12/2026 ("Todos os canais"), em que qualquer microfone tinha o perfil de operador de mesa.
 
+**Revisão do usuário:** a regra de autorizar todas as entradas no evento padrão foi substituída pela [entrada administrativa escolhida](#entrada-administrativa-escolhida), com perfil configurável na ACL em qualquer evento, inclusive sem pessoa. A seleção e as recusas foram exercitadas em simulação. Em evento iniciado por agendamento, a associação de operador a uma pessoa continua pendente.
+
 - Sem ocorrência no calendário nem seleção, vale o evento padrão, de ID reservado `evento-padrao` e nome "Evento sem nome". Sempre há um evento atual, e `sem_evento_atual` deixa de existir.
 - Ele aceita escala, uso de equipamento e etapas como os demais. Não aparece na lista de eventos, não é renomeado nem excluído (`evento_padrao_fixo`) e não entra em ocorrência do calendário. Vazio, não é gravado.
 - Ele começa vazio: a escala, os usos e as etapas são esvaziados quando o serviço de voz inicia e por `evento_encerrar` no próprio evento padrão.
 - Nele, os perfis da pessoa são os da participação somados aos habituais do cadastro dela. Assim o dirigente e o operador comandam sem estar na escala. Nos demais eventos valem só os da participação.
-- O ator é a pessoa vinculada à entrada de áudio. Entrada sem pessoa vinculada não comanda.
+- Para entradas comuns, o ator é a pessoa vinculada à entrada de áudio. O tratamento administrativo sem pessoa segue a decisão posterior da seção [entrada administrativa escolhida](#entrada-administrativa-escolhida), ainda pendente.
 - A lista de comandos que só valiam com evento definido (PU-52 e PU-62) deixa de existir: phantom, ganho, filtros e os demais dependem só do perfil. O usuário foi informado deste efeito.
 - Falha de leitura, documento inválido e evento selecionado que não é encontrado negam o pedido, sem cair no evento padrão.
 
@@ -86,7 +88,7 @@ O histórico registra os pedidos do evento padrão no [contexto dele](../analise
 
 **Decisão do usuário (23/12/2026):** só o perfil de operador de mesa mexe na master. O operador de mesa é o administrador dos perfis iniciais.
 
-A regra é configuração da ACL, e no [evento padrão](#evento-padrão-sem-evento-definido) todos os canais têm esse perfil. Somente ele recebe concessões sobre a master (`nivel_canal_mesa` e `mute_canal_mesa`, e as que vierem para o fader geral e o processamento da principal). A aplicação não testa o nome do perfil no código. Sem concessão, a master fica fora do [contexto enviado ao Jev](../../harness-interpretacao.md#contexto-projetado-pela-acl) e o executor recusa qualquer pedido que a envolva. A principal é avaliada somente pela permissão de canal. As [operações de envio a recusam](../../aplicacao/executor-operacoes.md#master-fora-das-operações-de-envio).
+A regra é configuração da ACL. A decisão antiga de conceder o perfil a todos os canais no evento padrão foi substituída pela [entrada administrativa escolhida](#entrada-administrativa-escolhida). Somente quem tiver concessão pode operar sobre a master (`nivel_canal_mesa` e `mute_canal_mesa`, e as que vierem para o fader geral e o processamento da principal). A aplicação não testa o nome do perfil no código. Sem concessão, a master fica fora do [contexto enviado ao Jev](../../harness-interpretacao.md#contexto-projetado-pela-acl) e o executor recusa qualquer pedido que a envolva. A principal é avaliada somente pela permissão de canal. As [operações de envio a recusam](../../aplicacao/executor-operacoes.md#master-fora-das-operações-de-envio).
 
 ## Terminal local é administrador
 
@@ -129,7 +131,7 @@ São o conteúdo inicial da ACL, e não regra do código: aparecem na consulta, 
 
 ## Administração local de concessões
 
-A [TUI-05](../../interfaces/tui/especificacao.md#tui-05-perfis-e-acessos) e a CLI usam as mesmas operações. A administração é do [terminal local](#terminal-local-é-administrador); a voz não as tem (PU-35).
+A [TUI-05](../../interfaces/tui/especificacao.md#tui-05-perfis-e-acessos) e a CLI usam as mesmas operações. O [terminal local](#terminal-local-é-administrador) mantém sua autorização própria. A voz oferece concessão e revogação no recorte descrito no [caso de uso](../../aplicacao/casos/voz/executar-acao-cadastro.md#concessão-e-revogação-de-acl-por-voz), com ator da entrada, ACL e confirmação individual; os demais alcances e contextos ainda não têm paridade.
 
 - `acl consultar --papel ID` devolve as regras do perfil, cada uma com permissão, alcance e, quando for de um só evento, o evento. Devolve também a revisão da ACL.
 - `acl conceder` e `acl revogar` recebem `--papel ID --permissao OPERACAO --alcance ALCANCE --revisao N`. `ALCANCE` é `proprio_retorno`, `proprio_canal`, `qualquer` ou `fixo`. Com `fixo`, informar `--mesa`, `--canal` e `--saida` conforme a operação. `--evento ID` restringe a regra a um evento; sem ele, vale em todos.
@@ -220,6 +222,14 @@ Essa revisão só detecta mutações feitas pela mesma base e pelo adapter, desd
 
 `concederLote(regras)` é oferecida pelos dois repositórios (JSON e SQLite) a código interno já autorizado, como a gravação das regras iniciais. Recebe uma lista de regras, valida cada uma pelas mesmas regras de `conceder` antes de gravar e aplica todas numa só transação: uma regra inválida ou uma falha de gravação não deixa nenhuma. Devolve quantas concessões novas gravou; regra repetida no lote ou já presente não conta. A revisão da ACL avança uma única vez quando ao menos uma regra é nova, e não muda quando nenhuma é.
 
+### Política configurável da entrada no evento padrão
+
+No repositório JSON, a ACL guarda um papel e uma lista explícita de entradas administrativas. A política não é papel de pessoa nem concede operações: o avaliador consulta as regras ACL existentes desse papel em qualquer evento resolvido. `consultarPoliticaEntradaPadrao()` devolve papel ou `null`, indicador `configurada`, revisão e entradas. Ausência de papel ou seleção vazia não autoriza entrada; registros anteriores sem seleção continuam legíveis e não recebem acesso amplo.
+
+`definirPoliticaEntradaPadrao({ papel, revisao })` recebe um ID de papel existente ou `null` para desativar, compara a revisão e grava o valor na mesma transação. Mudança incrementa a revisão da ACL; repetição não. Papel inválido, revisão vencida ou falha não alteram o documento. As portas de repositório são internas e não autorizam por si: somente um chamador já autorizado pela ACL ou instalação local confiável pode gravar.
+
+O repositório ainda oferece `inicializarPoliticaEntradaPadrao({ papel })` para inicialização explícita quando o campo não existe. O residente não a chama ao iniciar e não restaura uma política desativada. A seleção de via e papel é realizada pelo terminal autorizado.
+
 ## Projeção pura de campos autorizados
 
 `src/aplicacao/operacoes/acesso-campos.js` define `filtrarCamposAutorizados({ dados, campos, contextoConfiavel, avaliarCampo })`. `dados` é um objeto plano já obtido pelo caso de uso; `campos` é a lista explícita de nomes de campos próprios de nível superior; `contextoConfiavel` é fornecido pela composição confiável da aplicação, não pelo registro nem pela solicitação da LLM; `avaliarCampo` é um avaliador síncrono injetado, chamado com `{ contextoConfiavel, campo, acao: "ler" }`.
@@ -228,6 +238,27 @@ O resultado é um novo objeto com os valores dos campos solicitados cuja avalia�
 
 O contrato é uma projeção local para uso por caso de uso já autorizado e não equivale a proteção geral de consultas, buscas ou exportações. O chamador deve autorizar a consulta/alvo, escolher somente campos conhecidos e impedir que filtros, ordenação ou outras saídas revelem campos restritos. O contexto passado ao avaliador deve vir de uma fronteira confiável; esta função não autentica nem valida a sua origem.
 
+Nas consultas básicas por voz, a permissão de executar a consulta não concede leitura dos campos. Cada campo básico tem concessão separada `ler_<tipo>_<campo>`, com alcance `qualquer`, para os tipos pessoa, equipe, papel, equipamento e evento. A composição avalia cada campo pela ACL da pessoa vinculada e aplica `filtrarCamposAutorizados` antes de publicar. Sem concessão para nenhum campo, recusa antes da consulta; na lista, um item sem qualquer campo autorizado não é devolvido. Relações e campos aninhados ficam fora deste recorte. A política de atribuição de permissões por voz continua pendente; estas concessões podem ser administradas pelo canal local existente. A concessão `todas` cobre os campos básicos segundo a regra geral da ACL.
+
+Na seleção de candidatos para qualquer operação por voz, inclusive escrita, a correspondência usa somente `nome` e `id` com a respectiva concessão de leitura, avaliada no mesmo retrato das operações. As permissões `ler_etapa_nome` e `ler_etapa_id` autorizam a identificação de etapas. Sem campo de identificação concedido, o tipo não é consultado nem oferecido ao provedor. Atributos e relações de equipamentos não fazem parte dos rótulos. O retrato é revalidado antes de cada envio; uma concessão revogada impede usar candidatos do retrato anterior.
+
+Filtros também exigem a leitura do dado que revelam: `ler_pessoa_ativa`, `ler_equipamento_ativo`, `ler_equipamento_tipo`, `ler_instalacao_mesa`, `ler_etapa_evento` e `ler_evento_padrao`, quando aplicáveis ao tipo de candidato. Enquanto o nome público de equipamento puder ser derivado do modelo legado, identificá-lo ou devolvê-lo pelo nome exige também `ler_equipamento_modelo`. Ausência de qualquer permissão do filtro impede consultar a lista correspondente.
+
+**Contrato a implementar para apelidos e atributos:** a [identificação de pessoas e equipamentos](../../aplicacao/identificacao-cadastro.md#autorização-e-envio-ao-provedor) acrescenta `ler_pessoa_apelidos`, `ler_equipamento_apelidos`, `ler_equipamento_cor`, `ler_equipamento_conexao` e `ler_equipamento_fabricante`, com alcance `qualquer`, e passa a usar esses campos na correspondência local. O rótulo enviado segue só com palavras do pedido.
+
+**Proposta para conexão de portas por voz:** acrescentar ao catálogo de concessões `ler_porta_codigo` e `ler_porta_equipamento`, ambas com alcance `qualquer`, para autorizar respectivamente a identificação da porta e o vínculo com seu equipamento. Estas concessões não concedem conectar nem autorizam divulgar o ID de equipamento: o desafio que mostrar IDs exige também `ler_equipamento_id`. A seleção e a escrita exigirão, além delas, os campos de identificação e atividade dos equipamentos e `gestao_conexao_portas_conectar`. Enquanto essas concessões e sua revalidação sob a trava não estiverem implementadas, a conexão por voz permanece indisponível.
+
+As listagens de pessoas, equipamentos e eventos por voz também exigem a leitura do campo de atividade ou da condição de evento padrão usada no filtro, antes de consultar os registros. Não basta omitir esse campo da resposta, pois a presença do registro revelaria o valor filtrado.
+
 ### Experimento de consulta com projeção assíncrona
 
 O experimento `src/aplicacao/acesso-consulta-campos.js`, que compunha callbacks de autorização, avaliação de campo e revisão ACL, foi removido por ser usado só por testes e não tem implementação na `main`. O nível de acesso a campos segue coberto pela projeção pura da seção anterior. Consulta assíncrona com revisão ACL e avaliação por campo permanece sem implementação.
+## Entrada administrativa escolhida
+
+O valor estrutural do ator de entrada é validado em `src/dominio/acesso/ator.js`. A validação reconhece apenas os campos declarados e não autoriza nenhuma operação; a composição confiável e a ACL validam a origem, a configuração e cada efeito.
+
+A política de entrada da ACL vale somente para dispositivos e vias escolhidos explicitamente no cadastro, sem exigir pessoa vinculada. A entrada pode ser um microfone do computador e não precisa ser da mesa. Uma instalação ou migração sem seleção não habilita entrada alguma. O papel configurado usa as regras da mesma ACL em qualquer evento, com revalidação do evento, configuração e via antes do efeito; uma entrada escolhida não ignora a ACL. A escolha identifica a origem do áudio, não autentica quem fala. A instalação e a CLI oferecem a configuração; os testes desta revisão são simulados.
+
+O repositório JSON recusa a exclusão de um papel usado pela política enquanto houver entrada administrativa selecionada, com `papel_em_uso_na_entrada`. É necessário remover ou alterar a seleção antes de excluí-lo; isso impede que a recriação do mesmo ID reative a configuração antiga.
+
+O catálogo de configuração local expõe `entrada_administrativa_consultar` e `entrada_administrativa_definir`, esta com dispositivo, API, via, papel e revisão. A definição inclui a via e define o papel em uma só transação e revisão; alterar o papel afeta todas as vias selecionadas. `entrada_administrativa_remover` retira a via escolhida com revisão conferida. A instalação descobre e apresenta a via antes de confirmar; a identificação da via e a ACL são revalidadas no efeito. A lista de entradas ausente em arquivo anterior equivale a vazia. Repetição não altera a revisão; vias inválidas, revisão vencida e papel inexistente recusam sem gravação. As operações de configuração são autorizadas ao terminal local confiável.

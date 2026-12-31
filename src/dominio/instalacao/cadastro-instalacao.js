@@ -1,4 +1,5 @@
 import { criarPessoa } from "../pessoas/pessoa.js";
+import { validarConector } from "../equipamentos/porta-embutida.js";
 import { cadastrosLocaisInvalidos } from "./cadastros-locais.js";
 import { SENTIDOS_SINAL } from "./conexao-portas.js";
 import { canalMesaValido, entradaFisicaValida } from "./vinculo-entrada.js";
@@ -26,13 +27,22 @@ function indexarEquipamentos(mesa, equipamentos) {
     if (!texto(equipamento.tipo) || (equipamento !== mesa && !texto(equipamento.nome))) return null;
     const portas = indexarPorId(equipamento.portas === undefined ? [] : equipamento.portas);
     if (!portas) return null;
+    try {
+      for (const porta of portas.values()) {
+        if (Object.hasOwn(porta, "conector")) validarConector(porta.conector);
+      }
+    } catch { return null; }
     const vias = new Set();
     if (equipamento.vias !== undefined) {
       if (!Array.isArray(equipamento.vias)) return null;
       for (const via of equipamento.vias) {
-        if (!objeto(via) || !positivo(via.numero) || vias.has(via.numero)
-          || !portas.has(via.pontoPalco) || !portas.has(via.pontoLadoMesa)
-          || via.pontoPalco === via.pontoLadoMesa) return null;
+        if (!objeto(via) || !positivo(via.numero) || vias.has(via.numero)) return null;
+        const legado = Object.hasOwn(via, "pontoPalco") || Object.hasOwn(via, "pontoLadoMesa");
+        const neutro = Object.hasOwn(via, "extremidadeA") || Object.hasOwn(via, "extremidadeB");
+        if (legado === neutro) return null;
+        const a = legado ? via.pontoPalco : via.extremidadeA;
+        const b = legado ? via.pontoLadoMesa : via.extremidadeB;
+        if (!texto(a) || !texto(b) || !portas.has(a) || !portas.has(b) || a === b) return null;
         vias.add(via.numero);
       }
     }

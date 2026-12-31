@@ -57,6 +57,7 @@ const OPERACOES_TUI = ['pessoa_cadastrar', 'pessoa_consultar', 'pessoa_atualizar
   'evento_definir_papeis',
   'instalacao_palavra_aviso_consultar', 'instalacao_palavra_aviso_definir',
   'instalacao_configuracoes_consultar', 'instalacao_servico_voz_consultar', 'instalacao_servico_voz_definir',
+  'entrada_administrativa_consultar', 'entrada_administrativa_definir', 'entrada_administrativa_remover', 'voz_escutar',
   'entrada_computador_listar', 'entrada_computador_consultar', 'entrada_computador_definir', 'entrada_computador_remover', 'entrada_usb_mesa_consultar',
   'entrada_usb_mesa_definir', 'entrada_usb_mesa_remover', 'historico_consultar_piloto',
   'mute_contribuicoes_mesa', 'ajustar_nivel', 'definir_mute', 'desfazer_ajuste', 'mute_envio_mesa', 'nivel_envio_mesa',
@@ -920,7 +921,7 @@ test('a fronteira usa o catálogo comum: a projeção é fechada e o efeito é v
   assert.deepEqual([...catalogo.keys()].sort(), [...OPERACOES_TUI].sort());
   const { banco } = cadastrosTemporarios(t);
   const fronteira = fronteiraReal(banco, 'admin');
-  assert.deepEqual(fronteira.listar(), [...catalogo.values()]);
+  assert.deepEqual(fronteira.listar(), [...catalogo.values()].filter(({ id }) => id !== 'voz_escutar'));
   assert.equal((await fronteira.despachar('pessoa_cadastrar', { id: 'ana', nome: 'Ana' })).estado, 'pessoa_cadastrada');
   let stdout = '';
   await executarCli(['pessoa', 'consultar', '--id', 'ana', '--json'], {
@@ -1021,6 +1022,19 @@ for (const [nome, tecla] of [['Ctrl+C', CTRL_C], ['q', 'q'], ['Esc', ESC]]) {
     assert.equal(modos.at(-1), false);
   });
 }
+
+test("PATCH-CONFERENCIA-NAO-BLOQUEIA: o terminal abre, avisa e encerra com a mesa desligada", async (t) => {
+  const { arquivo, banco } = cadastrosTemporarios(t);
+  banco.conexaoMesa.salvar({ mesa: 'mesa-topologia', endereco: '127.0.0.1:9', adapter: 'fork-fixado', revisao: 0 });
+  const { modos, ...fluxos } = terminalSimulado();
+  const execucao = iniciarTui([], { ...fluxos, ambiente: { SOUNDCRAFT_BANCO: arquivo } });
+  await ate(() => /Patch da mesa\s+conferindo…/.test(fluxos.stdout.texto) && /OK: disponível/.test(fluxos.stdout.texto), 'início não abriu');
+  for (let i = 0; i < 1000 && !/não conferido \(mesa sem conexão\)/.test(fluxos.stdout.texto); i += 1) await pausa(10);
+  assert.match(fluxos.stdout.texto, /AVISO: não conferido \(mesa sem conexão\)/);
+  fluxos.stdin.digitar('q');
+  assert.equal(await execucao, 0);
+  assert.equal(modos.at(-1), false);
+});
 
 test('o terminal encerra com Ctrl+C na área de equipamentos e devolve o modo de entrada', async (t) => {
   const { arquivo } = cadastrosTemporarios(t);

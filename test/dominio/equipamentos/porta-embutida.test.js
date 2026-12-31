@@ -52,3 +52,13 @@ test('códigos distintos apenas por caixa são distintos na representação loca
   assert.deepEqual(localizarPorta(equipamento, 'in-01'), p1);
   assert.deepEqual(localizarPorta(equipamento, 'IN-01'), { ...p2, codigo: 'IN-01' });
 });
+
+test('conector é opcional, e só tipo e gênero válidos são preservados', () => {
+  const conector = { tipo: 'XLR', genero: 'femea' };
+  assert.deepEqual(criarPortaEmbutida({ ...p1, conector }).conector, conector);
+  assert.equal(Object.hasOwn(criarPortaEmbutida(p1), 'conector'), false);
+  for (const invalido of [null, {}, { tipo: 'XLR' }, { tipo: '', genero: 'macho' }, { ...conector, extra: 1 }]) {
+    assert.throws(() => criarPortaEmbutida({ ...p1, conector: invalido }), TypeError);
+  }
+  assert.throws(() => criarPortaEmbutida({ ...p1, conector: { tipo: 'XLR', genero: 'outro' } }), RangeError);
+});

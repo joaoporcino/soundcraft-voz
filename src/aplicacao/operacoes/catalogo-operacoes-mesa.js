@@ -6,7 +6,7 @@ import { CONSULTAR_PROCESSAMENTOS, PROCESSAMENTOS_CANAL } from '../../dominio/me
 import {
   ajusteNivelValido, AJUSTAR_NIVEL, DEFINIR_MUTE, DESFAZER_AJUSTE, executarOperacaoMesa, MUTE_CONTRIBUICOES,
 } from './executor-operacoes-mesa.js';
-import { ehTerminalLocal } from '../casos-de-uso/acesso/index.js';
+import { atorDeAcessoValido, ehTerminalLocal } from '../casos-de-uso/acesso/index.js';
 
 function parametro(nome, tipo, descricao, extras = {}) {
   return { nome, tipo, descricao, obrigatorio: true, ...extras };
@@ -56,7 +56,8 @@ function operacao(id, caminho, descricao, parametros, harness, regra, portas = [
       ...(harness ? { harness } : {}),
     },
     autorizar: (_solicitacao, contexto) => ehTerminalLocal(contexto?.terminal)
-      || (typeof contexto?.operador === 'string' && contexto.operador.trim() !== ''),
+      || (atorDeAcessoValido(contexto?.operador)
+        && (typeof contexto.operador === 'string' || typeof contexto.fabricaAcesso === 'function')),
     async executar(valores, contexto) {
       if (!portas.some((porta) => contexto[porta]) || typeof contexto.fabricaAcesso !== 'function') {
         return { estado: 'mesa_indisponivel' };

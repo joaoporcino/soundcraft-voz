@@ -8,10 +8,17 @@ links_referencia: ["equipamento.md"]
 ## Situação atual
 
 - Entregas: PERSIST-EQUIPAMENTOS, DOMINIO-EQUIPAMENTOS
+- Dados legados da instalação podem conter `vias` com `pontoPalco` e `pontoLadoMesa`; o validador conserva esses registros, mas não calcula o trajeto nem confirma a localização física. A proposta abaixo não declara pronta a edição de vias pela CLI, TUI ou voz.
 
 # Equipamento conector
 
 Na proposta, implementa `Equipamento`. A medusa foi discutida como exemplo de equipamento com múltiplas vias.
+
+### Medusa com extremidades neutras — proposta de recadastro
+
+Uma medusa agrupa vias de cabos; cada via informada pelo usuário possui duas pontas XLR, uma macho e uma fêmea. Tipo e gênero do conector são atributos configuráveis de cada porta, não regras fixas por número. Os canais 1 a 12 foram descritos como fêmeas e os canais 13 a 20 como machos na extremidade de referência do usuário; essa descrição não identifica por si só a localização física de cada ponta. A outra ponta e a correspondência de cada via devem ser registradas explicitamente, sem inferir a partir de nomes antigos.
+
+O sentido do sinal pertence às conexões e ao uso efetivamente declarado: o gênero por si só não comprova o caminho inteiro nem altera o sentido de uma via. Conexões externas mantêm `A_para_B`, `B_para_A`, `bidirecional` ou `desconhecido`; via interna neutra representa correspondência, não fluxo permanente. O formato e as operações de criação/edição ainda serão implementados e verificados antes do recadastro real. A substituição preservará as referências existentes quando for possível comprová-las; relações não identificadas precisam de decisão explícita antes de serem removidas ou remapeadas.
 
 ## Contrato estruturado do modelo futuro
 

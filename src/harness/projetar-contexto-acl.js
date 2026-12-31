@@ -22,7 +22,8 @@ const repetido = (lista) => new Set(lista.map(({ rotulo }) => rotuloComparavel(r
 
 async function revisoes(lerRevisoes) {
   const lidas = await lerRevisoes();
-  return texto(lidas?.fonte) && texto(lidas?.acl) ? { fonte: lidas.fonte, acl: lidas.acl } : null;
+  return texto(lidas?.fonte) && texto(lidas?.acl)
+    ? { fonte: lidas.fonte, acl: lidas.acl, ...(lidas.origem_entrada === true && { origem_entrada: true }) } : null;
 }
 
 /** Numera só o que entrou: a posição do ID não revela o que foi negado. */
@@ -122,7 +123,7 @@ export async function projetarContextoPelaAcl(entrada = {}) {
     }
     const depois = await revisoes(lerRevisoes);
     if (!depois) return recusado('indisponivel');
-    if (antes.fonte !== depois.fonte || antes.acl !== depois.acl) return recusado('conflito');
+    if (antes.fonte !== depois.fonte || antes.acl !== depois.acl || antes.origem_entrada !== depois.origem_entrada) return recusado('conflito');
     if (!pares.length && !noCanal.length && !naMesa.length && !naSaida.length) return recusado('nada_concedido');
 
     const visiveis = destinos.filter((destino) => [...pares, ...naSaida].some((par) => par.destino === destino));

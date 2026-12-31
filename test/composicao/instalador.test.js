@@ -97,7 +97,7 @@ test("as três fichas apontam para campos reais e arquivos da revisão fixada", 
     const registro = porta.listar().find(({ id }) => id === ficha.operacao);
     assert.ok(ficha.nome && passos[ficha.teste]);
     assert.deepEqual(ficha.campos, registro.parametros.map(({ nome }) => nome)
-      .filter((nome) => !["adapter", "revisao", "limpar"].includes(nome)
+      .filter((nome) => !["adapter", "revisao", "limpar", "maximo-acoes"].includes(nome)
         && (ficha.tipo === "mesa" || (ficha.tipo === "transcricao") === ["python", "modelo"].includes(nome))));
   }
   assert.deepEqual(fichas[1].segredos, ["jev"]);
@@ -179,7 +179,7 @@ test("mesa, provedor e microfones preservam o cadastro e só testam por pedido",
   for (const passo of [passos.mesa, passos.provedor, passos.microfones]) {
     assert.equal((await passo.consultar()).estado, "falta");
   }
-  assert.deepEqual(chamadas, []);
+  assert.deepEqual(chamadas, [["entrada_administrativa_consultar", {}]]);
   assert.deepEqual(leituras, []);
   const mudou = { estado: "falhou", motivo: "A conexão mudou. Confira o endereço e tente de novo." };
   assert.deepEqual(await passos.mesa.executar({ endereco: "https://invalido" }), mudou);
@@ -197,8 +197,19 @@ test("mesa, provedor e microfones preservam o cadastro e só testam por pedido",
   assert.deepEqual(leituras, [alvo]);
   assert.deepEqual(banco.conexaoMesa.consultar(alvo.mesa), { ...alvo, adapter: "fork-fixado", revisao: 1 });
   assert.equal((await passos.provedor.executar()).estado, "falta");
-  for (let i = 0; i < 2; i++) assert.equal((await passos.microfones.executar()).estado, "pronto");
-  assert.deepEqual(chamadas.map(([id]) => id), ["entrada_computador_listar"]);
+  const semPapel = await passos.microfones.executar();
+  assert.equal(semPapel.criarPapel, true);
+  assert.equal(banco.pessoas.consultarPapel("administrador"), undefined);
+  const proposta = await passos.microfones.executar({ criarPapel: true });
+  assert.equal(proposta.estado, "falta");
+  assert.deepEqual(proposta.entradas.map(({ nome, api, canais }) => [nome, api, canais]), [["Mic", "ASIO", 2]]);
+  const papel = proposta.papeis.find(({ id }) => id === "administrador");
+  assert.ok(papel);
+  assert.equal((await passos.microfones.executar({ dispositivo: "Mic", api: "ASIO", via: 2,
+    papel: papel.id, revisao: proposta.revisao })).estado, "pronto");
+  const politica = banco.acesso.consultarPoliticaEntradaPadrao();
+  assert.deepEqual([politica.papel, politica.entradas], [papel.id, [{ dispositivo: "Mic", api: "ASIO", via: 2 }]]);
+  assert.equal((await passos.microfones.consultar()).estado, "pronto");
   assert.equal(JSON.parse(readFileSync(arquivo)).mesa.id, alvo.mesa);
   assert.equal((await criarInstalador({ porta, lerMesa }).passos.mesa.consultar()).estado, "falta");
   assert.deepEqual(leituras, [alvo]);
@@ -212,17 +223,65 @@ test("mesa, provedor e microfones preservam o cadastro e só testam por pedido",
   assert.equal(banco.conexaoMesa.consultar(alvo.mesa).revisao, 2);
 });
 
-test("sem mesa ativa, consultar e executar orientam o cadastro sem ler a rede", async () => {
+test("INSTALADOR-UI24R-INICIAL: consulta não cria e recusa do catálogo não lê a rede", async () => {
+  const chamadas = [];
   const porta = {
     autorizarInstalacao: () => true,
-    despachar: async () => ({ estado: "lido", configuracoes: { conexoes: [] } }),
+    despachar: async (operacao, dados) => {
+      chamadas.push([operacao, dados]);
+      return operacao === "instalacao_configuracoes_consultar"
+        ? { estado: "lido", configuracoes: { conexoes: [] } } : { estado: "recusado", motivo: "acesso_negado" };
+    },
   };
   const { passos } = criarInstalador({ porta, lerMesa: () => assert.fail("não há mesa a ler") });
   const orientacao = {
-    estado: "falta", motivo: "Nenhuma mesa ativa. Cadastre a mesa em Equipamentos e volte, ou use P para pular.",
+    estado: "falta", motivo: "Nenhuma mesa ativa. Enter cadastra uma Soundcraft Ui24R; P pula.",
   };
   assert.deepEqual(await passos.mesa.consultar(), orientacao);
-  assert.deepEqual(await passos.mesa.executar(), orientacao);
+  assert.deepEqual(chamadas.map(([op]) => op), ["instalacao_configuracoes_consultar"]);
+  assert.deepEqual(await passos.mesa.executar({ mesa: "mesa-anterior", endereco: "mesa.local", revisao: 1 }), {
+    estado: "falhou", motivo: "A conexão mudou. Confira o endereço e tente de novo.",
+  });
+  assert.deepEqual(chamadas.map(([op]) => op), ["instalacao_configuracoes_consultar", "instalacao_configuracoes_consultar"]);
+  assert.deepEqual(await passos.mesa.executar(), {
+    estado: "falhou", motivo: "Não foi possível cadastrar a Ui24R. Confira os cadastros e tente novamente.",
+  });
+  assert.deepEqual(chamadas.at(-1), ["equipamento_cadastrar", {
+    id: "mesa-ui24r", tipo: "mesa_digital", nome: "Soundcraft Ui24R", fabricante: "Soundcraft", modelo: "Ui24R",
+    porta: "INPUT1", "funcao-audio": "entrada",
+  }]);
+});
+
+test("INSTALADOR-UI24R-INICIAL: cadastra somente a mesa pelo catálogo e pede endereço", async (t) => {
+  const { porta, banco, chamadas, arquivo } = terminal(t);
+  banco.equipamentos.inativarEquipamento("mesa-ficticia");
+  const antesAcl = JSON.parse(readFileSync(arquivo)).cadastros?.acl;
+  const { passos } = criarInstalador({ porta, lerMesa: () => assert.fail("não há conexão a ler") });
+  assert.equal((await passos.mesa.consultar()).estado, "falta");
+  assert.deepEqual(chamadas, []);
+  const resultado = await passos.mesa.executar();
+  assert.deepEqual(resultado, { estado: "falta", motivo: "Mesa Ui24R cadastrada. Informe o endereço para testar a conexão." });
+  assert.deepEqual(chamadas.map(([id]) => id), ["equipamento_cadastrar"]);
+  const equipamento = banco.equipamentos.consultarEquipamento("mesa-ui24r");
+  assert.deepEqual([equipamento.tipo, equipamento.nome, equipamento.fabricante, equipamento.modelo],
+    ["mesa_digital", "Soundcraft Ui24R", "Soundcraft", "Ui24R"]);
+  assert.deepEqual(equipamento.portas.map(({ codigo, funcaoAudio }) => [codigo, funcaoAudio]), [["INPUT1", "entrada"]]);
+  assert.equal(banco.conexaoMesa.consultar("mesa-ui24r"), undefined);
+  assert.deepEqual(JSON.parse(readFileSync(arquivo)).cadastros?.acl, antesAcl);
+  assert.equal((await passos.mesa.consultar()).motivo, "Informe o endereço da mesa.");
+  assert.deepEqual(chamadas.map(([id]) => id), ["equipamento_cadastrar"]);
+});
+
+test("INSTALADOR-UI24R-INICIAL: ID existente inativo impede criação e preserva dados", async (t) => {
+  const { porta, banco, arquivo } = terminal(t);
+  banco.equipamentos.inativarEquipamento("mesa-ficticia");
+  banco.equipamentos.cadastrarEquipamento({ id: "mesa-ui24r", tipo: "mesa_digital", nome: "Mesa antiga",
+    portas: [{ codigo: "IN1", nome: "IN1", funcaoAudio: "entrada" }] });
+  banco.equipamentos.inativarEquipamento("mesa-ui24r");
+  const antes = readFileSync(arquivo);
+  const { passos } = criarInstalador({ porta, lerMesa: () => assert.fail("não deve ler a mesa") });
+  assert.equal((await passos.mesa.executar()).estado, "falhou");
+  assert.deepEqual(readFileSync(arquivo), antes);
 });
 
 test("cada passo recusa identidade copiada antes de consultar ou agir", async (t) => {
@@ -332,14 +391,14 @@ test("hash errado impede publicação e gravação dos caminhos até a nova tent
 test("provedor valida os limites na operação e consulta a presença sem ler a chave", async (t) => {
   const { porta, banco, chamadas } = terminal(t, { presente: (nome) => nome === "jev" });
   const { provedor } = criarInstalador({ porta }).passos;
-  const limites = { "confianca-minima": 0.8, "maximo-acoes": 2, "limiar-sim": 0.9, "limiar-nao": 0.1, passo: 5 };
+  const limites = { "confianca-minima": 0.8, "limiar-sim": 0.9, "limiar-nao": 0.1, passo: 5 };
   assert.equal((await provedor.executar({ ...limites, "limiar-nao": 1 })).estado, "falhou");
   assert.equal(banco.servicoVoz.consultar().revisao, 0);
   assert.equal((await provedor.executar(limites)).estado, "pronto");
   assert.equal((await provedor.executar(limites)).estado, "pronto");
   assert.equal(chamadas.length, 2);
   assert.deepEqual(banco.servicoVoz.consultar().interpretacao, {
-    adapter: "jev", confiancaMinima: 0.8, maximoAcoes: 2, limiarSim: 0.9, limiarNao: 0.1, passo: 5,
+    adapter: "jev", confiancaMinima: 0.8, limiarSim: 0.9, limiarNao: 0.1, passo: 5,
   });
 });
 

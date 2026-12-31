@@ -97,6 +97,20 @@ test('referência em spec pode coexistir com dono único em codigo', t => {
   assert.deepEqual(verificarAgentes(f.raiz), []);
 });
 
+test('configuração de compactação aceita percentual e recusa outros campos ou limites', t => {
+  const f = fixture(t);
+  const arquivo = '.codex/config.toml';
+  f.alterarEstado(([e]) => { e.codigo.push(arquivo); });
+  for (const valor of ['0', '60', '100']) {
+    f.escrever(arquivo, `model_post_turn_compact_threshold_percent = ${valor}\n`);
+    assert.deepEqual(verificarAgentes(f.raiz), []);
+  }
+  for (const conteudo of ['model_post_turn_compact_threshold_percent = 101', 'model_post_turn_compact_threshold_percent = -1', 'sandbox_mode = "danger-full-access"', 'model_post_turn_compact_threshold_percent = 60\nsandbox_mode = "danger-full-access"']) {
+    f.escrever(arquivo, conteudo);
+    assert.ok(verificarAgentes(f.raiz).some(d => d.regra === 'configuracao-codex'));
+  }
+});
+
 const violacoes = [
   ['raiz-ausente', f => f.remover('AGENTS.md')],
   ['instrucao-cabecalho', f => f.escrever('AGENTS.md', '# Regras\n')],
