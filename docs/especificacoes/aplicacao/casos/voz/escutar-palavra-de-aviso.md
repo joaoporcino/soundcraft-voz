@@ -118,11 +118,22 @@ Com a captura aberta, a saída publica `escutando`, com a palavra cadastrada, e 
 
 A via recusada na abertura produz `via_recusada` com o motivo, e a queda de uma entrada produz `via_encerrada`; as duas preservam as demais. Cada pedido informa pessoa, estado e motivo quando houver. O histórico omite áudio e transcrição. A saída omite áudio e mostra da transcrição só o pedido: antes de ele ir ao intérprete, a forma legível diz “Pedido de PESSOA: “texto”.”, sem caracteres de controle e de formatação, e depois vem a linha do desfecho. Com `--json`, o evento `pedido_entendido` sai com `pessoa` e `via`, sem o texto. A simulação não publica esse evento. Ctrl+C cancela o trabalho em andamento e a fila, fecha capturas, transcrição e mesa, encerra a sessão do calendário e libera a exclusividade. O resultado `cancelado` traz os contadores. A limpeza também ocorre em falha após a abertura. A simulação não abre sessão do calendário, e a execução que não chegou a escutar conserva o evento escolhido à mão ([PU-44](../../../dominio/eventos/calendario.md#encerramento-do-serviço-pu-44)).
 
+## Etapas e gravação
+
+Duas portas opcionais acompanham o pedido sem poder mudá-lo; falha nelas não chega à escuta:
+
+- `aoEtapa` recebe `{tipo: "etapa", pedido_id, etapa, ...}` na ordem da [tabela de etapas](../../avaliacao-comandos-voz.md#do-reconhecimento-ao-desfecho), só com os dados do resultado. O painel da TUI a mostra; a CLI não.
+- `gravador` recebe os blocos das vias, as partes do pedido e o desfecho. As regras estão em [gravar a escuta](gravar-escuta.md).
+
+A escuta também informa o maior uso de memória observado na linha de encerramento.
+
 ## Teste do microfone
 
 `voz testar` (`voz_testar`) usa o mesmo caso de uso com a porta `aoTrecho`, só na CLI e no terminal local. Com ela, o caso de uso não chama `interpretar`, `executar`, `abrirHistorico` nem `marcarPedido` e não exige `autorizarJev`. A porta recebe, de cada trecho transcrito, o texto, se a palavra foi reconhecida, o pedido que seguiria, a duração do trecho e o nível médio da fala em dBFS, e de cada trecho descartado, o motivo. A linha mostra também o ruído da via antes da fala, omitido nos primeiros 500 ms da escuta, e, quando couber, uma orientação: sinal saturado (três ou mais amostras no limite do conversor) ou voz a menos de 15 dB do ruído. São medidas do sinal capturado, sem gravar áudio. Cada trecho que integra um pedido sai marcado como parte dele, com linha própria, e o fechamento produz uma linha `Pedido completo: “…”`. O contador `pedidos` conta pedidos completos. Vínculos, captura, detector, transcrição local, comparação da palavra, espera do pedido e exclusividade são os de `voz escutar`.
 
 A montagem não exige chave do Jev, conexão da mesa nem limites, e não consulta cofre ou credencial. Exige Python, modelo e entrada vinculada, com as mesmas recusas orientadas. Não inicia sessão do calendário, não grava histórico nem arquivo. O registro do catálogo leva `semEscritaLocal`, e a fachada não o conta como último pedido do evento nem leva ao histórico uma troca de evento pendente.
+
+Com `--gravar pedidos` ou `--gravar sessao --gravar-minutos N`, o teste passa a [gravar](../../avaliacao-comandos-voz.md#conteúdo-gravado) as vias de quem concordou, e o aviso muda. Nada vai ao intérprete, e o histórico continua sem linha.
 
 A saída começa com “Teste do microfone. Nada é gravado nem enviado. Fale; Ctrl+C encerra.” e o dispositivo de cada via, traz uma linha por trecho e termina com os contadores. Caracteres de controle são removidos. O comando não tem `--json`, para não incentivar a gravação do texto, e não existe na TUI nem por voz.
 

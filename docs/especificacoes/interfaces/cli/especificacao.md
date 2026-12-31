@@ -69,7 +69,18 @@ O comando `registro consultar [--evento ID] [--pedido ID] [--resultado ESTADO] [
 
 Com `--somente-leitura`, a consulta não altera o arquivo e responde conforme a [leitura sem escrita](../../dominio/analise/registro-operacional.md#consulta-e-análise), a mesma da [tela de pedidos de voz](../tui/especificacao.md#pedidos-de-voz).
 
-`registro comandos consultar [--evento ID] [--pedido ID] [--grupo GRUPO] [--de UTC] [--ate UTC] [--json]` e `registro comandos resumir [--evento ID] [--de UTC] [--ate UTC] [--json]` leem o [registro de comandos de voz](../../aplicacao/avaliacao-comandos-voz.md#registro-de-comandos), sem alterar o arquivo. Sem histórico configurado, respondem `historico_desligado` com código 1.
+`registro comandos consultar [--evento ID] [--pedido ID] [--grupo GRUPO] [--de UTC] [--ate UTC] [--json]` e `registro comandos resumir [--evento ID] [--de UTC] [--ate UTC] [--json]` leem o [registro de comandos de voz](../../aplicacao/avaliacao-comandos-voz.md#registro-de-comandos), sem alterar o arquivo. Sem `SOUNDCRAFT_REGISTRO`, leem o arquivo do banco com o sufixo `.registro.jsonl`; arquivo que ainda não existe responde sem registros.
+
+[O que a voz guarda](../../aplicacao/avaliacao-comandos-voz.md#o-que-é-guardado-e-quem-escolhe) usa:
+
+- `registro escolhas consultar` (`lido`, com `escolhas` e `espaco`) e `registro escolhas definir --revisao N [--resultado B] [--frase B] [--contexto B] [--acompanhar B]` (`escolhas_salvas` ou `inalterado`; recusas `escolhas_invalidas` e `conflito_revisao`).
+- `registro limpar --tipo resultado|frase|contexto|audio|tudo [--de UTC] [--ate UTC] [--pessoa ID] [--gravacao ID] [--confirmar CODIGO] [--json]`. Sem `--confirmar`, `previa` com o código; com ele, `limpo` ou `limpo_em_parte`. Recusas: `filtro_obrigatorio`, `filtros_invalidos`, `previa_vencida` e `falha_registro`.
+- `voz gravacoes consentir --pessoa ID --modos texto,pedidos,sessao --maior-de-idade true`, `voz gravacoes revogar --pessoa ID` e `voz gravacoes consentimentos`.
+- `voz gravacoes listar [--de UTC] [--ate UTC] [--pessoa ID] [--sem-revisao true]`, `voz gravacoes mostrar --gravacao ID` e `voz gravacoes parar`.
+- `voz gravacoes revisar --gravacao ID [--pedido ID] --marcacao MARCACAO [--complemento TEXTO] [--posicao-ms N]`.
+- `voz gravacoes avaliar [--perfis-audio LISTA] [--limiar-dbfs N] [--filtro-detector FILTRO]` e `voz gravacoes promover --gravacao ID [--pedido ID] [--arquivo CAMINHO]`.
+
+`voz escutar` e `voz testar` aceitam `--gravar pedidos|sessao` e `--gravar-minutos N`, de 1 a 60, obrigatório em `sessao` e recusado sem ela (`gravacao_invalida`).
 
 Os comandos `instalacao conexao consultar` e `instalacao conexao salvar` usam o [cadastro de conexão](../../dominio/instalacao/conexao-mesa.md#administração-e-leitura-pela-cli). A leitura `observar --mesa ID` resolve o endereço pelo cadastro.
 
@@ -117,7 +128,7 @@ Nas sessões `simular-sessao` e `controlar-retorno`, a entrada JSONL `restaurar`
 
 ### Escuta dos microfones
 
-`soundcraft voz escutar [--encerramento automatico|explicito] [--mesa ID] [--cadastro true] [--json]` inicia a [escuta contínua](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#escuta-na-cli). A invocação autoriza a captura local e o envio dos pedidos ao Jev. Com `--cadastro true`, também permite alterações reais no cadastro pela ACL da pessoa. O histórico usa `SOUNDCRAFT_REGISTRO` quando informado. Para cadastro sem essa variável, usa o arquivo do banco com o sufixo `.registro.jsonl`.
+`soundcraft voz escutar [--encerramento automatico|explicito] [--mesa ID] [--cadastro true] [--json]` inicia a [escuta contínua](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#escuta-na-cli). A invocação autoriza a captura local e o envio dos pedidos ao Jev. Com `--cadastro true`, também permite alterações reais no cadastro pela ACL da pessoa. O histórico usa `SOUNDCRAFT_REGISTRO` quando informado e, sem ela, o arquivo do banco com o sufixo `.registro.jsonl`. A [escolha salva](../../aplicacao/avaliacao-comandos-voz.md#o-que-é-guardado-e-quem-escolhe) pode desligá-lo para os pedidos de som.
 
 `voz escutar` publica o evento `patch_mesa` com os avisos da [conferência do patch salvo](../../dominio/mesa/roteamento-mesa.md#conferência-do-patch-salvo). O aviso não encerra nem suspende a escuta e não muda o código de saída.
 

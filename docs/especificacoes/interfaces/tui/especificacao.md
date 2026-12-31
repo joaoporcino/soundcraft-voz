@@ -468,11 +468,30 @@ O envio é a própria solicitação, um por vez, sem confirmação e sem reenvio
 - **Lista:** do mais recente para o mais antigo, no máximo 200; havendo mais, a tela diz quantos ficaram de fora. A busca `/` vale sobre os mostrados. O tipo é texto: `Cadastro por voz`, `Ajuste de som` (linha sem `tipo` com intenção ou alvo), `Pedido de voz` (linha sem `tipo` sem os dois) ou `Troca de evento`. A linha sem `tipo` com o mesmo `pedido_id` de um cadastro é o mesmo pedido e não se repete.
 - **Nomes:** o ID que não está mais no cadastro aparece como `ID (não está mais no cadastro)`. Ocorrência, uso e etapa aparecem pelo ID.
 - **Ações:** o histórico guarda só as tentadas. Quando o pedido não conclui, a tela diz em que ação parou e que as seguintes, se havia, não foram tentadas e não ficam no histórico. Códigos conhecidos de resultado e motivo saem em palavras; os demais, com os sublinhados trocados por espaços.
-- **Histórico desligado:** sem `SOUNDCRAFT_REGISTRO`, a tela explica que nenhum histórico está ligado e como ligar, sem marcar erro.
+- **Origem:** sem `SOUNDCRAFT_REGISTRO`, lê o arquivo do banco com o sufixo `.registro.jsonl`, onde a escuta grava. Com o resultado desligado em [Dados da voz](#dados-da-voz), a lista avisa que pedidos novos não são guardados.
 - **Sem evento:** sem evento atual, a lista mostra o [evento padrão](../../dominio/analise/registro-operacional.md#cadastro-sem-evento-atual), e a escolha de evento o oferece como `Sem evento (evento padrão)`. O pedido feito nele mostra o canal do microfone. Evento excluído não aparece na escolha.
 - **Linhas ilegíveis:** linha inválida, incompleta ou de versão desconhecida não impede a lista; a tela informa quantas há no arquivo, de qualquer evento.
 - **Somente leitura:** a consulta não cria, não expurga nem trava o arquivo e não mostra linhas com mais de 30 dias. O despacho comum ainda entrega [trocas de evento pendentes](../../dominio/analise/registro-operacional.md#entrega-sem-duplicata), como em qualquer tela.
 - **Privacidade:** só o que o registro guarda; não há transcrição nem áudio.
+
+### Dados da voz
+
+- **Estado do contrato:** especificado em [o que é guardado](../../aplicacao/avaliacao-comandos-voz.md#o-que-é-guardado-e-quem-escolhe).
+- **Finalidade:** escolher o que a voz guarda, ver quanto ocupa, registrar consentimento, revisar gravações e limpar dados antigos.
+- **Navegação:** início → Áudio e voz → `Dados da voz`, ou a tecla `d` no painel da escuta parado → item. Esc volta um nível.
+
+| Vista | Campos | Ação e operação |
+| --- | --- | --- |
+| Dados da voz | cada tipo ligado ou desligado, espaço por tipo, espaço livre e acompanhamento | Enter alterna: `registro_voz_definir`; `r`: `registro_voz_consultar` |
+| Consentimentos | pessoa, modos e data | consentir ou revogar: `gravacao_voz_consentir`, `gravacao_voz_revogar` |
+| Gravações | hora, pessoa, modo, situação e se foi revisada | Enter abre; `gravacao_voz_listar` |
+| Gravação | desfecho por pedido, pasta e marcação | revisar: `gravacao_voz_revisar` |
+| Limpar | tipo, período em dias e pessoa | prévia e depois confirmação: `registro_voz_limpar` |
+
+- **Áudio:** não aparece como chave salva. A linha diz que se liga no painel, a cada início.
+- **Limpeza:** a prévia mostra quantos registros, gravações e bytes sairão e só então oferece `Apagar`. Mudança entre a prévia e a confirmação volta à prévia, sem apagar.
+- **Revogar:** a tela diz antes que as gravações da pessoa serão apagadas.
+- **Privacidade:** a frase só aparece na tela da gravação, e só se foi guardada. O contexto não é mostrado: a tela informa a pasta.
 
 ## Configurações da instalação
 
@@ -485,6 +504,12 @@ Em Áudio e voz, Serviço de voz mostra os campos salvos e o que falta para escu
 A TUI inicia e interrompe o residente da própria sessão e consulta pedidos já registrados. O painel e as recusas foram verificados com dependências simuladas; o uso com captura física, mesa real e provedor requer autorização e validação separados.
 
 O painel permite iniciar pelo registro comum `voz_escutar`, escolher som ou som e cadastros e o modo de encerramento, acompanhar eventos e interromper. O início é uma ação explícita de um terminal local; o cancelamento aguarda a liberação dos recursos e sair da TUI encerra a escuta. Um único início pode ficar em curso por vez, e a exclusividade entre processos continua sendo conferida pelo residente. O estado só passa a escutando quando o residente confirma a abertura. O painel não controla nem acompanha um residente iniciado por outro processo.
+
+**Pelo início:** a tecla `v` inicia a escuta de som e abre o painel; com a escuta em curso, só abre o painel. `x` para a escuta sem sair do início. A linha `Áudio e voz` da situação mostra `parada`, `iniciando`, `escutando`, `parando` ou `encerrada`, e `gravando` quando há áudio em curso. As ações do início chamam a mesma operação do painel e a mesma autorização explícita.
+
+**Acompanhamento:** com `acompanhar` ligado, o painel mostra uma linha por [etapa do pedido](../../aplicacao/avaliacao-comandos-voz.md#do-reconhecimento-ao-desfecho), com tempo, contagens e a regra que recusou, sem nome de cadastro. A tecla `a` alterna e salva a escolha. Desligado, o painel mostra só o pedido e o desfecho, como antes.
+
+**Áudio:** a tecla `u` escolhe, para o próximo início, sem áudio, pedidos ou sessão de 20 minutos. A escolha volta a sem áudio quando a escuta termina. Durante a gravação, a primeira linha mostra `GRAVANDO`, o modo, as vias e o tempo restante, e `k` encerra só o áudio.
 
 Os eventos da sessão devem ficar apenas em memória, em uma janela limitada; transcrições não devem ser gravadas no histórico. Um desafio de confirmação administrativa só pode ser aceito para apresentação enquanto o painel de escuta estiver visível e ativo; caso não possa ser apresentado, a ação deve ser recusada. A confirmação continua sendo falada na mesma via e não identifica o locutor. Ao sair da tela, o serviço pode permanecer ativo, mas confirmações administrativas devem ficar recusadas até o painel ser reaberto. Terminal pequeno, erro de exibição ou encerramento da interface também devem negar o desafio. Nenhum texto pode introduzir controles de terminal. O desenho e os testes ainda precisam confirmar que essas condições são observáveis e efetivas antes de integrar o recurso.
 
