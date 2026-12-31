@@ -1,0 +1,128 @@
+---
+nome: "Manual do terminal (TUI)"
+resumo: "Como usar o terminal administrativo: teclas, telas, escuta por voz, dados guardados e problemas comuns."
+status: "em_construcao"
+ultima_alteracao: "2026-12-31"
+links_referencia: ["../README.md", "manual-cli.md", "especificacoes/interfaces/tui/especificacao.md"]
+---
+# Manual do terminal (TUI)
+
+```powershell
+npm run soundcraft -- tui
+```
+
+O terminal sempre abre como administrador. Quase tudo também existe na [linha de comando](manual-cli.md). A chave do Jev só pode ser guardada pela tela ou pelo instalador.
+
+## Teclas que valem em quase toda tela
+
+| Tecla | O que faz |
+| --- | --- |
+| Setas, Tab | movem o foco, marcado com `>` |
+| Enter | abre, confirma ou salva |
+| Esc | volta; em formulário, descarta |
+| `1` a `9` | abrem o item do menu |
+| `/` | busca na lista |
+| `r` | recarrega |
+| Espaço | marca, nas listas de `[x]` |
+| Ctrl+C | sai |
+
+A linha de baixo mostra as teclas da tela aberta.
+
+## Tela inicial
+
+| Tecla | O que faz |
+| --- | --- |
+| `v` | começa a escutar e abre o painel |
+| `x` | para a escuta |
+| `a` | abre o evento atual |
+| `p` | revisa o patch, quando ele difere da mesa |
+| `q` ou Esc | sai |
+
+A tela também mostra a situação do cadastro, do evento atual, da voz e do patch.
+
+## O que há em cada área
+
+| Área | Para que serve |
+| --- | --- |
+| Pessoas | cadastrar pessoas e dizer papéis, equipes, eventos e equipamentos de cada uma |
+| Equipamentos e conexões | cadastrar equipamentos e a mesa; ligar portas; dizer em que entrada e em que retorno cada um está |
+| Equipes e eventos | montar equipes, eventos, datas e etapas; escolher ou encerrar o evento atual |
+| Perfis e acessos | definir o que cada papel pode pedir |
+| Instalação | consultar as ligações, fontes, retornos e pendências do levantamento |
+| Áudio e voz | dizer qual microfone é de quem; palavra de aviso, painel de escuta, pedidos já feitos e dados da voz |
+| Configurações da instalação | endereço da mesa, palavra de aviso, serviço de voz e chave do Jev |
+| Mesa | ajustar níveis, mutes, equalização e efeitos, **só na mesa simulada** |
+
+Remover uma pessoa ou um equipamento apenas o inativa. Na lista, `i` mostra os inativos, que podem ser reativados.
+
+## Preparar a voz pela primeira vez
+
+O `instalar.cmd` conduz boa parte destes passos. Pelo terminal:
+
+1. **Equipamentos e conexões:** cadastre a mesa e o endereço dela na rede.
+2. **Pessoas:** cadastre quem vai falar.
+3. **Áudio e voz:** escolha a pessoa e defina o microfone: dispositivo, via e canal da mesa.
+4. **Perfis e acessos:** dê ao papel da pessoa as permissões que ela precisa.
+5. **Configurações da instalação:** preencha o serviço de voz e guarde a chave do Jev.
+6. Confira o microfone, sem enviar nada ao Jev, com `npm run soundcraft -- voz testar`.
+
+## Painel de escuta
+
+Diga a palavra de aviso e faça o pedido. O painel mostra o que foi entendido e como terminou.
+
+| Tecla | O que faz |
+| --- | --- |
+| `s` | começa, só pedidos de som |
+| `c` | começa, pedidos de som e de cadastro |
+| `d` e `e` | iguais a `s` e `c`, mas o pedido só fecha com a expressão de fim |
+| `p` | para a escuta |
+| `a` | mostra ou esconde as etapas de cada pedido |
+| `l`, `f`, `g` | trocam limiar, tratamento do áudio e filtro da próxima escuta |
+| `u` | escolhe o áudio da próxima escuta: nenhum, só os pedidos ou sessão de 20 minutos |
+| `k` | para a gravação de áudio; a escuta continua |
+| `o` | abre Dados da voz, com a escuta parada |
+
+Com as etapas ligadas, cada pedido mostra: escuta, transcrição, análise local, envio ao Jev, resposta, conferência e execução, com o tempo de cada uma.
+
+Quando houver dúvida sobre o canal, o painel pergunta. Responda com o número da opção; outro número desiste.
+
+Sair do painel não para a escuta. Fechar o terminal para.
+
+## Pedidos já feitos
+
+Em **Áudio e voz → Pedidos de voz já feitos**, `e` escolhe o evento e `s` abre o resumo, com acertos, motivos de falha e tempos.
+
+## Dados da voz
+
+Em **Áudio e voz → Dados da voz**. Enter liga ou desliga cada tipo, e a mudança vale na próxima escuta.
+
+| Tipo | Como vem | O que guarda |
+| --- | --- | --- |
+| Resultado | ligado | desfecho, ações, tempos e motivo da falha, sem o que foi dito |
+| Frase | desligado | o que foi transcrito |
+| Contexto do Jev | desligado | o que foi enviado ao Jev e o que ele respondeu |
+| Áudio | desligado | o som do microfone; liga-se no painel com `u`, a cada escuta |
+
+- **Consentimento:** frase, contexto e áudio só são guardados de pessoa maior de idade que concordou. Registre em **Consentimentos**. Revogar apaga as gravações da pessoa.
+- **Revisão:** em **Gravações**, marque se o pedido foi bem ouvido e entendido.
+- **Limpeza:** em **Limpar dados antigos**, escolha tipo, período e pessoa. A tela mostra o que sairia e só apaga depois que você confirma.
+- **Prazo e espaço:** frase, contexto e áudio duram 30 dias e ocupam até 2 GB. Ficam neste computador, sem criptografia própria.
+
+A gravação foi testada só com áudio sintético. Confirme o consentimento, o prazo e o espaço em [suas pendências](suas-pendencias.md) antes de gravar pessoas.
+
+## Problemas comuns
+
+| O que aparece | O que fazer |
+| --- | --- |
+| Configuração de voz incompleta | veja o que falta em Áudio e voz → Serviço de voz |
+| Credencial do Jev ausente | guarde a chave em Configurações da instalação |
+| Dispositivo ausente | conecte o microfone e tecle `r` em Áudio e voz |
+| Escuta já iniciada | feche a escuta aberta em outro terminal |
+| Ajuste recusado por estar fora da simulação | esperado na mesa real: por enquanto ela só é consultada |
+| Resultado desconhecido | confira na mesa antes de repetir; nada é reenviado |
+| Cadastro mudou (conflito) | volte, tecle `r` e faça de novo |
+| Terminal pequeno | aumente a janela |
+
+Para desligar as cores, defina `NO_COLOR=1`. Para leitor de tela, `INK_SCREEN_READER=true`.
+
+O comportamento detalhado está na [especificação da TUI](especificacoes/interfaces/tui/especificacao.md).

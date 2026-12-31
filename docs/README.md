@@ -22,6 +22,7 @@ Para iniciar uma tarefa, localize o marco e a entrega no plano gerado. Confira o
 - [Quatro pilares da arquitetura](arquitetura.md#quatro-pilares-do-desenvolvimento), [plano de regras no CI](estado/regras-arquitetura-ci.md) e [melhorias dos scripts](estado/melhorias-scripts.md).
 - [Governança de regras, agentes e skills](especificacoes/infra/governanca-agentes.md) e [plano de implementação por prioridade](estado/governanca-agentes.md).
 - [Estado da implementação](estado/README.md): `estado.json` é a fonte única de entregas, marcos, evidências e pendências do usuário.
+- [Manual do terminal (TUI)](manual-tui.md) e [manual da linha de comando (CLI)](manual-cli.md): uso do sistema no dia a dia.
 - [Roteiro do dia do teste](roteiro-dia-do-teste.md): testes na mesa real, do mais seguro ao mais arriscado, para quem opera.
 - [Plano de execução](plano-de-execucao.md) e [suas pendências](suas-pendencias.md): vistas geradas a partir do estado; não editar à mão.
 - [Mapa gerado](especificacoes/dominio/mapa-gerado.md): campos e referências declaradas nos contratos; não prova implementação ou cardinalidade.
@@ -42,6 +43,8 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [README.md](README.md) — Sem entrega vinculada
 - [arquitetura.md](arquitetura.md) — 85,7% (6/7) · 1 critério declarado
 - [avaliacoes.md](avaliacoes.md) — 66,7% (2/3) · 0 critérios declarados
+- [manual-cli.md](manual-cli.md) — Sem entrega vinculada
+- [manual-tui.md](manual-tui.md) — Sem entrega vinculada
 - [plano-de-execucao.md](plano-de-execucao.md) — Sem entrega vinculada
 - [roteiro-dia-do-teste.md](roteiro-dia-do-teste.md) — Sem entrega vinculada
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
