@@ -8,6 +8,8 @@ import { depoisDeCadastrar, FormularioOperacao } from "./formulario.js";
 import { secaoDeFalha, secoesDaFicha } from "./relacoes.js";
 import { useConsulta, useMutacao, useOperacoes } from "./contexto.js";
 import { classificar, limpar } from "./desfechos.js";
+import { comLotes, trocarLote } from "./lotes.js";
+import { assuntoDaMesa } from "./mesa-nomes.js";
 
 const AREAS = [
   { chave: "papeis-lista", rotulo: "Perfis" },
@@ -123,13 +125,16 @@ function Concessoes(props) {
   });
 }
 
-async function gravarRegras(despachar, operacao, { papel, revisao, permissoes }, regras) {
+async function gravarRegras(despachar, operacao, { papel, revisao, permissoes }, regras, aoGravar) {
   let alterada;
   for (const [i, regra] of regras.entries()) {
+    aoGravar?.(i + 1, regras.length);
     const resposta = await despachar(operacao, { papel, ...regra, revisao });
     const resultado = classificar(resposta, { mutacao: true });
     if (resultado.tipo !== "persistido") {
-      const pendentes = regras.slice(i).map((r) => descrever(permissoes, r)).join("\n");
+      const restantes = regras.slice(i);
+      const pendentes = [...restantes.slice(0, LISTA_CURTA).map((r) => descrever(permissoes, r)),
+        ...(restantes.length > LISTA_CURTA ? [`… e mais ${restantes.length - LISTA_CURTA}`] : [])].join("\n");
       const aviso = { tipo: "aviso", texto: `${resultado.mensagem}\nRegras pendentes:\n${pendentes}` };
       return { resposta: alterada ?? resposta, aviso };
     }
@@ -139,92 +144,143 @@ async function gravarRegras(despachar, operacao, { papel, revisao, permissoes },
   return { resposta: alterada ?? { estado: "inalterada" } };
 }
 
-function Escolha({ ativo, titulo, itens, marcada, concluir, voltar, enviando, aviso, verbo = "continuar" }) {
+/** Lista de marcar, com `Marcar todas` e `Marcar o grupo`. `iniciais` são as marcas de quem volta de um passo seguinte. */
+function Escolha({ ativo, titulo, itens: registros, marcada, iniciais, concluir, voltar, progresso, enviando, aviso, verbo = "continuar" }) {
   const { linhas, moldura } = useLayout();
-  const [cursor, setCursor] = useState(() => Math.max(0, itens.findIndex(({ chave }) => chave === marcada)));
-  const [marcas, setMarcas] = useState(marcada ? [marcada] : []);
-  const marcados = itens.filter(({ chave }) => marcas.includes(chave));
+  const [marcas, setMarcas] = useState(iniciais ?? (marcada ? [marcada] : []));
+  const itens = comLotes(registros, marcas);
+  const [cursor, setCursor] = useState(() => Math.max(0, itens.findIndex(({ chave, lote }) => (marcada ? chave === marcada : !lote))));
+  const [semMarca, setSemMarca] = useState(false);
+  const marcados = registros.filter(({ chave }) => marcas.includes(chave));
   useInput((entrada, tecla) => {
     if (tecla.escape) return voltar();
     const passo = passoDeFoco(tecla);
+    setSemMarca(false);
     if (passo) return setCursor((atual) => mover(atual, passo, itens.length));
-    if (entrada === " ") {
-      const { chave } = itens[cursor];
-      return setMarcas(marcas.includes(chave) ? marcas.filter((id) => id !== chave) : [...marcas, chave]);
-    }
-    if (tecla.return && marcados.length) concluir(marcados);
+    if (entrada === " ") return setMarcas((atual) => trocarLote(atual, itens[cursor].lote ?? [itens[cursor].chave]));
+    if (tecla.return) return marcados.length ? concluir(marcados) : setSemMarca(true);
+    return undefined;
   }, { isActive: ativo && !enviando });
   return h(Tela, {
     teclas: `Setas: mover · Espaço: marcar · Enter: ${verbo} · Esc: voltar`,
-    mensagens: [aviso, enviando && { tipo: "info", texto: "Salvando…" }],
+    mensagens: [aviso, semMarca && { tipo: "aviso", texto: "Nada marcado. Use Espaço para marcar e Enter para continuar." },
+      enviando && { tipo: "info", texto: progresso ?? "Salvando…" }],
   }, h(Quadro, { titulo }, h(Menu, {
     cursor, linhas: Math.max(3, linhas - (moldura ? 10 : 7)),
-    itens: itens.map((item) => ({ ...item, rotulo: `${marcas.includes(item.chave) ? "[x]" : "[ ]"} ${item.rotulo}` })),
-  })), h(Text, null, `${marcados.length} selecionadas`));
+    itens: itens.map((item) => ({ ...item, rotulo: `${item.marca ?? (marcas.includes(item.chave) ? "[x]" : "[ ]")} ${item.rotulo}`, marca: undefined })),
+  })), h(Text, null, `${marcados.length} de ${registros.length} selecionadas`));
 }
 
 function Retirar({ params, ativo, voltar }) {
   const { regras, permissoes, marcada } = params;
+  const { operacao } = useOperacoes();
   const [aviso, setAviso] = useState();
-  const { enviar, enviando, emVoo } = useMutacao((despachar, escolhidas) =>
-    gravarRegras(despachar, "acl_revogar", params, escolhidas));
-  const itens = regras.map((regra) => ({ chave: chaveDaRegra(regra), rotulo: descrever(permissoes, regra), regra }));
-  return h(Escolha, {
-    titulo: "RETIRAR REGRAS", itens, marcada, ativo, voltar, enviando, aviso, verbo: "retirar",
-    concluir: async (marcadas) => {
+  const [progresso, setProgresso] = useState();
+  const [escolhidas, setEscolhidas] = useState();
+  const [confirmando, setConfirmando] = useState(false);
+  const { enviar, enviando, emVoo } = useMutacao((despachar, marcadas) =>
+    gravarRegras(despachar, "acl_revogar", params, marcadas, (n, total) => setProgresso(`Retirando ${n} de ${total}…`)));
+  const itens = porAssunto(regras, ({ permissao }) => permissoes.find((item) => item.permissao === permissao), operacao)
+    .map(({ grupo, item: regra }) => ({ chave: chaveDaRegra(regra), grupo, rotulo: descrever(permissoes, regra), regra }));
+  const retirar = async (marcadas) => {
       if (emVoo.current) return;
       const { resposta, aviso: falha } = await enviar("acl_revogar", marcadas.map(({ regra }) => regra));
       if (classificar(resposta, { mutacao: true }).tipo !== "persistido") return setAviso(falha);
       voltar({ aviso: falha ?? (resposta.estado === "inalterada" ? "Nada mudou." : "Regras retiradas.") });
+  };
+  if (confirmando) return h(TelaMenu, {
+    titulo: "RETIRAR TODAS AS REGRAS", ativo, voltar: () => setConfirmando(false),
+    orientacao: "O perfil fica sem nenhuma permissão.",
+    itens: [{ chave: "voltar", rotulo: "Voltar sem retirar" }, { chave: "retirar", rotulo: `Retirar as ${escolhidas.length} regras` }],
+    abrir: (chave) => {
+      setConfirmando(false);
+      if (chave === "retirar") retirar(escolhidas);
+    },
+  });
+  return h(Escolha, {
+    titulo: "RETIRAR REGRAS", itens, marcada, iniciais: escolhidas?.map(({ chave }) => chave), ativo, voltar, enviando, progresso, aviso, verbo: "retirar",
+    concluir: (marcadas) => {
+      setEscolhidas(marcadas);
+      if (marcadas.length === regras.length && regras.length > 1) return setConfirmando(true);
+      return retirar(marcadas);
     },
   });
 }
 
-const GRUPOS = { evento: "Eventos", pessoa: "Pessoas", papel: "Perfis", equipamento: "Equipamentos",
+const LISTA_CURTA = 8;
+const GRUPOS = { acl: "Concessões", ler: "Leitura de campos por voz", evento: "Eventos", pessoa: "Pessoas", papel: "Perfis", equipamento: "Equipamentos",
   equipe: "Equipes", instalacao: "Instalação", conexao: "Conexões", vinculo: "Vínculos", patch: "Patch" };
 
-function operacoes(permissoes, operacao) {
-  const grupos = Map.groupBy(permissoes, ({ casoDeUso }) => {
-    const mesa = operacao(casoDeUso)?.exposicao.tui.mesa;
-    if (mesa) return (mesa.grupo ?? mesa.caminho[1]).replaceAll("-", " ");
+/** Uma vale por todas e a outra dá a administração: nenhuma entra em marca de lote. */
+const ACESSO_TOTAL = "todas";
+const ESPECIAIS = [ACESSO_TOTAL, "atribuir_perfil_administrador"];
+
+/** Junta os registros por assunto da permissão, na ordem em que os assuntos aparecem. */
+function porAssunto(registros, permissaoDe, operacao) {
+  const grupos = Map.groupBy(registros, (registro) => {
+    const { permissao, casoDeUso = "" } = permissaoDe(registro) ?? {};
+    if (ESPECIAIS.includes(permissao)) return "Permissões especiais";
+    const registrada = operacao(casoDeUso);
+    if (registrada?.exposicao.tui.mesa) return assuntoDaMesa(registrada);
     return GRUPOS[casoDeUso.split("_")[0]] ?? "Outras operações";
   });
-  return [...grupos].flatMap(([grupo, lista]) => lista.map((item) => ({
-    chave: item.permissao, grupo: grupo.toUpperCase(), rotulo: item.descricao, item,
-  })));
+  return [...grupos].flatMap(([grupo, lista]) => lista.map((item) => ({ grupo: grupo.toUpperCase(), item })));
 }
+
+const operacoes = (permissoes, operacao) => porAssunto(permissoes, (item) => item, operacao).map(({ grupo, item }) => ({
+  chave: item.permissao, grupo, rotulo: item.descricao, item, avulsa: ESPECIAIS.includes(item.permissao),
+}));
+
+/** Poucas operações aparecem uma a uma; muitas, por assunto. */
+const resumir = (escolhidas) => (escolhidas.length <= LISTA_CURTA ? escolhidas.map(({ item }) => limpar(item.descricao))
+  : [...Map.groupBy(escolhidas, ({ grupo }) => grupo)].map(([grupo, lista]) => `${grupo}: ${lista.length}`));
 
 function Conceder({ params, ativo, voltar }) {
   const { operacao } = useOperacoes();
-  const [escolhidas, setEscolhidas] = useState();
-  const [alcance, setAlcance] = useState();
-  if (!escolhidas) return h(Escolha, {
-    titulo: "ACRESCENTAR OPERAÇÕES", itens: operacoes(params.permissoes, operacao), ativo, voltar,
-    concluir: (itens) => setEscolhidas(itens.map(({ item }) => item)),
+  const [marcadas, setMarcadas] = useState();
+  const [marcando, setMarcando] = useState(true);
+  const [escolha, setEscolha] = useState();
+  const [progresso, setProgresso] = useState();
+  const disponiveis = operacoes(params.permissoes, operacao);
+  if (marcando) return h(Escolha, {
+    titulo: "ACRESCENTAR OPERAÇÕES", itens: disponiveis, iniciais: marcadas?.map(({ chave }) => chave), ativo, voltar,
+    concluir: (itens) => { setMarcadas(itens); setMarcando(false); },
   });
-  if (!alcance) return h(TelaMenu, {
-    titulo: "ALCANCE", ativo, abrir: setAlcance, voltar: () => setEscolhidas(undefined),
-    itens: Object.entries(ALCANCES).filter(([id]) => escolhidas.every((item) => item.alcances.includes(id)))
-      .map(([chave, rotulo]) => ({ chave, rotulo })),
+  const comuns = disponiveis.filter(({ avulsa }) => !avulsa);
+  const total = comuns.length > 1 && comuns.every(({ chave }) => marcadas.some((item) => item.chave === chave))
+    && disponiveis.find(({ chave }) => chave === ACESSO_TOTAL);
+  if (!escolha) return h(TelaMenu, {
+    titulo: "ALCANCE", ativo, abrir: setEscolha, voltar: () => setMarcando(true),
+    orientacao: `${marcadas.length} ${marcadas.length === 1 ? "operação marcada" : "operações marcadas"}.`,
+    itens: [...(total ? [{ chave: "total", rotulo: "Acesso total: uma regra só, vale também para operações futuras" }] : []),
+      ...Object.entries(ALCANCES).filter(([id]) => marcadas.every(({ item }) => item.alcances.includes(id)))
+        .map(([chave, rotulo]) => ({ chave, rotulo: total ? `${rotulo}: uma regra por operação` : rotulo }))],
   });
 
+  // Acesso total troca as operações comuns por uma regra; a especial marcada à parte continua valendo.
+  const selecionadas = escolha === "total" ? [total, ...marcadas.filter(({ avulsa, chave }) => avulsa && chave !== ACESSO_TOTAL)] : marcadas;
+  const alcance = escolha === "total" ? "qualquer" : escolha;
+  const escolhidas = selecionadas.map(({ item }) => item);
+  const jaTem = new Set(params.regras.map(chaveDaRegra));
   const alvos = alcance === "fixo" ? [...new Set(escolhidas.flatMap((item) => item.alvo))] : [];
   const fixos = { papel: params.papel, permissao: escolhidas[0].permissao, alcance, revisao: params.revisao };
   return h(FormularioOperacao, {
     titulo: "ACRESCENTAR REGRAS", ativo, id: "acl_conceder", fixos, fixosOcultos: ["permissao", "alcance"],
-    orientacao: [ALCANCES[alcance], ...escolhidas.map(({ descricao }) => limpar(descricao))].join("\n"),
+    orientacao: [ALCANCES[alcance], ...resumir(selecionadas), ...(progresso ? [progresso] : [])].join("\n"),
     somente: ["evento", ...alvos], rotulos: ROTULOS_ALVO,
     executar: async (despachar, dados) => {
       const regras = escolhidas.map(({ permissao, alvo }) => ({
         permissao, alcance, ...(dados.evento ? { evento: dados.evento } : {}),
         ...Object.fromEntries((alcance === "fixo" ? alvo : []).filter((campo) => dados[campo])
           .map((campo) => [campo, dados[campo]])),
-      }));
-      const { resposta, aviso } = await gravarRegras(despachar, "acl_conceder", params, regras);
+      })).filter((regra) => !jaTem.has(chaveDaRegra(regra)));
+      const { resposta, aviso } = await gravarRegras(despachar, "acl_conceder", params, regras,
+        (n, quantas) => setProgresso(quantas > LISTA_CURTA ? `Gravando ${n} de ${quantas}…` : undefined));
+      setProgresso(undefined);
       return { ...resposta, aviso };
     },
     concluir: ({ estado, aviso }) => voltar({ aviso: aviso ?? (estado === "inalterada" ? "Nada mudou." : "Regras acrescentadas.") }),
-    cancelar: () => setAlcance(undefined),
+    cancelar: () => setEscolha(undefined),
   });
 }
 

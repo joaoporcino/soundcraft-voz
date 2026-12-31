@@ -4,13 +4,10 @@ import { ListaCadastro, Mensagem, mover, passoDeFoco, Quadro, ROTULOS, Tela, use
 import { useConsulta, useMutacao, useOperacoes } from "./contexto.js";
 import { limpar } from "./desfechos.js";
 import { LISTAS, mesasDe, nomesDasSaidas, nomesDosCanais, rotuloDoAlvo } from "./mesa-alvos.js";
+import { ASSUNTOS, assuntoDaMesa, caminhoDaMesa, nomeDaMesa } from "./mesa-nomes.js";
 import { faixaDe, linhasDaLeitura, motivoLegivel, resultadoDaMesa, valorLido } from "./mesa-desfechos.js";
 import { useTema } from "./tema.js";
 
-const GRUPOS = [["nivel", "NÍVEL E MUTE"], ["processamentos", "PROCESSAMENTOS"], ["canal", "CANAL"],
-  ["envios", "ENVIOS AUX"], ["saidas", "SAÍDAS"], ["matriz", "MATRIZ"], ["shows", "SHOWS E SNAPSHOTS"],
-  ["reproducao", "PLAYER"], ["gravacao", "GRAVAÇÃO E SOUNDCHECK"], ["efeitos", "EFEITOS"], ["grupos-mute", "GRUPOS DE MUTE"],
-  ["mesa", "MESA INTEIRA"], ["demais", "DEMAIS"]];
 const NOMES = {
   ...ROTULOS, destino: "Destino", saidas: "Mixagens", mute: "Mute", nivel: "Nível", unidade: "Unidade",
   variacao: "Variação (pontos)", valor: "Valor (pontos)", efeito: "Efeito", grupo: "Grupo", fonte: "Fonte", show: "Show", snapshot: "Snapshot", cue: "Cue",
@@ -24,9 +21,6 @@ const CARREGANDO = "lendo o valor atual…";
 export const operacoesDaMesa = (porta) => porta.listar().filter(({ exposicao }) => exposicao.tui?.mesa);
 
 const declaracao = (operacao) => operacao.exposicao.tui.mesa;
-const nomeDe = (operacao) => declaracao(operacao).caminho.slice(1).join(" ");
-const grupoDe = (operacao) => declaracao(operacao).grupo
-  ?? (/mute|nivel|desfazer/.test(nomeDe(operacao)) ? "nivel" : "demais");
 
 /** Envio da operação sem parâmetros que tem tecla própria, como desfazer: um por vez, sem reenvio. */
 function useAtalhos(operacoes) {
@@ -35,7 +29,7 @@ function useAtalhos(operacoes) {
   const comAtalho = operacoes.filter((operacao) => declaracao(operacao).atalho);
   return {
     enviando, emVoo, resultado, limparResultado: () => setResultado(undefined),
-    teclas: comAtalho.map((operacao) => `${declaracao(operacao).atalho}: ${nomeDe(operacao)} · `).join(""),
+    teclas: comAtalho.map((operacao) => `${declaracao(operacao).atalho}: ${caminhoDaMesa(operacao)} · `).join(""),
     atalhos: Object.fromEntries(comAtalho.map((operacao) => [declaracao(operacao).atalho, async () => {
       if (emVoo.current) return undefined;
       setResultado(undefined);
@@ -53,19 +47,27 @@ function Resultado({ resultado }) {
     (resultado.linhas ?? []).map((linha, i) => h(Text, { key: i }, `  ${linha}`)));
 }
 
-/** TUI-06: as operações de mesa do catálogo, agrupadas por assunto. */
+/** TUI-06: os assuntos da mesa ou, com `assunto`, as operações dele. A busca nos assuntos procura em todas as operações. */
 function Operacoes(props) {
   const { porta } = useOperacoes();
-  const { ativo, params, abrir } = props;
+  const { ativo, params, abrir, visao } = props;
+  const { assunto } = params;
   const operacoes = operacoesDaMesa(porta);
   const atalhos = useAtalhos(operacoes);
-  const registros = GRUPOS.flatMap(([grupo, titulo]) => operacoes.filter((operacao) => grupoDe(operacao) === grupo)
-    .map((operacao) => ({
-      chave: operacao.id, grupo: titulo, colunas: [nomeDe(operacao)], descricao: operacao.descricao,
-      tela: "mesa-operacao", params: { id: operacao.id, titulo: nomeDe(operacao), alvo: params.alvo },
-    })));
+  const assuntos = ASSUNTOS.map(([, titulo]) => [titulo, operacoes.filter((operacao) => assuntoDaMesa(operacao) === titulo)])
+    .filter(([titulo, lista]) => lista.length && (!assunto || assunto === titulo));
+  const registros = assunto || visao.busca !== undefined ? assuntos.flatMap(([titulo, lista]) => lista.map((operacao) => ({
+    chave: operacao.id, ...(!assunto && { grupo: titulo }), colunas: [nomeDaMesa(operacao)], descricao: operacao.descricao,
+    procura: caminhoDaMesa(operacao),
+    tela: "mesa-operacao", params: { id: operacao.id, titulo: nomeDaMesa(operacao), alvo: params.alvo },
+  }))) : assuntos.map(([titulo, lista]) => ({
+    chave: titulo, colunas: [titulo, `${lista.length} ${lista.length === 1 ? "operação" : "operações"}`],
+    descricao: lista.map(nomeDaMesa).slice(0, 3).join(", ") + (lista.length > 3 ? "…" : ""),
+    tela: "mesa-assunto", params: { assunto: titulo, alvo: params.alvo },
+  }));
   return h(ListaCadastro, {
-    ...props, titulo: "MESA", registros, vazio: "Nenhuma operação de mesa disponível.",
+    ...props, titulo: assunto ? `MESA: ${assunto}` : "MESA", registros,
+    voltar: () => props.voltar({ params: { alvo: params.alvo } }), vazio: "Nenhuma operação de mesa disponível.",
     ativo: ativo && !atalhos.enviando, atalhos: atalhos.atalhos, legenda: atalhos.teclas,
     abrir: (tela, escolhida) => { atalhos.limparResultado(); abrir(tela, escolhida); },
     complemento: h(Box, { flexDirection: "column" },
@@ -360,4 +362,4 @@ function Operacao({ ativo, params, voltar }) {
 }
 
 /** TUI-06: Mesa. */
-export const TELAS_MESA = Object.freeze({ mesa: Operacoes, "mesa-operacao": Operacao });
+export const TELAS_MESA = Object.freeze({ mesa: Operacoes, "mesa-assunto": Operacoes, "mesa-operacao": Operacao });

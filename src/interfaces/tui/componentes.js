@@ -195,12 +195,13 @@ export const comparavel = (texto) => texto.normalize("NFD").replace(/\p{M}/gu, "
 
 /**
  * Lista de um cadastro: consulta ao entrar, filtro de inativos quando houver, busca com `/`, recarga e item de criação.
- * Com `registros`, os itens vêm prontos, sem consulta nem recarga.
+ * Com `registros`, os itens vêm prontos, sem consulta nem recarga. `topo` e `rodape` são itens fixos, fora da busca;
+ * `procura` é texto que a busca considera e a linha não mostra.
  * Só mostra itens quando a consulta respondeu com sucesso, para que falha não pareça lista vazia.
  */
 export function ListaCadastro({
   titulo, consulta, parametros = {}, colecao, filtro, rotuloFiltro, vazio, criacao, item, teclaFiltro = "i",
-  ativo, visao, aviso, lembrar, abrir, voltar, rodape = [], carregando = "Carregando…", explicarFalha, aoRecarregar,
+  ativo, visao, aviso, lembrar, abrir, voltar, topo = [], rodape = [], carregando = "Carregando…", explicarFalha, aoRecarregar,
   complemento, registros: locais, atalhos = {}, legenda = "",
 }) {
   const { operacao } = useOperacoes();
@@ -218,10 +219,10 @@ export function ListaCadastro({
   const todos = locais
     ?? (lida ? resposta[colecao].map((registro, indice) => item(registro, indice, resposta)).filter(Boolean) : []);
   const registros = procurado
-    ? todos.filter(({ colunas }) => comparavel(colunas.map(limpar).join(" ")).includes(procurado)) : todos;
+    ? todos.filter(({ colunas, procura = "" }) => comparavel([...colunas, procura].map(limpar).join(" ")).includes(procurado)) : todos;
   const criar = lida && criacao && operacao(criacao.operacao)
     ? [{ chave: "+", rotulo: criacao.rotulo, tela: criacao.tela, params: criacao.params?.(resposta) }] : [];
-  const itens = !lida ? [] : procurado ? registros : [...criar, ...registros, ...rodape];
+  const itens = !lida ? [] : procurado ? registros : [...topo, ...criar, ...registros, ...rodape];
   const cursor = Math.max(0, itens.findIndex(({ chave }) => chave === visao.selecionado));
 
   useInput((entrada, tecla) => {

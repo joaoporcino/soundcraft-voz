@@ -5,7 +5,7 @@ import { FormularioOperacao } from "./formulario.js";
 import { useConsulta } from "./contexto.js";
 import { classificar, limpar } from "./desfechos.js";
 import { TELAS_DADOS_VOZ } from "./dados-voz.js";
-import { faltantes, ROTULOS_SERVICO } from "./escuta-texto.js";
+import { nomeDoCampo, ROTULOS_SERVICO } from "./escuta-texto.js";
 import { PainelEscuta } from "./painel-escuta.js";
 import { TELAS_PEDIDOS_VOZ } from "./pedidos-voz.js";
 
@@ -64,16 +64,16 @@ function Lista(props) {
   return h(ListaCadastro, {
     ...props, titulo: "ÁUDIO E VOZ", consulta: "pessoa_listar", parametros: { inativas: true }, colecao: "pessoas",
     vazio: "Nenhuma pessoa cadastrada.", aoRecarregar: recarregar,
-    rodape: [{ chave: "pedidos", rotulo: "Pedidos de voz já feitos", tela: "pedidos" },
+    topo: [{ chave: "escuta", rotulo: "Painel de escuta", tela: "servico-voz-escuta" },
+      { chave: "pedidos", rotulo: "Pedidos de voz já feitos", tela: "pedidos" },
+      { chave: "dados", rotulo: "Dados da voz: guardar e limpar", tela: "dados-voz" },
       { chave: "palavra", rotulo: "Palavra de aviso", tela: "palavra-aviso" },
       { chave: "usb", tela: "voz-usb", rotulo: resposta?.entradaUsbMesa
         ? "USB da mesa · " + resposta.entradaUsbMesa.dispositivo : "USB da mesa" },
-      { chave: "servico", rotulo: "Serviço de voz", tela: "servico-voz" },
-      { chave: "escuta", rotulo: "Painel de escuta", tela: "servico-voz-escuta" },
-      { chave: "dados", rotulo: "Dados da voz: guardar e limpar", tela: "dados-voz" }],
+      { chave: "servico", rotulo: "Serviço de voz", tela: "servico-voz" }].map((item) => ({ ...item, grupo: "VOZ" })),
     atalhos: { p: () => props.abrir("pedidos") }, legenda: "p: pedidos de voz · ",
     item: (pessoa) => (pessoa.ativa === false && !porPessoa.has(pessoa.id) ? null : {
-      chave: `p:${pessoa.id}`, tela: "voz-pessoa", params: { pessoa },
+      chave: `p:${pessoa.id}`, grupo: "MICROFONE DE CADA PESSOA", tela: "voz-pessoa", params: { pessoa },
       colunas: [pessoa.nome, ...entrada(pessoa)], marca: pessoa.ativa === false ? "[inativa]" : undefined,
     }),
     complemento: falhou
@@ -240,14 +240,21 @@ export function situacaoCredencialJev({ credencialJev, origemCredencialJev }) {
   return credencialJev;
 }
 
+/** Uma linha por campo que falta, com o que ele impede. */
+export function linhasDoQueFalta({ escutar, cadastrar }) {
+  return [...new Set([...escutar, ...cadastrar])].map((campo) => {
+    const impede = !cadastrar.includes(campo) ? "só escutar" : escutar.includes(campo) ? "escutar e cadastrar" : "só cadastrar";
+    return ["Falta preencher", `${nomeDoCampo(campo)} (${impede})`];
+  });
+}
+
 const ServicoVoz = (props) => h(DetalheAcoes, {
   ...props, titulo: "SERVIÇO DE VOZ", consulta: "instalacao_servico_voz_consultar",
   montar: ({ servico }) => ({
     dados: [
       ...dadosServico(servico),
-      ["Credencial Jev", situacaoCredencialJev(servico)], ["Faltam para escutar", faltantes(servico.faltam.escutar)],
-      ["Faltam para cadastrar", faltantes(servico.faltam.cadastrar)],
-      ...(servico.invalidos?.length ? [["Inválidos", faltantes(servico.invalidos)]] : []),
+      ["Chave do Jev", situacaoCredencialJev(servico)], ...linhasDoQueFalta(servico.faltam),
+      ...(servico.invalidos ?? []).map((campo) => ["Valor inválido", nomeDoCampo(campo)]),
       ["Escuta", "Inicie e acompanhe pelo painel de escuta"],
     ],
     itens: [{ chave: "alterar", rotulo: "Alterar serviço", operacao: "instalacao_servico_voz_definir",

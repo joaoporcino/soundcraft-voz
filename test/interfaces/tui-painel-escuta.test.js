@@ -168,7 +168,7 @@ test("TUI-PAINEL-RECUSA: o início recusado diz o que falta, onde, e o menu abre
   const c = await montar(t, { resultado: { estado: "recusado", motivo: "configuracao_voz_incompleta",
     faltam: ["python", "credencialJev"], preencherEm: "Configurações da instalação" } });
   assert.doesNotMatch(c.tela(), /Abrir as configurações/);
-  await c.item(/A escuta não começou: o serviço de voz não está completo\.[\s\S]*Falta preencher: Python, Credencial Jev\.[\s\S]*Onde: Configurações da instalação\./, "Iniciar escuta");
+  await c.item(/A escuta não começou: o serviço de voz não está completo\.[\s\S]*Falta preencher: Python\.[\s\S]*Falta preencher: Chave do Jev\.[\s\S]*Onde: Configurações da instalação\./, "Iniciar escuta");
   await c.item(/PAINEL DE ESCUTA/, "Abrir as configurações");
   assert.deepEqual(c.abertas, ["configuracao"]);
   const semMicrofone = await montar(t, { resultado: { estado: "recusado", motivo: "nenhuma_via_escutada",
@@ -190,8 +190,8 @@ test("TUI-PAINEL-ROLAGEM: parado ou em curso, a tela cabe no terminal e a recusa
     await c.item(/Estado: encerrado/, "Iniciar escuta");
     const altura = () => assert.ok(c.tela().split("\n").length < linhas, `${colunas}x${linhas}\n${c.tela()}`);
     let lido = "";
-    for (let i = 0; i < 8; i += 1) { altura(); lido += c.tela(); await c.ir(/Estado/, PAGINA_ACIMA); }
-    for (const parte of ["A escuta não", "completo.", "Falta preencher", "Credencial"]) assert.ok(lido.includes(parte), `${colunas}x${linhas}: ${parte}\n${lido}`);
+    for (let i = 0; i < 14; i += 1) { altura(); lido += c.tela(); await c.ir(/Estado/, PAGINA_ACIMA); }
+    for (const parte of ["A escuta não", "completo.", "Falta preencher", "Chave do"]) assert.ok(lido.includes(parte), `${colunas}x${linhas}: ${parte}\n${lido}`);
   }
 });
 

@@ -203,7 +203,8 @@ Fontes indicadas no contrato (não relidas nesta revisão): [DWP, Add another th
 - **Estado do contrato:** especificado.
 - **Finalidade:** escolher a área e ver a disponibilidade conhecida.
 - **Navegação:** é a tela de entrada. Enter em Pessoas abre TUI-02, em Equipamentos e conexões, TUI-03, em Equipes e eventos, TUI-04, em Perfis e acessos, TUI-05, em Mesa, [TUI-06](#tui-06-mesa), em Áudio e voz, [TUI-07](#tui-07-áudio-e-voz) e, em Instalação, o [levantamento cadastrado](#instalação-levantamento-cadastrado). `a` abre o [evento atual](#tui-04-equipes-e-eventos), onde se encerra o evento; a volta mostra o aviso e consulta de novo. `Sair`, Esc ou `q` encerram. As áreas de cadastro ficam juntas sob `CADASTROS`, com Configurações da instalação em 7 e Mesa, no grupo próprio, em 8.
-- **Dados:** situação dos cadastros, pela consulta `pessoa_listar` feita ao entrar. Mesa e áudio e voz não têm fonte e aparecem como `desconhecido`. Evento atual e [origem](../../dominio/eventos/calendario.md#resolução-do-evento-atual), pela consulta `evento_atual` feita ao entrar: `ocorrência:` ou `seleção manual:` seguido do nome (ou do identificador) do evento, ou `nenhum (padrão)`. A origem vem antes para não ser cortada em tela estreita. Negação, falha e referência inválida têm texto próprio e não aparecem como padrão.
+- **Dados:** situação dos cadastros, pela consulta `pessoa_listar` feita ao entrar. Áudio e voz mostra a [escuta desta sessão](#painel-da-escuta). Evento atual e [origem](../../dominio/eventos/calendario.md#resolução-do-evento-atual), pela consulta `evento_atual` feita ao entrar: `ocorrência:` ou `seleção manual:` seguido do nome (ou do identificador) do evento, ou `nenhum (padrão)`. A origem vem antes para não ser cortada em tela estreita. Negação, falha e referência inválida têm texto próprio e não aparecem como padrão.
+- **Mesa:** o que o cadastro diz, por `instalacao_configuracoes_consultar`, sem abrir conexão: `endereço ADDR (não testado)`; `AVISO: simulada, neste computador (ADDR)`; `AVISO: falta o endereço`; `AVISO: N mesas com endereço`; `AVISO: nenhuma mesa cadastrada`; `consultando…`; `desconhecido`, quando a consulta falta, é negada ou falha.
 - **Patch da mesa:** linha com o resultado da [conferência do patch salvo](../../dominio/mesa/roteamento-mesa.md#conferência-do-patch-salvo), atualizada enquanto a tela está aberta: `conferindo…`; `OK: conferido`; `AVISO: diferente da mesa (N rotas)`; `AVISO: conferido em parte (N destinos)`; `AVISO: nenhum patch salvo`; `AVISO: não conferido` com o motivo. Em `divergente` e `sem_patch_salvo`, `p` abre a revisão, com a mesma lista e as mesmas teclas do [passo de patch do instalador](../instalador.md). A voz não depende desse resultado.
 - **Estados dos cadastros:** `consultando…`; `OK: disponível`, quando a consulta respondeu; `ERRO: indisponível` com o motivo; `AVISO: desconhecido` quando a consulta é negada ou falha. Nada aparece como conectado.
 - **Áreas:** Pessoas, Equipamentos e conexões, Equipes e eventos, Perfis e acessos, Instalação, Áudio e voz, Mesa, Configurações da instalação. A área Mesa exige ao menos uma operação de mesa no catálogo. As que não têm tela aparecem como `(indisponível)`, e Enter explica o motivo sem sair do início.
@@ -355,8 +356,8 @@ Fontes indicadas no contrato (não relidas nesta revisão): [DWP, Add another th
 | Perfil | | Excluir: `papel_excluir` | `id` |
 | Cadastro e alteração de perfil | identificador (fixo na alteração), código e nome | Salvar: `papel_cadastrar` ou `papel_atualizar` | `id`, `codigo`, `nome` |
 | Regras do perfil | O que pode, Onde e, em Só em um evento, o evento | abrir ou `r`: `acl_consultar` e `acl_permissoes` | `papel` na consulta das regras |
-| Acrescentar | operações por caso de uso, alcance comum, evento opcional e campos do alvo específico | Salvar: `acl_conceder` por regra | `papel`, `permissao`, `alcance`, `revisao`, evento e alvo quando informados |
-| Retirar | uma ou mais regras da tabela | Enter: `acl_revogar` por regra | os mesmos campos da regra exibida e a revisão |
+| Acrescentar | operações por assunto, marcadas uma a uma, por grupo ou todas; alcance comum, evento opcional e campos do alvo específico | Salvar: `acl_conceder` por regra | `papel`, `permissao`, `alcance`, `revisao`, evento e alvo quando informados |
+| Retirar | regras da tabela, marcadas uma a uma, por grupo ou todas | Enter: `acl_revogar` por regra | os mesmos campos da regra exibida e a revisão |
 | Criar perfil copiando este | dados do novo perfil e regras gerais e por evento da origem | `papel_cadastrar`, depois `acl_conceder` por regra | ID do papel criado, regra original e revisão |
 | Perfis das pessoas | nome e identificador | abrir ou `r`: `pessoa_listar` | nenhum |
 | Perfis da pessoa e perfil da pessoa | identificador, nome e perfis habituais | abrir ou `r`: `pessoa_consultar` | `id` |
@@ -365,6 +366,11 @@ Fontes indicadas no contrato (não relidas nesta revisão): [DWP, Add another th
 | Retirar perfil de um evento | pessoa fixa, perfil e evento | Salvar: `pessoa_remover_papel` | `id`, `papel`, `evento` |
 
 - **TUI-PERFIL-ALCANCE:** a ficha separa as regras gerais das restritas a um evento. Espaço marca operações, Enter apresenta a interseção dos alcances do catálogo (Próprio retorno, Próprio microfone, Qualquer, Alvo específico). O formulário pede só os campos de alvo das operações escolhidas. Sem evento, a regra vale em todos. Para retirar, Enter na linha abre a seleção com aquela regra marcada. A ação Retirar regras começa sem marcas.
+- **TUI-ACESSO-LOTE:** nas duas listas, os primeiros itens são `Marcar todas` e, no começo de cada assunto com mais de um item, `Marcar o grupo`, com a quantidade. Espaço marca o que falta e, com tudo marcado, desmarca; o item mostra `[x]` quando tudo está marcado, `[-]` quando só uma parte e `[ ]` quando nada. Os assuntos são os da [tela Mesa](#tui-06-mesa) e os dos cadastros. O foco começa na primeira operação. Enter sem marca explica como marcar.
+  - `todas` e `atribuir_perfil_administrador` ficam em `PERMISSÕES ESPECIAIS`, não entram em nenhuma marca de lote e só valem marcadas uma a uma.
+  - Com todas as outras operações marcadas, o alcance oferece primeiro `Acesso total`, que grava só a permissão `todas`: ela também vale para operações futuras. `Qualquer` grava uma regra por operação.
+  - A regra que o perfil já tem não é gravada de novo. Acima de oito operações, o formulário resume por assunto, e a gravação mostra quantas já foram feitas.
+  - Retirar todas as regras pede confirmação, porque o perfil fica sem nenhuma permissão. Voltar preserva as marcas.
 - **Escritas:** a primeira alteração usa a revisão consultada. Cada resposta de sucesso fornece a revisão seguinte, inclusive em `inalterada`. A primeira falha interrompe a sequência. A tela informa o que ficou pendente e preserva o que foi gravado, inclusive o perfil criado. A aplicação valida o alcance, o alvo e o acesso. A gestão é local e independe de evento selecionado.
 - **Estados:** carregando, vazio, falha de consulta, salvando e recusa. Falha na consulta impede a edição das regras. Uma recusa antes da primeira gravação preserva o formulário. Em conflito, volte e consulte de novo. Concessões por campo permanecem indisponíveis.
 
@@ -373,7 +379,7 @@ Fontes indicadas no contrato (não relidas nesta revisão): [DWP, Add another th
 - **Estado do contrato:** especificado para as operações de mesa do catálogo comum, somente na mesa simulada. Patch, roteamento e mesa física ficam fora.
 - **Finalidade:** ajustar a mesa pelo terminal: nível e mute, processamentos de canal, [controles de canal, envio, efeito e grupo de mute](../../aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute) e as demais operações de mesa que o catálogo declarar.
 - **Fonte:** [catálogo de operações de mesa](../../../../src/aplicacao/operacoes/catalogo-operacoes-mesa.js) e [executor](../../aplicacao/executor-operacoes.md).
-- **Navegação:** início → Mesa (lista de operações) → formulário da operação → lista de escolha. Esc volta um nível.
+- **Navegação:** início → Mesa (assuntos) → operações do assunto → formulário da operação → lista de escolha. Esc volta um nível. A busca `/` na lista de assuntos procura em todas as operações, pelo nome mostrado e pelo caminho da CLI.
 
 ### Declaração do catálogo
 
@@ -381,7 +387,7 @@ A tela não tem uma vista por operação. Ela mostra todo registro com `exposica
 
 | Campo de `exposicao.tui.mesa` | Uso na tela |
 | --- | --- |
-| `caminho` | o mesmo caminho da CLI, sem o `mesa` inicial, é o nome da operação |
+| `caminho` | o mesmo caminho da CLI, sem o `mesa` inicial. A tela mostra o nome comum da operação; a que ainda não tem um aparece pelo caminho |
 | `grupo` | `processamentos`, `canal`, `envios` (Envios AUX), `efeitos`, `grupos-mute`, `saidas` (Saídas), `matriz` (Matriz), `mesa` (Mesa inteira), `shows` (Shows e snapshots), `reproducao` (Player) ou `gravacao` (Gravação e soundcheck) agrupam; sem ele, caminho com `mute`, `nivel` ou `desfazer` vai para Nível e mute e o resto para Demais |
 | `listados` | campos cujo valor vem da lista que a consulta trouxe da mesa; nunca são digitados, e trocar o campo de que dependem limpa a escolha |
 | `consulta` | valor atual, faixa e passo de cada campo antes do pedido. `operacao` é a consulta, feita quando todos os parâmetros dela estão escolhidos; o valor vem de `resposta[em][secao]` (`em` ausente é `processamentos`) e os limites, de `resposta.limites[secao]`. `secaoDe` toma a seção do valor de um parâmetro (o grupo de mute); `contexto` lista campos lidos do próprio resultado (o `algoritmo` do efeito). Quando a consulta diz a seção em `indisponiveis`, o formulário mostra o motivo |
@@ -401,7 +407,7 @@ Os parâmetros são reconhecidos pelo nome e escolhidos em lista, com busca `/`.
 | `saidas` | `principal` e `aux-1` a `aux-10`, várias, na ordem em que forem marcadas | o mesmo |
 | `efeito` | `fx-1` a `fx-4` | nenhum |
 
-A falta de um nome não impede a escolha. As consultas de nomes são carregamento de tela; a das entradas do computador só ocorre com a lista de canais aberta, porque consulta os dispositivos. Mesa, canal, destino, saída e efeito escolhidos são lembrados ao voltar para a lista de operações. O grupo de mute é escolha do próprio catálogo (`enum`).
+A falta de um nome não impede a escolha. As consultas de nomes são carregamento de tela; a das entradas do computador só ocorre com a lista de canais aberta, porque consulta os dispositivos. Mesa, canal, destino, saída e efeito escolhidos são lembrados ao voltar para as listas de operações e de assuntos. O grupo de mute é escolha do próprio catálogo (`enum`).
 
 ### Envio e resultado
 
@@ -418,7 +424,7 @@ O envio é a própria solicitação, um por vez, sem confirmação e sem reenvio
 
 - **Mesa simulada:** a [composição](../../aplicacao/executor-operacoes.md#processamentos-de-canal) só abre mesa em loopback. Com outro endereço, o motivo `mesa_fora_da_simulacao` é dito na tela.
 - **Nível e mute:** usam a [porta de nível e mute](../../integracoes/adapters/soundcraft-ui.md#porta-das-operações-de-nível-e-mute), também só em loopback. Par estéreo, AUX em modo matriz e topologia não informada são recusados com o motivo, sem escrita. Fora do loopback ou sem conexão cadastrada, a recusa diz que a mesa não informou o estado.
-- **Desfazer:** `d` na lista de operações, ou no formulário com o foco fora de um campo digitado, envia `desfazer_ajuste`. Vale para o último ajuste desta sessão do terminal.
+- **Desfazer:** `d` nas listas de assuntos e de operações, ou no formulário com o foco fora de um campo digitado, envia `desfazer_ajuste`. Vale para o último ajuste desta sessão do terminal.
 - **Avisos antes do envio:** a `ajuda` é mostrada em qualquer tamanho de tela. O phantom (48 V) e o grupo de mute `todos` têm o efeito amplo dito ali, sem confirmação adicional.
 - **Autorização:** terminal local, como na CLI.
 - **Fora:** mesa física, atualização automática do valor atual, medidores, patch e origem de voz.
@@ -441,6 +447,8 @@ O envio é a própria solicitação, um por vez, sem confirmação e sem reenvio
 | Palavra de aviso e de fim | palavra, origem (padrão ou configurada) | abrir ou `r`: `instalacao_palavra_aviso_consultar` | nenhum |
 | Alteração da palavra | revisão fixa e palavra | Salvar: `instalacao_palavra_aviso_definir` | `palavra`, `revisao` |
 
+- **Ordem:** primeiro o grupo `VOZ`, com Painel de escuta, Pedidos de voz, Dados da voz, Palavra de aviso, USB da mesa e Serviço de voz; depois `MICROFONE DE CADA PESSOA`. A busca vale só para as pessoas.
+- **Serviço de voz:** cada campo que falta ocupa uma linha, com o que ele impede: `escutar e cadastrar`, `só escutar` ou `só cadastrar`.
 - **Lista:** as pessoas ativas, com ou sem vínculo (`sem vínculo`), e as inativas que ainda têm vínculo. Vínculo sem canal aparece como `não passa pela mesa`. Abaixo de 70 colunas, ficam o nome e a situação. A busca `/` vale sobre as colunas mostradas.
 - **Situação:** `disponível`, `dispositivo ausente` (`ausente`), `nome repetido` (`ambiguo`), `via indisponível` (`via_indisponivel`) e `não verificado` (`nao_verificado`). Nenhuma comprova microfone ligado ou sinal.
 - **Espera:** a descoberta leva segundos. A lista mostra as pessoas assim que as recebe, com `procurando dispositivos…` no lugar da entrada; as vistas que dependem da descoberta mostram o mesmo texto. Setas, Enter e Esc continuam valendo, e a resposta que chega depois de a pessoa sair da vista é descartada.
@@ -456,7 +464,7 @@ O envio é a própria solicitação, um por vez, sem confirmação e sem reenvio
 - **Estado do contrato:** especificado, somente leitura.
 - **Finalidade:** ver os pedidos já feitos, lidos do [registro operacional](../../dominio/analise/registro-operacional.md): o que foi pedido, em que ordem as ações rodaram e como cada uma terminou.
 - **Fonte:** `historico_consultar_piloto`, a mesma operação de `registro consultar` na CLI, sempre com `somente-leitura`. Os nomes vêm de `pessoa_listar`, `equipamento_listar`, `evento_listar`, `equipe_listar` e `papel_listar`.
-- **Navegação:** início → Áudio e voz → `Pedidos de voz` (último item da lista, ou a tecla `p`) → lista → pedido. `e` escolhe o evento e `s` abre o resumo dos comandos. Esc volta um nível.
+- **Navegação:** início → Áudio e voz → `Pedidos de voz` (no grupo `VOZ`, ou a tecla `p`) → lista → pedido. `e` escolhe o evento e `s` abre o resumo dos comandos. Esc volta um nível.
 
 | Vista | Campos | Ação e operação | Parâmetros |
 | --- | --- | --- | --- |
@@ -495,7 +503,7 @@ O envio é a própria solicitação, um por vez, sem confirmação e sem reenvio
 
 ## Configurações da instalação
 
-A ficha do início usa [instalacao_configuracoes_consultar](../../dominio/instalacao/configuracoes-instalacao.md) para mostrar a rede de cada mesa ativa, palavra de aviso, limite sem pedido e serviço de voz. Enter abre a edição correspondente, também acessível pelos caminhos originais. A ficha também mostra a origem da credencial Jev e oferece [gravação oculta no cofre](../instalador.md#credencial-do-jev). Recuperação segue indisponível.
+A ficha do início usa [instalacao_configuracoes_consultar](../../dominio/instalacao/configuracoes-instalacao.md) para mostrar a rede de cada mesa ativa, palavra de aviso, limite sem pedido e serviço de voz. Enter abre a edição correspondente, também acessível pelos caminhos originais. A ficha também mostra a origem da credencial Jev e oferece `Guardar chave do Jev` ou `Substituir chave do Jev`, com [gravação oculta no cofre](../instalador.md#credencial-do-jev). Recuperação segue indisponível.
 
 Em Áudio e voz, Serviço de voz mostra os campos salvos e o que falta para escutar e cadastrar. O formulário comum envia a revisão e limpa os campos apagados. A aplicação grava os únicos adapters disponíveis.
 
@@ -514,6 +522,12 @@ O painel permite iniciar pelo registro comum `voz_escutar`, escolher som ou som 
 **Leitura:** cada pedido aparece com o nome da pessoa, o que foi entendido e o desfecho em palavras; cada ação ocupa uma linha com a descrição da operação, o resultado e o motivo. A pergunta à mesa mostra a resposta lida. Código sem tradução aparece com espaços no lugar dos traços, nunca some. Descartes iguais em sequência ocupam uma linha com a contagem. A linha que não cabe na largura quebra, em vez de ser cortada.
 
 **Rolagem:** PgUp e PgDn percorrem os eventos da sessão, porque as setas são do menu; `End` volta aos mais recentes. Fora do fim, evento novo não move a leitura, e o painel diz quantas linhas há acima e abaixo. As opções da próxima escuta só aparecem com a escuta parada, e o menu encolhe antes de tirar da tela a última linha dos eventos; em curso, o espaço é dos eventos.
+
+**Conferência antes de escutar:** com a escuta parada, o painel confere mesa, serviço de voz, chave do Jev e microfones, por `instalacao_configuracoes_consultar`, `entrada_computador_consultar` e `entrada_administrativa_consultar`. Nada é aberto: nem mesa, nem microfone, nem intérprete.
+- Cada item que impede a escuta ocupa uma linha, no lugar dos eventos ou depois deles: endereço da mesa ausente, mais de uma mesa com endereço, mesa simulada, campos do serviço de voz que faltam ou são inválidos, chave ausente, cofre sem resposta, nenhum microfone definido e microfone que não está disponível. Com `som e cadastros` escolhido, entram os campos que só o cadastro exige.
+- Sem impedimento conhecido e sem eventos, a linha é `Tudo pronto para escutar.`, com a ressalva de que a mesa só é testada ao iniciar. O microfone que chega pelo USB da mesa e a entrada administrativa contam como definidos, sem prova de sinal.
+- A conferência não bloqueia `Iniciar escuta`: quem decide é a aplicação. Consulta que falta, é negada ou falha não vira impedimento; a dos microfones, que leva segundos, mostra `Conferindo os microfones…`.
+- O menu ganha `Abrir as configurações` ou `Escolher o microfone`, conforme o que falta.
 
 **Início recusado:** o painel diz o que impediu a escuta, o que falta preencher e onde. Quando a correção é feita nas configurações da instalação, o menu ganha `Abrir as configurações`. Mesa cadastrada com o endereço deste computador é a simulada: o painel diz que a escuta só aceita a mesa real e onde trocar o endereço.
 

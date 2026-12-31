@@ -2,6 +2,7 @@
 import { createElement as h, useEffect, useMemo, useRef, useState } from "react";
 import { Text, useInput } from "ink";
 import { Menu, mover, passoDeFoco, Quadro, Tela, useLayout } from "./componentes.js";
+import { useConferencia } from "./conferencia-escuta.js";
 import { useOperacoes } from "./contexto.js";
 import { limpar } from "./desfechos.js";
 import { quebrar } from "./escuta-texto.js";
@@ -223,6 +224,7 @@ export function PainelEscuta({ ativo, voltar, abrir }) {
     }, () => { if (pendente.current === desafio) { pendente.current = undefined; desafio.resolver(false); } });
   }, [desafio, porta]);
   const parada = ["parado", "encerrado"].includes(retrato.estado);
+  const conferencia = useConferencia({ parada, cadastro, nomes });
   // Decidido o pedido que pediu a confirmação, os eventos voltam. Tirar o desafio antes disso só pode negar.
   useEffect(() => {
     const decidido = retrato.desfecho && retrato.desfecho !== desafio?.anterior && retrato.desfecho.via === desafio?.via;
@@ -232,7 +234,7 @@ export function PainelEscuta({ ativo, voltar, abrir }) {
     ...(perfilAudio !== undefined && { "perfil-audio": perfilAudio }),
     ...(filtroDetector !== undefined && { "filtro-detector": filtroDetector }),
     ...(audio && { gravar: audio }), ...(audio === "sessao" && { "gravar-minutos": MINUTOS_DO_PAINEL }) };
-  const corrigir = parada && Boolean(retrato.recusa?.preencherEm) && Boolean(abrir);
+  const corrigir = parada && (Boolean(retrato.recusa?.preencherEm) || conferencia.nasConfiguracoes) && Boolean(abrir);
   const ajustado = [limiarDbfs, perfilAudio, filtroDetector].some((valor) => valor !== undefined);
   function iniciar() {
     setAncora(undefined);
@@ -263,7 +265,8 @@ export function PainelEscuta({ ativo, voltar, abrir }) {
     }
     return [
       { chave: "iniciar", rotulo: "Iniciar escuta", descricao: AUTORIZA, acionar: iniciar },
-      ...(corrigir ? [{ chave: "corrigir", rotulo: "Abrir as configurações", descricao: "Onde se corrige o que impediu a escuta.", acionar: () => abrir("configuracao") }] : []),
+      ...(corrigir ? [{ chave: "corrigir", rotulo: "Abrir as configurações", descricao: "Onde se corrige o que impede a escuta.", acionar: () => abrir("configuracao") }] : []),
+      ...(conferencia.nosMicrofones && abrir ? [{ chave: "microfone", rotulo: "Escolher o microfone", descricao: "Abre Áudio e voz, onde cada pessoa tem o seu.", acionar: () => abrir("voz") }] : []),
       opcao("ouvir", "O que ouvir", cadastro ? "som e cadastros" : "pedidos de som",
         cadastro ? "A voz também altera cadastros. Vale para a próxima escuta." : "Níveis, mutes e perguntas à mesa.", () => setCadastro((atual) => !atual)),
       opcao("fim", "Fim do pedido", falado ? "falado" : "automático",
@@ -294,12 +297,15 @@ export function PainelEscuta({ ativo, voltar, abrir }) {
   // Caminho, título, aviso da rolagem e uma linha livre, além da moldura e do que está escrito acima e abaixo dos eventos.
   const livres = linhas - 4 - (moldura ? 2 : 0) - (retrato.gravacao ? 1 : 0) - cabecalho.length - frases
     - quebrar(teclas, colunas).length - (aviso ? quebrar(`AVISO: ${aviso}`, colunas).length : 0);
-  const total = useMemo(() => janelaDeEventos(retrato, undefined, { largura, cabem: MINIMO_DE_EVENTOS }).visiveis.length, [retrato, largura]);
+  // Depois dos eventos, para o que falta ficar à vista; com tudo pronto, só quando não há eventos.
+  const daConferencia = conferencia.impede || !retrato.linhas.length ? conferencia.linhas.join("\n") : "";
+  const lido = useMemo(() => (daConferencia ? { ...retrato, linhas: [...retrato.linhas, ...daConferencia.split("\n")] } : retrato), [retrato, daConferencia]);
+  const total = useMemo(() => janelaDeEventos(lido, undefined, { largura, cabem: MINIMO_DE_EVENTOS }).visiveis.length, [lido, largura]);
   const paraMenu = Math.max(3, livres - Math.min(MINIMO_DE_EVENTOS, total));
   // O menu que não cabe mostra uma janela e gasta duas linhas dizendo quantos itens ficaram de fora.
   const linhasDoMenu = itens.length <= paraMenu ? itens.length : paraMenu - 2;
   const cabem = Math.max(1, livres - Math.min(itens.length, paraMenu));
-  const janela = useMemo(() => janelaDeEventos(retrato, ancora, { largura, cabem }), [retrato, ancora, largura, cabem]);
+  const janela = useMemo(() => janelaDeEventos(lido, ancora, { largura, cabem }), [lido, ancora, largura, cabem]);
   useInput((entrada, tecla) => {
     if (tecla.escape) return emAjustes && parada ? fecharAjustes() : voltar();
     if (pergunta) {

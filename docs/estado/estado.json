@@ -12352,6 +12352,9 @@
         "docs/especificacoes/aplicacao/casos/instalacao/credencial-jev.md"
       ],
       "codigo": [
+        "src/interfaces/tui/conferencia-escuta.js",
+        "src/interfaces/tui/lotes.js",
+        "src/interfaces/tui/mesa-nomes.js",
         "src/composicao/terminal.js",
         "src/aplicacao/operacoes/validacao-parametros.js",
         "src/interfaces/tui-entrada.js",
@@ -12383,6 +12386,7 @@
         "src/interfaces/tui/escuta-texto.js"
       ],
       "testes": [
+        "test/interfaces/tui-conferencia-escuta.test.js",
         "test/interfaces/tui.test.js",
         "test/interfaces/tui-executavel-e2e.test.js",
         "test/interfaces/tui-visual.test.js",
@@ -12438,6 +12442,7 @@
           "id": "TUI-VOZ-APRESENTACAO",
           "secao": "docs/especificacoes/interfaces/tui/especificacao.md#painel-da-escuta",
           "codigo": [
+            "src/interfaces/tui/conferencia-escuta.js",
             "src/interfaces/tui/audio-voz.js",
             "src/interfaces/tui/fronteira.js",
             "src/interfaces/tui-entrada.js",
@@ -12445,6 +12450,12 @@
             "src/interfaces/tui/escuta-texto.js"
           ],
           "testes": [
+            { "arquivo": "test/interfaces/tui-conferencia-escuta.test.js", "cenario": "TUI-ESCUTA-CONFERENCIA: cada impedimento vira uma linha, no lugar certo" },
+            { "arquivo": "test/interfaces/tui-conferencia-escuta.test.js", "cenario": "TUI-ESCUTA-CONFERENCIA: microfone ausente é dito com o nome, e USB da mesa ou entrada administrativa bastam" },
+            { "arquivo": "test/interfaces/tui-conferencia-escuta.test.js", "cenario": "TUI-ESCUTA-CONFERENCIA: a tela e a escuta usam a mesma regra para o endereço deste computador" },
+            { "arquivo": "test/interfaces/tui-conferencia-escuta.test.js", "cenario": "TUI-ESCUTA-CONFERENCIA: o painel mostra o que falta antes de iniciar e leva à tela que corrige" },
+            { "arquivo": "test/interfaces/tui-conferencia-escuta.test.js", "cenario": "TUI-ESCUTA-CONFERENCIA: tudo pronto, consulta negada e escuta em curso não inventam impedimento" },
+            { "arquivo": "test/interfaces/tui-conferencia-escuta.test.js", "cenario": "TUI-ESCUTA-CONFERENCIA: com tudo faltando, a tela ainda cabe no terminal pequeno" },
             {
               "arquivo": "test/interfaces/tui-servico-voz.test.js",
               "cenario": "TUI-VOZ: inicia uma vez, mostra eventos e aguarda a liberação ao parar"
@@ -12595,11 +12606,13 @@
           "id": "TUI-01",
           "secao": "docs/especificacoes/interfaces/tui/especificacao.md#tui-01-início-e-diagnóstico",
           "codigo": [
+            "src/interfaces/tui/conferencia-escuta.js",
             "src/interfaces/tui/inicio.js",
             "src/interfaces/tui/aplicativo.js",
             "src/interfaces/tui/componentes.js"
           ],
           "testes": [
+            { "arquivo": "test/interfaces/tui.test.js", "cenario": "a tela inicial diz se a mesa tem endereço e se é a simulada, sem abrir conexão" },
             {
               "arquivo": "test/interfaces/tui.test.js",
               "cenario": "início mostra estado desconhecido sem afirmar conexão e recusa áreas indisponíveis"
@@ -13201,6 +13214,7 @@
           "id": "TUI-06",
           "secao": "docs/especificacoes/interfaces/tui/especificacao.md#tui-06-mesa",
           "codigo": [
+            "src/interfaces/tui/mesa-nomes.js",
             "src/interfaces/tui/mesa.js",
             "src/interfaces/tui/mesa-alvos.js",
             "src/interfaces/tui/mesa-desfechos.js",
@@ -13496,6 +13510,9 @@
           "id": "TUI-PERFIL-ALCANCE",
           "secao": "docs/especificacoes/interfaces/tui/especificacao.md#tui-05-perfis-e-acessos",
           "codigo": [
+            "src/interfaces/tui/lotes.js",
+            "src/interfaces/tui/seletor.js",
+            "src/interfaces/tui/mesa-nomes.js",
             "src/interfaces/tui/acessos.js",
             "src/interfaces/tui/contexto.js",
             "src/interfaces/tui/ficha.js",
@@ -13503,6 +13520,11 @@
             "src/interfaces/tui/navegacao.js"
           ],
           "testes": [
+            { "arquivo": "test/interfaces/tui.test.js", "cenario": "TUI-ACESSO-LOTE: o grupo marcado vira uma regra por operação dele, sem repetir a que o perfil já tem" },
+            { "arquivo": "test/interfaces/tui.test.js", "cenario": "TUI-ACESSO-LOTE: marcar todas oferece acesso total em uma regra e não inclui o administrador" },
+            { "arquivo": "test/interfaces/tui.test.js", "cenario": "TUI-ACESSO-LOTE: marcar todas também grava uma regra por operação, sem as permissões especiais" },
+            { "arquivo": "test/interfaces/tui.test.js", "cenario": "TUI-ACESSO-LOTE: retirar todas as regras pede confirmação, e voltar preserva as marcas" },
+            { "arquivo": "test/interfaces/tui-fichas.test.js", "cenario": "TUI-ACESSO-LOTE: marcar todos no seletor deixa o administrador de fora e some na busca" },
             {
               "arquivo": "test/interfaces/tui.test.js",
               "cenario": "TUI-PERFIL-ALCANCE: a ficha filtra os alcances comuns e grava e retira várias regras no JSON"
@@ -13736,6 +13758,12 @@
           "data": "2026-12-25",
           "ref": "test/interfaces/tui.test.js",
           "descricao": "Início sem aviso no console, avisos do formulário, endereço da mesa recusado e lista de dispositivos, em Node 24.21.0 no Windows com fronteira e descoberta simuladas. Os cenários novos falharam com defeitos deliberados e passaram após a restauração."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-31",
+          "ref": "test/interfaces/tui-conferencia-escuta.test.js",
+          "descricao": "Conferência antes de escutar, situação da mesa no início, marcar por grupo ou todas nas regras de acesso, assuntos e nomes comuns na Mesa e ordem de Áudio e voz, em Ink com respostas simuladas, JSON temporário e mesa simulada, Windows, Node 24.21.0."
         }
       ],
       "limitacoes": [
@@ -13751,6 +13779,7 @@
         "A origem do evento atual não se atualiza sozinha: vale o momento da consulta. A lista de ocorrências é por evento e traz o período inteiro, sem escolha de datas",
         "A tela Instalação é somente leitura: não edita a topologia nem mostra vias, caminho do sinal ou conexão de rede. A ocultação de endereço de rede cobre só IPv4 em texto livre",
         "TUI-07 só com descoberta simulada: nenhum dispositivo real foi listado e a tela não foi vista em terminal real",
+        "A conferência antes de escutar só lê cadastros e a lista de dispositivos: não prova sinal do microfone, resposta da mesa nem validade da chave. Com microfone vinculado, abrir o painel parado inicia a descoberta em Python, que segue até o fim mesmo se a escuta começar antes",
         "Sair de uma tela da TUI-07 descarta a resposta, mas não interrompe o processo Python da descoberta, que termina sozinho ou no prazo de 15 s",
         "TUI-06 opera só a mesa simulada em loopback: nível, mute e processamentos",
         "TUI-06 reconhece os alvos pelo nome do parâmetro (mesa, canal, destino, saida, saidas); outro parâmetro é digitado. Canais 1 a 24 e AUX 1 a 10 são fixos na tela; o nome do AUX depende de o levantamento citar o AUX na saída do retorno",

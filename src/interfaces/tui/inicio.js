@@ -2,6 +2,7 @@ import { createElement as h, useEffect, useState } from "react";
 import { Box, Text, useApp, useInput } from "ink";
 import { Menu, mover, passoDeFoco, posicaoDigitada, Quadro, Tela, Titulo, useLayout } from "./componentes.js";
 import { useConsulta, useOperacoes } from "./contexto.js";
+import { situacaoDaMesa } from "./conferencia-escuta.js";
 import { situacaoConferenciaPatch } from "./conferencia-patch-texto.js";
 import { situacaoEventoAtual } from "./calendario.js";
 import { operacoesDaMesa } from "./mesa.js";
@@ -56,6 +57,9 @@ export function TelaInicio({ ativo, aviso: recebido, abrir }) {
   const { porta, operacao } = useOperacoes();
   const { resposta } = useConsulta("pessoa_listar", {});
   const atual = useConsulta("evento_atual", {}).resposta;
+  const consultaDaMesa = operacao("instalacao_configuracoes_consultar") && "instalacao_configuracoes_consultar";
+  const configuracoes = useConsulta(consultaDaMesa || undefined, {}).resposta;
+  const mesa = consultaDaMesa && !configuracoes ? { texto: "consultando…" } : situacaoDaMesa(configuracoes?.configuracoes?.conexoes);
   const tema = useTema();
   const { compacto, linhas, moldura } = useLayout();
   const [cursor, setCursor] = useState(0);
@@ -113,7 +117,6 @@ export function TelaInicio({ ativo, aviso: recebido, abrir }) {
   const situacao = (rotulo, { funcao, texto }) => h(Box, { key: rotulo },
     h(Box, { width: 14, flexShrink: 0 }, h(Text, null, rotulo)),
     h(Text, { color: funcao && tema[funcao], wrap: "truncate-end" }, texto));
-  const desconhecido = { texto: "desconhecido" };
   return h(Tela, {
     cabecalho: h(Box, { flexDirection: compacto ? "column" : "row", columnGap: 4 },
       h(Titulo, null, "SOUNDCRAFT — INÍCIO"),
@@ -126,7 +129,7 @@ export function TelaInicio({ ativo, aviso: recebido, abrir }) {
     situacao("Cadastros", cadastros),
     situacao("Evento atual", situacaoEventoAtual(atual)),
     patch && situacao("Patch da mesa", situacaoConferenciaPatch(patch)),
-    compacto ? h(Text, { wrap: "truncate-end" }, `Mesa: desconhecido · Áudio e voz: ${situacaoVoz(voz).texto}`)
-      : [situacao("Mesa", desconhecido), situacao("Áudio e voz", situacaoVoz(voz))]),
+    compacto ? h(Text, { wrap: "truncate-end" }, `Áudio e voz: ${situacaoVoz(voz).texto} · Mesa: ${mesa.texto}`)
+      : [situacao("Mesa", mesa), situacao("Áudio e voz", situacaoVoz(voz))]),
   h(Menu, { itens, cursor, numerado: true, linhas: Math.max(3, linhas - (moldura ? 14 : 10) - (patch ? 1 : 0)) }));
 }

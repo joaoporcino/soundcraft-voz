@@ -23,7 +23,7 @@ O terminal sempre abre como administrador. Quase tudo também existe na [linha d
 | `1` a `9` | abrem o item do menu |
 | `/` | busca na lista |
 | `r` | recarrega |
-| Espaço | marca, nas listas de `[x]` |
+| Espaço | marca, nas listas de `[x]`; em **Marcar todas** e **Marcar o grupo**, marca vários de uma vez |
 | Ctrl+C | sai |
 
 A linha de baixo mostra as teclas da tela aberta.
@@ -38,7 +38,7 @@ A linha de baixo mostra as teclas da tela aberta.
 
 Para usar a voz, escolha **Iniciar escuta**: abre o [painel de escuta](#painel-de-escuta), que só começa a ouvir quando você confirma lá.
 
-A tela também mostra a situação do cadastro, do evento atual, da voz e do patch.
+A tela também mostra a situação do cadastro, do evento atual, da voz, do patch e da mesa: se falta o endereço, se é a mesa simulada ou qual é o endereço cadastrado. O terminal não testa a conexão ali.
 
 ## O que há em cada área
 
@@ -53,6 +53,8 @@ A tela também mostra a situação do cadastro, do evento atual, da voz e do pat
 | Configurações da instalação | endereço da mesa, palavra de aviso, serviço de voz e chave do Jev |
 | Mesa | ajustar níveis, mutes, equalização e efeitos, **só na mesa simulada** |
 
+Em **Mesa**, escolha primeiro o assunto, como Nível e mute ou Efeitos. `/` procura em todas as operações.
+
 Remover uma pessoa ou um equipamento apenas o inativa. Na lista, `i` mostra os inativos, que podem ser reativados.
 
 ## Preparar a voz pela primeira vez
@@ -65,6 +67,18 @@ O `instalar.cmd` conduz boa parte destes passos. Pelo terminal:
 4. **Perfis e acessos:** dê ao papel da pessoa as permissões que ela precisa.
 5. **Configurações da instalação:** preencha o serviço de voz e guarde a chave do Jev.
 6. Confira o microfone, sem enviar nada ao Jev, com `npm run soundcraft -- voz testar`.
+
+## Dar e retirar permissões
+
+Em **Perfis e acessos → Perfis**, abra o perfil e escolha **+ Acrescentar**.
+
+1. Marque as operações com Espaço. **Marcar o grupo** marca um assunto inteiro; **Marcar todas** marca todos. Repetir desmarca.
+2. Enter segue para o alcance: próprio microfone, próprio retorno, qualquer ou um alvo específico. Só aparecem os que servem para tudo o que foi marcado.
+3. Escolha o evento, se a regra valer só nele, e salve.
+
+Com tudo marcado, aparece também **Acesso total**: uma regra só, que vale até para operações criadas depois. Dar ou retirar o perfil de administrador nunca entra nas marcas em lote: marque à parte.
+
+**Retirar regras** funciona do mesmo jeito. Retirar todas pede confirmação.
 
 ## Painel de escuta
 
@@ -83,6 +97,8 @@ Na tela inicial, escolha **Iniciar escuta**. No painel, use as setas para mover 
 As escolhas valem para uma escuta só, menos **Mostrar etapas**.
 
 Com a escuta ligada, o menu passa a ter **Mostrar etapas**, **Parar gravação**, quando há áudio sendo gravado, e **Parar escuta**. O resto da tela mostra os pedidos: diga a palavra de aviso e faça o pedido. Aparecem o que foi entendido, cada ação e como terminou, com o nome da pessoa. Quando a escuta liga ou desliga, use uma seta antes do Enter: assim, uma tecla repetida não para nem religa o microfone. PgUp e PgDn leem os anteriores; End volta aos mais recentes.
+
+Antes de iniciar, o painel confere os cadastros e mostra o que falta: endereço da mesa, serviço de voz, chave do Jev ou microfone. O menu ganha **Abrir as configurações** ou **Escolher o microfone**. A conexão com a mesa e o som do microfone só são testados quando a escuta começa.
 
 Se a escuta não começar, o painel diz o motivo, o que falta preencher e onde. Quando a correção é nas configurações, o menu ganha **Abrir as configurações**.
 

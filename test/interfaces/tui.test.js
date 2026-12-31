@@ -575,7 +575,7 @@ test('equipamentos: lista, detalhe com portas e volta, sem escrita', async (t) =
   const fronteira = fronteiraSimulada();
   const c = await abrirEquipamento(t, fronteira);
   assert.match(c.tela(), /Tipo\s+mesa[\s\S]*Situação\s+ativo[\s\S]*PORTAS \(1\)[\s\S]*Rede\s+ambas\s+sem conexão/);
-  assert.deepEqual(fronteira.pedidos.slice(2), [['equipamento_listar', {}], ['equipamento_consultar', { id: 'ui24r' }],
+  assert.deepEqual(fronteira.pedidos.slice(3), [['equipamento_listar', {}], ['equipamento_consultar', { id: 'ui24r' }],
     ['equipamento_vinculos_consultar', { id: 'ui24r' }]]);
   await c.teclas(ESC);
   await c.ver(/Somente ativos[\s\S]*> Mesa\s+ui24r\s+mesa/);
@@ -1496,6 +1496,103 @@ test('TUI-PERFIL-ALCANCE: a ficha filtra os alcances comuns e grava e retira vá
   assert.deepEqual(await ler('baixo'), { estado: 'consultado', revisao: 5, regras: regras.slice(2) });
   assert.deepEqual(escritas, [...regras, ...regras.slice(0, 2)].map((regra, revisao) =>
     [revisao < 3 ? 'acl_conceder' : 'acl_revogar', { papel: 'baixo', revisao, ...regra }]));
+});
+
+
+test('TUI-ACESSO-LOTE: o grupo marcado vira uma regra por operação dele, sem repetir a que o perfil já tem', async (t) => {
+  const { c, enviar, ler, escritas } = await abrirPerfilJson(t);
+  assert.equal((await enviar('acl_conceder', { papel: 'baixo', permissao: 'gate_canal_mesa', alcance: 'qualquer', revisao: 0 })).estado, 'alterada');
+  await c.teclas('r');
+  await c.ver(/PERFIL: Baixo[\s\S]*Qualquer[\s\S]*Retirar regras/);
+  await escolher(c, />\s+\+ Acrescentar/);
+  await c.ir(/Marcar todas \(\d+\)[\s\S]*Nada marcado\. Use Espaço/, ENTER);
+  await focar(c, />.*Consulta gate, compressor/);
+  await c.ir(/PROCESSAMENTOS[\s\S]*> \[ \] Marcar o grupo \(5\)/, SETA_CIMA);
+  await c.ir(/> \[x\] Marcar o grupo \(5\)/, ' ');
+  await c.ir(/\[-\] Marcar o grupo \(5\)/, SETA_BAIXO, ' ');
+  await c.ir(/ALCANCE[\s\S]*4 operações marcadas/, ENTER);
+  assert.doesNotMatch(c.tela(), /Acesso total/);
+  // Voltar preserva as marcas.
+  await c.ir(/4 de \d+ selecionadas/, ESC);
+  await c.ir(/ALCANCE/, ENTER);
+  await focar(c, />.*Qualquer/);
+  await c.ir(/ACRESCENTAR REGRAS/, ENTER);
+  await focar(c, />\s+\[Salvar\]/);
+  await c.ir(/Regras acrescentadas\./, ENTER);
+  assert.deepEqual(escritas.map(([, { permissao, alcance }]) => [permissao, alcance]),
+    ['compressor_canal_mesa', 'deesser_canal_mesa', 'eq_canal_mesa'].map((permissao) => [permissao, 'qualquer']));
+  assert.equal((await ler('baixo')).regras.length, 4);
+});
+
+test('TUI-ACESSO-LOTE: marcar todas oferece acesso total em uma regra e não inclui o administrador', async (t) => {
+  const { c, ler, escritas } = await abrirPerfilJson(t);
+  await escolher(c, />\s+\+ Acrescentar/);
+  await c.ver(/Marcar todas/);
+  await c.ir(/> \[ \] Marcar todas/, SETA_CIMA, SETA_CIMA);
+  await c.ir(/> \[x\] Marcar todas/, ' ');
+  await c.ir(/\[ \] Atribui ou retira o perfil administrador/, SETA_CIMA);
+  await c.ir(/ALCANCE[\s\S]*> 1\. Acesso total: uma regra só[\s\S]*2\. Qualquer: uma regra por operação/, ENTER);
+  await c.ir(/ACRESCENTAR REGRAS[\s\S]*Todas as operações, exceto/, ENTER);
+  await focar(c, />\s+\[Salvar\]/);
+  await c.ir(/Regras acrescentadas\./, ENTER);
+  assert.deepEqual(escritas, [['acl_conceder', { papel: 'baixo', permissao: 'todas', alcance: 'qualquer', revisao: 0 }]]);
+  assert.deepEqual((await ler('baixo')).regras, [{ permissao: 'todas', alcance: 'qualquer' }]);
+});
+
+test('TUI-ACESSO-LOTE: marcar todas também grava uma regra por operação, sem as permissões especiais', async (t) => {
+  const { c, enviar, ler } = await abrirPerfilJson(t);
+  const { permissoes } = await enviar('acl_permissoes', {});
+  await escolher(c, />\s+\+ Acrescentar/);
+  await c.ver(/Marcar todas/);
+  await c.ir(/> \[x\] Marcar todas/, SETA_CIMA, SETA_CIMA, ' ');
+  await c.ir(/ALCANCE/, ENTER);
+  await c.ir(/ACRESCENTAR REGRAS[\s\S]*PROCESSAMENTOS: 5[\s\S]*LEITURA DE CAMPOS POR VOZ: \d+/, '2');
+  await focar(c, />\s+\[Salvar\]/);
+  await c.teclas(ENTER);
+  await ate(() => /Regras acrescentadas\./.test(c.tela()) || !/Gravando|Salvando/.test(c.tela()) && /Regras pendentes/.test(c.tela()), c.tela);
+  for (let i = 0; i < 1000 && !/Regras acrescentadas\./.test(c.tela()); i += 1) await pausa(20);
+  assert.match(c.tela(), /Regras acrescentadas\./);
+  const gravadas = (await ler('baixo')).regras.map(({ permissao }) => permissao);
+  assert.deepEqual(gravadas.toSorted(), permissoes.map(({ permissao }) => permissao)
+    .filter((id) => !['todas', 'atribuir_perfil_administrador'].includes(id)).toSorted());
+});
+
+test('TUI-ACESSO-LOTE: retirar todas as regras pede confirmação, e voltar preserva as marcas', async (t) => {
+  const { c, enviar, ler, escritas } = await abrirPerfilJson(t);
+  for (const [revisao, permissao] of ['gate_canal_mesa', 'pan_canal_mesa'].entries()) {
+    await enviar('acl_conceder', { papel: 'baixo', permissao, alcance: 'qualquer', revisao });
+  }
+  await c.teclas('r');
+  await c.ver(/Retirar regras/);
+  await escolher(c, />\s+Retirar regras/);
+  await c.ver(/RETIRAR REGRAS/);
+  await c.ir(/> \[x\] Marcar todas \(2\)/, SETA_CIMA, ' ');
+  await c.ir(/RETIRAR TODAS AS REGRAS[\s\S]*sem nenhuma permissão[\s\S]*> 1\. Voltar sem retirar/, ENTER);
+  await c.ir(/2 de 2 selecionadas/, ENTER);
+  assert.deepEqual(escritas, []);
+  await c.ir(/RETIRAR TODAS AS REGRAS/, ENTER);
+  await c.ir(/Regras retiradas\./, '2');
+  assert.deepEqual((await ler('baixo')).regras, []);
+});
+
+test('a tela inicial diz se a mesa tem endereço e se é a simulada, sem abrir conexão', async (t) => {
+  const mesa = (id, endereco, simulada) => ({ mesa: id, nome: id, rotulo: id,
+    conexao: endereco ? { endereco } : null, ...(endereco && { simulada }) });
+  for (const [conexoes, padrao] of [
+    [[mesa('m', '192.0.2.10', false)], /Mesa\s+endereço 192\.0\.2\.10 \(não testado\)/],
+    [[mesa('m', '127.0.0.1:8080', true)], /Mesa\s+AVISO: simulada, neste computador \(127\.0\.0\.1:8080\)/],
+    [[mesa('m')], /Mesa\s+AVISO: falta o endereço/],
+    [[mesa('a', '192.0.2.10', false), mesa('b', '192.0.2.11', false)], /Mesa\s+AVISO: 2 mesas com endereço/],
+    [[], /Mesa\s+AVISO: nenhuma mesa cadastrada/],
+  ]) {
+    const fronteira = fronteiraSimulada({ instalacao_configuracoes_consultar: { estado: 'lido', configuracoes: { conexoes } } });
+    const c = await abrir(t, fronteira);
+    await c.ver(padrao);
+    assert.doesNotMatch(c.tela(), /conectad/i);
+    cleanup();
+  }
+  const c = await abrir(t, fronteiraSimulada({ instalacao_configuracoes_consultar: { estado: 'negado' } }));
+  await c.ver(/Mesa\s+desconhecido/);
 });
 
 async function escolherOperacoes(c, ...padroes) {

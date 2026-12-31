@@ -23,6 +23,12 @@ export function validarParametrosConexaoMesa({ mesa, endereco, adapter, revisao 
   return { mesa, endereco, adapter, revisao };
 }
 
+/** O endereço é deste computador: nele só o simulador atende, e a escuta o recusa. */
+export function ehEnderecoDesteComputador(endereco) {
+  const host = endereco.split(":")[0].toLowerCase().replace(/\.$/, "");
+  return /^127(?:\.\d{1,3}){3}$/.test(host) || host === "localhost" || host.endsWith(".localhost");
+}
+
 export function ehEquipamentoMesa(equipamento) {
   return equipamento?.tipo === "mesa" || equipamento?.tipo === "mesa_digital";
 }

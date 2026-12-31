@@ -115,10 +115,10 @@ test("a ficha guarda a chave oculta no Jev e mantém a variável e o cadastro", 
   };
   const c = await abrir(t, fronteira(arquivo, { ambiente, segredos }));
   const abrirCampo = () => c.ir(/CHAVE DO JEV/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
-  await c.ir(/presente · variável de ambiente[\s\S]*Guardar no cofre/, "7");
+  await c.ir(/presente · variável de ambiente[\s\S]*Guardar chave do Jev/, "7");
   await abrirCampo();
   await c.ir(/Chave: \*+_/, "descartada");
-  await c.ir(/Guardar no cofre/, ESC);
+  await c.ir(/Guardar chave do Jev/, ESC);
   assert.equal(entradas.size, 0);
   await abrirCampo();
   await c.ir(/Chave: \*+_/, "\x1b[200~ \r\nchave-ficticia\n \x1b[201~");
@@ -140,7 +140,7 @@ test("a ficha copia a variável com Enter sem expor a chave nem alterar o cadast
     gravar: (nome, valor) => entradas.set(nome, valor),
   };
   const c = await abrir(t, fronteira(arquivo, { ambiente, segredos }));
-  await c.ir(/Guardar no cofre/, "7");
+  await c.ir(/Guardar chave do Jev/, "7");
   await c.ir(/Enter copia a chave/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
   assert.equal(entradas.size, 0);
   await c.ir(/retirar a variável TYPESAFE_API_KEY/, ENTER);
@@ -159,7 +159,7 @@ test("a ficha mostra ausência e limpa a chave após falha do cofre", async (t) 
     gravar: (nome, valor) => { chamadas.push([nome, valor]); throw new Error(valor); },
   };
   const c = await abrir(t, fronteira(arquivo, { segredos }));
-  await c.ir(/Credencial Jev\s+ausente[\s\S]*Guardar no cofre/, "7");
+  await c.ir(/Chave do Jev\s+ausente[\s\S]*Guardar chave do Jev/, "7");
   await c.ir(/CHAVE DO JEV/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
   await c.ir(/Digite uma chave válida/, ENTER);
   assert.deepEqual(chamadas, []);

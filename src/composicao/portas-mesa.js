@@ -1,4 +1,4 @@
-import { isIPv4 } from "node:net";
+import { ehEnderecoDesteComputador } from "../dominio/instalacao/conexao-mesa.js";
 import { criarConexoesSomenteLeitura, criarConexoesSoundcraft } from "../integracoes/adapters/soundcraft-ui-conexoes.js";
 import { criarPortaOperacoesMesaSoundcraft } from "../integracoes/adapters/soundcraft-ui-operacoes-mesa.js";
 import { criarPortaProcessamentoCanalSoundcraft } from "../integracoes/adapters/soundcraft-ui-processamento-escrita.js";
@@ -23,8 +23,7 @@ export function criarComposicaoPortasMesa(opcoes) {
  * comando. `leituraProcessamentos` serve só às perguntas: sem `processamentos`, o laço não oferece esses ajustes.
  */
 export function criarPortasDaEscuta({ mesa, endereco, conferirConexao }) {
-  const host = endereco.split(":")[0].toLowerCase().replace(/\.$/, "");
-  if ((isIPv4(host) && host.startsWith("127.")) || host === "localhost" || host.endsWith(".localhost")) {
+  if (ehEnderecoDesteComputador(endereco)) {
     return { falha: { estado: "recusado", motivo: "mesa_simulada_na_escuta" } };
   }
   const conexaoAlterada = { suportado: false, motivo: "conexao_alterada", topologia: { estado: "indisponivel" } };

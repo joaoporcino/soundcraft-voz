@@ -43,6 +43,7 @@ async function preparar(t, dimensoes = { colunas: 100, linhas: 40 }) {
   let apresentar;
   const paradas = [];
   const porta = {
+    listar: () => [],
     observarVoz(observar) { observar({ estado: "escutando", linhas: [] }); return () => {}; },
     pararVoz: async () => { paradas.push(true); },
     apresentarPerguntaVoz(fn) { apresentar = fn; return () => { apresentar = undefined; }; },

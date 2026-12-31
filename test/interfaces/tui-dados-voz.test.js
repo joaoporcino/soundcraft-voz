@@ -120,11 +120,11 @@ async function abrir(porta) {
   return { tela, ver, ir, item };
 }
 
-/** Início → Áudio e voz → Dados da voz (último item da lista). */
+/** Início → Áudio e voz → Dados da voz (no grupo VOZ). */
 async function abrirDados(f) {
   const c = await abrir(f.porta);
   await c.ir(/ÁUDIO E VOZ[\s\S]*Dados da voz/, "6");
-  await c.ir(/> Dados da voz/, SETA_CIMA);
+  await c.ir(/> Dados da voz/, SETA_BAIXO, SETA_BAIXO);
   await c.ir(/DADOS DA VOZ[\s\S]*Frase: desligado/, ENTER);
   return c;
 }
@@ -320,7 +320,7 @@ test("TUI-VOZ-GRAVAR: o áudio escolhido vale para uma escuta só, e Parar grava
   const parada = path.join(f.pasta, "parada.json");
   const c = await abrir(f.porta);
   await c.ir(/ÁUDIO E VOZ[\s\S]*Painel de escuta/, "6");
-  await c.ir(/> Painel de escuta/, SETA_CIMA, SETA_CIMA);
+  await c.ver(/> Painel de escuta/);
   await c.ir(/PAINEL DE ESCUTA[\s\S]*Gravar áudio +não/, ENTER);
 
   await c.item(/Gravar áudio +só os pedidos[\s\S]*Só de quem concordou/, "Gravar áudio");
