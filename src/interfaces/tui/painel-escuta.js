@@ -1,7 +1,7 @@
 /** Painel da escuta: início, opções da próxima escuta e eventos da sessão. Contrato: especificação da TUI, "Painel da escuta". */
 import { createElement as h, useEffect, useMemo, useRef, useState } from "react";
 import { Text, useInput } from "ink";
-import { Quadro, Tela, useLayout } from "./componentes.js";
+import { Menu, mover, passoDeFoco, Quadro, Tela, useLayout } from "./componentes.js";
 import { useOperacoes } from "./contexto.js";
 import { limpar } from "./desfechos.js";
 import { quebrar } from "./escuta-texto.js";
@@ -14,13 +14,19 @@ export const FILTROS_DETECTOR_SESSAO = Object.freeze([undefined, "nenhum", "pass
 export const AUDIOS_SESSAO = Object.freeze([undefined, "pedidos", "sessao"]);
 const MINUTOS_DO_PAINEL = 20;
 const MINIMO_DE_EVENTOS = 4;
-const ROTULOS_AUDIO = { pedidos: "só os pedidos de quem concordou", sessao: `sessão de ${MINUTOS_DO_PAINEL} min; capta quem estiver perto` };
-const proximaOpcao = (opcoes, atual) => opcoes[(opcoes.indexOf(atual) + 1) % opcoes.length];
-export const proximoLimiarSessao = (atual) => proximaOpcao(LIMIARES_SESSAO, atual);
-export const proximoPerfilSessao = (atual) => proximaOpcao(PERFIS_SESSAO, atual);
-export const proximoFiltroDetectorSessao = (atual) => proximaOpcao(FILTROS_DETECTOR_SESSAO, atual);
+/** O Enter dado logo depois do número da resposta não pode acionar o menu que volta à tela. */
+const ESPERA_APOS_RESPOSTA_MS = 1_000;
+const ROTULOS_AUDIO = { pedidos: "só os pedidos", sessao: `sessão, ${MINUTOS_DO_PAINEL} min` };
+const DESCRICOES_AUDIO = {
+  pedidos: "Só de quem concordou. Vale para a próxima escuta.",
+  sessao: "Capta também quem estiver perto. Vale para a próxima escuta.",
+};
+const proximaOpcao = (opcoes, atual, passo = 1) => opcoes[mover(opcoes.indexOf(atual), passo, opcoes.length)];
+export const proximoLimiarSessao = (atual, passo) => proximaOpcao(LIMIARES_SESSAO, atual, passo);
+export const proximoPerfilSessao = (atual, passo) => proximaOpcao(PERFIS_SESSAO, atual, passo);
+export const proximoFiltroDetectorSessao = (atual, passo) => proximaOpcao(FILTROS_DETECTOR_SESSAO, atual, passo);
 const rotuloLimiar = (valor) => valor === undefined ? "padrão" : valor === LIMIAR_AUTOMATICO ? "automático, acompanha o ruído" : `${valor} dBFS`;
-const rotuloPerfil = (valor) => valor ?? "padrão";
+const AUTORIZA = "Ouve este microfone e envia o pedido ao intérprete.";
 
 const LINHAS_FORA_DA_PERGUNTA = 12;
 /** Número e espaço ao lado do rótulo, com folga; `largura` já desconta a moldura. */
@@ -133,6 +139,11 @@ export function PainelEscuta({ ativo, voltar, abrir }) {
   const [limiarDbfs, setLimiarDbfs] = useState();
   const [perfilAudio, setPerfilAudio] = useState();
   const [filtroDetector, setFiltroDetector] = useState();
+  const [cadastro, setCadastro] = useState(false);
+  const [falado, setFalado] = useState(false);
+  const [emAjustes, setEmAjustes] = useState(false);
+  const [foco, setFoco] = useState();
+  const respondidaEm = useRef();
   const pendente = useRef();
   const atual = useRef();
   atual.current = { ativo, linhas, largura, compacto, desafio };
@@ -146,6 +157,7 @@ export function PainelEscuta({ ativo, voltar, abrir }) {
   useEffect(() => {
     if (anterior.current !== retrato.estado && ["parado", "encerrado"].includes(retrato.estado)) {
       for (const voltar of [setAudio, setLimiarDbfs, setPerfilAudio, setFiltroDetector]) voltar(undefined);
+      for (const voltar of [setCadastro, setFalado]) voltar(false);
     }
     anterior.current = retrato.estado;
   }, [retrato.estado]);
@@ -215,67 +227,96 @@ export function PainelEscuta({ ativo, voltar, abrir }) {
     ...(perfilAudio !== undefined && { "perfil-audio": perfilAudio }),
     ...(filtroDetector !== undefined && { "filtro-detector": filtroDetector }),
     ...(audio && { gravar: audio }), ...(audio === "sessao" && { "gravar-minutos": MINUTOS_DO_PAINEL }) };
-  const iniciar = (opcoes) => {
-    setAncora(undefined);
-    porta.iniciarVoz({ ...opcoes, ...ajustes });
-  };
-  const emFoco = Boolean(desafio || pergunta);
   const corrigir = parada && Boolean(retrato.recusa?.preencherEm) && Boolean(abrir);
-  const etapas = escolhas?.acompanhar === false ? "não mostra" : "mostra";
-  const autoriza = "Iniciar autoriza captura local e envio do pedido ao intérprete.";
-  // Do mais completo ao mais curto: vale o primeiro que ainda deixa ler os eventos.
-  const cabecalhos = (!parada || emFoco ? [[]] : [[
-    autoriza,
-    "Na próxima escuta (nada altera o sinal da mesa):",
-    `  l  Limiar: ${rotuloLimiar(limiarDbfs)} · menor capta mais ruído`,
-    `  f  Perfil do áudio: ${rotuloPerfil(perfilAudio)}`,
-    `  g  Filtro do detector: ${filtroDetector ?? "padrão"} · experimental; pode atenuar a fala`,
-    `  u  Áudio: ${ROTULOS_AUDIO[audio] ?? "não grava"}`,
-    `  a  Etapas do pedido: ${etapas}`,
-  ], [autoriza, `Próxima: l limiar ${rotuloLimiar(limiarDbfs)} · f perfil ${rotuloPerfil(perfilAudio)} · g filtro ${filtroDetector ?? "padrão"}`
-    + ` · u áudio ${ROTULOS_AUDIO[audio] ?? "não grava"} · a etapas ${etapas}`], [autoriza]])
-    .map((extras) => [`Estado: ${retrato.estado}`, ...extras].flatMap((linha) => quebrar(linha, largura)));
-  const teclas = [
-    ...(parada ? [...(compacto ? ["s/c: som/e cadastros", "d/e: fim falado"] : ["s: escutar som", "c: som e cadastros", "d/e: idem, com fim falado"]), ...(corrigir ? ["i: configurar"] : []), "o: dados da voz"]
-      : ["p: parar", `a: ${escolhas?.acompanhar === false ? "mostrar" : "esconder"} etapas`, ...(retrato.gravacao ? ["k: parar áudio"] : [])]),
-    parada ? "Esc: voltar" : "Esc: voltar sem parar",
-  ].join(" · ");
+  const ajustado = [limiarDbfs, perfilAudio, filtroDetector].some((valor) => valor !== undefined);
+  function iniciar() {
+    setAncora(undefined);
+    setFoco(undefined);
+    porta.iniciarVoz({ cadastro, ...(falado && { encerramento: "explicito" }), ...ajustes });
+  }
+  /** Item que troca um valor na própria linha; `trocar` recebe o sentido. */
+  const opcao = (chave, rotulo, valor, descricao, trocar) => ({ chave, colunas: [rotulo, valor], descricao, trocar, acionar: () => trocar(1) });
+  const etapas = opcao("etapas", "Mostrar etapas", escolhas?.acompanhar === false ? "não" : "sim",
+    "Cada passo do pedido, com o tempo. A escolha fica salva.", () => void alternar());
+  const parar = { chave: "parar", rotulo: "Parar escuta", descricao: "Fecha o microfone. O pedido em curso é interrompido.", acionar: () => {
+    setFoco(undefined);
+    void porta.pararVoz();
+  } };
+  function itensDoMenu() {
+    if (desafio) return [parar];
+    if (!parada) {
+      return [etapas, ...(retrato.gravacao ? [{ chave: "parar-audio", rotulo: "Parar gravação", descricao: "Encerra só o áudio; a escuta continua.",
+        acionar: () => void porta.despachar("gravacao_voz_parar", {}) }] : []), parar];
+    }
+    if (emAjustes) {
+      return [
+        opcao("limiar", "Limiar", rotuloLimiar(limiarDbfs), "Menor capta fala mais baixa e também mais ruído.", (passo) => setLimiarDbfs((atual) => proximoLimiarSessao(atual, passo))),
+        opcao("perfil", "Tratamento do áudio", perfilAudio ?? "padrão", "Como o som é preparado antes da transcrição.", (passo) => setPerfilAudio((atual) => proximoPerfilSessao(atual, passo))),
+        opcao("filtro", "Filtro do detector", filtroDetector ?? "padrão", "Experimental; pode atenuar a fala.", (passo) => setFiltroDetector((atual) => proximoFiltroDetectorSessao(atual, passo))),
+        { chave: "concluir", rotulo: "Voltar ao painel", acionar: fecharAjustes },
+      ];
+    }
+    return [
+      { chave: "iniciar", rotulo: "Iniciar escuta", descricao: AUTORIZA, acionar: iniciar },
+      ...(corrigir ? [{ chave: "corrigir", rotulo: "Abrir as configurações", descricao: "Onde se corrige o que impediu a escuta.", acionar: () => abrir("configuracao") }] : []),
+      opcao("ouvir", "O que ouvir", cadastro ? "som e cadastros" : "pedidos de som",
+        cadastro ? "A voz também altera cadastros. Vale para a próxima escuta." : "Níveis, mutes e perguntas à mesa.", () => setCadastro((atual) => !atual)),
+      opcao("fim", "Fim do pedido", falado ? "falado" : "automático",
+        falado ? "O pedido só fecha com a expressão de fim. Vale para a próxima escuta." : "O pedido fecha quando a pessoa para de falar.", () => setFalado((atual) => !atual)),
+      opcao("audio", "Gravar áudio", ROTULOS_AUDIO[audio] ?? "não", DESCRICOES_AUDIO[audio] ?? "O som do microfone não é guardado.",
+        (passo) => setAudio((atual) => proximaOpcao(AUDIOS_SESSAO, atual, passo))),
+      etapas,
+      { chave: "ajustes", colunas: ["Ajustes de captação", ajustado ? "alterados" : "padrão"], descricao: "Limiar, tratamento e filtro. Nada altera o sinal da mesa.",
+        acionar: () => { setEmAjustes(true); setFoco(undefined); } },
+      ...(abrir ? [{ chave: "dados", rotulo: "Dados da voz", descricao: "O que fica guardado, consentimentos, gravações e limpeza.", acionar: () => abrir("dados-voz") }] : []),
+    ];
+  }
+  function fecharAjustes() {
+    setEmAjustes(false);
+    setFoco("ajustes");
+  }
+  const itens = pergunta ? [] : itensDoMenu();
+  // O item em foco pode sair da tela quando a escuta muda de estado: vale o primeiro.
+  const cursor = Math.max(0, itens.findIndex(({ chave }) => chave === foco));
+  const teclas = compacto ? "Setas/Enter: escolher · Esc: voltar"
+    : [pergunta ? "Número: responder" : `Setas: mover · Enter: escolher${emAjustes && parada ? " · ←/→: trocar" : ""}`, parada ? "Esc: voltar" : "Esc: voltar sem parar"].join(" · ");
+  // Sem moldura o menu não mostra as frases dos itens; a do início autoriza a captura e não pode faltar.
+  const cabecalho = [`Estado: ${retrato.estado}`, ...(parada && !moldura && !emAjustes ? [AUTORIZA] : [])].flatMap((linha) => quebrar(linha, largura));
+  const frases = moldura ? Math.max(0, ...itens.map(({ descricao }) => (descricao ? quebrar(`  ${descricao}`, largura).length : 0))) : 0;
   // Caminho, título, aviso da rolagem e uma linha livre, além da moldura e do que está escrito acima e abaixo dos eventos.
-  const livres = linhas - 4 - (moldura ? 2 : 0) - (retrato.gravacao ? 1 : 0)
+  const livres = linhas - 4 - (moldura ? 2 : 0) - (retrato.gravacao ? 1 : 0) - cabecalho.length - frases
     - quebrar(teclas, colunas).length - (aviso ? quebrar(`AVISO: ${aviso}`, colunas).length : 0);
-  const cabecalho = cabecalhos.find((opcao) => livres - opcao.length >= MINIMO_DE_EVENTOS) ?? cabecalhos.at(-1);
-  const cabem = Math.max(1, livres - cabecalho.length);
+  const total = useMemo(() => janelaDeEventos(retrato, undefined, { largura, cabem: MINIMO_DE_EVENTOS }).visiveis.length, [retrato, largura]);
+  const paraMenu = Math.max(3, livres - Math.min(MINIMO_DE_EVENTOS, total));
+  // O menu que não cabe mostra uma janela e gasta duas linhas dizendo quantos itens ficaram de fora.
+  const linhasDoMenu = itens.length <= paraMenu ? itens.length : paraMenu - 2;
+  const cabem = Math.max(1, livres - Math.min(itens.length, paraMenu));
   const janela = useMemo(() => janelaDeEventos(retrato, ancora, { largura, cabem }), [retrato, ancora, largura, cabem]);
   useInput((entrada, tecla) => {
-    if (tecla.escape) return voltar();
-    if (pergunta && /^\d$/.test(entrada)) return responder(Number(entrada));
-    if (tecla.upArrow) return setAncora(janela.mover(-1));
-    if (tecla.downArrow) return setAncora(janela.mover(1));
+    if (tecla.escape) return emAjustes && parada ? fecharAjustes() : voltar();
+    if (pergunta) {
+      if (!/^\d$/.test(entrada)) return undefined;
+      respondidaEm.current = performance.now();
+      return responder(Number(entrada));
+    }
     if (tecla.pageUp) return setAncora(janela.mover(-janela.pagina));
     if (tecla.pageDown) return setAncora(janela.mover(janela.pagina));
     if (tecla.end) return setAncora(undefined);
-    if (entrada === "a") return void alternar();
-    if (!parada) {
-      if (entrada === "p") void porta.pararVoz();
-      if (entrada === "k" && retrato.gravacao) void porta.despachar("gravacao_voz_parar", {});
-      return undefined;
-    }
-    if (entrada === "s") iniciar({ cadastro: false });
-    if (entrada === "c") iniciar({ cadastro: true });
-    if (entrada === "d") iniciar({ cadastro: false, encerramento: "explicito" });
-    if (entrada === "e") iniciar({ cadastro: true, encerramento: "explicito" });
-    if (entrada === "l") setLimiarDbfs((atual) => proximoLimiarSessao(atual));
-    if (entrada === "f") setPerfilAudio((atual) => proximoPerfilSessao(atual));
-    if (entrada === "g") setFiltroDetector((atual) => proximoFiltroDetectorSessao(atual));
-    if (entrada === "u") setAudio((atual) => proximaOpcao(AUDIOS_SESSAO, atual));
-    if (entrada === "o") abrir?.("dados-voz");
-    if (entrada === "i" && corrigir) abrir("configuracao");
+    const passo = passoDeFoco(tecla);
+    // Pelo foco mais recente: setas seguidas não se perdem antes do próximo desenho.
+    if (passo) return setFoco((atual) => itens[mover(Math.max(0, itens.findIndex(({ chave }) => chave === atual)), passo, itens.length)].chave);
+    if (emAjustes && parada && (tecla.leftArrow || tecla.rightArrow)) return itens[cursor].trocar?.(tecla.leftArrow ? -1 : 1);
+    if (!tecla.return) return undefined;
+    const logoAposResponder = performance.now() - (respondidaEm.current ?? -Infinity) < ESPERA_APOS_RESPOSTA_MS;
+    respondidaEm.current = undefined;
+    return logoAposResponder ? undefined : itens[cursor].acionar();
   }, { isActive: ativo });
   const texto = (chave, conteudo, extras) => h(Text, { key: chave, wrap: "truncate-end", ...extras }, conteudo);
   return h(Tela, { teclas, mensagens: [aviso && { tipo: "aviso", texto: aviso }] },
-    h(Quadro, { titulo: "PAINEL DE ESCUTA" },
+    h(Quadro, { titulo: emAjustes && parada ? "AJUSTES DE CAPTAÇÃO" : "PAINEL DE ESCUTA" },
       ...(retrato.gravacao ? [texto("gravando", retrato.gravacao, { bold: true })] : []),
       ...cabecalho.map((linha, i) => texto(`cabecalho-${i}`, linha)),
+      ...(itens.length ? [h(Menu, { key: "menu", itens, cursor, linhas: linhasDoMenu })] : []),
       ...(pergunta ? [
         texto("pergunta", limpar(`Qual ${pergunta.dito}? Pedido de ${nomes.get(pergunta.pessoa) ?? pergunta.pessoa ?? "entrada"}, via ${pergunta.via}.`)),
         ...pergunta.opcoes.map(({ numero, rotulo }) => texto(`opcao-${numero}`, limpar(`${numero} ${rotulo}`))),
@@ -284,5 +325,5 @@ export function PainelEscuta({ ativo, voltar, abrir }) {
         ...desafio.partes.map((parte, i) => texto(`desafio-${i}`, parte))]
         : [...janela.visiveis.map((linha, i) => texto(`evento-${i}`, linha)),
           ...(janela.acima || janela.abaixo ? [texto("rolagem",
-            `… ${janela.acima} acima · ${janela.abaixo} abaixo · Setas: rolar · End: mais recentes`, { dimColor: true })] : [])])));
+            `… ${janela.acima} acima · ${janela.abaixo} abaixo · PgUp/PgDn: rolar · End: mais recentes`, { dimColor: true })] : [])])));
 }

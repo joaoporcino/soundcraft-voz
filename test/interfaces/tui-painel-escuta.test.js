@@ -3,13 +3,17 @@ import { setTimeout as esperar } from "node:timers/promises";
 import test from "node:test";
 import { createElement as h } from "react";
 import { render } from "ink-testing-library";
+import { acionar } from "../fixtures/menu-tui.js";
 import { linhasDoEvento, quebrar } from "../../src/interfaces/tui/escuta-texto.js";
 import { ContextoTela } from "../../src/interfaces/tui/componentes.js";
 import { ContextoOperacoes } from "../../src/interfaces/tui/contexto.js";
 import { criarFronteiraTui } from "../../src/interfaces/tui/fronteira.js";
 import { janelaDeEventos, PainelEscuta } from "../../src/interfaces/tui/painel-escuta.js";
 
-const CIMA = "\x1b[A";
+const PAGINA_ACIMA = "\x1b[5~";
+const DIREITA = "\x1b[C";
+const ESQUERDA = "\x1b[D";
+const ESC = "\x1b";
 const FIM = "\x1b[F";
 const ANA = [{ id: "pessoa-1", nome: "Ana Fictícia" }];
 
@@ -54,13 +58,18 @@ async function montar(t, { linhas = 24, colunas = 80, resultado } = {}) {
     for (const tecla of teclas) { app.stdin.write(tecla); await esperar(20); }
     await ver(padrao);
   }
+  /** Aciona um item do menu e espera a tela. */
+  async function item(padrao, rotulo, vezes) {
+    await acionar({ stdin: app.stdin, tela }, rotulo, vezes);
+    await ver(padrao);
+  }
   await esperar(20);
-  return { porta, inicios, parametros: recebidos, abertas, tela, ver, ir, publicar: (evento) => inicios.at(-1).publicar(evento) };
+  return { porta, item, stdin: app.stdin, inicios, parametros: recebidos, abertas, tela, ver, ir, publicar: (evento) => inicios.at(-1).publicar(evento) };
 }
 
 test("TUI-PAINEL-LEITURA: pedido, ações e resposta da mesa aparecem com nomes e sem códigos", async (t) => {
   const c = await montar(t);
-  await c.ir(/Estado: escutando[\s\S]*Diga “mesa de som” e o pedido/, "s");
+  await c.item(/Estado: escutando[\s\S]*Diga “mesa de som” e o pedido/, "Iniciar escuta");
   c.publicar({ tipo: "pedido_entendido", pessoa: "pessoa-1", via: 1, pedido: "cadastra o Bruno" });
   c.publicar({ tipo: "pedido", pessoa: "pessoa-1", via: 1, estado: "recusado", motivo: "acesso_negado",
     acoes: [{ posicao: 1, operacao: "pessoa_cadastrar", resultado: "concluido" },
@@ -90,17 +99,18 @@ test("TUI-PAINEL-LEITURA: dúvida orienta, entrega desconhecida não vira sucess
 
 test("TUI-PAINEL-ROLAGEM: em 80x24 lê o começo, não se move com evento novo e volta ao fim", async (t) => {
   const c = await montar(t);
-  await c.ir(/Estado: escutando/, "s");
-  assert.doesNotMatch(c.tela(), /Limiar:/);
+  await c.item(/Estado: escutando/, "Iniciar escuta");
+  assert.doesNotMatch(c.tela(), /Iniciar escuta|Ajustes de captação/);
   for (let i = 1; i <= 40; i += 1) c.publicar({ tipo: "pedido_entendido", pessoa: "pessoa-1", pedido: `pedido ${i}.` });
   await c.ver(/pedido 40\.[\s\S]*acima · 0 abaixo/);
   assert.ok(c.tela().split("\n").length <= 23, c.tela());
-  assert.ok(c.tela().match(/pedido \d+\./g).length >= 12, c.tela());
-  await c.ir(/pedido 35\.[\s\S]*5 abaixo/, ...Array(5).fill(CIMA));
-  assert.doesNotMatch(c.tela(), /pedido 36\./);
+  assert.ok(c.tela().match(/pedido \d+\./g).length >= 11, c.tela());
+  await c.ir(/[1-9]\d* abaixo · PgUp/, PAGINA_ACIMA);
+  const [ultimo, abaixo] = [Number(c.tela().match(/pedido (\d+)\./g).at(-1).match(/\d+/)[0]), Number(c.tela().match(/(\d+) abaixo/)[1])];
+  assert.equal(ultimo + abaixo, 40);
   // Passa do limite da memória: as primeiras linhas saem, e a leitura continua no mesmo ponto.
   for (let i = 41; i <= 210; i += 1) c.publicar({ tipo: "pedido_entendido", pessoa: "pessoa-1", pedido: `pedido ${i}.` });
-  await c.ver(/pedido 35\.[\s\S]*175 abaixo/);
+  await c.ver(new RegExp(`pedido ${ultimo}\\.[\\s\\S]* ${210 - ultimo} abaixo`));
   await c.ir(/pedido 210\.[\s\S]*0 abaixo/, FIM);
 });
 
@@ -135,24 +145,28 @@ test("TUI-PAINEL-ROLAGEM: a janela nunca passa do espaço e a linha longa quebra
 
 test("TUI-PAINEL-LEITURA: descartes iguais seguidos ocupam uma linha com a contagem", async (t) => {
   const c = await montar(t);
-  await c.ir(/Estado: escutando/, "s");
+  await c.item(/Estado: escutando/, "Iniciar escuta");
   for (const motivo of ["sem_palavra", "sem_palavra", "sem_palavra", "trecho_curto"]) c.publicar({ tipo: "descarte", motivo });
   await c.ver(/palavra de aviso \(3 vezes\)\.[\s\S]*Descartado: som curto demais\./);
   assert.equal(c.tela().match(/Descartado/g).length, 2);
 });
 
-test("TUI-PAINEL-RECUSA: o início recusado diz o que falta, onde, e i abre as configurações", async (t) => {
+test("TUI-PAINEL-RECUSA: o início recusado diz o que falta, onde, e o menu abre as configurações", async (t) => {
   const c = await montar(t, { resultado: { estado: "recusado", motivo: "configuracao_voz_incompleta",
     faltam: ["python", "credencialJev"], preencherEm: "Configurações da instalação" } });
-  assert.doesNotMatch(c.tela(), /i: configurar/);
-  await c.ir(/A escuta não começou: o serviço de voz não está completo\.[\s\S]*Falta preencher: Python, Credencial Jev\.[\s\S]*Onde: Configurações da instalação\./, "s");
-  await c.ir(/i: configurar/, "i");
+  assert.doesNotMatch(c.tela(), /Abrir as configurações/);
+  await c.item(/A escuta não começou: o serviço de voz não está completo\.[\s\S]*Falta preencher: Python, Credencial Jev\.[\s\S]*Onde: Configurações da instalação\./, "Iniciar escuta");
+  await c.item(/PAINEL DE ESCUTA/, "Abrir as configurações");
   assert.deepEqual(c.abertas, ["configuracao"]);
   const semMicrofone = await montar(t, { resultado: { estado: "recusado", motivo: "nenhuma_via_escutada",
     vias: [{ pessoa: "pessoa-1", via: 1, estado: "recusada", motivo: "entrada_computador_ausente" }] } });
-  await semMicrofone.ir(/nenhum microfone pôde ser aberto\.[\s\S]*Via 1 \(Ana Fictícia\) não abriu: o dispositivo não foi encontrado/, "s");
-  await semMicrofone.ir(/PAINEL DE ESCUTA/, "i");
-  assert.deepEqual(semMicrofone.abertas, []);
+  await semMicrofone.item(/nenhum microfone pôde ser aberto\.[\s\S]*Via 1 \(Ana Fictícia\) não abriu: o dispositivo não foi encontrado/, "Iniciar escuta");
+  assert.doesNotMatch(semMicrofone.tela(), /Abrir as configurações/);
+  // O endereço da mesa simulada é um engano comum: a tela diz qual é e onde se troca.
+  const simulada = await montar(t, { resultado: { estado: "recusado", motivo: "mesa_simulada_na_escuta" } });
+  await simulada.item(/só aceita a mesa real\.[\s\S]*Onde: Configurações da instalação\./, "Iniciar escuta");
+  await simulada.item(/PAINEL DE ESCUTA/, "Abrir as configurações");
+  assert.deepEqual(simulada.abertas, ["configuracao"]);
 });
 
 test("TUI-PAINEL-ROLAGEM: parado ou em curso, a tela cabe no terminal e a recusa inteira pode ser lida", async (t) => {
@@ -160,17 +174,17 @@ test("TUI-PAINEL-ROLAGEM: parado ou em curso, a tela cabe no terminal e a recusa
     preencherEm: "Configurações da instalação" };
   for (const [colunas, linhas] of [[80, 24], [60, 18], [40, 12]]) {
     const c = await montar(t, { colunas, linhas, resultado });
-    await c.ir(/Onde:/, "s");
+    await c.item(/Estado: encerrado/, "Iniciar escuta");
     const altura = () => assert.ok(c.tela().split("\n").length < linhas, `${colunas}x${linhas}\n${c.tela()}`);
     let lido = "";
-    for (let i = 0; i < 8; i += 1) { altura(); lido += c.tela(); await c.ir(/Estado/, CIMA); }
+    for (let i = 0; i < 8; i += 1) { altura(); lido += c.tela(); await c.ir(/Estado/, PAGINA_ACIMA); }
     for (const parte of ["A escuta não", "completo.", "Falta preencher", "Credencial"]) assert.ok(lido.includes(parte), `${colunas}x${linhas}: ${parte}\n${lido}`);
   }
 });
 
 test("TUI-PAINEL-RECUSA: a falha depois de abrir não diz que a escuta não começou", async (t) => {
   const c = await montar(t);
-  await c.ir(/Estado: escutando/, "s");
+  await c.item(/Estado: escutando/, "Iniciar escuta");
   c.publicar({ estado: "falha", motivo: "falha_execucao" });
   await c.ver(/A escuta parou por falha: o programa falhou\./);
   assert.doesNotMatch(c.tela(), /não começou/);
@@ -178,17 +192,28 @@ test("TUI-PAINEL-RECUSA: a falha depois de abrir não diz que a escuta não come
 
 test("TUI-AJUSTE-AUDIO: limiar, perfil e filtro valem para uma escuta só", async (t) => {
   const c = await montar(t);
-  await c.ir(/Limiar: automático[\s\S]*Perfil do áudio: original[\s\S]*Filtro do detector: nenhum/, "l", "f", "g");
-  await c.ir(/Estado: escutando/, "s");
-  await c.ir(/Estado: parado[\s\S]*Limiar: padrão[\s\S]*Perfil do áudio: padrão[\s\S]*Filtro do detector: padrão/, "p");
-  await c.ir(/Estado: escutando/, "s");
+  await c.item(/AJUSTES DE CAPTAÇÃO[\s\S]*Limiar +padrão[\s\S]*Tratamento do áudio +padrão[\s\S]*Filtro do detector +padrão/, "Ajustes de captação");
+  assert.equal(c.inicios.length, 0);
+  await c.item(/Limiar +automático/, "Limiar");
+  await c.ir(/Limiar +-45 dBFS/, DIREITA);
+  await c.ir(/Limiar +automático/, ESQUERDA);
+  await c.item(/Tratamento do áudio +original/, "Tratamento do áudio");
+  await c.item(/Filtro do detector +nenhum/, "Filtro do detector");
+  await c.ir(/PAINEL DE ESCUTA[\s\S]*> Ajustes de captação +alterados/, ESC);
+  await c.item(/O que ouvir +som e cadastros/, "O que ouvir");
+  await c.item(/Fim do pedido +falado/, "Fim do pedido");
+  await c.item(/Estado: escutando/, "Iniciar escuta");
+  await c.item(/Estado: parado[\s\S]*pedidos de som[\s\S]*Fim do pedido +automático[\s\S]*Ajustes de captação +padrão/, "Parar escuta");
+  await c.item(/Estado: escutando/, "Iniciar escuta");
+  assert.deepEqual([c.parametros[0].cadastro, c.parametros[0].encerramento], [true, "explicito"]);
+  assert.deepEqual(c.parametros[1], { cadastro: false, encerramento: "automatico" });
   assert.deepEqual(c.parametros.map((itens) => Object.keys(itens).sort()), [
     ["cadastro", "encerramento", "filtro-detector", "limiar-automatico", "perfil-audio"], ["cadastro", "encerramento"]]);
 });
 
 test("TUI-CONFIRMACAO: os eventos voltam só com o desfecho do pedido da mesma via", async (t) => {
   const c = await montar(t);
-  await c.ir(/Estado: escutando/, "c");
+  await c.item(/Estado: escutando/, "Iniciar escuta");
   c.publicar({ tipo: "pedido", pessoa: "pessoa-1", via: 2, estado: "concluido" });
   const resposta = c.inicios[0].apresentarConfirmacao({ via: 2, posicao: 1, operacao: "acl_revogar", parametros: { id: "ana" } }, {});
   await c.ver(/diga confirmo ou cancelo[\s\S]*acl_revogar/);
@@ -202,4 +227,23 @@ test("TUI-CONFIRMACAO: os eventos voltam só com o desfecho do pedido da mesma v
   await c.ver(/Resultado do pedido de Ana Fictícia: concluído/);
   assert.doesNotMatch(c.tela(), /acl_revogar/);
   assert.equal(exibida.vigente(), false);
+});
+
+test("TUI-PAINEL-MENU: abrir não capta, as letras antigas não fazem nada e o menu cabe com a recusa à vista", async (t) => {
+  for (const [colunas, linhas] of [[80, 24], [60, 18], [40, 12]]) {
+    const c = await montar(t, { colunas, linhas, resultado: { estado: "recusado", motivo: "mesa_simulada_na_escuta" } });
+    assert.match(c.tela(), /> Iniciar escuta/);
+    assert.match(c.tela().replace(/[│\s]+/g, " "), /Ouve este microfone e envia o pedido ao intérprete\./);
+    await c.ir(/> Iniciar escuta/, ..."scdelfgukaoipvx");
+    assert.equal(c.inicios.length, 0);
+    for (const rotulo of ["O que ouvir", "Fim do pedido", "Gravar áudio", "Mostrar etapas", "Ajustes de captação", "Dados da voz", "Iniciar escuta"]) {
+      await acionar({ stdin: c.stdin, tela: c.tela }, rotulo, 0);
+      assert.ok(c.tela().split("\n").length < linhas, `${colunas}x${linhas}\n${c.tela()}`);
+    }
+    await c.item(/Estado: encerrado/, "Iniciar escuta");
+    assert.equal(c.inicios.length, 1);
+    assert.match(c.tela(), /> Iniciar escuta/);
+    assert.ok(c.tela().split("\n").length < linhas, `${colunas}x${linhas}\n${c.tela()}`);
+    assert.match(c.tela(), /abaixo|acima|Onde:/);
+  }
 });

@@ -5,6 +5,7 @@ import { setTimeout as esperar } from "node:timers/promises";
 import { createElement as h } from "react";
 import { render } from "ink-testing-library";
 import { criarRespostaPeloTeclado } from "../../src/interfaces/cli-voz-residente.js";
+import { focar } from "../fixtures/menu-tui.js";
 import { PainelEscuta } from "../../src/interfaces/tui/painel-escuta.js";
 import { ContextoTela } from "../../src/interfaces/tui/componentes.js";
 import { ContextoOperacoes } from "../../src/interfaces/tui/contexto.js";
@@ -40,8 +41,10 @@ test("VOZ-RESPONDE-DUVIDA: o teclado da CLI responde só à pergunta aberta e um
 
 async function preparar(t, dimensoes = { colunas: 100, linhas: 40 }) {
   let apresentar;
+  const paradas = [];
   const porta = {
     observarVoz(observar) { observar({ estado: "escutando", linhas: [] }); return () => {}; },
+    pararVoz: async () => { paradas.push(true); },
     apresentarPerguntaVoz(fn) { apresentar = fn; return () => { apresentar = undefined; }; },
   };
   const app = render(h(ContextoOperacoes.Provider, { value: porta },
@@ -49,7 +52,7 @@ async function preparar(t, dimensoes = { colunas: 100, linhas: 40 }) {
   t.after(() => app.unmount());
   const ate = async (condicao) => { for (let i = 0; i < 100 && !condicao(); i += 1) await esperar(10); assert.ok(condicao()); };
   await ate(() => apresentar);
-  return { app, ate, perguntar: (s = sinal(), evento = EVENTO) => apresentar(evento, { sinal: s }) };
+  return { app, ate, paradas, perguntar: (s = sinal(), evento = EVENTO) => apresentar(evento, { sinal: s }) };
 }
 
 test("VOZ-RESPONDE-DUVIDA: o painel mostra as opções e devolve o número teclado", async (t) => {
@@ -63,6 +66,24 @@ test("VOZ-RESPONDE-DUVIDA: o painel mostra as opções e devolve o número tecla
     assert.equal(await resposta, esperado);
     await ate(() => !app.lastFrame().includes("Voz apoio"));
   }
+});
+
+test("VOZ-RESPONDE-DUVIDA: na pergunta o menu some, e o Enter logo depois do número não para a escuta", async (t) => {
+  const { app, ate, perguntar, paradas } = await preparar(t);
+  await focar({ stdin: app.stdin, tela: () => app.lastFrame() }, "Parar escuta");
+  const resposta = perguntar();
+  await ate(() => app.lastFrame().includes("2 Voz apoio"));
+  assert.doesNotMatch(app.lastFrame(), /Parar escuta/);
+  app.stdin.write("\r");
+  await esperar(20);
+  app.stdin.write("2");
+  assert.equal(await resposta, 2);
+  await ate(() => app.lastFrame().includes("> Parar escuta"));
+  app.stdin.write("\r");
+  await esperar(50);
+  assert.equal(paradas.length, 0);
+  app.stdin.write("\r");
+  await ate(() => paradas.length === 1);
 });
 
 test("VOZ-RESPONDE-DUVIDA: pergunta encerrada, tela pequena ou painel fechado não respondem", async (t) => {

@@ -32,11 +32,11 @@ A linha de baixo mostra as teclas da tela aberta.
 
 | Tecla | O que faz |
 | --- | --- |
-| `v` | começa a escutar e abre o painel |
-| `x` | para a escuta |
 | `a` | abre o evento atual |
 | `p` | revisa o patch, quando ele difere da mesa |
 | `q` ou Esc | sai |
+
+Para usar a voz, escolha **Iniciar escuta**: abre o [painel de escuta](#painel-de-escuta), que só começa a ouvir quando você confirma lá.
 
 A tela também mostra a situação do cadastro, do evento atual, da voz e do patch.
 
@@ -68,23 +68,23 @@ O `instalar.cmd` conduz boa parte destes passos. Pelo terminal:
 
 ## Painel de escuta
 
-Diga a palavra de aviso e faça o pedido. O painel mostra o que foi entendido, cada ação e como terminou, com o nome da pessoa. Com a escuta parada, mostra também as opções da próxima.
+Na tela inicial, escolha **Iniciar escuta**. No painel, use as setas para mover e Enter para escolher. A linha abaixo do menu explica o item em foco.
 
-| Tecla | O que faz |
+| Item | O que faz |
 | --- | --- |
-| `s` | começa, só pedidos de som |
-| `c` | começa, pedidos de som e de cadastro |
-| `d` e `e` | iguais a `s` e `c`, mas o pedido só fecha com a expressão de fim |
-| `p` | para a escuta |
-| `a` | mostra ou esconde as etapas de cada pedido |
-| `l`, `f`, `g` | trocam limiar, tratamento do áudio e filtro da próxima escuta |
-| `u` | escolhe o áudio da próxima escuta: nenhum, só os pedidos ou sessão de 20 minutos |
-| `k` | para a gravação de áudio; a escuta continua |
-| `o` | abre Dados da voz, com a escuta parada |
-| `i` | abre as configurações, quando a escuta não começou por falta delas |
-| setas, PgUp e PgDn | leem os eventos anteriores; `End` volta aos mais recentes |
+| Iniciar escuta | abre o microfone e começa a ouvir |
+| O que ouvir | só pedidos de som, ou som e cadastros |
+| Fim do pedido | automático, quando a pessoa para de falar, ou falado, com a expressão de fim |
+| Gravar áudio | não, só os pedidos ou sessão de 20 minutos |
+| Mostrar etapas | mostra ou esconde as etapas de cada pedido; fica salvo |
+| Ajustes de captação | limiar, tratamento do áudio e filtro; quase nunca é preciso mexer |
+| Dados da voz | o que fica guardado, consentimentos e limpeza |
 
-Se a escuta não começar, o painel diz o motivo, o que falta preencher e onde.
+As escolhas valem para uma escuta só, menos **Mostrar etapas**.
+
+Com a escuta ligada, o menu passa a ter **Mostrar etapas**, **Parar gravação**, quando há áudio sendo gravado, e **Parar escuta**. O resto da tela mostra os pedidos: diga a palavra de aviso e faça o pedido. Aparecem o que foi entendido, cada ação e como terminou, com o nome da pessoa. PgUp e PgDn leem os anteriores; End volta aos mais recentes.
+
+Se a escuta não começar, o painel diz o motivo, o que falta preencher e onde. Quando a correção é nas configurações, o menu ganha **Abrir as configurações**.
 
 Com as etapas ligadas, cada pedido mostra: escuta, transcrição, análise local, envio ao Jev, resposta, conferência e execução, com o tempo de cada uma.
 
@@ -105,7 +105,7 @@ Em **Áudio e voz → Dados da voz**. Enter liga ou desliga cada tipo, e a mudan
 | Resultado | ligado | desfecho, ações, tempos e motivo da falha, sem o que foi dito |
 | Frase | desligado | o que foi transcrito |
 | Contexto do Jev | desligado | o que foi enviado ao Jev e o que ele respondeu |
-| Áudio | desligado | o som do microfone; liga-se no painel com `u`, a cada escuta |
+| Áudio | desligado | o som do microfone; liga-se no painel, em **Gravar áudio**, a cada escuta |
 
 - **Consentimento:** frase, contexto e áudio só são guardados de pessoa maior de idade que concordou. Registre em **Consentimentos**. Revogar apaga as gravações da pessoa.
 - **Revisão:** em **Gravações**, marque se o pedido foi bem ouvido e entendido.
@@ -121,6 +121,7 @@ A gravação foi testada só com áudio sintético. Confirme o consentimento, o 
 | Configuração de voz incompleta | veja o que falta em Áudio e voz → Serviço de voz |
 | Credencial do Jev ausente | guarde a chave em Configurações da instalação |
 | Dispositivo ausente | conecte o microfone e tecle `r` em Áudio e voz |
+| A mesa cadastrada é a simulada | troque o endereço em Configurações da instalação; a escuta só aceita a mesa real |
 | Escuta já iniciada | feche a escuta aberta em outro terminal |
 | Ajuste recusado por estar fora da simulação | esperado na mesa real: por enquanto ela só é consultada |
 | Resultado desconhecido | confira na mesa antes de repetir; nada é reenviado |

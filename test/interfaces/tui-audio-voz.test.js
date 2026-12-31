@@ -16,6 +16,7 @@ import { criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
 import { TERMINAL } from '../fixtures/terminal.js';
 
 const SETA_BAIXO = '\x1b[B';
+const SETA_CIMA = '\x1b[A';
 const DIREITA = '\x1b[C';
 const ENTER = '\r';
 const ESC = '\x1b';
@@ -334,8 +335,12 @@ test('TUI-VOZ: painel inicia o residente escolhido, mostra eventos e solicita pa
   await c.ir(/> Alterar serviço/, ENTER);
   await c.ir(/> Painel de escuta/, SETA_BAIXO);
   await c.ir(/PAINEL DE ESCUTA[\s\S]*Estado: parado/, ENTER);
-  await c.ir(/Estado: escutando[\s\S]*pedido · ana · concluido/, 'e');
-  await c.ir(/Estado: parado/, 'p');
+  await c.ir(/O que ouvir +som e cadastros/, SETA_BAIXO, ENTER);
+  await c.ir(/Fim do pedido +falado/, SETA_BAIXO, ENTER);
+  await c.ir(/> Iniciar escuta/, SETA_CIMA, SETA_CIMA);
+  await c.ir(/Estado: escutando[\s\S]*pedido · ana · concluido/, ENTER);
+  await c.ir(/> Parar escuta/, SETA_BAIXO);
+  await c.ir(/Estado: parado/, ENTER);
   assert.deepEqual(pedidos, [['iniciar', { cadastro: true, encerramento: 'explicito' }], ['parar']]);
 });
 

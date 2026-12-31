@@ -3,7 +3,7 @@
  * O operador e as dependências vêm da composição, separados dos parâmetros coletados na tela.
  * `carregamentoDeTela` marca a consulta feita para montar a tela, que não conta como pedido (calendario.md).
  */
-import { linhasDoEvento } from "./escuta-texto.js";
+import { linhasDoEvento, ondeCorrigir } from "./escuta-texto.js";
 import { linhaDaGravacao } from "./gravacao-texto.js";
 
 const MAXIMO_DE_EVENTOS = 200;
@@ -64,7 +64,7 @@ export function criarFronteiraTui({ fachada, ator, contexto, observacaoInstalado
     guardar(evento.tipo === undefined ? { ...evento, abriu } : evento);
     if (evento.tipo === "pedido") desfecho = { via: evento.via };
     // O resultado final da escuta vem sem tipo; o que não é encerramento pedido diz o que corrigir.
-    if (evento.tipo === undefined && evento.estado !== "cancelado") recusa = { preencherEm: evento.preencherEm };
+    if (evento.tipo === undefined && evento.estado !== "cancelado") recusa = { preencherEm: ondeCorrigir(evento) };
     if (evento.tipo === "escutando" && estadoVoz !== "parando") estadoVoz = "escutando";
     const confirmacao = evento.tipo === "confirmacao_solicitada";
     if (confirmacao) guardar({ tipo: "Confirmação indisponível nesta tela; ação recusada." });

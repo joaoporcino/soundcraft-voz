@@ -314,7 +314,7 @@ test('o início agrupa os cadastros uma só vez e não emite aviso no console', 
   const c = await abrir(t, fronteiraSimulada());
   await c.ver(/Cadastros\s+OK: disponível/);
   assert.equal(c.tela().match(/^\W*CADASTROS\W*$/gm)?.length, 1, c.tela());
-  assert.match(c.tela(), /7\. Configurações da instalação[\s\S]*MESA[\s\S]*8\. Mesa/);
+  assert.match(c.tela(), /7\. Configurações da instalação[\s\S]*OPERAÇÃO[\s\S]*8\. Mesa[\s\S]*9\. Iniciar escuta/);
   assert.deepEqual(avisos, []);
 });
 

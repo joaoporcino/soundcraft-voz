@@ -12390,7 +12390,9 @@
         "test/interfaces/tui-pedidos-voz.test.js",
         "test/interfaces/tui-conexao-portas.test.js",
         "test/interfaces/tui-fichas.test.js",
-        "test/interfaces/tui-painel-escuta.test.js"
+        "test/interfaces/tui-painel-escuta.test.js",
+        "test/interfaces/tui-dados-voz.test.js",
+        "test/interfaces/voz-pergunta-canal.test.js"
       ],
       "rastreabilidade": [
         {
@@ -12458,11 +12460,15 @@
             { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-PAINEL-ROLAGEM: em 80x24 lê o começo, não se move com evento novo e volta ao fim" },
             { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-PAINEL-ROLAGEM: a janela nunca passa do espaço e a linha longa quebra sem perder texto" },
             { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-PAINEL-LEITURA: descartes iguais seguidos ocupam uma linha com a contagem" },
-            { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-PAINEL-RECUSA: o início recusado diz o que falta, onde, e i abre as configurações" },
+            { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-PAINEL-RECUSA: o início recusado diz o que falta, onde, e o menu abre as configurações" },
             { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-PAINEL-ROLAGEM: parado ou em curso, a tela cabe no terminal e a recusa inteira pode ser lida" },
             { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-PAINEL-RECUSA: a falha depois de abrir não diz que a escuta não começou" },
             { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-AJUSTE-AUDIO: limiar, perfil e filtro valem para uma escuta só" },
-            { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-CONFIRMACAO: os eventos voltam só com o desfecho do pedido da mesma via" }
+            { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-CONFIRMACAO: os eventos voltam só com o desfecho do pedido da mesma via" },
+            { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-PAINEL-MENU: abrir não capta, as letras antigas não fazem nada e o menu cabe com a recusa à vista" },
+            { "arquivo": "test/interfaces/tui-dados-voz.test.js", "cenario": "TUI-VOZ-INICIO: o item abre o painel sem captar, o painel inicia uma vez e para, e a situação mostra escutando e gravando" },
+            { "arquivo": "test/interfaces/tui-dados-voz.test.js", "cenario": "TUI-VOZ-ACOMPANHAR: Mostrar etapas salva e as etapas novas deixam de aparecer, sem esconder pedido e desfecho" },
+            { "arquivo": "test/interfaces/voz-pergunta-canal.test.js", "cenario": "VOZ-RESPONDE-DUVIDA: na pergunta o menu some, e o Enter logo depois do número não para a escuta" }
           ]
         },
         {
@@ -21174,7 +21180,7 @@
               "arquivo": "test/aplicacao/casos-de-uso/voz/gravar-escuta.test.js",
               "cenario": "GRAVACAO-LIMITES: pedido que passa do limite solta o áudio já guardado e o que vier depois"
             },
-            { "arquivo": "test/interfaces/tui-dados-voz.test.js", "cenario": "TUI-VOZ-GRAVAR: u escolhe o áudio de uma escuta só, k para o áudio e o fim volta a não gravar" }
+            { "arquivo": "test/interfaces/tui-dados-voz.test.js", "cenario": "TUI-VOZ-GRAVAR: o áudio escolhido vale para uma escuta só, e Parar gravação encerra só o áudio" }
           ]
         },
         {
