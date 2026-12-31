@@ -86,8 +86,15 @@ async function abrir(t, porta, { colunas = 120, linhas = 40 } = {}) {
   }
   async function ir(padrao, ...teclas) {
     for (const tecla of teclas) {
-      app.stdin.write(tecla);
-      await pausa(tecla === ESC ? 60 : 15);
+      // Em máquina carregada, uma tela recém-desenhada ainda pode não estar ouvindo o teclado. A seta que não
+      // mudou nada se perdeu e é reenviada; as demais teclas vão uma única vez, para não repetir um envio.
+      const antes = tela();
+      const tentativas = tecla === SETA_BAIXO ? 3 : 1;
+      for (let tentativa = 0; tentativa < tentativas && tela() === antes; tentativa += 1) {
+        app.stdin.write(tecla);
+        for (let i = 0; i < 100 && tela() === antes; i += 1) await pausa(10);
+      }
+      await pausa(tecla === ESC ? 60 : 30);
     }
     await ver(padrao);
     await pausa(30);
@@ -185,7 +192,7 @@ test("a ficha da instalação consulta os quatro valores e abre as edições cor
   await c.ir(/ALTERAR LIMITE[\s\S]*Horas sem pedido.*7/, SETA_BAIXO, SETA_BAIXO, ENTER);
   await c.ir(/CONFIGURAÇÕES DA INSTALAÇÃO/, ESC);
   await c.ir(/ALTERAR SERVIÇO DE VOZ[\s\S]*python-ficticio/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
-  await c.ir(/Serviço de voz salvo/, ENTER, "modelo-ficticio", ENTER, "0.4", ENTER, ENTER, ENTER, ENTER, ENTER, ENTER);
+  await c.ir(/Serviço de voz salvo/, ENTER, "modelo-ficticio", ENTER, "0.4", ENTER, ENTER, ENTER, ENTER, ENTER);
   assert.deepEqual(banco.servicoVoz.consultar(), {
     revisao: 2, transcricao: { adapter: "parakeet-local", python: "python-ficticio", modelo: "modelo-ficticio" },
     interpretacao: { adapter: "jev", confiancaMinima: 0.4 },
@@ -221,7 +228,7 @@ test("a ficha permite editar só o modelo com confiança mínima de 1e-7 salva p
   const c = await abrir(t, fronteira(arquivo));
   await c.ir(/CONFIGURAÇÕES DA INSTALAÇÃO/, "7");
   await c.ir(/ALTERAR SERVIÇO DE VOZ[\s\S]*0\.0000001/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, ENTER);
-  await c.ir(/Serviço de voz salvo/, ENTER, "novo-modelo", ENTER, ENTER, ENTER, ENTER, ENTER, ENTER, ENTER);
+  await c.ir(/Serviço de voz salvo/, ENTER, "novo-modelo", ENTER, ENTER, ENTER, ENTER, ENTER, ENTER);
   const { transcricao, interpretacao } = banco.servicoVoz.consultar();
   assert.equal(transcricao.modelo, "novo-modelo");
   assert.equal(interpretacao.confiancaMinima, 1e-7);
