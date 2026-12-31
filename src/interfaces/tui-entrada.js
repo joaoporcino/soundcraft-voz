@@ -10,7 +10,7 @@ import { anunciarConferencia } from "./cli-voz-residente.js";
 import { criarObservacaoInstalador } from "../composicao/instalador-observacao.js";
 
 /** A mesma escuta da CLI, com eventos entregues diretamente ao terminal. */
-async function executarEscutaTui({ mesa, cadastro, encerramento }, {
+async function executarEscutaTui({ mesa, cadastro, encerramento, gravar, "gravar-minutos": gravarMinutos }, {
   publicar, apresentarConfirmacao, perguntarAlvo, ambiente, fetchJev, sinalAbortar, registro, cadastros, vozResidente, segredos, terminal, instalacao, conferenciaPatch,
 }) {
   const { escutarMicrofones } = await import("../composicao/voz-residente.js");
@@ -22,9 +22,9 @@ async function executarEscutaTui({ mesa, cadastro, encerramento }, {
     return recebido;
   };
   try {
-    const resultado = await escutarMicrofones({ mesa, cadastro, encerramento, sinal: sinalAbortar }, {
+    const resultado = await escutarMicrofones({ mesa, cadastro, encerramento, gravar, gravarMinutos, sinal: sinalAbortar }, {
       ...vozResidente, banco: cadastros, ambiente, fetchImpl: fetchJev, registro, segredos, terminal,
-      caminhoBanco: instalacao.caminhoPadrao, aoEvento, apresentarConfirmacao, perguntarAlvo,
+      caminhoBanco: instalacao.caminhoPadrao, aoEvento, aoEtapa: publicar, apresentarConfirmacao, perguntarAlvo,
     });
     desobservar?.();
     publicar(resultado);
@@ -52,7 +52,7 @@ export function comporPortaTerminal({ ambiente, segredos, registrosAdicionais = 
       .filter(({ id }) => id === "voz_escutar"), ...registrosAdicionais]),
     ator, observacaoInstalador: criarObservacaoInstalador({ banco: cadastros, terminal: contexto.terminal }),
     contexto: {
-      ...contexto, conferenciaPatch, ambiente, segredos, processamentos, mesaOperacoes, fabricaAcesso: operacoesMesa.fabricaAcesso,
+      ...contexto, conferenciaPatch, mostrarFrase: true, ambiente, segredos, processamentos, mesaOperacoes, fabricaAcesso: operacoesMesa.fabricaAcesso,
       historicoAjustes: operacoesMesa.historico,
     },
   });

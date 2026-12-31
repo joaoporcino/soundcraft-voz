@@ -2,7 +2,7 @@
 nome: "Mapa gerado dos contratos"
 resumo: "Diagrama gerado dos contratos de domínio, componentes e persistência com referências declaradas."
 status: "em_construcao"
-ultima_alteracao: "2026-12-30"
+ultima_alteracao: "2026-12-31"
 links_referencia: ["formato.md"]
 ---
 # Mapa gerado dos contratos
@@ -53,6 +53,7 @@ flowchart LR
     n4964be797c7bfab7["modelo.equipamento_saida"]
     nbbed9a3971f0bc12["modelo.equipe"]
     n5e5fbde736082aa5["modelo.escolha_retorno_local"]
+    nbc304ade21281f3e["modelo.escolhas_registro_voz"]
     nda444c1b76c24326["modelo.etapa_evento"]
     n7e0f9265a8f523f9["modelo.evento"]
     nbc92d67980009ac9["modelo.evidencia_comissionamento_envio"]
@@ -320,6 +321,7 @@ flowchart LR
 | [modelo.equipamento_saida](equipamentos/equipamento-saida.md) | proposto | tipo: texto ou tipo a definir<br>nome: texto<br>portas: lista de porta embutida |
 | [modelo.equipe](pessoas/equipe.md) | proposto | id: texto<br>codigo: texto<br>nome: texto<br>integrantes: colecao de objetos embutidos<br>integrantes.pessoa: ID opaco de modelo.pessoa<br>integrantes.papeis: colecao de IDs opacos de modelo.papel |
 | [modelo.escolha_retorno_local](../aplicacao/escolha-retorno-local.md) | proposto | musico: referência<br>equipamento: referência<br>medusa: referência<br>via: inteiro |
+| [modelo.escolhas_registro_voz](../aplicacao/avaliacao-comandos-voz.md) | proposto | resultado: booleano<br>frase: booleano<br>contexto: booleano<br>acompanhar: booleano<br>revisao: inteiro |
 | [modelo.etapa_evento](eventos/etapa.md) | proposto | id: texto<br>evento: referencia a modelo.evento<br>nome: texto<br>perfis: colecao de pares de referencias a modelo.papel<br>participantes: colecao de referencias a modelo.participante_evento<br>configuracoesMesa: colecao de referencias a modelo.configuracao_salva_mesa |
 | [modelo.evento](eventos/evento.md) | proposto | codigo: texto<br>nome: texto<br>equipe: referencia a modelo.equipe<br>participantes: colecao de referencias a modelo.participante_evento<br>status: referencia a estado configuravel<br>usosEquipamento: colecao de referencias a modelo.uso_equipamento_evento<br>equipamentosPorParticipante: visao de referencias a modelo.uso_equipamento_evento<br>etapas: colecao de referencias a modelo.etapa_evento |
 | [modelo.evidencia_comissionamento_envio](../aplicacao/piloto-voz-retorno.md) | proposto | estado: enum<br>motivo: texto<br>alvo: objeto<br>adapter: texto<br>firmware_declarado: texto<br>identidade_observada: objeto<br>inicial: objeto<br>ajuste: objeto<br>restauracao: objeto<br>recuperacao: enum<br>encerramento: objeto |
@@ -356,7 +358,7 @@ flowchart LR
 | [modelo.projecao_observacoes_mesa](../integracoes/porta-mesa.md) | proposto | geracao: identificador opaco local<br>alvo: referencia tipada mesa e canal<br>campo: texto<br>valor: booleano para mute ou numero finito para fader<br>recebidoEm: numero finito<br>situacao: texto |
 | [modelo.referencia_preset_externo](mesa/referencia-preset-externo.md) | proposto | id: identificador interno<br>preset: referencia a modelo.preset<br>mesa: referencia a modelo.equipamento_mesa<br>localizacao: tipo de localizacao<br>banco: texto<br>tipoExterno: texto<br>nomeExterno: texto<br>identificadorExterno: texto opaco<br>estadoObservacao: estado de observacao<br>observadoEm: instante |
 | [modelo.registro_cadastro_voz](analise/registro-operacional.md) | proposto | pedido_id: identificador<br>iniciado_em: texto<br>resultado: texto<br>motivo: texto<br>evento_id: referencia<br>pessoa_id: referencia<br>papeis: lista<br>canal_origem: inteiro<br>acoes: lista<br>ciclos: lista |
-| [modelo.registro_comando_voz](../aplicacao/avaliacao-comandos-voz.md) | proposto | pedido_id: identificador<br>iniciado_em: texto<br>evento_id: referencia<br>pessoa_id: referencia<br>canal_origem: inteiro<br>tipo_pedido: texto<br>etapa_final: texto<br>resultado: texto<br>motivo: texto<br>acoes: lista<br>tempos_ms: objeto<br>chamadas: lista<br>sinal: objeto<br>gravacao_id: identificador |
+| [modelo.registro_comando_voz](../aplicacao/avaliacao-comandos-voz.md) | proposto | pedido_id: identificador<br>iniciado_em: texto<br>evento_id: referencia<br>pessoa_id: referencia<br>canal_origem: inteiro<br>tipo_pedido: texto<br>etapa_final: texto<br>resultado: texto<br>motivo: texto<br>acoes: lista<br>tempos_ms: objeto<br>chamadas: lista<br>sinal: objeto<br>contexto: objeto<br>conferencia: objeto<br>gravacao_id: identificador |
 | [modelo.registro_operacional](analise/registro-operacional.md) | proposto | pedido_id: identificador<br>iniciado_em: texto<br>origem: texto<br>evento_id: referencia<br>pessoa_id: referencia<br>papeis: lista<br>pedido_original_id: identificador<br>intencao: texto<br>alvo: objeto<br>anterior: numero<br>posterior: numero<br>unidade: texto<br>resultado: texto<br>motivo: texto<br>ciclos: lista |
 | [modelo.registro_troca_evento](analise/registro-operacional.md) | proposto | pedido_id: identificador<br>iniciado_em: texto<br>resultado: texto<br>causa: texto<br>origem_anterior: texto<br>evento_anterior: referencia<br>origem_nova: texto<br>evento_novo: referencia<br>efetivo_em: texto<br>percebido_em: texto |
 | [modelo.regra_acesso](acesso/regra-acesso.md) | proposto | papel: referencia a modelo.papel<br>permissao: referencia a modelo.permissao<br>contexto: referencia a modelo.evento ou todos-os-eventos<br>escopo: alcance ou alvo fixo |

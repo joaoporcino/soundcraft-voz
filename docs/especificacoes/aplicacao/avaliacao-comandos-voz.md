@@ -101,7 +101,7 @@ Uma linha por pedido fechado na escuta contínua ou na simulação dela, no mesm
     {"nome": "tempos_ms", "tipo": "objeto", "restricoes": "obrigatório; fala, fila, transcricao, espera_continuacao, interpretacao, execucao e total; etapa não alcançada fica ausente"},
     {"nome": "chamadas", "tipo": "lista", "restricoes": "obrigatória, pode estar vazia; por chamada: provedor, modelo, duração, resultado, tokens e custo quando conhecidos"},
     {"nome": "sinal", "tipo": "objeto", "restricoes": "obrigatório; nivel_dbfs, ruido_dbfs quando conhecido, saturado, perfil_audio, limiar e filtro_detector"},
-    {"nome": "contexto", "tipo": "objeto", "restricoes": "opcional; canais, destinos e operacoes oferecidos, em quantidade, e instrucao, a versão das instruções"},
+    {"nome": "contexto", "tipo": "objeto", "restricoes": "opcional; canais, destinos e operacoes oferecidos, em quantidade"},
     {"nome": "conferencia", "tipo": "objeto", "restricoes": "opcional; resultado aceita ou recusada e, na recusa, regra"},
     {"nome": "gravacao_id", "tipo": "identificador", "restricoes": "opcional; gravação que contém o pedido"}
   ]
@@ -114,9 +114,9 @@ Tempos: `fala` soma as partes ditas; `fila`, a espera de cada parte pela transcr
 
 ### Contexto, respostas e conferência
 
-- **`contexto`:** o da última chamada que ofereceu alvos. `instrucao` é o resumo criptográfico curto dos textos fixos das perguntas, sem nomes nem frase: muda quando as instruções mudam, e permite comparar antes e depois.
-- **`chamadas`:** cada uma acrescenta `bytes_enviados` e `respostas`, com `pergunta`, `escolha` e `confianca`. A escolha só entra quando vem de lista fechada (ação, direção, quantidade, estado). Alvo escolhido fica como `oferecido` ou `indefinido`; o ID já está na ação. Valor citado por posição, nome e resposta de cadastro ficam sem `escolha`.
-- **`conferencia`:** existe quando o plano foi comparado com a frase. `regra` é `controle`, `nivel` ou `processamento`; o motivo do pedido diz o resto.
+- **`contexto`:** o que foi oferecido ao Jev durante o pedido.
+- **`chamadas`:** cada uma acrescenta `operacao`, quando pergunta os valores de uma ação, `bytes_enviados`, `instrucao` e `respostas`, com `pergunta`, `escolha` e `confianca`. `instrucao` é o resumo criptográfico curto dos textos fixos das perguntas, sem nomes nem frase: comparada entre chamadas da mesma operação, mostra que as instruções mudaram. A escolha só entra quando vem de lista fechada (ação, direção, quantidade, estado). Alvo escolhido fica como `oferecido` ou `indefinido`; o ID já está na ação. Valor citado por posição, nome e resposta de cadastro ficam sem `escolha`.
+- **`conferencia`:** existe quando o plano foi comparado com a frase. `regra` é `controle`, `nivel`, `processamento` ou `cadastro`; o motivo do pedido diz o resto.
 - **Memória:** a linha `sessao_voz` acrescenta `memoria_mb`, o pico do programa principal durante a escuta. O processo da transcrição, separado, não entra.
 
 Os campos são opcionais na `v3`: linhas anteriores continuam válidas. Um programa anterior que reescreva o arquivo no expurgo descarta os campos que não conhece.
@@ -231,7 +231,7 @@ gravacoes\AAAA-MM-DD\<gravacao_id>\
   revisao.json    só depois de revisada
 ```
 
-Cada pedido gera uma gravação; no modo `sessao`, há uma por via, com os pedidos dela. A linha do registro traz `gravacao_id`, e `dados.json` traz `pedido_id`. Nome de pasta e de arquivo não traz nome de pessoa. Com a gravação apagada, a linha do registro continua, e a consulta mostra `gravação apagada`. A gravação cujo registro foi apagado continua legível.
+Cada pedido gera uma gravação; no modo `sessao`, há uma por via, com os pedidos dela. A linha do registro traz `gravacao_id`, e `dados.json` traz `pedido_id`. Nome de pasta e de arquivo não traz nome de pessoa. Com a gravação apagada, a linha do registro continua, e a consulta dos comandos traz `gravacao: apagada` nela. A gravação cujo registro foi apagado continua legível.
 
 ### Onde fica
 

@@ -10,6 +10,7 @@ import { configuracaoDeEtapaValida } from "../eventos/etapa.js";
 import { ID_EVENTO_PADRAO, NOME_EVENTO_PADRAO, temConteudo } from "../eventos/evento-padrao.js";
 import { dataHoraLocalValida } from "../eventos/ocorrencia.js";
 import { entradasAdministrativasValidas, vinculosComputadorValidos } from "../voz/vinculo-entrada-computador.js";
+import { consentimentoValido, escolhasValidas } from "../analise/escolhas-registro-voz.js";
 import { servicoVozValido } from "../voz/configuracao-servico-voz.js";
 import { palavraValida } from "../voz/palavra-de-aviso.js";
 import { limiteValido } from "./limite-evento.js";
@@ -129,6 +130,15 @@ function entradasComputadorValidas({ vinculosEntradaComputador = [], revisaoEntr
     && vinculosEntradaComputador.every(({ pessoa }) => pessoas.has(pessoa));
 }
 
+/** Campo opcional: documento anterior segue válido, com os padrões. */
+function registroVozValido({ registroVoz }, pessoas) {
+  if (registroVoz === undefined) return true;
+  const { escolhas, consentimentos = [] } = registroVoz;
+  return (escolhas === undefined || escolhasValidas(escolhas)) && consentimentos.every(consentimentoValido)
+    && new Set(consentimentos.map(({ pessoa }) => pessoa)).size === consentimentos.length
+    && consentimentos.every(({ pessoa }) => pessoas.has(pessoa));
+}
+
 const palavraDeAvisoValida = ({ palavraDeAviso: aviso }) => aviso === undefined
   || (palavraValida(aviso?.texto) && positivo(aviso.revisao) && (aviso.fim === undefined || palavraValida(aviso.fim)));
 
@@ -149,6 +159,7 @@ export function cadastrosLocaisInvalidos(banco, equipamentos) {
     if (banco.ultimoEvento !== null && !eventos.has(banco.ultimoEvento)) return true;
     if (!calendarioValido(banco, eventos) || !entradasComputadorValidas(banco, pessoas, equipamentos)) return true;
     if (!palavraDeAvisoValida(banco)) return true;
+    if (!registroVozValido(banco, pessoas)) return true;
     if (banco.servicoVoz !== undefined && !servicoVozValido(banco.servicoVoz)) return true;
     referencias(banco.pessoasInativas, pessoas);
     referencias(banco.equipamentosInativos, equipamentos);

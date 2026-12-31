@@ -4,6 +4,7 @@ import { DetalheAcoes, ListaCadastro, Quadro, Tela, useLayout } from "./componen
 import { FormularioOperacao } from "./formulario.js";
 import { useConsulta, useOperacoes } from "./contexto.js";
 import { classificar, limpar } from "./desfechos.js";
+import { TELAS_DADOS_VOZ } from "./dados-voz.js";
 import { TELAS_PEDIDOS_VOZ } from "./pedidos-voz.js";
 
 const PROCURANDO = "procurando dispositivos…";
@@ -12,6 +13,10 @@ const LIMIAR_AUTOMATICO = "automatico";
 export const LIMIARES_SESSAO = Object.freeze([undefined, LIMIAR_AUTOMATICO, -45, -50, -55, -60, -65, -70]);
 export const PERFIS_SESSAO = Object.freeze([undefined, "original", "ganho", "ganho-compressao", "adaptativo"]);
 export const FILTROS_DETECTOR_SESSAO = Object.freeze([undefined, "nenhum", "passa-altas"]);
+/** Áudio do próximo início; nunca é guardado como preferência. */
+export const AUDIOS_SESSAO = Object.freeze([undefined, "pedidos", "sessao"]);
+const MINUTOS_DO_PAINEL = 20;
+const ROTULOS_AUDIO = { pedidos: "só os pedidos de quem concordou", sessao: `sessão de ${MINUTOS_DO_PAINEL} min; capta quem estiver perto do microfone` };
 const proximaOpcao = (opcoes, atual) => opcoes[(opcoes.indexOf(atual) + 1) % opcoes.length];
 export const proximoLimiarSessao = (atual) => proximaOpcao(LIMIARES_SESSAO, atual);
 export const proximoPerfilSessao = (atual) => proximaOpcao(PERFIS_SESSAO, atual);
@@ -75,7 +80,9 @@ function Lista(props) {
       { chave: "palavra", rotulo: "Palavra de aviso", tela: "palavra-aviso" },
       { chave: "usb", tela: "voz-usb", rotulo: resposta?.entradaUsbMesa
         ? "USB da mesa · " + resposta.entradaUsbMesa.dispositivo : "USB da mesa" },
-      { chave: "servico", rotulo: "Serviço de voz", tela: "servico-voz" }],
+      { chave: "servico", rotulo: "Serviço de voz", tela: "servico-voz" },
+      { chave: "escuta", rotulo: "Painel de escuta", tela: "servico-voz-escuta" },
+      { chave: "dados", rotulo: "Dados da voz: guardar e limpar", tela: "dados-voz" }],
     atalhos: { p: () => props.abrir("pedidos") }, legenda: "p: pedidos de voz · ",
     item: (pessoa) => (pessoa.ativa === false && !porPessoa.has(pessoa.id) ? null : {
       chave: `p:${pessoa.id}`, tela: "voz-pessoa", params: { pessoa },
@@ -310,9 +317,36 @@ function usePerguntaDoCanal(porta, ativo) {
   return { evento: pergunta?.evento, responder };
 }
 
+/** A escolha salva de mostrar as etapas; sem ela, valem as etapas à vista. */
+function useAcompanhamento(porta) {
+  const [escolhas, setEscolhas] = useState();
+  const [aviso, setAviso] = useState();
+  useEffect(() => {
+    let fechada = false;
+    void porta.despachar?.("registro_voz_consultar", {}, { carregamentoDeTela: true }).then((resposta) => {
+      if (fechada || resposta?.estado !== "lido") return;
+      setEscolhas(resposta.escolhas);
+      porta.acompanharVoz?.(resposta.escolhas.acompanhar);
+    });
+    return () => { fechada = true; };
+  }, [porta]);
+  async function alternar() {
+    if (!escolhas) return;
+    const resposta = await porta.despachar("registro_voz_definir", { revisao: escolhas.revisao, acompanhar: !escolhas.acompanhar });
+    if (!resposta.escolhas) return setAviso("Não foi possível salvar a escolha. Abra o painel de novo.");
+    setAviso(undefined);
+    setEscolhas(resposta.escolhas);
+    porta.acompanharVoz?.(resposta.escolhas.acompanhar);
+  }
+  return { escolhas, alternar, aviso };
+}
+
 /** Os eventos ficam em memória somente durante a sessão da TUI. */
-export function PainelEscuta({ ativo, voltar }) {
+export function PainelEscuta({ ativo, voltar, abrir }) {
   const { porta } = useOperacoes();
+  const { escolhas, alternar, aviso } = useAcompanhamento(porta);
+  const [audio, setAudio] = useState();
+  const anterior = useRef("parado");
   const { linhas, largura, compacto } = useLayout();
   const [retrato, setRetrato] = useState({ estado: "parado", linhas: [] });
   const [desafio, setDesafio] = useState();
@@ -324,6 +358,11 @@ export function PainelEscuta({ ativo, voltar }) {
   const atual = useRef();
   atual.current = { ativo, linhas, largura, compacto, desafio };
   useEffect(() => porta.observarVoz(setRetrato), [porta]);
+  // A escolha do áudio vale para uma escuta só.
+  useEffect(() => {
+    if (anterior.current !== retrato.estado && ["parado", "encerrado"].includes(retrato.estado)) setAudio(undefined);
+    anterior.current = retrato.estado;
+  }, [retrato.estado]);
   useEffect(() => {
     if (!ativo) return undefined;
     const cancelar = () => {
@@ -382,7 +421,9 @@ export function PainelEscuta({ ativo, voltar }) {
   }, [desafio, porta]);
   const ajustes = { ...(limiarDbfs === LIMIAR_AUTOMATICO ? { "limiar-automatico": true } : limiarDbfs !== undefined && { "limiar-dbfs": limiarDbfs }),
     ...(perfilAudio !== undefined && { "perfil-audio": perfilAudio }),
-    ...(filtroDetector !== undefined && { "filtro-detector": filtroDetector }) };
+    ...(filtroDetector !== undefined && { "filtro-detector": filtroDetector }),
+    ...(audio && { gravar: audio }), ...(audio === "sessao" && { "gravar-minutos": MINUTOS_DO_PAINEL }) };
+  const parada = ["parado", "encerrado"].includes(retrato.estado);
   const iniciar = (opcoes) => porta.iniciarVoz({ ...opcoes, ...ajustes });
   useInput((entrada, tecla) => {
     if (tecla.escape) return voltar();
@@ -395,14 +436,21 @@ export function PainelEscuta({ ativo, voltar }) {
     if (entrada === "f") setPerfilAudio((atual) => proximoPerfilSessao(atual));
     if (entrada === "g") setFiltroDetector((atual) => proximoFiltroDetectorSessao(atual));
     if (entrada === "p") void porta.pararVoz();
+    if (entrada === "a") void alternar();
+    if (entrada === "u" && parada) setAudio((atual) => proximaOpcao(AUDIOS_SESSAO, atual));
+    if (entrada === "k" && retrato.gravacao) void porta.despachar("gravacao_voz_parar", {});
+    if (entrada === "o" && parada) abrir?.("dados-voz");
   }, { isActive: ativo });
   const emFoco = Boolean(desafio || pergunta);
-  const visiveis = emFoco ? [] : retrato.linhas.slice(-Math.max(1, linhas - 16));
-  return h(Tela, { teclas: "s/c: som/som e cadastros · d/e: idem com fim explícito · l: limiar · f: perfil · g: filtro · p: parar · Esc: voltar" },
+  const visiveis = emFoco ? [] : retrato.linhas.slice(-Math.max(1, linhas - 19));
+  return h(Tela, { teclas: "s/c: som/som e cadastros · d/e: idem com fim explícito · l: limiar · f: perfil · g: filtro · u: áudio · a: etapas · o: dados da voz · k: parar áudio · p: parar · Esc: voltar",
+    mensagens: [aviso && { tipo: "aviso", texto: aviso }] },
     h(Quadro, { titulo: "PAINEL DE ESCUTA" },
+      ...(retrato.gravacao ? [h(Text, { key: "gravando", bold: true, wrap: "truncate-end" }, retrato.gravacao)] : []),
       h(Text, null, `Estado: ${retrato.estado}`),
       h(Text, null, "Iniciar autoriza captura local e envio do pedido ao intérprete."),
       ...(emFoco ? [] : [
+        h(Text, { key: "audio" }, `Áudio na próxima escuta: ${ROTULOS_AUDIO[audio] ?? "não grava"} · etapas: ${escolhas?.acompanhar === false ? "não mostra" : "mostra"}.`),
         h(Text, { key: "limiar" }, `Limiar na próxima escuta: ${rotuloLimiar(limiarDbfs)} · limiar menor capta mais ruído.`),
         h(Text, { key: "perfil" }, `Perfil na próxima escuta: ${rotuloPerfil(perfilAudio)} · não altera o sinal da mesa.`),
         h(Text, { key: "filtro" }, `Filtro do detector na próxima escuta: ${filtroDetector ?? "ambiente/padrão"} · experimental; atua só na detecção e pode alterar a sensibilidade da fala.`),
@@ -442,7 +490,7 @@ function AlteracaoServico({ ativo, voltar, params: { servico } }) {
 /** TUI-07: vínculo de cada pessoa com a entrada de áudio do computador. */
 export const TELAS_AUDIO_VOZ = Object.freeze({
   "voz-usb": UsbMesa, "voz-usb-definir": DefinirUsbMesa,
-  voz: Lista, "voz-pessoa": Pessoa, "voz-definir": Definir, ...TELAS_PEDIDOS_VOZ,
+  voz: Lista, "voz-pessoa": Pessoa, "voz-definir": Definir, ...TELAS_PEDIDOS_VOZ, ...TELAS_DADOS_VOZ,
   "servico-voz": ServicoVoz, "servico-voz-alteracao": AlteracaoServico,
   "servico-voz-escuta": PainelEscuta,
   "palavra-aviso": PalavraAviso, "palavra-aviso-alteracao": AlteracaoPalavra,

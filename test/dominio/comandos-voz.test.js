@@ -69,9 +69,9 @@ test("COMANDO-VOZ-RESUMO: soma grupos, motivos, operações, tempos, chamadas e 
     chamadas: [{ provedor: "jev", resultado: "falha", duracao_ms: 1 }] })]);
   assert.equal(resumo.pedidos, 2);
   assert.deepEqual([resumo.grupos.atendido, resumo.grupos.nao_entendido], [1, 1]);
-  assert.deepEqual(resumo.nao_atendidos, { motivos: { pedido_ambiguo: 1 }, etapas: { conferencia: 1 } });
+  assert.deepEqual(resumo.nao_atendidos, { motivos: { pedido_ambiguo: 1 }, etapas: { conferencia: 1 }, regras: {} });
   assert.deepEqual(resumo.operacoes, { ajustar_nivel: { concluida: 1, duvida: 1 } });
   assert.deepEqual(resumo.tempos_ms.total, { pedidos: 2, mediana: 1000, p90: 3000 });
-  assert.deepEqual(resumo.chamadas, { total: 2, com_falha: 1, tokens_entrada: 10, tokens_saida: 0, custo: { USD: 0.5 } });
+  assert.deepEqual(resumo.chamadas, { total: 2, com_falha: 1, tokens_entrada: 10, tokens_saida: 0, bytes_enviados: 0, custo: { USD: 0.5 } });
   assert.deepEqual(resumo.escutas, { total: 1, contadores: { sem_palavra: 4, pedidos: 2 } });
 });

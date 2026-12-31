@@ -39,6 +39,14 @@ function situacaoCadastros(resposta) {
   return { funcao: "erro", texto: `ERRO: indisponível (${limpar(mensagem)})` };
 }
 
+const ESTADOS_VOZ = { parado: "parada", encerrado: "encerrada" };
+function situacaoVoz(voz) {
+  if (!voz) return { texto: "desconhecido" };
+  const texto = ESTADOS_VOZ[voz.estado] ?? voz.estado;
+  if (voz.gravacao) return { funcao: "aviso", texto: `${texto} · gravando` };
+  return { ...(voz.estado === "escutando" && { funcao: "sucesso" }), texto };
+}
+
 /** TUI-01: diagnóstico conhecido e menu de áreas. */
 export function TelaInicio({ ativo, aviso: recebido, abrir }) {
   const { exit } = useApp();
@@ -50,6 +58,9 @@ export function TelaInicio({ ativo, aviso: recebido, abrir }) {
   const [cursor, setCursor] = useState(0);
   const [aviso, setAviso] = useState("");
   const [patch, setPatch] = useState();
+  const [voz, setVoz] = useState();
+  useEffect(() => porta.observarVoz?.(setVoz), [porta]);
+  const comVoz = Boolean(operacao("voz_escutar"));
   useEffect(() => {
     // Ao voltar de outra tela, o cadastro do patch ou da conexão pode ter mudado.
     porta.reconferirPatch?.();
@@ -85,6 +96,12 @@ export function TelaInicio({ ativo, aviso: recebido, abrir }) {
       return setCursor((atual) => mover(atual, passo, itens.length));
     }
     if (entrada === "a") return abrir("evento-atual");
+    if (entrada === "v" && comVoz) {
+      // Já em curso, o início é recusado pela porta e só o painel abre.
+      porta.iniciarVoz({ cadastro: false });
+      return abrir("servico-voz-escuta");
+    }
+    if (entrada === "x" && comVoz) return void porta.pararVoz();
     if (entrada === "p" && revisavel) return abrir("patch-revisao");
     const posicao = posicaoDigitada(entrada, AREAS.length);
     if (posicao >= 0) {
@@ -104,7 +121,7 @@ export function TelaInicio({ ativo, aviso: recebido, abrir }) {
     cabecalho: h(Box, { flexDirection: compacto ? "column" : "row", columnGap: 4 },
       h(Titulo, null, "SOUNDCRAFT — INÍCIO"),
       h(Text, null, "Terminal local: acesso administrativo")),
-    teclas: `Setas/Tab: mover · Enter ou número: abrir · a: evento atual${revisavel ? " · p: revisar patch" : ""} · Esc ou q: sair`,
+    teclas: `Setas/Tab: mover · Enter ou número: abrir · a: evento atual${comVoz ? " · v: iniciar escuta · x: parar" : ""}${revisavel ? " · p: revisar patch" : ""} · Esc ou q: sair`,
     mensagens: [resposta?.explicacao && { tipo: "erro", texto: limpar(resposta.explicacao) },
       recebido, aviso && { tipo: "aviso", texto: aviso }],
   },
@@ -112,7 +129,7 @@ export function TelaInicio({ ativo, aviso: recebido, abrir }) {
     situacao("Cadastros", cadastros),
     situacao("Evento atual", situacaoEventoAtual(atual)),
     patch && situacao("Patch da mesa", situacaoConferenciaPatch(patch)),
-    compacto ? h(Text, null, "Mesa, áudio e voz: desconhecido")
-      : [situacao("Mesa", desconhecido), situacao("Áudio e voz", desconhecido)]),
+    compacto ? h(Text, { wrap: "truncate-end" }, `Mesa: desconhecido · Áudio e voz: ${situacaoVoz(voz).texto}`)
+      : [situacao("Mesa", desconhecido), situacao("Áudio e voz", situacaoVoz(voz))]),
   h(Menu, { itens, cursor, numerado: true, linhas: Math.max(3, linhas - (moldura ? 14 : 10) - (patch ? 1 : 0)) }));
 }

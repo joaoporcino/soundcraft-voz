@@ -16,6 +16,7 @@ export const GRUPOS = Object.freeze(["atendido", "parcial", "nao_entendido", "re
 export const TEMPOS = Object.freeze([
   "fala", "fila", "transcricao", "espera_continuacao", "interpretacao", "execucao", "total",
 ]);
+const REGRAS_CONFERENCIA = ["controle", "nivel", "processamento", "cadastro"];
 const RESULTADOS_ACAO = ["concluida", "recusada", "duvida", "falha", "desconhecida", "nao_tentada"];
 const DESFAZER = "desfazer_ajuste";
 const PRAZO_DESFAZER_MS = 60_000;
@@ -69,12 +70,24 @@ function acaoIdentificada(acao, indice) {
     parametros: parametrosDoComando(acao.parametros) };
 }
 
+/** Escolha de lista fechada, alvo reduzido a oferecido ou indefinido, ou nada. */
+const escolhaFechada = (valor) => typeof valor === "string" && /^[a-z0-9][a-z0-9_]{0,63}$/.test(valor);
+
+function respostaDada(resposta) {
+  exigir(resposta && codigo(resposta.pergunta));
+  return { pergunta: resposta.pergunta,
+    ...projetar(resposta, { escolha: escolhaFechada, confianca: (valor) => medida(valor) && valor <= 1 }) };
+}
+
 function chamadaFeita(chamada) {
   exigir(chamada && identificadorTecnico(chamada.provedor) && codigo(chamada.resultado) && medida(chamada.duracao_ms));
-  const { provedor, resultado, duracao_ms, custo } = chamada;
-  exigir(custo === undefined || (medida(custo?.valor) && moeda(custo.moeda)));
+  const { provedor, resultado, duracao_ms, custo, respostas } = chamada;
+  exigir((custo === undefined || (medida(custo?.valor) && moeda(custo.moeda)))
+    && (respostas === undefined || Array.isArray(respostas)));
   return { provedor, resultado, duracao_ms,
-    ...projetar(chamada, { modelo: identificadorTecnico, tokens_entrada: contagem, tokens_saida: contagem }),
+    ...projetar(chamada, { modelo: identificadorTecnico, tokens_entrada: contagem, tokens_saida: contagem,
+      operacao: codigo, instrucao: identificadorTecnico, bytes_enviados: contagem }),
+    ...(respostas && { respostas: respostas.map(respostaDada) }),
     ...(custo && { custo: { valor: custo.valor, moeda: custo.moeda } }) };
 }
 
@@ -82,6 +95,17 @@ const numero = (valor) => Number.isFinite(valor);
 const ESCUTA = Object.freeze({
   perfil_audio: texto, limiar: (valor) => valor === "automatico" || numero(valor), filtro_detector: texto,
 });
+
+/** O que o intérprete podia escolher, só em quantidade, e se o plano dele conferiu com a frase. */
+function interpretacaoFeita({ contexto, conferencia }) {
+  exigir(conferencia === undefined || conferencia?.resultado === "aceita"
+    || (conferencia?.resultado === "recusada" && REGRAS_CONFERENCIA.includes(conferencia.regra)));
+  return {
+    ...(contexto && { contexto: projetar(contexto, { canais: contagem, destinos: contagem, operacoes: contagem }) }),
+    ...(conferencia && { conferencia: { resultado: conferencia.resultado,
+      ...(conferencia.resultado === "recusada" && { regra: conferencia.regra }) } }),
+  };
+}
 
 export function comandoVoz(dados) {
   const { tipo_pedido, etapa_final, resultado, acoes, chamadas, tempos_ms, sinal } = dados;
@@ -92,6 +116,7 @@ export function comandoVoz(dados) {
     ...projetar(dados, {
       evento_id: texto, pessoa_id: texto, canal_origem: inteiroPositivo, motivo: codigo, gravacao_id: texto,
     }),
+    ...interpretacaoFeita(dados),
     acoes: acoes.map(acaoIdentificada),
     tempos_ms: projetar(tempos_ms, Object.fromEntries(TEMPOS.map((nome) => [nome, medida]))),
     chamadas: chamadas.map(chamadaFeita),
@@ -106,7 +131,7 @@ export function sessaoVoz(dados) {
   exigir(resultado === "encerrada" && instanteUtc(encerrado_em) >= instanteUtc(dados.iniciado_em)
     && Array.isArray(vias) && vias.every(inteiroPositivo) && contadores && escuta
     && Object.entries(contadores).every(([nome, total]) => codigo(nome) && contagem(total)));
-  return { resultado, encerrado_em, ...projetar(dados, { evento_id: texto }), vias: [...vias],
+  return { resultado, encerrado_em, ...projetar(dados, { evento_id: texto, memoria_mb: contagem }), vias: [...vias],
     escuta: projetar(escuta, ESCUTA), contadores: { ...contadores } };
 }
 
@@ -152,6 +177,20 @@ export function avaliarComandos(registros) {
   return comandos;
 }
 
+/**
+ * As linhas da voz que uma limpeza alcança: comando, desfecho de som do mesmo pedido e, sem filtro de pessoa ou de
+ * gravação, escutas. Desfecho de cadastro e troca de evento ficam.
+ */
+export function linhasParaLimpar(registros, { de, ate, pessoa, gravacao }) {
+  const noPeriodo = ({ iniciado_em }) => instanteUtc(iniciado_em) >= de && instanteUtc(iniciado_em) <= ate;
+  const pedidos = new Set(registros.filter((registro) => registro.tipo === "comando_voz" && noPeriodo(registro)
+    && (pessoa === undefined || registro.pessoa_id === pessoa)
+    && (gravacao === undefined || registro.gravacao_id === gravacao)).map(({ pedido_id }) => pedido_id));
+  return registros.filter((registro) => (registro.tipo === "sessao_voz"
+    ? pessoa === undefined && gravacao === undefined && noPeriodo(registro)
+    : [undefined, "comando_voz"].includes(registro.tipo) && pedidos.has(registro.pedido_id)));
+}
+
 function somar(totais, chave, quantidade = 1) {
   totais[chave] = (Object.hasOwn(totais, chave) ? totais[chave] : 0) + quantidade;
 }
@@ -168,24 +207,26 @@ export function resumirComandos(registros) {
   const sessoes = registros.filter(({ tipo }) => tipo === "sessao_voz");
   const resumo = {
     pedidos: comandos.length, grupos: Object.fromEntries(GRUPOS.map((grupo) => [grupo, 0])),
-    indicios: { desfeito: 0, repetido: 0 }, tipos: {}, nao_atendidos: { motivos: {}, etapas: {} }, operacoes: {},
-    tempos_ms: {}, chamadas: { total: 0, com_falha: 0, tokens_entrada: 0, tokens_saida: 0, custo: {} },
+    indicios: { desfeito: 0, repetido: 0 }, tipos: {}, nao_atendidos: { motivos: {}, etapas: {}, regras: {} }, operacoes: {},
+    tempos_ms: {}, chamadas: { total: 0, com_falha: 0, tokens_entrada: 0, tokens_saida: 0, bytes_enviados: 0, custo: {} },
     escutas: { total: sessoes.length, contadores: {} },
   };
-  for (const { grupo, indicios, tipo_pedido, motivo, resultado, etapa_final, acoes, chamadas } of comandos) {
+  for (const { grupo, indicios, tipo_pedido, motivo, resultado, etapa_final, conferencia, acoes, chamadas } of comandos) {
     somar(resumo.grupos, grupo);
     for (const indicio of indicios) somar(resumo.indicios, indicio);
     somar(resumo.tipos, tipo_pedido);
     if (grupo !== "atendido") {
       somar(resumo.nao_atendidos.motivos, motivo ?? resultado);
       somar(resumo.nao_atendidos.etapas, etapa_final);
+      if (conferencia?.regra) somar(resumo.nao_atendidos.regras, conferencia.regra);
     }
     for (const acao of acoes) somar(resumo.operacoes[acao.operacao] ??= {}, acao.resultado);
-    for (const { resultado: desfecho, tokens_entrada = 0, tokens_saida = 0, custo } of chamadas) {
+    for (const { resultado: desfecho, tokens_entrada = 0, tokens_saida = 0, bytes_enviados = 0, custo } of chamadas) {
       resumo.chamadas.total += 1;
       if (desfecho !== "interpretado") resumo.chamadas.com_falha += 1;
       resumo.chamadas.tokens_entrada += tokens_entrada;
       resumo.chamadas.tokens_saida += tokens_saida;
+      resumo.chamadas.bytes_enviados += bytes_enviados;
       if (custo) somar(resumo.chamadas.custo, custo.moeda, custo.valor);
     }
   }
@@ -193,6 +234,8 @@ export function resumirComandos(registros) {
     const valores = comandos.map(({ tempos_ms }) => tempos_ms[nome]).filter((valor) => valor !== undefined);
     if (valores.length) resumo.tempos_ms[nome] = distribuicao(valores);
   }
+  const memorias = sessoes.map(({ memoria_mb }) => memoria_mb).filter((valor) => valor !== undefined);
+  if (memorias.length) resumo.escutas.memoria_mb = Math.max(...memorias);
   for (const { contadores } of sessoes) {
     for (const [nome, total] of Object.entries(contadores)) somar(resumo.escutas.contadores, nome, total);
   }

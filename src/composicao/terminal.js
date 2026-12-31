@@ -13,12 +13,14 @@ import { criarComposicaoInstalacao } from "./instalacao.js";
 import { criarComposicaoOperacoesMesa } from "../aplicacao/operacoes/acesso-operacoes-mesa.js";
 import { criarComposicaoRegistroPiloto } from "./registro-piloto.js";
 import { criarCatalogoEntradasComputador } from "../aplicacao/operacoes/catalogo-entradas-computador.js";
+import { criarCatalogoRegistroVoz } from "../aplicacao/operacoes/catalogo-registro-voz.js";
+import { criarGravacoesVoz } from "./portas-gravacoes-voz.js";
 import { criarCatalogoHistorico } from "../aplicacao/operacoes/catalogo-historico.js";
 
 /** Registros do catálogo comum que não dependem de uma interface; a CLI e o terminal partem deles. */
 export function criarOperacoesComuns() {
   return [...criarCatalogoOperacoesMesa(), ...criarCatalogoGestaoCadastros(),
-    ...criarCatalogoEntradasComputador(), ...criarCatalogoHistorico(),
+    ...criarCatalogoEntradasComputador(), ...criarCatalogoHistorico(), ...criarCatalogoRegistroVoz(),
     criarConsultaTopologiaInstalacao({ modoLocal: contextoOperadorPiloto.modo })];
 }
 
@@ -63,6 +65,15 @@ export function criarRegistroDoAmbiente({ ambiente, banco, terminal }) {
   return caminho ? criarComposicaoRegistroPiloto({ caminho, banco, terminal }) : undefined;
 }
 
+/** Arquivo que a escuta usa: o do ambiente ou, sem ele, o que fica ao lado do banco. */
+export function criarPortasRegistroVoz({ ambiente, instalacao, banco = instalacao?.banco, terminal, registro }) {
+  return {
+    registroVoz: registro ?? (instalacao?.caminhoPadrao && banco
+      ? criarComposicaoRegistroPiloto({ caminho: instalacao.caminhoPadrao + ".registro.jsonl", banco, terminal }) : undefined),
+    gravacoesVoz: banco ? criarGravacoesVoz({ banco, ambiente }) : undefined,
+  };
+}
+
 /**
  * Composição comum da CLI e do terminal: só aqui o ambiente escolhe o armazenamento.
  * Quem usa o terminal é administrador, com a mesma identidade nas duas interfaces; o ambiente não a escolhe.
@@ -86,6 +97,7 @@ export function criarComposicaoTerminal({ ambiente, segredos }) {
       ...comporCredencialJev({ ambiente, segredos }),
       descreverServicoVoz: (servico) => consultarServicoEfetivo({ servico, ambiente, segredos }).descricao,
       instalacao, cadastros: banco, terminal, entradasComputador, ator: contextoOperadorPiloto, ...(registro ? { registro } : {}),
+      ...criarPortasRegistroVoz({ ambiente, instalacao, banco, terminal, registro }),
     }),
   });
 }

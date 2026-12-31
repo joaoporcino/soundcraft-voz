@@ -3,7 +3,7 @@ import globals from "globals";
 import { dependenciasEntreCamadas } from "./scripts/regras-fronteiras.js";
 
 // Variáveis que localizam armazenamento: só a composição as lê.
-const ARMAZENAMENTO = "/^SOUNDCRAFT_(BANCO|REGISTRO|SESSAO_RETORNO)$/";
+const ARMAZENAMENTO = "/^SOUNDCRAFT_(BANCO|REGISTRO|GRAVACOES|SESSAO_RETORNO)$/";
 const escolhaDeArmazenamento = [
   `MemberExpression > Identifier.property[name=${ARMAZENAMENTO}]`,
   `MemberExpression > Literal.property[value=${ARMAZENAMENTO}]`,

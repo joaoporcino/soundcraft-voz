@@ -478,7 +478,7 @@ O envio é a própria solicitação, um por vez, sem confirmação e sem reenvio
 
 - **Estado do contrato:** especificado em [o que é guardado](../../aplicacao/avaliacao-comandos-voz.md#o-que-é-guardado-e-quem-escolhe).
 - **Finalidade:** escolher o que a voz guarda, ver quanto ocupa, registrar consentimento, revisar gravações e limpar dados antigos.
-- **Navegação:** início → Áudio e voz → `Dados da voz`, ou a tecla `d` no painel da escuta parado → item. Esc volta um nível.
+- **Navegação:** início → Áudio e voz → `Dados da voz`, ou a tecla `o` no painel da escuta parado → item. Esc volta um nível.
 
 | Vista | Campos | Ação e operação |
 | --- | --- | --- |

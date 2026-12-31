@@ -104,6 +104,7 @@ function Explicacao({ ativo, voltar, recarregar, children }) {
 function Lista(props) {
   const { evento } = props.params;
   const { resposta, recarregar } = useConsulta(OPERACAO, { "somente-leitura": true, ...(evento ? { evento } : {}) });
+  const escolhas = useConsulta("registro_voz_consultar", {}).resposta?.escolhas;
   const nome = useNomes();
   const escolher = () => props.abrir("pedidos-evento");
   const comum = { ativo: props.ativo, voltar: props.voltar, recarregar };
@@ -113,9 +114,7 @@ function Lista(props) {
   }
   if (resposta.estado === "historico_desligado") {
     return h(Explicacao, comum, explicacao([
-      "Nenhum histórico está ligado, por isso não há pedidos guardados para mostrar.",
-      "Para ligar, feche o terminal, defina SOUNDCRAFT_REGISTRO com o caminho de um",
-      "arquivo terminado em .jsonl e abra de novo. Os pedidos passam a ser guardados por 30 dias.",
+      "O histórico não está disponível nesta instalação, por isso não há pedidos para mostrar.",
     ]));
   }
   if (resposta.estado !== "consultado") {
@@ -139,6 +138,7 @@ function Lista(props) {
     legenda: "s: resumo dos comandos · e: outro evento · r: recarregar · ",
     complemento: h(Box, { flexDirection: "column" },
       h(Text, null, `Evento: ${limpar(nome("evento", resposta.evento))}`),
+      escolhas?.resultado === false ? h(Text, null, "AVISO: pedidos novos não são guardados; ligue Resultado em Dados da voz.") : null,
       fora ? h(Text, null, `Há mais ${fora} pedidos antigos; aparecem os ${LIMITE_PEDIDOS} mais recentes.`) : null,
       ignoradas ? h(Text, null, `AVISO: linhas do histórico que não puderam ser lidas: ${ignoradas}.`) : null),
   });
@@ -232,13 +232,16 @@ function linhasDoResumo({ pedidos, grupos, indicios, nao_atendidos: perdidos, op
     ...secao("POR QUE NÃO FORAM ATENDIDOS", doMaior(perdidos.motivos)
       .map(([motivo, total]) => `${total} × ${emPalavras(MOTIVOS, motivo)}`)),
     ...secao("ONDE PARARAM", doMaior(perdidos.etapas).map(([etapa, total]) => `${total} × ${emPalavras(ETAPAS, etapa)}`)),
+    ...secao("REGRA QUE RECUSOU O PLANO", doMaior(perdidos.regras ?? {}).map(([regra, total]) => `${total} × ${regra}`)),
     ...secao("COMANDOS IDENTIFICADOS", Object.entries(operacoes).map(([id, { concluida = 0, ...outros }]) => (
       `${descrever(id)} ${concluida} de ${concluida + Object.values(outros).reduce((a, b) => a + b, 0)} concluídos`))),
     ...secao("TEMPO (METADE DOS PEDIDOS · 9 EM CADA 10)", Object.entries(TEMPOS).filter(([etapa]) => tempos[etapa])
       .map(([etapa, rotulo]) => `${rotulo}: até ${segundos(tempos[etapa].mediana)} · até ${segundos(tempos[etapa].p90)}`)),
-    ...secao("JEV", chamadas.total ? [`${chamadas.total} chamadas, ${chamadas.com_falha} com falha`] : []),
+    ...secao("JEV", chamadas.total ? [`${chamadas.total} chamadas, ${chamadas.com_falha} com falha`,
+      `${chamadas.tokens_entrada} tokens enviados e ${chamadas.tokens_saida} recebidos`] : []),
     ...secao("ESCUTAS ENCERRADAS", escutas.total
-      ? [`${escutas.total} escutas${semPalavra ? `; ${semPalavra} falas sem a palavra de aviso` : ""}`] : []),
+      ? [`${escutas.total} escutas${semPalavra ? `; ${semPalavra} falas sem a palavra de aviso` : ""}`,
+        ...(escutas.memoria_mb ? [`Memória do programa: até ${escutas.memoria_mb} MB`] : [])] : []),
   ];
 }
 

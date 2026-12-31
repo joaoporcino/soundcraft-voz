@@ -2,6 +2,7 @@
 import { createInterface } from "node:readline";
 import { AJUSTES_DETECTOR_DE_FALA, LIMIAR_AUTOMATICO } from "../dominio/voz/detector-de-fala.js";
 import { linhaConferenciaPatch } from "./tui/conferencia-patch-texto.js";
+import { linhaDaGravacao } from "./tui/gravacao-texto.js";
 
 const DESCARTES = Object.freeze({
   sem_palavra: "a frase não começou com a palavra de aviso",
@@ -63,7 +64,8 @@ function linhaDeTeste(evento) {
     const entradas = vias.map((via) =>
       `${via.microfone ?? via.dispositivo} (${via.api}, via ${via.via}) · ${via.pessoa ?? "sem pessoa"}`);
     const fim = evento.fim ? ` Diga “${texto(evento.fim)}” para fechar o pedido.` : "";
-    return `Teste do microfone. Nada é gravado nem enviado. Fale; Ctrl+C encerra.${fim}\n${texto(`Escuta de ${entradas.join(", ")}.`)}`;
+    const destino = evento.gravar ? "Gravando neste computador. Nada é enviado." : "Nada é gravado nem enviado.";
+    return `Teste do microfone. ${destino} Fale; Ctrl+C encerra.${fim}\n${texto(`Escuta de ${entradas.join(", ")}.`)}`;
   }
   return linhaDeEscuta(evento);
 }
@@ -87,6 +89,7 @@ function linhaDeEscuta(evento) {
     const opcoes = evento.opcoes.map(({ numero: opcao, rotulo }) => `${opcao} ${rotulo}`).join(", ");
     return texto(`Pedido de ${pessoa ?? "entrada"}, via ${evento.via}. Qual ${evento.dito}: ${opcoes}? Digite o número e Enter; outra resposta desiste.`);
   }
+  if (tipo === "gravacao" || tipo === "gravacao_encerrada") return texto(linhaDaGravacao(evento));
   if (tipo === "patch_mesa") return texto(linhaConferenciaPatch(evento));
   if (tipo === "descarte") return `Descartado: ${DESCARTES[motivo] ?? motivo}.`;
   if (tipo === "pedido_entendido") return `Pedido de ${texto(pessoa)}: “${texto(evento.pedido)}”.`;
@@ -175,7 +178,7 @@ export function criarRespostaPeloTeclado(entrada, mostrar) {
 }
 
 export async function executarCliEscuta({ mesa, cadastro, encerramento, "limiar-dbfs": limiarDbfs, "limiar-automatico": limiarAutomatico,
-  "perfil-audio": perfilAudio, "filtro-detector": filtroDetector }, {
+  "perfil-audio": perfilAudio, "filtro-detector": filtroDetector, gravar, "gravar-minutos": gravarMinutos }, {
   publicar, ambiente, fetchJev, sinalAbortar, registro, cadastros, vozResidente, segredos, terminal, instalacao, stdin, interativo,
 }) {
   if (limiarAutomatico && limiarDbfs !== undefined) {
@@ -201,7 +204,7 @@ export async function executarCliEscuta({ mesa, cadastro, encerramento, "limiar-
   // Sem terminal interativo ou com `--json` ninguém responde: o pedido termina em dúvida, sem pergunta.
   const teclado = interativo ? criarRespostaPeloTeclado(stdin, anunciar) : undefined;
   try {
-    const resultado = await escutarMicrofones({ mesa, cadastro, encerramento, sinal: sinalAbortar }, {
+    const resultado = await escutarMicrofones({ mesa, cadastro, encerramento, gravar, gravarMinutos, sinal: sinalAbortar }, {
       ...vozResidente, banco: cadastros, ambiente: ambienteDaSessao(ambiente, { limiarDbfs, limiarAutomatico, perfilAudio, filtroDetector }),
       fetchImpl: fetchJev, registro, aoEvento: anunciar, perguntarAlvo: teclado?.perguntar, segredos, terminal, caminhoBanco: instalacao.caminhoPadrao,
     });
@@ -216,14 +219,14 @@ export async function executarCliEscuta({ mesa, cadastro, encerramento, "limiar-
 }
 
 export async function executarCliTesteEscuta({ encerramento, "limiar-dbfs": limiarDbfs, "limiar-automatico": limiarAutomatico, "perfil-audio": perfilAudio,
-  "filtro-detector": filtroDetector }, { publicar, ambiente, sinalAbortar, cadastros, vozResidente }) {
+  "filtro-detector": filtroDetector, gravar, "gravar-minutos": gravarMinutos }, { publicar, ambiente, sinalAbortar, cadastros, vozResidente }) {
   if (limiarAutomatico && limiarDbfs !== undefined) {
     publicar(LIMIAR_CONFLITANTE);
     return 1;
   }
   const { testarMicrofones } = await import("../composicao/voz-residente.js");
   const anunciar = (evento) => publicar(evento, linhaDeTeste(evento));
-  const resultado = await testarMicrofones({ sinal: sinalAbortar, encerramento }, {
+  const resultado = await testarMicrofones({ sinal: sinalAbortar, encerramento, gravar, gravarMinutos }, {
     ...vozResidente, banco: cadastros, ambiente: ambienteDaSessao(ambiente, { limiarDbfs, limiarAutomatico, perfilAudio, filtroDetector }), aoEvento: anunciar,
   });
   anunciar(resultado);

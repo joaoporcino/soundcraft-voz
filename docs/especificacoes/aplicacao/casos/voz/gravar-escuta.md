@@ -19,20 +19,20 @@ Guardar o [conteúdo escolhido](../../avaliacao-comandos-voz.md#conteúdo-gravad
 
 ## Entrada
 
-`escolhas` (`frase`, `contexto`), `audio` (`desligada`, `pedidos` ou `sessao`), `minutos`, e as portas `armazem`, `permitido(pessoa, modo)`, `novoId`, `agora` e `aoEvento`.
+`escolhas` (`frase`, `contexto`), `audio` (ausente, `pedidos` ou `sessao`), `minutos`, e as portas `armazem`, `situacao(pessoa, modo)`, `novoId`, `agora` e `aoEvento`. `situacao` devolve `permitido`, `suspenso` ou `revogado`.
 
 ## Fluxo
 
-1. `iniciar(vias)`: conferir pasta, espaço e consentimento. Só o pedido de áudio pode recusar o início.
-2. `bloco(via, pcm)`: no modo `sessao`, pôr o bloco na fila da via. Fila cheia encerra o áudio daquela via como `incompleta`.
+1. `iniciar(vias, pessoaDaVia)`: conferir pasta, espaço e consentimento. Só o pedido de áudio pode recusar o início. `comecar()` conta o tempo a partir da captura aberta.
+2. `bloco(via, pcm)`: no modo `sessao`, pôr o bloco na fila da via. Mais de 32 MB à espera do disco encerram o áudio como `incompleta`, com o motivo `disco_lento`.
 3. `pedido(dados)`: conferir o consentimento de novo, montar só os tipos escolhidos e gravar. Devolve o `gravacao_id` antes de gravar, para a linha do resultado.
-4. `trocarPessoa(via)` e `cair(via)`: fechar o arquivo da via.
-5. A cada segundo: conferir consentimento, pedido de parada, tempo e espaço.
+4. `cair(via)`: fechar o arquivo da via como `incompleta`.
+5. A cada segundo: conferir quem está na via, consentimento, pedido de parada, tempo e espaço. Só depois os blocos vão ao disco.
 6. `encerrar()`: esvaziar a fila com prazo e fechar os arquivos.
 
 ## Autorização
 
-O consentimento vigente da pessoa, lido ao iniciar, a cada pedido e a cada segundo. Falha de leitura é ausência.
+O consentimento vigente da pessoa, lido ao iniciar, a cada pedido e a cada segundo. Falha de leitura suspende a gravação e não apaga nada; só `revogado` apaga.
 
 ## Resultado e falhas
 

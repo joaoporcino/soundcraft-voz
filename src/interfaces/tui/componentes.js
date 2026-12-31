@@ -324,7 +324,7 @@ export function DetalheAcoes({
   const { linhas, moldura, compacto } = useLayout();
   const { resposta, recarregar } = useConsulta(consulta, parametros);
   const [cursor, setCursor] = useState(0);
-  const { mensagem, limparMensagem, enviando, emVoo, acionar } = useAcao({ abrir, voltar });
+  const { mensagem, limparMensagem, enviando, emVoo, acionar } = useAcao({ abrir, voltar, recarregar });
 
   const desfecho = resposta && classificar(resposta);
   const montado = desfecho && (desfecho.tipo === "dados" || desfecho.tipo === "vazio") ? montar(resposta) : undefined;
