@@ -4,8 +4,13 @@ import { readFileSync } from "node:fs";
 const SHA = /^(?:[a-f0-9]{40}|[a-f0-9]{64})(?![\s\S])/;
 const ZERO = /^0+$/;
 
+/** O estado da base já passa de 1 MiB, o limite padrão do Node para a saída. */
+const LIMITE_DA_SAIDA = 64 * 1024 * 1024;
+
 export function git(args, raiz, opcoes = {}) {
-  return execFileSync("git", args, { cwd: raiz, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], ...opcoes });
+  return execFileSync("git", args, {
+    cwd: raiz, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: LIMITE_DA_SAIDA, ...opcoes,
+  });
 }
 
 function shaDoEvento(valor, campo, aceitaZero = false) {

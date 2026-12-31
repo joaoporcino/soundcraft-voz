@@ -8897,6 +8897,10 @@
           "testes": [
             {
               "arquivo": "test/scripts/verificar-aderencia.test.js",
+              "cenario": "base com estado maior que 1 MiB é comparada sem erro operacional"
+            },
+            {
+              "arquivo": "test/scripts/verificar-aderencia.test.js",
               "cenario": "diff local reúne índice, árvore e arquivos novos mesmo se o conteúdo preparado foi revertido na árvore"
             },
             {
