@@ -3,6 +3,7 @@ import { Text, useInput } from "ink";
 import { Menu, Mensagem, mensagemDoDesfecho, mover, passoDeFoco, Quadro, Tela, useLayout } from "./componentes.js";
 import { useConsulta, useMutacao, useOperacoes } from "./contexto.js";
 import { classificar } from "./desfechos.js";
+import { comLotes, trocarLote } from "./lotes.js";
 import { FONTES, registrosDaFonte, rotularRegistros, semAcento, textoDaBusca } from "./referencia.js";
 
 /** Opções na ordem da abertura: marcadas primeiro, inativas só quando já vinculadas. */
@@ -17,6 +18,9 @@ function opcoesOrdenadas(fonte, resposta, vinculados) {
 }
 
 const diferenca = (de, para) => de.filter((id) => !para.includes(id));
+
+/** Dar a administração é escolha à parte: nunca entra no `Marcar todos`. */
+const PAPEL_ADMINISTRADOR = "administrador";
 
 /** O que identifica o registro: se mudar sob o mesmo ID, a marca feita antes deixa de valer. */
 const identidadeDe = ({ nome, codigo, cor, modelo }) => JSON.stringify([nome, codigo, cor, modelo]);
@@ -69,17 +73,24 @@ function Seletor({ ativo, params, visao, aviso, lembrar, abrir, voltar }) {
   const achadas = opcoes.filter(({ rotulo }) => semAcento(rotulo).includes(procurado));
   const criar = lida && !buscando && fonte.criar && operacao(fonte.criar.operacao)
     ? [{ chave: "+", rotulo: fonte.criar.rotulo }] : [];
-  const itens = [...achadas.map(({ id, rotulo, inativo }) => ({
+  // O lote alcança só o que pode ser marcado aqui; na busca ele sai, para não marcar o que não está à vista.
+  // Nem pela ficha da pessoa, nem pela do perfil: o administrador é dado a um por vez.
+  const semLote = idOperacao === "papel_vincular_pessoas" && fixos.id === PAPEL_ADMINISTRADOR;
+  const lote = buscando || semLote ? [] : comLotes(opcoes.map(({ id }) => ({ chave: id, avulsa: protegidos.has(id) || (nomeDaFonte === "papel" && id === PAPEL_ADMINISTRADOR) })), marcas)
+    .filter((item) => item.lote).map(({ marca, rotulo, ...item }) => ({ ...item,
+      rotulo: `${marca} ${fonte.feminino ? rotulo : rotulo.replace("todas", "todos")}` }));
+  const itens = [...lote, ...achadas.map(({ id, rotulo, inativo }) => ({
     chave: id, rotulo: `${marcas.includes(id) ? "[x]" : "[ ]"} ${rotulo}${inativo ? " [inativo]" : ""}${
       protegidos.has(id) ? " [protegido]" : ""}`,
   })), ...criar];
-  const cursor = Math.max(0, itens.findIndex(({ chave }) => chave === visao.selecionado));
+  const lembrado = itens.findIndex(({ chave }) => chave === visao.selecionado);
+  const cursor = lembrado >= 0 ? lembrado : Math.max(0, itens.findIndex((item) => !item.lote));
   const adicionar = diferenca(marcas, iniciais);
   const remover = diferenca(iniciais, marcas);
 
   function marcar() {
     if (!itens.length) return;
-    const { chave } = itens[cursor];
+    const { chave, lote: alvos = [chave] } = itens[cursor];
     if (chave === "+") return abrir(fonte.criar.tela, { retornar: true });
     setDesfecho(undefined);
     if (protegidos.has(chave)) {
@@ -88,9 +99,7 @@ function Seletor({ ativo, params, visao, aviso, lembrar, abrir, voltar }) {
     }
     setRecado(undefined);
     lembrar((atual) => {
-      const antes = atual.marcas ?? iniciais;
-      return { selecionado: chave,
-        marcas: antes.includes(chave) ? antes.filter((id) => id !== chave) : [...antes, chave] };
+      return { selecionado: chave, marcas: trocarLote(atual.marcas ?? iniciais, alvos) };
     });
   }
 

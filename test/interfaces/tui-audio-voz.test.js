@@ -16,6 +16,7 @@ import { criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
 import { TERMINAL } from '../fixtures/terminal.js';
 
 const SETA_BAIXO = '\x1b[B';
+const SETA_CIMA = '\x1b[A';
 const DIREITA = '\x1b[C';
 const ENTER = '\r';
 const ESC = '\x1b';
@@ -91,7 +92,9 @@ async function abrir(t, fronteira = porta(), { colunas = 100, linhas = 40, ...pr
     if (process.env.MOSTRAR_QUADROS) console.log(tela());
   }
   await ir(/SOUNDCRAFT/);
-  await ir(/ÁUDIO E VOZ|Áudio e voz/, '6');
+  await ir(/Painel de escuta|Áudio e voz/, '6');
+  // As pessoas vêm depois dos seis itens de voz.
+  await ir(/ÁUDIO E VOZ|Áudio e voz/, ...Array(6).fill(SETA_BAIXO));
   return { fronteira, quadro, tela, ver, ir, redimensionar };
 }
 
@@ -245,7 +248,7 @@ test('ORIGEM-SEM-PESSOA: a TUI mostra a via repetida para cada microfone', async
       origens: ['verde', 'azul'].map(microfone => ({ microfone, via: 29, situacao: 'via_repetida' })) },
   }));
   await c.ir(/> Ana Souza/);
-  await c.ir(/> USB da mesa/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO);
+  await c.ir(/> USB da mesa/, SETA_CIMA, SETA_CIMA);
   await c.ir(/verde\s+via 29 · — · via repetida[\s\S]*azul\s+via 29 · — · via repetida/, ENTER);
 });
 
@@ -262,8 +265,7 @@ test('USB-MESA-CADASTRO: a TUI define, consulta as origens e remove o USB pela f
       entradasComputador: { listar: async () => ({ estado: 'ok', entradas: ENTRADAS }) } },
   });
   const c = await abrir(t, fronteira);
-  await c.ir(/> Pedidos de voz/);
-  await c.ir(/> USB da mesa/, SETA_BAIXO, SETA_BAIXO);
+  await c.ir(/> USB da mesa/, SETA_CIMA, SETA_CIMA);
   await c.ir(/sem vínculo[\s\S]*> Definir USB da mesa/, ENTER);
   await c.ir(/DEFINIR USB DA MESA/, ENTER);
   await c.ir(/> Mesa base/, ENTER);
@@ -282,7 +284,7 @@ test('a palavra de aviso mostra o padrão e é alterada com a revisão consultad
     instalacao_palavra_aviso_definir: { estado: 'palavra_salva' },
   }));
   await c.ir(/> Ana Souza/);
-  await c.ir(/> Palavra de aviso/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO);
+  await c.ir(/> Palavra de aviso/, SETA_CIMA, SETA_CIMA, SETA_CIMA);
   await c.ir(/Palavra\s+mesa de som[\s\S]*Origem\s+padrão[\s\S]*Fim no modo explícito\s+fim do pedido/, ENTER);
   await c.ir(/ALTERAR PALAVRA/, ENTER);
   await c.ir(/Palavra salva\./, ' aí', ENTER, ENTER, ENTER);
@@ -306,8 +308,8 @@ test('Áudio e voz mostra as faltas e envia a limpeza e os limites pela ficha do
     instalacao_servico_voz_consultar: { estado: 'lido', servico },
     instalacao_servico_voz_definir: { estado: 'servico_salvo' },
   }));
-  await c.ir(/> Serviço de voz/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO);
-  await c.ir(/python-efetivo[\s\S]*Credencial Jev\s+ausente[\s\S]*Faltam para escutar.*Passo[\s\S]*Faltam para cadastrar.*Limiar de não[\s\S]*Inicie e acompanhe pelo painel de escuta/, ENTER);
+  await c.ir(/> Serviço de voz/, SETA_CIMA);
+  await c.ir(/python-efetivo[\s\S]*Chave do Jev\s+ausente[\s\S]*Modelo \(escutar e cadastrar\)[\s\S]*Passo \(pontos\) \(só escutar\)[\s\S]*Limiar de não \(só cadastrar\)[\s\S]*Inicie e acompanhe pelo painel de escuta/, ENTER);
   assert.doesNotMatch(c.tela(), /Máximo de ações/);
   await c.ir(/ALTERAR SERVIÇO DE VOZ/, ENTER);
   assert.doesNotMatch(c.tela(), /Máximo de ações/);
@@ -330,12 +332,16 @@ test('TUI-VOZ: painel inicia o residente escolhido, mostra eventos e solicita pa
   };
   fronteira.pararVoz = async () => { pedidos.push(['parar']); observar({ estado: 'parado', linhas: [] }); };
   const c = await abrir(t, fronteira);
-  await c.ir(/> Serviço de voz/, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO, SETA_BAIXO);
+  await c.ir(/> Serviço de voz/, SETA_CIMA);
   await c.ir(/> Alterar serviço/, ENTER);
   await c.ir(/> Painel de escuta/, SETA_BAIXO);
   await c.ir(/PAINEL DE ESCUTA[\s\S]*Estado: parado/, ENTER);
-  await c.ir(/Estado: escutando[\s\S]*pedido · ana · concluido/, 'e');
-  await c.ir(/Estado: parado/, 'p');
+  await c.ir(/O que ouvir +som e cadastros/, SETA_BAIXO, ENTER);
+  await c.ir(/Fim do pedido +falado/, SETA_BAIXO, ENTER);
+  await c.ir(/> Iniciar escuta/, SETA_CIMA, SETA_CIMA);
+  await c.ir(/Estado: escutando[\s\S]*pedido · ana · concluido/, ENTER);
+  await c.ir(/> Parar escuta/, SETA_BAIXO, SETA_BAIXO);
+  await c.ir(/Estado: parado/, ENTER);
   assert.deepEqual(pedidos, [['iniciar', { cadastro: true, encerramento: 'explicito' }], ['parar']]);
 });
 

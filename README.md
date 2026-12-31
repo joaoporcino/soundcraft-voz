@@ -20,7 +20,7 @@ Controle da mesa Soundcraft Ui24R por comando de voz, com cadastro de pessoas, e
 npm run soundcraft -- tui
 ```
 
-3. Na tela inicial, tecle `v` para começar a escutar e `x` para parar.
+3. Na tela inicial, escolha **Iniciar escuta**. No painel que abre, o mesmo item liga o microfone, e **Parar escuta** desliga.
 
 ## Manuais
 

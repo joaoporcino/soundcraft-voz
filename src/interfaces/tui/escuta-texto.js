@@ -59,15 +59,13 @@ export const ROTULOS_SERVICO = Object.freeze({
   python: "Python", modelo: "Modelo", "confianca-minima": "Confiança mínima",
   "limiar-sim": "Limiar de sim", "limiar-nao": "Limiar de não", passo: "Passo (pontos)",
 });
-export const faltantes = (campos) => campos.map((nome) => {
-  if (nome === "credencialJev") return "Credencial Jev";
-  return ROTULOS_SERVICO[nome.replace(/[A-Z]/g, (letra) => "-" + letra.toLowerCase())] ?? nome;
-}).join(", ") || "nenhum";
+export const nomeDoCampo = (nome) => (nome === "credencialJev" ? "Chave do Jev"
+  : ROTULOS_SERVICO[nome.replace(/[A-Z]/g, (letra) => "-" + letra.toLowerCase())] ?? nome);
 
 const PARADAS = Object.freeze({
   configuracao_voz_incompleta: "o serviço de voz não está completo",
   configuracao_voz_invalida: "o serviço de voz tem valores inválidos",
-  credencial_jev_ausente: "falta a credencial Jev",
+  credencial_jev_ausente: "falta a chave do Jev",
   cofre_indisponivel: "o cofre do Windows não respondeu",
   residente_ja_iniciado: "já há uma escuta aberta neste computador; encerre a outra antes",
   nenhuma_via_escutada: "nenhum microfone pôde ser aberto",
@@ -78,12 +76,17 @@ const PARADAS = Object.freeze({
   prazo_excedido: "a transcrição demorou demais para abrir",
   falha_execucao: "o programa falhou", falha_encerramento: "não foi possível fechar tudo; feche o terminal antes de abrir de novo",
   conexao_mesa_indisponivel: "não há conexão cadastrada para a mesa",
+  mesa_simulada_na_escuta: "a mesa cadastrada é a simulada, neste computador, e a escuta só aceita a mesa real",
   negado: "este terminal não pode iniciar a escuta",
   limiar_dbfs_invalido: "o limiar de detecção configurado é inválido",
   perfil_audio_invalido: "o perfil de áudio configurado é inválido",
   filtro_detector_invalido: "o filtro do detector configurado é inválido",
 });
-const VIAS = Object.freeze({
+/** Paradas que se corrigem no endereço da mesa, embora a aplicação não diga onde. */
+const NO_ENDERECO_DA_MESA = new Set(["conexao_mesa_indisponivel", "mesa_simulada_na_escuta"]);
+export const ondeCorrigir = ({ motivo, preencherEm }) =>
+  preencherEm ?? (NO_ENDERECO_DA_MESA.has(motivo) ? "Configurações da instalação" : undefined);
+export const VIAS = Object.freeze({
   entrada_computador_ausente: "o dispositivo não foi encontrado; confira o cabo e o vínculo em Áudio e voz",
   entrada_computador_ambiguo: "há mais de um dispositivo com o mesmo nome",
   entrada_computador_via_indisponivel: "o dispositivo não tem esta via",
@@ -134,11 +137,12 @@ function linhasDoDesfecho(evento, { quem, operacao }) {
 }
 
 function linhasDaParada({ abriu, motivo, faltam, invalidos, preencherEm, vias = [] }, contexto) {
+  const onde = ondeCorrigir({ motivo, preencherEm });
   return [
     `${abriu ? "A escuta parou por falha" : "A escuta não começou"}: ${emPalavras(PARADAS, motivo)}.`,
-    ...(faltam?.length ? [`  Falta preencher: ${faltantes(faltam)}.`] : []),
-    ...(invalidos?.length ? [`  Corrigir: ${faltantes(invalidos)}.`] : []),
-    ...(preencherEm ? [`  Onde: ${preencherEm}.`] : []),
+    ...(faltam ?? []).map((campo) => `  Falta preencher: ${nomeDoCampo(campo)}.`),
+    ...(invalidos ?? []).map((campo) => `  Corrigir: ${nomeDoCampo(campo)}.`),
+    ...(onde ? [`  Onde: ${onde}.`] : []),
     ...vias.filter(({ estado }) => estado === "recusada").map((via) => `  ${linhaDaVia(via, contexto)}`),
   ];
 }

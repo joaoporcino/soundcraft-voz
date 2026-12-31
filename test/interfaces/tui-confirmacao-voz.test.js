@@ -13,6 +13,7 @@ async function preparar(t, dimensoes = { colunas: 100, linhas: 40 }) {
   const flush = Promise.withResolvers();
   let apresentar;
   const porta = {
+    listar: () => [],
     observarVoz(observar) { observar({ estado: "escutando", linhas: [] }); return () => {}; },
     apresentarConfirmacaoVoz(fn) { apresentar = fn; return () => { apresentar = undefined; }; },
     aguardarRenderVoz: () => flush.promise,

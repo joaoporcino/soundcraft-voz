@@ -23,7 +23,7 @@ O terminal sempre abre como administrador. Quase tudo também existe na [linha d
 | `1` a `9` | abrem o item do menu |
 | `/` | busca na lista |
 | `r` | recarrega |
-| Espaço | marca, nas listas de `[x]` |
+| Espaço | marca, nas listas de `[x]`; em **Marcar todas** e **Marcar o grupo**, marca vários de uma vez |
 | Ctrl+C | sai |
 
 A linha de baixo mostra as teclas da tela aberta.
@@ -32,13 +32,13 @@ A linha de baixo mostra as teclas da tela aberta.
 
 | Tecla | O que faz |
 | --- | --- |
-| `v` | começa a escutar e abre o painel |
-| `x` | para a escuta |
 | `a` | abre o evento atual |
 | `p` | revisa o patch, quando ele difere da mesa |
 | `q` ou Esc | sai |
 
-A tela também mostra a situação do cadastro, do evento atual, da voz e do patch.
+Para usar a voz, escolha **Iniciar escuta**: abre o [painel de escuta](#painel-de-escuta), que só começa a ouvir quando você confirma lá.
+
+A tela também mostra a situação do cadastro, do evento atual, da voz, do patch e da mesa: se falta o endereço, se é a mesa simulada ou qual é o endereço cadastrado. O terminal não testa a conexão ali.
 
 ## O que há em cada área
 
@@ -53,6 +53,8 @@ A tela também mostra a situação do cadastro, do evento atual, da voz e do pat
 | Configurações da instalação | endereço da mesa, palavra de aviso, serviço de voz e chave do Jev |
 | Mesa | ajustar níveis, mutes, equalização e efeitos, **só na mesa simulada** |
 
+Em **Mesa**, escolha primeiro o assunto, como Nível e mute ou Efeitos. `/` procura em todas as operações.
+
 Remover uma pessoa ou um equipamento apenas o inativa. Na lista, `i` mostra os inativos, que podem ser reativados.
 
 ## Preparar a voz pela primeira vez
@@ -66,25 +68,39 @@ O `instalar.cmd` conduz boa parte destes passos. Pelo terminal:
 5. **Configurações da instalação:** preencha o serviço de voz e guarde a chave do Jev.
 6. Confira o microfone, sem enviar nada ao Jev, com `npm run soundcraft -- voz testar`.
 
+## Dar e retirar permissões
+
+Em **Perfis e acessos → Perfis**, abra o perfil e escolha **+ Acrescentar**.
+
+1. Marque as operações com Espaço. **Marcar o grupo** marca um assunto inteiro; **Marcar todas** marca todos. Repetir desmarca.
+2. Enter segue para o alcance: próprio microfone, próprio retorno, qualquer ou um alvo específico. Só aparecem os que servem para tudo o que foi marcado.
+3. Escolha o evento, se a regra valer só nele, e salve.
+
+Com tudo marcado, aparece também **Acesso total**: uma regra só, que vale até para operações criadas depois. Dar ou retirar o perfil de administrador nunca entra nas marcas em lote: marque à parte.
+
+**Retirar regras** funciona do mesmo jeito. Deixar o perfil sem nenhuma regra pede confirmação.
+
 ## Painel de escuta
 
-Diga a palavra de aviso e faça o pedido. O painel mostra o que foi entendido, cada ação e como terminou, com o nome da pessoa. Com a escuta parada, mostra também as opções da próxima.
+Na tela inicial, escolha **Iniciar escuta**. No painel, use as setas para mover e Enter para escolher. A linha abaixo do menu explica o item em foco.
 
-| Tecla | O que faz |
+| Item | O que faz |
 | --- | --- |
-| `s` | começa, só pedidos de som |
-| `c` | começa, pedidos de som e de cadastro |
-| `d` e `e` | iguais a `s` e `c`, mas o pedido só fecha com a expressão de fim |
-| `p` | para a escuta |
-| `a` | mostra ou esconde as etapas de cada pedido |
-| `l`, `f`, `g` | trocam limiar, tratamento do áudio e filtro da próxima escuta |
-| `u` | escolhe o áudio da próxima escuta: nenhum, só os pedidos ou sessão de 20 minutos |
-| `k` | para a gravação de áudio; a escuta continua |
-| `o` | abre Dados da voz, com a escuta parada |
-| `i` | abre as configurações, quando a escuta não começou por falta delas |
-| setas, PgUp e PgDn | leem os eventos anteriores; `End` volta aos mais recentes |
+| Iniciar escuta | abre o microfone e começa a ouvir |
+| O que ouvir | só pedidos de som, ou som e cadastros |
+| Fim do pedido | automático, quando a pessoa para de falar, ou falado, com a expressão de fim |
+| Gravar áudio | não, só os pedidos ou sessão de 20 minutos |
+| Mostrar etapas | mostra ou esconde as etapas de cada pedido; fica salvo |
+| Ajustes de captação | limiar, tratamento do áudio e filtro; quase nunca é preciso mexer |
+| Dados da voz | o que fica guardado, consentimentos e limpeza |
 
-Se a escuta não começar, o painel diz o motivo, o que falta preencher e onde.
+As escolhas valem para uma escuta só, menos **Mostrar etapas**.
+
+Com a escuta ligada, o menu passa a ter **Mostrar etapas**, **Parar gravação**, quando há áudio sendo gravado, e **Parar escuta**. O resto da tela mostra os pedidos: diga a palavra de aviso e faça o pedido. Aparecem o que foi entendido, cada ação e como terminou, com o nome da pessoa. Quando a escuta liga ou desliga, use uma seta antes do Enter: assim, uma tecla repetida não para nem religa o microfone. PgUp e PgDn leem os anteriores; End volta aos mais recentes.
+
+Antes de iniciar, o painel confere os cadastros e mostra o que falta: endereço da mesa, serviço de voz, chave do Jev ou microfone. O menu ganha **Abrir as configurações** ou **Escolher o microfone**. A conexão com a mesa e o som do microfone só são testados quando a escuta começa.
+
+Se a escuta não começar, o painel diz o motivo, o que falta preencher e onde. Quando a correção é nas configurações, o menu ganha **Abrir as configurações**.
 
 Com as etapas ligadas, cada pedido mostra: escuta, transcrição, análise local, envio ao Jev, resposta, conferência e execução, com o tempo de cada uma.
 
@@ -105,7 +121,7 @@ Em **Áudio e voz → Dados da voz**. Enter liga ou desliga cada tipo, e a mudan
 | Resultado | ligado | desfecho, ações, tempos e motivo da falha, sem o que foi dito |
 | Frase | desligado | o que foi transcrito |
 | Contexto do Jev | desligado | o que foi enviado ao Jev e o que ele respondeu |
-| Áudio | desligado | o som do microfone; liga-se no painel com `u`, a cada escuta |
+| Áudio | desligado | o som do microfone; liga-se no painel, em **Gravar áudio**, a cada escuta |
 
 - **Consentimento:** frase, contexto e áudio só são guardados de pessoa maior de idade que concordou. Registre em **Consentimentos**. Revogar apaga as gravações da pessoa.
 - **Revisão:** em **Gravações**, marque se o pedido foi bem ouvido e entendido.
@@ -121,6 +137,7 @@ A gravação foi testada só com áudio sintético. Confirme o consentimento, o 
 | Configuração de voz incompleta | veja o que falta em Áudio e voz → Serviço de voz |
 | Credencial do Jev ausente | guarde a chave em Configurações da instalação |
 | Dispositivo ausente | conecte o microfone e tecle `r` em Áudio e voz |
+| A mesa cadastrada é a simulada | troque o endereço em Configurações da instalação; a escuta só aceita a mesa real |
 | Escuta já iniciada | feche a escuta aberta em outro terminal |
 | Ajuste recusado por estar fora da simulação | esperado na mesa real: por enquanto ela só é consultada |
 | Resultado desconhecido | confira na mesa antes de repetir; nada é reenviado |

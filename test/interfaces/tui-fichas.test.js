@@ -20,6 +20,7 @@ import { criarBancoJsonTeste } from '../fixtures/banco-local-json.js';
 import { TERMINAL } from '../fixtures/terminal.js';
 
 const SETA_BAIXO = '\x1b[B';
+const SETA_CIMA = '\x1b[A';
 const ENTER = '\r';
 const ESC = '\x1b';
 const TAB = '\t';
@@ -267,7 +268,7 @@ test('cadastrar nova no seletor volta com o item marcado sem perder as marcas', 
   await abrirEvento(c);
   await c.ir(/\[x\] Ana/, ...ADICIONAR_PESSOA);
   await c.ir(/> \[ \] Ana/, ' ');
-  await c.ir(/> \+ Cadastrar nova pessoa/, '\x1b[A');
+  await c.ir(/> \+ Cadastrar nova pessoa/, '\x1b[A', '\x1b[A');
   await c.ir(/CADASTRAR PESSOA/, ENTER);
   await c.ir(/Pessoa cadastrada\.[\s\S]*\[x\] Gil|\[x\] Gil[\s\S]*Pessoa cadastrada\./,
     'Gil', ENTER, ENTER);
@@ -599,6 +600,50 @@ test('seletor de papéis: o administrador já atribuído é protegido e o aviso 
   await c.ir(/Lista salva: \+1 -0\./, ENTER);
   assert.deepEqual(banco.eventos.consultarEvento('culto').participantes[0].papeis.sort(), ['administrador', 'cantor']);
 });
+
+test('TUI-ACESSO-LOTE: marcar todos no seletor deixa o administrador de fora e some na busca', async (t) => {
+  const papeis = [...PAPEIS, { id: 'administrador', nome: 'Administrador', codigo: 'adm' }];
+  const fronteira = porta({ papel_listar: { estado: 'lido', papeis },
+    pessoa_vincular_papeis: { estado: 'vinculado', adicionados: ['violao'], removidos: [] } });
+  const c = await abrir(t, fronteira);
+  await abrirPapeisDaAna(c);
+  await c.ir(/> \[-\] Marcar todos \(2\)/, SETA_CIMA);
+  await c.ir(/> \[x\] Marcar todos \(2\)[\s\S]*\[ \] Administrador/, ' ');
+  await c.ir(/Buscar: vio_/, '/', 'vio');
+  assert.doesNotMatch(c.tela(), /Marcar todos/);
+  await c.ir(/Marcar todos/, ESC);
+  await c.ir(/Lista salva: \+1 -0\./, ENTER);
+  assert.deepEqual(fronteira.escritas().map(([, dados]) => dados.adicionar), [['violao']]);
+});
+
+test('TUI-ACESSO-LOTE: a lista de pessoas do administrador não oferece marcar todas', async (t) => {
+  const { banco, fronteira, gravar } = await real(t);
+  await gravar('pessoa_cadastrar', { id: 'caio', nome: 'Caio' });
+  await gravar('pessoa_cadastrar', { id: 'duda', nome: 'Duda' });
+  await gravar('papel_cadastrar', { id: 'administrador', nome: 'Administrador', codigo: 'adm' });
+  await gravar('papel_cadastrar', { id: 'cantor', nome: 'Cantor', codigo: 'ca' });
+  const c = await abrir(t, fronteira);
+  await c.ir(/PERFIS E ACESSOS/, '4');
+  await c.ir(/PERFIS[\s\S]*Administrador/, '1');
+  const abrirPessoas = async (perfil) => {
+    await focarLinha(c, new RegExp(`> ${perfil}`));
+    await c.ir(new RegExp(`PERFIL: ${perfil}`), ENTER);
+    await focarLinha(c, />.*(Nenhuma pessoa|PESSOAS)/);
+    await c.ir(/Escolher[\s\S]*\[ \] Caio/, ENTER);
+  };
+  await abrirPessoas('Administrador');
+  assert.doesNotMatch(c.tela(), /Marcar todas/);
+  await c.ir(/PERFIL: Administrador/, ESC);
+  await c.ir(/PERFIS/, ESC);
+  await abrirPessoas('Cantor');
+  assert.match(c.tela(), /Marcar todas/);
+  assert.deepEqual(banco.pessoas.consultarPessoa('caio').papeis, []);
+});
+
+async function focarLinha(c, padrao) {
+  for (let i = 0; i < 40 && !padrao.test(c.tela()); i += 1) await c.ir(/./, SETA_BAIXO);
+  assert.match(c.tela(), padrao);
+}
 
 const abrirPapeisDaAna = async (c) => {
   await abrirAna(c);

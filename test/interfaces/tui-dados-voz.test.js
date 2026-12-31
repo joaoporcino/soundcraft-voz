@@ -12,6 +12,7 @@ import { criarFachadaOperacoes } from "../../src/interfaces/dispatch-operacoes.j
 import { criarComposicaoTerminal } from "../../src/composicao/terminal.js";
 import { criarCatalogoVozResidente } from "../../src/aplicacao/operacoes/catalogo-voz-residente.js";
 import { criarArmazemGravacoes } from "../../src/integracoes/gravacoes-voz-locais.js";
+import { acionar } from "../fixtures/menu-tui.js";
 import { criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 
 const SETA_CIMA = "\x1b[A";
@@ -108,16 +109,22 @@ async function abrir(porta) {
     await ver(padrao);
     await pausa(30);
   }
+  /** Aciona um item do menu pelo rótulo e espera a tela. */
+  async function item(padrao, rotulo, vezes) {
+    await acionar({ stdin: app.stdin, tela }, rotulo, vezes);
+    await ver(padrao);
+    await pausa(30);
+  }
   await ver(/SOUNDCRAFT/);
   await pausa(30);
-  return { tela, ver, ir };
+  return { tela, ver, ir, item };
 }
 
-/** Início → Áudio e voz → Dados da voz (último item da lista). */
+/** Início → Áudio e voz → Dados da voz (no grupo VOZ). */
 async function abrirDados(f) {
   const c = await abrir(f.porta);
   await c.ir(/ÁUDIO E VOZ[\s\S]*Dados da voz/, "6");
-  await c.ir(/> Dados da voz/, SETA_CIMA);
+  await c.ir(/> Dados da voz/, SETA_BAIXO, SETA_BAIXO);
   await c.ir(/DADOS DA VOZ[\s\S]*Frase: desligado/, ENTER);
   return c;
 }
@@ -262,31 +269,33 @@ function escutaFalsa({ aoAbrir = [] } = {}) {
   return falsa;
 }
 
-test("TUI-VOZ-INICIO: v inicia uma vez e abre o painel, x para, e a situação mostra escutando e gravando", async (t) => {
+test("TUI-VOZ-INICIO: o item abre o painel sem captar, o painel inicia uma vez e para, e a situação mostra escutando e gravando", async (t) => {
   const falsa = escutaFalsa({ aoAbrir: [{ tipo: "gravacao", modo: "pedidos", vias: [1] }] });
   const f = preparar(t, falsa);
   const c = await abrir(f.porta);
-  await c.ir(/Áudio e voz\s+parada[\s\S]*v: iniciar escuta · x: parar/);
+  await c.ir(/Áudio e voz\s+parada[\s\S]*9\. Iniciar escuta/, "v");
+  await c.ir(/PAINEL DE ESCUTA[\s\S]*Estado: parado/, "9");
+  assert.equal(falsa.inicios.length, 0);
 
-  await c.ir(/PAINEL DE ESCUTA[\s\S]*GRAVANDO só os pedidos[\s\S]*Estado: escutando/, "v");
+  await c.item(/PAINEL DE ESCUTA[\s\S]*GRAVANDO só os pedidos[\s\S]*Estado: escutando/, "Iniciar escuta");
   assert.deepEqual(falsa.inicios.map(({ parametros }) => parametros), [{ cadastro: false, encerramento: "automatico" }]);
-  await c.ir(/SITUAÇÃO[\s\S]*Áudio e voz\s+escutando · gravando/, ESC);
+  await c.ir(/SITUAÇÃO[\s\S]*Áudio e voz\s+escutando · gravando[\s\S]*9\. Acompanhar ou parar a escuta/, ESC);
 
-  await c.ir(/PAINEL DE ESCUTA[\s\S]*Estado: escutando/, "v");
+  await c.ir(/PAINEL DE ESCUTA[\s\S]*Estado: escutando/, "9");
   assert.equal(falsa.inicios.length, 1);
   assert.equal(falsa.inicios[0].abortada, false);
-  await c.ir(/SITUAÇÃO/, ESC);
-
-  await c.ir(/Áudio e voz\s+parada\s*(\n|│)/, "x");
+  await c.item(/Estado: parado/, "Parar escuta");
+  await c.ir(/Áudio e voz\s+parada\s*(\n|│)/, ESC);
   assert.equal(falsa.inicios[0].abortada, true);
   assert.doesNotMatch(c.tela(), /gravando/);
 });
 
-test("TUI-VOZ-ACOMPANHAR: a tecla a salva e as etapas novas deixam de aparecer, sem esconder pedido e desfecho", async (t) => {
+test("TUI-VOZ-ACOMPANHAR: Mostrar etapas salva e as etapas novas deixam de aparecer, sem esconder pedido e desfecho", async (t) => {
   const falsa = escutaFalsa();
   const f = preparar(t, falsa);
   const c = await abrir(f.porta);
-  await c.ir(/PAINEL DE ESCUTA[\s\S]*Estado: escutando[\s\S]*a: esconder etapas/, "v");
+  await c.ir(/PAINEL DE ESCUTA/, "9");
+  await c.item(/Estado: escutando[\s\S]*Mostrar etapas +sim/, "Iniciar escuta");
   await ate(() => f.chamadas.some(({ operacao }) => operacao === "registro_voz_consultar"), "escolhas não consultadas");
   await pausa(30);
   const { publicar } = falsa.inicios[0];
@@ -294,7 +303,7 @@ test("TUI-VOZ-ACOMPANHAR: a tecla a salva e as etapas novas deixam de aparecer, 
   publicar({ tipo: "etapa", etapa: "transcricao", duracao_ms: 1200 });
   await c.ver(/Transcrição: 1,2 s/);
 
-  await c.ir(/a: mostrar etapas/, "a");
+  await c.item(/Mostrar etapas +não/, "Mostrar etapas");
   assert.equal(f.documento().registroVoz.escolhas.acompanhar, false);
   assert.equal(f.documento().registroVoz.escolhas.revisao, 1);
 
@@ -305,22 +314,22 @@ test("TUI-VOZ-ACOMPANHAR: a tecla a salva e as etapas novas deixam de aparecer, 
   assert.doesNotMatch(c.tela(), /Jev: 3,4 s/);
 });
 
-test("TUI-VOZ-GRAVAR: u escolhe o áudio de uma escuta só, k para o áudio e o fim volta a não gravar", async (t) => {
+test("TUI-VOZ-GRAVAR: o áudio escolhido vale para uma escuta só, e Parar gravação encerra só o áudio", async (t) => {
   const falsa = escutaFalsa();
   const f = preparar(t, falsa);
   const parada = path.join(f.pasta, "parada.json");
   const c = await abrir(f.porta);
   await c.ir(/ÁUDIO E VOZ[\s\S]*Painel de escuta/, "6");
-  await c.ir(/> Painel de escuta/, SETA_CIMA, SETA_CIMA);
-  await c.ir(/PAINEL DE ESCUTA[\s\S]*Áudio: não grava/, ENTER);
+  await c.ver(/> Painel de escuta/);
+  await c.ir(/PAINEL DE ESCUTA[\s\S]*Gravar áudio +não/, ENTER);
 
-  await c.ir(/Áudio: só os pedidos de quem concordou/, "u");
-  await c.ir(/Áudio: sessão de 20 min/, "u");
-  await c.ir(/Áudio: não grava/, "u");
-  await c.ir(/Áudio: sessão de 20 min/, "u", "u");
+  await c.item(/Gravar áudio +só os pedidos[\s\S]*Só de quem concordou/, "Gravar áudio");
+  await c.item(/Gravar áudio +sessão, 20 min[\s\S]*Capta também quem estiver perto/, "Gravar áudio");
+  await c.item(/Gravar áudio +não/, "Gravar áudio");
+  await c.item(/Gravar áudio +sessão, 20 min/, "Gravar áudio", 2);
   assert.equal(falsa.inicios.length, 0);
 
-  await c.ir(/Estado: escutando/, "s");
+  await c.item(/Estado: escutando/, "Iniciar escuta");
   assert.deepEqual(falsa.inicios[0].parametros,
     { cadastro: false, encerramento: "automatico", gravar: "sessao", "gravar-minutos": 20 });
   const { publicar } = falsa.inicios[0];
@@ -328,17 +337,16 @@ test("TUI-VOZ-GRAVAR: u escolhe o áudio de uma escuta só, k para o áudio e o 
   await c.ver(/GRAVANDO sessão inteira[^\n]*via 1, 2 · 20 min restantes/);
 
   assert.ok(!existsSync(parada));
-  await c.ir(/Estado: escutando/, "k");
+  await c.item(/Estado: escutando/, "Parar gravação");
   await ate(() => existsSync(parada), "parada da gravação não pedida");
   assert.deepEqual(f.chamadas.filter(({ operacao }) => operacao === "gravacao_voz_parar")
     .map(({ parametros, resposta }) => [parametros, resposta.estado]), [[{}, "parada_pedida"]]);
-  // `k` encerra só o áudio.
   assert.equal(falsa.inicios[0].abortada, false);
   publicar({ tipo: "gravacao_encerrada", motivo: "parada_pedida" });
   await c.ver(/Gravação encerrada: parada pedida\. A escuta segue\./);
   assert.doesNotMatch(c.tela(), /GRAVANDO/);
 
-  await c.ir(/Estado: parado[\s\S]*Áudio: não grava/, "p");
-  await c.ir(/Estado: escutando/, "s");
+  await c.item(/Estado: parado[\s\S]*Gravar áudio +não/, "Parar escuta");
+  await c.item(/Estado: escutando/, "Iniciar escuta");
   assert.deepEqual(falsa.inicios[1].parametros, { cadastro: false, encerramento: "automatico" });
 });

@@ -142,7 +142,7 @@ function Configuracoes(props) {
           ...conexoes.map(({ rotulo, conexao }) => [`Rede de ${rotulo}`, conexao?.endereco ?? "não cadastrada"]),
           ...(!conexoes.length ? [["Rede", "nenhuma mesa ativa"]] : []),
           ["Palavra de aviso", aviso.palavra], ["Limite sem pedido", `${limite.horas} h`],
-          ["Serviço de voz", resumo], ["Credencial Jev", situacaoCredencialJev(servico)],
+          ["Serviço de voz", resumo], ["Chave do Jev", situacaoCredencialJev(servico)],
         ],
         itens: [
           ...conexoes.map(({ mesa, nome, rotulo }) => ({ chave: `rede:${mesa}`, rotulo: `Conexão de rede da mesa · ${rotulo}`,
@@ -155,7 +155,7 @@ function Configuracoes(props) {
             tela: "servico-voz-alteracao", params: { servico } },
           ...(porta.guardarCredencialJev ? [{
             chave: "credencial", tela: "credencial-jev",
-            rotulo: servico.origemCredencialJev === "cofre" ? "Substituir chave do Jev" : "Guardar no cofre",
+            rotulo: servico.origemCredencialJev === "cofre" ? "Substituir chave do Jev" : "Guardar chave do Jev",
             params: { migrar: servico.origemCredencialJev === "ambiente" },
           }] : []),
         ],

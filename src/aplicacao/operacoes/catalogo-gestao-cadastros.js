@@ -10,7 +10,7 @@ import {
 import { consultarVinculos } from '../casos-de-uso/instalacao/index.js';
 import { conectarPortas, consultarConexoesPortas, desconectarPortas } from '../casos-de-uso/equipamentos/index.js';
 import { CONFIGURACOES_INSTALACAO } from '../../dominio/instalacao/configuracoes-instalacao.js';
-import { ehEquipamentoMesa } from '../../dominio/instalacao/conexao-mesa.js';
+import { ehEnderecoDesteComputador, ehEquipamentoMesa } from '../../dominio/instalacao/conexao-mesa.js';
 import { descreverServicoVoz } from '../../dominio/voz/configuracao-servico-voz.js';
 import { idDoCadastro } from '../../dominio/instalacao/identificador-cadastro.js';
 import { linkDoCadastro } from '../../dominio/instalacao/relacoes-cadastro.js';
@@ -754,7 +754,10 @@ function consultarConfiguracoes(banco, contexto) {
   const servico = consultarServico(banco, contexto);
   const consultas = {
     conexoes: () => listarEquipamentos(banco).filter(ehEquipamentoMesa)
-      .map(({ id, nome, rotulo }) => ({ mesa: id, nome, rotulo, conexao: banco.conexaoMesa.consultar(id) ?? null })),
+      .map(({ id, nome, rotulo }) => {
+        const conexao = banco.conexaoMesa.consultar(id) ?? null;
+        return { mesa: id, nome, rotulo, conexao, ...(conexao && { simulada: ehEnderecoDesteComputador(conexao.endereco) }) };
+      }),
     aviso: () => banco.palavraDeAviso.consultar(),
     limite: () => banco.calendario.consultarLimite(),
     servico: () => servico,
