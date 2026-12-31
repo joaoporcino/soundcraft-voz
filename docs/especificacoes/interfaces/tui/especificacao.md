@@ -456,12 +456,13 @@ O envio é a própria solicitação, um por vez, sem confirmação e sem reenvio
 - **Estado do contrato:** especificado, somente leitura.
 - **Finalidade:** ver os pedidos já feitos, lidos do [registro operacional](../../dominio/analise/registro-operacional.md): o que foi pedido, em que ordem as ações rodaram e como cada uma terminou.
 - **Fonte:** `historico_consultar_piloto`, a mesma operação de `registro consultar` na CLI, sempre com `somente-leitura`. Os nomes vêm de `pessoa_listar`, `equipamento_listar`, `evento_listar`, `equipe_listar` e `papel_listar`.
-- **Navegação:** início → Áudio e voz → `Pedidos de voz` (último item da lista, ou a tecla `p`) → lista → pedido. `e` escolhe o evento. Esc volta um nível.
+- **Navegação:** início → Áudio e voz → `Pedidos de voz` (último item da lista, ou a tecla `p`) → lista → pedido. `e` escolhe o evento e `s` abre o resumo dos comandos. Esc volta um nível.
 
 | Vista | Campos | Ação e operação | Parâmetros |
 | --- | --- | --- | --- |
 | Lista | hora local, pessoa, tipo e resultado | abrir ou `r`: `historico_consultar_piloto` | `somente-leitura: true` e o `evento` escolhido; sem escolha, o evento atual |
 | Escolha do evento | nome e identificador | Enter volta à lista com o evento | nenhum |
+| Resumo dos comandos | totais por desfecho, motivos, etapa em que pararam, comandos, tempos, chamadas ao Jev e escutas | `s` ou `r`: `comandos_voz_resumir` | o evento mostrado na lista |
 | Pedido | dados do pedido e, no cadastro por voz, as ações em ordem, com alvo, resultado e motivo | nenhuma; mostra o que a lista trouxe | nenhum |
 
 - **Lista:** do mais recente para o mais antigo, no máximo 200; havendo mais, a tela diz quantos ficaram de fora. A busca `/` vale sobre os mostrados. O tipo é texto: `Cadastro por voz`, `Ajuste de som` (linha sem `tipo` com intenção ou alvo), `Pedido de voz` (linha sem `tipo` sem os dois) ou `Troca de evento`. A linha sem `tipo` com o mesmo `pedido_id` de um cadastro é o mesmo pedido e não se repete.
@@ -488,6 +489,8 @@ O painel permite iniciar pelo registro comum `voz_escutar`, escolher som ou som 
 Os eventos da sessão devem ficar apenas em memória, em uma janela limitada; transcrições não devem ser gravadas no histórico. Um desafio de confirmação administrativa só pode ser aceito para apresentação enquanto o painel de escuta estiver visível e ativo; caso não possa ser apresentado, a ação deve ser recusada. A confirmação continua sendo falada na mesma via e não identifica o locutor. Ao sair da tela, o serviço pode permanecer ativo, mas confirmações administrativas devem ficar recusadas até o painel ser reaberto. Terminal pequeno, erro de exibição ou encerramento da interface também devem negar o desafio. Nenhum texto pode introduzir controles de terminal. O desenho e os testes ainda precisam confirmar que essas condições são observáveis e efetivas antes de integrar o recurso.
 
 O painel de escuta permite selecionar, antes da próxima inicialização, um limiar de detecção, um perfil de tratamento e o filtro opcional do detector entre as opções do [contrato da escuta](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#ajuste-por-sessão). As opções ambiente/padrão não sobrescrevem a configuração do processo; as escolhas explícitas valem apenas para a próxima sessão. A tela informa que reduzir o limiar também pode captar ruído, que o filtro é experimental e pode atenuar fala, e que nenhum dos ajustes altera o sinal da mesa.
+
+O painel também faz a [pergunta do canal](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#pergunta-do-canal): mostra o que foi dito, a pessoa, a via e uma opção por linha, no lugar dos ajustes e dos eventos. Um dígito responde; número fora das opções desiste, e as outras teclas mantêm a função. Painel fechado, inativo ou sem espaço para todas as opções não pergunta, e sair da tela ou reduzi-la encerra a pergunta sem efeito. As opções não entram na lista de eventos da sessão.
 
 A porta de apresentação assíncrona confirma a renderização completa e fornece uma verificação de vigência do painel. O residente verifica essa vigência de novo ao receber a resposta falada; sair da tela, trocá-la ou reduzir o terminal antes da resposta invalida a confirmação. A porta da CLI mantém a apresentação síncrona anterior. Falha de apresentação, renderização ou verificação nega sem efeito.
 

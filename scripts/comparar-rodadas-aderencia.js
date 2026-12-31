@@ -3,12 +3,12 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
-function conferirFormato(relatorio, modo) {
+function conferirFormato(relatorio, modos) {
   const medicao = relatorio?.medicao;
-  if (relatorio?.formato !== "soundcraft.aderencia.v1" || medicao?.modo !== modo
+  if (relatorio?.formato !== "soundcraft.aderencia.v1" || !modos.includes(medicao?.modo)
     || !/^[a-f0-9]{64}$/.test(medicao.arvore ?? "") || !Array.isArray(relatorio.criterios)
     || relatorio.criterios.some((criterio) => !Array.isArray(criterio.testes))) {
-    throw new Error("Relatório de rodada inválido ou sem identificação da árvore: " + modo);
+    throw new Error("Relatório de rodada inválido ou sem identificação da árvore: " + modos.join(" ou "));
   }
 }
 
@@ -41,28 +41,33 @@ function alternancias(relatorio) {
   return [...variacoes.values()];
 }
 
-export function compararRodadas(isolada, reutilizada) {
-  conferirFormato(isolada, "isolado");
-  conferirFormato(reutilizada, "reutilizado");
-  const campos = ["sistema", "arquitetura", "versao_node", "revisao", "arvore", "todos", "referencias", "pares_unicos"];
-  const mesmaEntrada = isolada.base === reutilizada.base
-    && !isolada.medicao.arvore_alterada && !reutilizada.medicao.arvore_alterada
-    && campos.every((campo) => isolada.medicao[campo] !== undefined && isolada.medicao[campo] === reutilizada.medicao[campo]);
+export function compararRodadas(isolada, outra) {
+  conferirFormato(isolada, ["isolado"]);
+  conferirFormato(outra, ["isolado", "reutilizado"]);
+  const ambasIsoladas = outra.medicao.modo === "isolado";
+  const campos = ["sistema", "arquitetura", "versao_node", "revisao", "arvore", "todos", "referencias", "pares_unicos",
+    ...(ambasIsoladas ? ["processos_iniciados"] : [])];
+  const mesmaEntrada = isolada.base === outra.base
+    && !isolada.medicao.arvore_alterada && !outra.medicao.arvore_alterada
+    && campos.every((campo) => isolada.medicao[campo] !== undefined && isolada.medicao[campo] === outra.medicao[campo]);
   const instabilidades = alternancias(isolada);
-  const resultados_iguais = isDeepStrictEqual(semMedicao(isolada), semMedicao(reutilizada));
+  for (const item of ambasIsoladas ? alternancias(outra) : []) {
+    if (!instabilidades.some((anterior) => isDeepStrictEqual(anterior, item))) instabilidades.push(item);
+  }
+  const resultados_iguais = isDeepStrictEqual(semMedicao(isolada), semMedicao(outra));
   const motivos = [];
   if (!mesmaEntrada) motivos.push("entrada_incompativel");
   if (!resultados_iguais) motivos.push("resultado_alterado");
   if (instabilidades.length) motivos.push("instabilidade_na_rodada_isolada");
-  if (isolada.estado !== "ok" || reutilizada.estado !== "ok") motivos.push("checagem_com_pendencias");
+  if (isolada.estado !== "ok" || outra.estado !== "ok") motivos.push("checagem_com_pendencias");
   return { estado: motivos.length ? "recusada" : "equivalente", motivos, resultados_iguais, instabilidades,
-    isolada: isolada.medicao, reutilizada: reutilizada.medicao };
+    isolada: isolada.medicao, [ambasIsoladas ? "outra_isolada" : "reutilizada"]: outra.medicao };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
     const arquivos = process.argv.slice(2);
-    if (arquivos.length !== 2) throw new Error("Uso: node scripts/comparar-rodadas-aderencia.js ISOLADA.json REUTILIZADA.json");
+    if (arquivos.length !== 2) throw new Error("Uso: node scripts/comparar-rodadas-aderencia.js ISOLADA.json OUTRA.json");
     const resultado = compararRodadas(...arquivos.map((arquivo) => JSON.parse(readFileSync(arquivo, "utf8"))));
     console.log(JSON.stringify(resultado));
     process.exitCode = resultado.estado === "equivalente" ? 0 : 1;

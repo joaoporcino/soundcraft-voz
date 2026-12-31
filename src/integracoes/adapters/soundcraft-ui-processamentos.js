@@ -78,7 +78,7 @@ const CAMPOS = new Map([
   ]),
   ["eq.hpf.freq", faixa(CANAIS, 20, 1000, frequencyToFaderValue, HZ, faderValueToFrequency)],
   ["eq.hpf.slope", inclinacao(CANAIS)],
-  ["eq.lpf.freq", faixa(["i"], 1000, 22050, frequencyToFaderValue)],
+  ["eq.lpf.freq", faixa(["i"], 1000, 22050, frequencyToFaderValue, HZ, faderValueToFrequency)],
   ["eq.lpf.slope", inclinacao(["i"])],
   ["eq.bypass", chave([...CANAIS, "a", "m"])],
   ...Array.from({ length: GEQ_BAND_COUNT }, (_, indice) =>

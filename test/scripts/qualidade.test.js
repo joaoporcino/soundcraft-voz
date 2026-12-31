@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,7 +16,7 @@ function executar(t, args, falha = "") {
   writeFileSync(npm, [
     'const args = process.argv.slice(2);',
     'require("node:fs").appendFileSync(process.env.FIXTURE_TRILHA, JSON.stringify(args) + "\\n");',
-    'if (args[1] === process.env.FIXTURE_COMANDO_COM_FALHA) process.exitCode = 19;',
+    'if (args.includes(process.env.FIXTURE_COMANDO_COM_FALHA)) process.exitCode = 19;',
   ].join("\n"));
   const resultado = spawnSync(process.execPath, [script, ...args], {
     cwd: raiz, encoding: "utf8",
@@ -35,7 +35,7 @@ test("qualidade encaminha o modo CI somente à execução única e completa da a
     assert.equal(r.status, 0, r.stderr);
     assert.deepEqual(r.comandos, [
       ["run", "qualidade:rapida"], ["run", "lint"], ["run", "organizacao:check"],
-      ["run", "aderencia:check", "--", "--todos", ...args], ["test"],
+      ["test"], ["run", "aderencia:check", "--", "--todos", ...args],
     ]);
   }
 });
@@ -45,8 +45,28 @@ test("qualidade interrompe a sequência e propaga o código de falha de aderênc
   assert.equal(r.status, 19, r.stderr);
   assert.deepEqual(r.comandos, [
     ["run", "qualidade:rapida"], ["run", "lint"], ["run", "organizacao:check"],
-    ["run", "aderencia:check", "--", "--todos", "--ci"],
+    ["test"], ["run", "aderencia:check", "--", "--todos", "--ci"],
   ]);
+  const suite = executar(t, ["--ci"], "test");
+  assert.equal(suite.status, 19, suite.stderr);
+  assert.deepEqual(suite.comandos, [
+    ["run", "qualidade:rapida"], ["run", "lint"], ["run", "organizacao:check"], ["test"],
+  ]);
+});
+
+test("qualidade recusa concorrência inválida da aderência antes de iniciar as verificações", (t) => {
+  const raiz = mkdtempSync(join(tmpdir(), "soundcraft-qualidade-"));
+  t.after(() => rmSync(raiz, { recursive: true, force: true }));
+  const npm = join(raiz, "npm.cjs");
+  writeFileSync(npm, 'require("node:fs").writeFileSync("iniciado", "");');
+  for (const valor of ["0", "9", "1.5", "quatro"]) {
+    const r = spawnSync(process.execPath, [script], {
+      cwd: raiz, encoding: "utf8", env: { ...process.env, npm_execpath: npm, SOUNDCRAFT_ADERENCIA_CONCORRENCIA: valor },
+    });
+    assert.equal(r.status, 2, valor);
+    assert.match(r.stderr, /inteiro de 1 a 8/);
+    assert.equal(existsSync(join(raiz, "iniciado")), false, valor);
+  }
 });
 
 test("qualidade por impacto preserva as verificações rápidas e separa o modo CI", (t) => {

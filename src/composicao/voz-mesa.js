@@ -5,7 +5,9 @@ import { criarLacoVozPiloto } from "./voz-piloto.js";
 import { lerConfigPiloto } from "../integracoes/configuracao-piloto.js";
 import { enderecoSimulado } from "./mesa-operacoes.js";
 import { criarPortasDaSimulacao } from "./portas-mesa.js";
+import { criarLeituraMesaVoz } from "./leitura-mesa-voz.js";
 import { limitesDeVozDoAmbiente } from "./voz-cadastro.js";
+import { duvida } from "../dominio/voz/motivo-de-duvida.js";
 import { motivoDosLimitesDeVoz } from "../dominio/voz/configuracao-servico-voz.js";
 
 const LIMITE_BYTES = 65536;
@@ -87,14 +89,29 @@ export async function criarLacoVozMesa({
     banco, mesa: operacoes, processamentos, registrarUso, limiteBytes: LIMITE_BYTES,
     confiancaMinima: limites.confiancaMinima, passo, mesaId: mesa, historico,
   });
+  const leitura = criarLeituraMesaVoz({ banco, portas, mesa, habilitada: enderecoSimulado(endereco) });
   return {
     config,
+    /** Pergunta que o laço de som já responde ou recusa sozinho, sem precisar da pergunta do tipo. */
+    respondePergunta: (pedido) => !["nenhuma", "nao_reconhecida"].includes(leitura.reconhecer(pedido).tipo),
     laco: Object.freeze({
       // O arquivo pode mudar durante a captura: o endereço interpretado tem de ser o conferido.
-      interpretar: (pedido, transporte) => (config ? pedido.config?.mesa.endereco === endereco : pedido.config === undefined)
-        ? laco.interpretar(pedido, transporte)
-        : { estado: "recusado", motivo: "configuracao_alterada" },
+      interpretar(pedido, transporte) {
+        if (config ? pedido.config?.mesa.endereco !== endereco : pedido.config !== undefined) return recusa("configuracao_alterada").falha;
+        // A pergunta é tratada antes do intérprete: reconhecida, só lê; não reconhecida, não vira ajuste.
+        const { tipo, motivo: razao, comando } = leitura.reconhecer(pedido);
+        pedido.medicao?.definirTipo(tipo === "nenhuma" ? "som" : "leitura");
+        if (tipo !== "nenhuma") pedido.medicao?.entrar("analise_local");
+        if (tipo === "nenhuma") return laco.interpretar(pedido, transporte);
+        if (tipo === "consulta") {
+          const { operacao, canal, destino } = comando.pergunta;
+          pedido.medicao?.propor([{ operacao, origem: "local", parametros: { canal, destino } }]);
+          return { estado: "comando", comando: { leitura: comando } };
+        }
+        return tipo === "nao_reconhecida" ? duvida("pergunta_nao_reconhecida") : { estado: tipo, motivo: razao };
+      },
       async executar(comando, sinal) {
+        if (comando.leitura) return leitura.executar(comando.leitura, sinal);
         escritaRecusada = emitiu = false;
         const resultado = await laco.executar(comando, sinal);
         return escritaRecusada && (!emitiu || resultado.estado !== "resultado_desconhecido")

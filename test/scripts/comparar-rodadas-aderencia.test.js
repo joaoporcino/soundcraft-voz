@@ -46,7 +46,8 @@ function fixture(t, corpo, quantidade = 2) {
   }] }));
   git("add", ".");
   git("commit", "-qm", "registra prova");
-  const rodar = (reutilizar = false) => verificar({ raiz, todos: true, medirArvore: true, reutilizar });
+  const rodar = (reutilizar = false, concorrencia = 4) =>
+    verificar({ raiz, todos: true, medirArvore: true, reutilizar, concorrencia });
   return { raiz, escrever, rodar };
 }
 
@@ -95,4 +96,34 @@ test("par que falhou permanece isolado mesmo depois de uma aprovação", async (
   assert.equal(relatorio.medicao.processos_iniciados, 3);
   assert.equal(relatorio.medicao.reutilizados, 0);
   assert.deepEqual(relatorio.criterios.map((c) => c.testes[0].estado), ["falhou", "passou", "passou"]);
+});
+
+test("comparação aceita duas rodadas isoladas com concorrências diferentes", async (t) => {
+  const f = fixture(t, "assert.ok(vezes > 0);");
+  const serie = await f.rodar(false, 1);
+  const paralela = await f.rodar(false, 4);
+  const resultado = compararRodadas(serie, paralela);
+  assert.equal(resultado.estado, "equivalente", JSON.stringify(resultado.motivos));
+  assert.equal(resultado.isolada.concorrencia, 1);
+  assert.equal(resultado.outra_isolada.concorrencia, 4);
+  assert.equal(resultado.reutilizada, undefined);
+  assert.equal(resultado.outra_isolada.processos_iniciados, 2);
+
+  paralela.medicao.processos_iniciados = 1;
+  assert.deepEqual(compararRodadas(serie, paralela).motivos, ["entrada_incompativel"]);
+  assert.throws(() => compararRodadas({ ...serie, medicao: { ...serie.medicao, modo: "reutilizado" } }, paralela),
+    /Relatório de rodada inválido/);
+});
+
+test("comparação de rodadas isoladas acusa a instabilidade vista só na segunda", async (t) => {
+  const f = fixture(t, "assert.notEqual(vezes, 4);");
+  const primeira = await f.rodar(false, 1);
+  const segunda = await f.rodar(false, 4);
+  const resultado = compararRodadas(primeira, segunda);
+  assert.equal(primeira.estado, "ok");
+  assert.equal(resultado.estado, "recusada");
+  assert.deepEqual(resultado.motivos, [
+    "resultado_alterado", "instabilidade_na_rodada_isolada", "checagem_com_pendencias",
+  ]);
+  assert.deepEqual(resultado.instabilidades, [{ arquivo, cenario }]);
 });

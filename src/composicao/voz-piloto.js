@@ -12,6 +12,8 @@ import {
 import {
   analisarPedidoProcessamento, conferirPlanoProcessamento,
 } from "../harness/valores-processamento.js";
+import { conferirPlanoNivel } from "../harness/valores-nivel.js";
+import { alvosAmbiguos, comApelido } from "../harness/alvo-ambiguo.js";
 import { preflightLoteProposto } from "../harness/preflight-lote-proposto.js";
 import { criarAdapterJevInterpretacao } from "../integracoes/adapters/jev-interpretacao.js";
 import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
@@ -33,7 +35,7 @@ function prepararExecucaoSimulada({ config, nivelSimulado, autorizarAjuste }) {
 
 const harness = {
   analisarPedidoControle, conferirPlanoControle, ehAcaoDeControle, listaPendente, resolverListas, revelarNomes,
-  analisarPedidoProcessamento, conferirPlanoProcessamento,
+  analisarPedidoProcessamento, conferirPlanoNivel, conferirPlanoProcessamento, alvosAmbiguos, comApelido,
 };
 
 /**
@@ -70,7 +72,11 @@ export function criarLacoVozPiloto({
       }) },
       autorizarEnvio,
       revalidarContexto: acl.revalidar,
-      registrarUso, limiteBytes, prazoMs,
+      async registrarUso(uso) {
+        pedido.medicao?.chamada(uso);
+        await registrarUso(uso);
+      },
+      limiteBytes, prazoMs,
     });
     return {
       operacoesMesa, acl, projetar: acl.projetar, pelaEtapa: operacoesMesa.fabricaAcesso.motivoDaRecusa,
@@ -86,7 +92,7 @@ export function criarLacoVozPiloto({
   return Object.freeze({
     interpretar(pedido, transporte) {
       return interpretarPedidoPiloto({ ...pedido, mesaId }, {
-        banco, processamentos, harness,
+        banco, processamentos, harness, passo,
         montarContexto: (opcoes) => montarContexto(opcoes, pedido, transporte),
       });
     },

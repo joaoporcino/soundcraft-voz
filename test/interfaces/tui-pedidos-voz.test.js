@@ -225,3 +225,23 @@ test("DUVIDA-MOTIVO: o motivo da dúvida aparece no detalhe e a linha sem motivo
   await c.ir(/Motivo\s+não identifiquei o canal ou a saída/, ENTER);
   assert.doesNotMatch(c.tela(), /linhas do histórico que não puderam ser lidas/);
 });
+
+test("COMANDO-VOZ-RESUMO: a tecla s mostra o resumo em palavras, sem gravar nada", async (t) => {
+  const comando = (extras) => criarRegistroOperacional({
+    tipo: "comando_voz", pedido_id: "c1", iniciado_em: ha(2), evento_id: "culto", pessoa_id: "ana", tipo_pedido: "som",
+    etapa_final: "execucao", resultado: "observado", tempos_ms: { total: 1500 }, chamadas: [], sinal: {},
+    acoes: [{ posicao: 1, operacao: "definir_mute", origem: "interprete", resultado: "concluida" }], ...extras,
+  });
+  const f = preparar(t, { historico: linhas([AJUSTE(), comando(), comando({ pedido_id: "c2", iniciado_em: ha(1),
+    resultado: "duvida", motivo: "pedido_ambiguo", etapa_final: "conferencia", acoes: [] })]) });
+  await f.semear();
+  const antes = estado(f);
+  const c = await abrirPedidos(t, f, /Ajuste de som[\s\S]*Evento: Culto de domingo/);
+  assert.match(c.tela(), /itens 1-1 de 1/);
+  await c.ir(/RESUMO DOS COMANDOS[\s\S]*Pedidos\s+2/, "s");
+  assert.match(c.tela(), /Atendidos\s+1[\s\S]*Não entendidos\s+1/);
+  assert.match(c.tela(), /1 × o que foi entendido não bateu com o que foi dito[\s\S]*1 × conferência com a frase/);
+  assert.match(c.tela(), /1 de 1 concluídos[\s\S]*até 1,5 s/);
+  await c.ir(/PEDIDOS DE VOZ/, ESC);
+  assert.deepEqual(estado(f), antes);
+});

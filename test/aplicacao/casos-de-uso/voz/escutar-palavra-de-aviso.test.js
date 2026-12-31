@@ -30,7 +30,7 @@ const VINCULOS = [
 function preparar({ ajustes, portas, vinculos = VINCULOS, entradas = ENTRADAS } = {}) {
   const estado = {
     vinculos: structuredClone(vinculos), palavra: "mesa de som", evento: "culto", relogio: 0,
-    transcricoes: [], interpretados: [], executados: [], historico: [], eventos: [], marcas: 0,
+    transcricoes: [], interpretados: [], executados: [], historico: [], comandos: [], eventos: [], marcas: 0,
     abertos: [], fechados: [], simultaneos: 0, maximoSimultaneo: 0,
   };
   const fluxos = new Map();
@@ -72,7 +72,10 @@ function preparar({ ajustes, portas, vinculos = VINCULOS, entradas = ENTRADAS } 
         estado.simultaneos -= 1;
         return { estado: "aplicado_simulado" };
       },
-      abrirHistorico: async () => (dados) => { estado.historico.push(dados); },
+      abrirHistorico: async () => (dados) => {
+        // O registro de comandos fica à parte do desfecho do pedido.
+        (["comando_voz", "sessao_voz"].includes(dados.tipo) ? estado.comandos : estado.historico).push(dados);
+      },
       marcarPedido: () => ({ confirmar: () => { estado.marcas += 1; } }),
       novoId: () => `pedido-${estado.eventos.length + 1}`,
       agora: () => estado.relogio,
@@ -1091,4 +1094,226 @@ test("PALAVRA-CONTINUACAO: o teste do microfone marca as partes e mostra o pedid
     [undefined, undefined, undefined, EM_PARTES],
   ]);
   assert.deepEqual([c.residente.contadores().pedidos, textos(c), c.estado.historico], [1, [], []]);
+});
+
+test("COMANDO-VOZ-REGISTRO: o pedido em partes soma as falas, e a escuta encerrada guarda uma só linha de contagem", async (t) => {
+  const c = await escutando(t);
+  c.falar("d1", { 1: dito(1000) });
+  c.falar("d1", { 1: dito(6100) });
+  await c.fechar("d1");
+  assert.equal(c.estado.comandos.length, 1);
+  const [{ tempos_ms: tempos, pessoa_id: pessoa, tipo_pedido: tipo }] = c.estado.comandos;
+  const umaParte = await escutando(t);
+  umaParte.falar("d1", { 1: dito(1000) });
+  await umaParte.fechar("d1");
+  assert.ok(tempos.fala > umaParte.estado.comandos[0].tempos_ms.fala, JSON.stringify(tempos));
+  assert.deepEqual([pessoa, tipo], ["bia", "indefinido"]);
+  await c.residente.encerrar();
+  await c.residente.encerrar();
+  assert.deepEqual(c.estado.comandos.map((linha) => linha.tipo), ["comando_voz", "sessao_voz"]);
+  assert.deepEqual([c.estado.comandos[1].vias, c.estado.comandos[1].contadores.pedidos], [[1, 2], 1]);
+});
+
+test("COMANDO-VOZ-FALHA: a linha que não grava avisa, mantém o resultado e não repete a execução", async (t) => {
+  const historico = [];
+  const c = await escutando(t, { portas: { abrirHistorico: async () => (dados) => {
+    if (dados.tipo) throw new Error("disco cheio");
+    historico.push(dados);
+  } } });
+  c.falar("d1", { 1: dito(1000) });
+  await c.fechar("d1");
+  const pedido = c.estado.eventos.find(({ tipo }) => tipo === "pedido");
+  assert.deepEqual([pedido.estado, pedido.registro, c.estado.executados.length, historico.length],
+    ["aplicado_simulado", "falha_registro", 1, 1]);
+  assert.equal((await c.residente.encerrar()).estado, "encerrado");
+});
+
+test("COMANDO-VOZ-FALHA: gravação presa não esconde o pedido executado nem impede encerrar", async (t) => {
+  const c = await escutando(t, { ajustes: { prazoRegistroMs: 30 }, portas: { abrirHistorico: async () => (dados) => (
+    dados.tipo ? new Promise(() => {}) : undefined) } });
+  c.falar("d1", { 1: dito(1000) });
+  await c.fechar("d1");
+  const pedido = c.estado.eventos.find(({ tipo }) => tipo === "pedido");
+  assert.deepEqual([pedido.estado, pedido.registro, c.estado.executados.length], ["aplicado_simulado", "falha_registro", 1]);
+  assert.equal((await c.residente.encerrar()).estado, "encerrado");
+});
+
+test("COMANDO-VOZ-FALHA: disco preso no desfecho ou na fila do histórico não esconde o pedido nem impede encerrar", async (t) => {
+  const executadoSemRegistro = ["aplicado_simulado", "falha_registro"];
+  const desfecho = await escutando(t, { ajustes: { prazoRegistroMs: 30 }, portas: { abrirHistorico: async () => () => new Promise(() => {}) } });
+  desfecho.falar("d1", { 1: dito(1000) });
+  await desfecho.fechar("d1");
+  const publicados = (c) => c.estado.eventos.filter(({ tipo }) => tipo === "pedido").map(({ estado, registro, motivo }) => [estado, registro ?? motivo]);
+  assert.deepEqual(publicados(desfecho), [executadoSemRegistro]);
+  assert.equal((await desfecho.residente.encerrar()).estado, "encerrado");
+
+  // A fila serial do arquivo: a linha presa segura quem vem depois, inclusive a abertura.
+  let filaDoArquivo = Promise.resolve();
+  const naFila = (trabalho) => (filaDoArquivo = filaDoArquivo.then(trabalho));
+  const presa = await escutando(t, { ajustes: { prazoRegistroMs: 30 }, portas: { abrirHistorico: async () => {
+    await naFila(() => {});
+    return (dados) => naFila(() => (dados.tipo ? new Promise(() => {}) : undefined));
+  } } });
+  for (let vez = 0; vez < 2; vez += 1) {
+    presa.falar("d1", { 1: dito(1000) });
+    await presa.fechar("d1");
+  }
+  assert.deepEqual(publicados(presa), [executadoSemRegistro, ["recusado", "registro_indisponivel"]]);
+  assert.equal(presa.estado.executados.length, 1);
+  assert.equal((await presa.residente.encerrar()).estado, "encerrado");
+});
+
+const ALVOS = { trecho: "voz", dito: "Voz", opcoes: [{ id: "canal-5", rotulo: "Voz guia" }, { id: "canal-6", rotulo: "Voz apoio" }] };
+
+/** Escuta em que "aumenta meu retorno" só tem o canal em dúvida; a pergunta fica aberta até o teste responder. */
+async function comPergunta(t, portas) {
+  const perguntas = [];
+  const chamadas = [];
+  const executados = [];
+  const c = await escutando(t, { portas: {
+    perguntarAlvo(evento, { sinal }) {
+      const { promise, resolve, reject } = Promise.withResolvers();
+      perguntas.push({ evento, sinal, responder: resolve, falhar: reject });
+      return promise;
+    },
+    async interpretar({ pessoa, texto, perguntarAlvo, alvoEscolhido }) {
+      chamadas.push({ texto, perguntarAlvo, alvoEscolhido });
+      return texto === "aumenta meu retorno" && !alvoEscolhido
+        ? { estado: "duvida", motivo: "alvo_indefinido", alvos: ALVOS }
+        : { estado: "comando", comando: { pessoa, texto, canal: alvoEscolhido?.id } };
+    },
+    async executar(comando) {
+      executados.push(comando);
+      return { estado: "aplicado_simulado" };
+    },
+    ...portas,
+  } });
+  const ate = async (condicao) => {
+    for (let i = 0; i < 500 && !condicao(); i += 1) await esperar(2);
+    assert.ok(condicao(), "condição não alcançada");
+  };
+  const desfechos = () => c.estado.historico.map(({ resultado, motivo }) => [resultado, motivo]);
+  /** Um tempo para qualquer efeito indevido aparecer. */
+  const assentar = async () => { await esperar(20); await c.residente.ocioso(); };
+  c.falar("d1", { 1: Buffer.concat([dito(1000), pcm(900)]) });
+  await c.residente.ocioso();
+  await ate(() => perguntas.length === 1);
+  return { ...c, perguntas, chamadas, executados, ate, desfechos, assentar, pergunta: perguntas[0] };
+}
+const DUVIDA = ["duvida", "alvo_indefinido"];
+
+test("VOZ-RESPONDE-DUVIDA: a resposta refaz o pedido com o canal escolhido, uma vez e com um só desfecho", async (t) => {
+  const c = await comPergunta(t);
+  assert.deepEqual({ ...c.pergunta.evento, pedido_id: undefined }, { tipo: "canal_perguntado", pessoa: "bia", via: 1,
+    pedido_id: undefined, dito: "Voz", opcoes: [{ numero: 1, rotulo: "Voz guia" }, { numero: 2, rotulo: "Voz apoio" }] });
+  assert.deepEqual([c.estado.historico, c.executados], [[], []]);
+  c.pergunta.responder(2);
+  c.pergunta.responder(1);
+  await c.ate(() => c.estado.historico.length === 1);
+  await c.assentar();
+  assert.deepEqual(c.chamadas, [
+    { texto: "aumenta meu retorno", perguntarAlvo: true, alvoEscolhido: undefined },
+    { texto: "aumenta meu retorno", perguntarAlvo: undefined, alvoEscolhido: { id: "canal-6", trecho: "voz" } },
+  ]);
+  assert.deepEqual(c.executados, [{ pessoa: "bia", texto: "aumenta meu retorno", canal: "canal-6" }]);
+  assert.deepEqual(c.desfechos(), [["aplicado_simulado", undefined]]);
+  assert.equal(c.estado.comandos.length, 1);
+  assert.equal(c.estado.eventos.filter(({ tipo }) => tipo === "pedido").length, 1);
+  assert.doesNotMatch(JSON.stringify([c.estado.historico, c.estado.comandos]), /voz guia|voz apoio|aumenta/i);
+});
+
+test("VOZ-RESPONDE-DUVIDA: resposta inválida, ausente ou com falha termina em dúvida, sem efeito", async (t) => {
+  for (const responder of [(p) => p.responder(3), (p) => p.responder(0), (p) => p.responder("1"),
+    (p) => p.responder(), (p) => p.falhar(new Error("teclado"))]) {
+    const c = await comPergunta(t);
+    responder(c.pergunta);
+    await c.ate(() => c.estado.historico.length === 1);
+    await c.assentar();
+    assert.deepEqual([c.chamadas.length, c.executados, c.desfechos()], [1, [], [DUVIDA]]);
+  }
+});
+
+test("VOZ-RESPONDE-DUVIDA: o prazo vencido encerra a pergunta e a resposta tardia não vale", async (t) => {
+  const c = await comPergunta(t);
+  c.falar("d1", { 1: pcm(19_000) });
+  await c.assentar();
+  assert.equal(c.pergunta.sinal.aborted, false);
+  c.falar("d1", { 1: pcm(1_500) });
+  await c.assentar();
+  assert.equal(c.pergunta.sinal.aborted, true);
+  c.pergunta.responder(1);
+  await c.ate(() => c.estado.historico.length === 1);
+  await c.assentar();
+  assert.deepEqual([c.chamadas.length, c.executados, c.desfechos()], [1, [], [DUVIDA]]);
+});
+
+test("VOZ-RESPONDE-DUVIDA: um novo pedido, de qualquer via, encerra a pergunta e segue normalmente", async (t) => {
+  for (const [via, pessoa] of [[1, "bia"], [2, "caio"]]) {
+    const c = await comPergunta(t);
+    c.falar("d1", { [via]: Buffer.concat([dito(2000), pcm(900)]) });
+    await c.ate(() => c.executados.length === 1);
+    c.pergunta.responder(1);
+    await c.assentar();
+    assert.equal(c.pergunta.sinal.aborted, true);
+    assert.deepEqual(c.executados, [{ pessoa, texto: "abaixa o violão", canal: undefined }]);
+    assert.deepEqual(c.desfechos(), [DUVIDA, ["aplicado_simulado", undefined]]);
+  }
+});
+
+test("VOZ-RESPONDE-DUVIDA: troca de pessoa ou de conexão entre a pergunta e a resposta recusa sem interpretar", async (t) => {
+  let conectada = true;
+  for (const [mudar, motivo] of [
+    [(c) => { c.estado.vinculos[0].pessoaAtiva = false; }, "origem_alterada"],
+    [() => { conectada = false; }, "conexao_alterada"],
+  ]) {
+    for (const responde of [true, false]) {
+      conectada = true;
+      const c = await comPergunta(t, { conferirConexao: () => conectada });
+      mudar(c);
+      if (responde) c.pergunta.responder(1);
+      else c.falar("d1", { 1: pcm(200) });
+      await c.ate(() => c.estado.historico.length === 1);
+      await c.assentar();
+      assert.equal(c.pergunta.sinal.aborted, true);
+      assert.deepEqual([c.chamadas.length, c.executados, c.desfechos()],
+        [1, [], [responde ? ["recusado", motivo] : DUVIDA]]);
+    }
+  }
+});
+
+test("VOZ-RESPONDE-DUVIDA: queda da entrada ou encerramento da escuta gravam a dúvida uma vez, sem efeito", async (t) => {
+  for (const encerrar of [(c) => c.derrubar("d1"), (c) => c.residente.encerrar()]) {
+    const c = await comPergunta(t);
+    await encerrar(c);
+    await c.ate(() => c.estado.historico.length === 1);
+    c.pergunta.responder(1);
+    await c.assentar();
+    assert.equal(c.pergunta.sinal.aborted, true);
+    assert.deepEqual([c.chamadas.length, c.executados, c.desfechos()], [1, [], [DUVIDA]]);
+    assert.equal(c.residente.contadores().pedidos, 1);
+  }
+});
+
+test("VOZ-RESPONDE-DUVIDA: a pergunta aberta não segura a transcrição das vias", async (t) => {
+  const c = await comPergunta(t);
+  c.falar("d1", { 2: dito(3000) });
+  await c.residente.ocioso();
+  assert.ok(c.estado.transcricoes.includes("o violão está alto demais"));
+  assert.equal(c.pergunta.sinal.aborted, false);
+  c.pergunta.responder(1);
+  await c.ate(() => c.executados.length === 1);
+  assert.equal(c.executados[0].canal, "canal-5");
+});
+
+test("VOZ-RESPONDE-DUVIDA: sem a porta da pergunta o pedido termina em dúvida comum", async (t) => {
+  const pedidos = [];
+  const c = await escutando(t, { portas: { async interpretar(pedido) {
+    pedidos.push(pedido);
+    return { estado: "duvida", motivo: "alvo_indefinido", alvos: ALVOS };
+  } } });
+  c.falar("d1", { 1: Buffer.concat([dito(1000), pcm(900)]) });
+  await c.residente.ocioso();
+  assert.equal(pedidos.length, 1);
+  assert.equal(Object.hasOwn(pedidos[0], "perguntarAlvo"), false);
+  assert.deepEqual(c.estado.historico.map(({ resultado, motivo }) => [resultado, motivo]), [DUVIDA]);
 });

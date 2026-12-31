@@ -105,7 +105,7 @@ async function testarComLaco(args, contexto, cadastro, lacoDaMesa) {
   const publicavel = prepararDivulgacaoConsulta(resultado);
   publicar(publicavel);
   // Como nos comandos de mesa, pelo laço um valor que já estava na mesa também é sucesso.
-  const sucesso = ["aplicado_simulado", "concluido", "sem_fala", "sem_comando", ...(lacoDaMesa ? ["sem_alteracao"] : [])];
+  const sucesso = ["aplicado_simulado", "concluido", "sem_fala", "sem_comando", ...(lacoDaMesa ? ["sem_alteracao", "consultado"] : [])];
   return !publicavel.registro && sucesso.includes(publicavel.estado) ? 0 : 1;
 }
 

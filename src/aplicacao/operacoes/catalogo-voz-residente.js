@@ -18,6 +18,7 @@ export function criarCatalogoVozResidente({ simular, escutar, testar }) {
   const autorizar = (_solicitacao, contexto) => ehTerminalLocal(contexto?.terminal);
   const audio = [
     parametro("limiar-dbfs", "numero", "Limiar do detector em dBFS para esta sessão.", { obrigatorio: false, minimo: -90, maximo: 0 }),
+    parametro("limiar-automatico", "booleano", "true faz o limiar acompanhar o ruído de cada via nesta sessão; não combina com limiar-dbfs.", { obrigatorio: false }),
     parametro("perfil-audio", "enum", "Condicionamento do áudio para transcrição nesta sessão.", { obrigatorio: false, valores: PERFIS_AUDIO_PARAKEET }),
     parametro("filtro-detector", "enum", "Filtro opcional para detecção de fala nesta sessão.", { obrigatorio: false, valores: FILTROS_DETECTOR_FALA }),
   ];

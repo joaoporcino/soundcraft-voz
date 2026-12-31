@@ -4,7 +4,7 @@
  */
 export const MOTIVOS_DE_DUVIDA = Object.freeze([
   "acao_indefinida", "alvo_indefinido", "valor_indefinido", "confianca_baixa", "pedido_ambiguo",
-  "rotulo_ambiguo", "tipo_do_pedido_indefinido",
+  "rotulo_ambiguo", "tipo_do_pedido_indefinido", "pergunta_nao_reconhecida",
 ]);
 
 export const duvida = (motivo) => Object.freeze({ estado: "duvida", motivo });

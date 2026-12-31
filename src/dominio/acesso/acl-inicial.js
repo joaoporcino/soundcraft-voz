@@ -1,5 +1,6 @@
 import { ID_PAPEL_ADMINISTRADOR } from './perfis.js';
 import { TODOS_OS_EVENTOS } from './alcances.js';
+import { PERMISSOES_CONSULTA_NIVEL } from '../mesa/consulta-nivel.js';
 
 export const PERMISSOES_ENVIO = Object.freeze(['mute_envio_mesa', 'nivel_envio_mesa']);
 
@@ -65,6 +66,7 @@ export function regrasGeraisIniciais() {
   return [
     ...PERMISSOES_ENVIO.map(permissao => regra('musico', permissao, 'proprio_retorno')),
     ...PERMISSOES_ENVIO.map(permissao => regra('dirigente', permissao, 'qualquer')),
+    ...PERMISSOES_CONSULTA_NIVEL.map(({ permissao }) => regra('dirigente', permissao, 'qualquer')),
     ...GESTAO_DIRIGENTE.map(id => regra('dirigente', 'gestao_' + id, 'qualquer')),
     regra(ID_PAPEL_ADMINISTRADOR, 'todas', 'qualquer'),
   ];

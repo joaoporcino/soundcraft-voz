@@ -34,12 +34,35 @@ Ao criar uma sessão, `perfilAudio` aceita `original` (padrão), `ganho`, `ganho
 O perfil `adaptativo` é experimental e trata o trecho inteiro, nesta ordem:
 
 1. Passa-alta Butterworth de 2ª ordem (biquad) em 80 Hz, contra ronco de palco e vibração de pedestal, com atenuação nominal de 12,3 dB em 40 Hz.
-2. Normalização do trecho por um ganho único. O RMS é medido após o passa-alta, somente nos quadros de 20 ms acima do piso de ruído de −50 dBFS, para que as pausas não reduzam a média. O alvo é −20 dBFS e o ganho fica entre −6 dB e +24 dB. Sem quadro acima do piso, não há ganho.
+2. Normalização do trecho por um ganho único. O RMS é medido após o passa-alta, somente nos quadros de 20 ms a até 25 dB do nível superado por 10% deles e acima de −70 dBFS, para que as pausas não reduzam a média. Cada quadro conta no máximo 6 dB acima desse nível, para um estalo não esconder a fala. O alvo é −20 dBFS e o ganho fica entre −6 dB e +36 dB. Sem quadro acima do piso, não há ganho.
 3. Limite de pico em −1 dBFS, reduzindo o trecho inteiro. Um pico isolado pode deixar o RMS abaixo do alvo e a redução total abaixo de −6 dB.
 
-Os valores de 80 Hz, −50 dBFS, −20 dBFS, −6 dB, +24 dB e 20 ms são iniciais e precisam ser confirmados pelo comparativo com WAVs reais. O perfil preserva a taxa, o número de quadros e a via. O silêncio digital retorna `sem_fala` antes do condicionamento.
+Até 30/12/2026 o piso era fixo em −50 dBFS, e uma fala a −52 dBFS, como a observada na mesa, não recebia ganho. Os valores de 80 Hz, 25 dB, −70 dBFS, −20 dBFS, −6 dB, +36 dB e 20 ms são iniciais e precisam ser confirmados pelo comparativo com WAVs reais. O perfil preserva a taxa, o número de quadros e a via. O silêncio digital retorna `sem_fala` antes do condicionamento.
 
 O [comparativo local](../../../avaliacoes.md#comparação-offline-de-perfis-de-áudio) usa os mesmos WAVs nos quatro perfis e mantém o modelo pré-carregado em cada execução. Os resultados indicam desfechos, mudanças de transcrição em relação ao áudio original, acertos exatos para referências informadas e latência da chamada ao motor. A comparação exclui áudio, frases e transcrições da saída. Os perfis experimentais permanecem optativos.
+
+### Medição sintética de nível e ruído
+
+Em 30/12/2026, seis frases da voz Microsoft Maria a 48 kHz foram levadas a vários níveis em PCM16, com ruído rosa ou grave gerado. O erro é a fração de palavras trocadas, omitidas ou inseridas, sobre 45 palavras por condição, com o modelo INT8.
+
+| Condição | Original | `ganho` | `adaptativo` |
+| --- | --- | --- | --- |
+| −20 dBFS, sem ruído | 2% | 2% | 2% |
+| −52 dBFS, sem ruído | 4% | 4% | 2% |
+| −65 dBFS, sem ruído | 7% | 7% | 4% |
+| −52 dBFS, voz 20 dB acima do ruído rosa | 11% | 11% | 11% |
+| −52 dBFS, 10 dB acima | 11% | 16% | 7% |
+| −52 dBFS, 5 dB acima | 31% | 29% | 31% |
+| −52 dBFS, ruído grave 20 dB acima da voz | 7% | 4% | 4% |
+
+A coluna `adaptativo` já usa os valores desta seção; com o piso fixo de −50 dBFS, os erros a −65 dBFS e a 10 dB do ruído eram 9% e 11%. Diferenças de poucos pontos equivalem a uma ou duas palavras. As conclusões valem para este conjunto pequeno e sintético:
+
+- **O nível baixo, sozinho, quase não prejudica o reconhecimento.** O pré-processamento do modelo normaliza cada faixa do espectro, o que anula a maior parte de um ganho uniforme.
+- **A relação entre voz e ruído é o que decide.** O ganho por software não a melhora; aproximar o microfone, sim.
+- Uma redução de ruído por filtro de Wiener, testada com atenuação de 6, 12 e 18 dB, não trouxe ganho consistente e foi descartada.
+- **A perda maior ocorre antes, no detector.** Com fala a −52 dBFS, o limiar de −45 dBFS não entregou nenhuma das seis frases. Com −65 dBFS e ruído 10 dB abaixo da voz, os trechos não fecharam. O [limiar automático](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#ajuste-por-sessão) separou as seis em todas as condições medidas.
+
+Música, vazamento do PA, reverberação e a captura da mesa não foram medidos.
 
 ## Operações e falhas
 

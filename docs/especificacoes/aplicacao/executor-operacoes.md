@@ -51,6 +51,8 @@ Só a concessão de canal alcança a principal (master). `mute_envio_mesa` e `ni
 
 `ajustar_nivel`, `definir_mute` e `desfazer_ajuste` seguem o [contrato de execução do harness](../harness-interpretacao.md#execução-das-operações-genéricas). O executor escolhe a permissão de envio para AUX e a de canal para `principal`.
 
+A consulta `consultar_nivel`, com permissões próprias e o mesmo alvo, está em [leitura da mesa por voz](leitura-mesa-voz.md#consulta-de-nível-e-mute).
+
 ### O que encerra o desfazer
 
 A regra vale igual para nível, mute, processamentos e controles, por qualquer operação do catálogo. Cada operador tem um só ajuste a desfazer.
@@ -65,7 +67,7 @@ O executor normaliza o pedido, autoriza a leitura e solicita ao caso a preparaç
 
 ### Processamentos de canal
 
-Gate, compressor, de-esser e equalizador com passa-altas de um **canal de entrada** são operações do catálogo comum, expostas na CLI, na [tela Mesa do terminal](../interfaces/tui/especificacao.md#tui-06-mesa) e, os quatro ajustes, no harness para a [voz](../harness-interpretacao.md#processamentos-de-canal-por-voz). A consulta não é exposta ao harness. Barramentos, master, passa-baixas e os demais canais ficam fora deste recorte.
+Gate, compressor, de-esser e equalizador, com passa-altas (corte de graves) e passa-baixas (corte de agudos), de um **canal de entrada** são operações do catálogo comum, expostas na CLI, na [tela Mesa do terminal](../interfaces/tui/especificacao.md#tui-06-mesa) e, os quatro ajustes, no harness para a [voz](../harness-interpretacao.md#processamentos-de-canal-por-voz). A consulta não é exposta ao harness. Barramentos, master e os demais canais ficam fora deste recorte.
 
 | Operação e permissão | Campos do pedido |
 | --- | --- |
@@ -73,7 +75,7 @@ Gate, compressor, de-esser e equalizador com passa-altas de um **canal de entrad
 | `gate_canal_mesa` | `bypass`, `limiar-db`, `ataque-ms`, `retencao-ms`, `liberacao-ms`, `atenuacao-db` |
 | `compressor_canal_mesa` | `bypass`, `joelho-suave`, `limiar-db`, `razao`, `ataque-ms`, `liberacao-ms`, `ganho-db` |
 | `deesser_canal_mesa` | `ativo`, `frequencia-hz`, `limiar-db`, `razao` |
-| `eq_canal_mesa` | `bypass`, `hpf-frequencia-hz`, `hpf-inclinacao-db` e, nas bandas 1 a 4, `bandaN-frequencia-hz`, `bandaN-q`, `bandaN-ganho-db` |
+| `eq_canal_mesa` | `bypass`, `hpf-frequencia-hz`, `hpf-inclinacao-db`, `lpf-frequencia-hz`, `lpf-inclinacao-db` e, nas bandas 1 a 4, `bandaN-frequencia-hz`, `bandaN-q`, `bandaN-ganho-db` |
 
 Todo pedido leva `mesa` e `canal` (`canal-1` a `canal-24`). O ajuste exige ao menos um campo de um único processamento, com valor absoluto na unidade do nome. Unidade, faixa e passo vêm do [adapter](../integracoes/adapters/soundcraft-ui.md#porta-de-processamento-do-canal), junto com a leitura. O passo é a resolução aceita pelo sistema, e não uma quantização medida na mesa.
 

@@ -8,12 +8,13 @@ import { comMotivoDeDuvida, duvida } from "../../../dominio/voz/motivo-de-duvida
 import { rotuloComparavel } from "../../../dominio/voz/rotulo-comparavel.js";
 import { canaisDoVinculo } from "../acesso/index.js";
 import { montarLoteDoLaco } from "./apoio/lote-do-laco.js";
+import { acoesPropostas } from "./apoio/medicao-do-pedido.js";
 
 const APLICADO = "aplicado_simulado";
 const SAIDA_CANAL = "principal";
 
 /** Candidatos locais do piloto: as fontes como canais em uso, os AUX das pessoas e a principal. */
-function candidatosDoPiloto({ mesa, pessoas, fontes }, vinculo, mesaId = mesa.endereco) {
+export function candidatosDoPiloto({ mesa, pessoas, fontes }, vinculo, mesaId = mesa.endereco) {
   const aux = (numero) => alvoRestauracaoPiloto(mesa.endereco, { aux: numero }).saida;
   return {
     mesa: mesaId,
@@ -41,7 +42,7 @@ function numerarRepetidos(lista, tipo) {
 }
 
 /** Um alvo por canal ou AUX, mesmo quando o equipamento ou a saída é compartilhado. */
-function candidatosDoCadastro(banco, mesa, evento, proprios) {
+export function candidatosDoCadastro(banco, mesa, evento, proprios) {
   const { participantes, usosEquipamento } = banco.eventos.consultarEvento(evento);
   const pessoas = new Map(banco.pessoas.listarPessoas().map(({ id, nome }) => [id, nome]));
   const nomes = new Map(participantes.map(({ id, pessoa }) => [id, pessoas.get(pessoa)]));
@@ -97,9 +98,11 @@ async function comListasDaMesa(analise, { controle, catalogo, processamentos, me
 /** Os processamentos leem só o que não é oração de controle. */
 const restoDosControles = (controle, texto) => (controle?.temControle ? controle.restante : texto);
 
-async function planejarPiloto(contexto, { candidatos, processamentos, dito, citado, planejar, harness }) {
+async function planejarPiloto(contexto, {
+  candidatos, processamentos, texto, passo, dito, citado, planejar, harness, medicao, alvoEscolhido,
+}) {
   const {
-    conferirPlanoControle, conferirPlanoProcessamento,
+    conferirPlanoControle, conferirPlanoNivel, conferirPlanoProcessamento,
     ehAcaoDeControle, listaPendente, resolverListas, revelarNomes,
   } = harness;
   let controle = dito;
@@ -115,21 +118,32 @@ async function planejarPiloto(contexto, { candidatos, processamentos, dito, cita
     ...(controle?.ditos.length ? { controlesDitos: controle.ditos } : {}),
   };
   const comValores = { ...contexto, projecao: { ...contexto.projecao, ...ditos } };
+  medicao?.entrar("interpretacao");
   const plano = await planejar(comValores);
-  if (!citado || plano.estado !== "proposta") return plano;
-  // Canais pelos mesmos IDs opacos do plano, inclusive os que a pessoa não alcança nos processamentos.
-  const locais = new Map(candidatos.canais.map((canal) => [canal.id, canal]));
-  const canais = Object.entries(contexto.mapa.canais).map(([id, local]) => ({ ...locais.get(local), id }));
+  if (plano.estado !== "proposta") return plano;
+  medicao?.propor(acoesPropostas(plano.acoes, contexto.mapa));
+  medicao?.entrar("conferencia");
+  // Pelos IDs opacos do plano. O canal sem concessão entra com ID que nenhuma ação usa: dito, ele não pode sumir.
+  const opacos = new Map(Object.entries(contexto.mapa.canais).map(([id, local]) => [local, id]));
+  const canais = candidatos.canais.map((canal) => ({ ...canal, id: opacos.get(canal.id) ?? `sem-concessao:${canal.id}` }));
   if (controle && !conferirPlanoControle({ analise: controle, acoes: plano.acoes, mapa: contexto.mapa })) {
     return duvida("pedido_ambiguo");
   }
   const acoes = plano.acoes.filter((acao) => !ehAcaoDeControle(acao));
+  const divergencia = conferirPlanoNivel({
+    texto: restoDosControles(controle, texto), acoes, mapa: contexto.mapa, passo,
+    canais: alvoEscolhido ? harness.comApelido(candidatos.canais, alvoEscolhido) : candidatos.canais,
+    destinos: candidatos.destinos, proprio: candidatos.proprio,
+  });
+  if (divergencia) return duvida(divergencia);
+  if (!citado) return plano;
   if (!conferirPlanoProcessamento({ analise: citado, acoes, canais })) return duvida("pedido_ambiguo");
   return controle ? { ...plano, acoes: revelarNomes(controle, plano.acoes) } : plano;
 }
 
-export async function interpretarPedidoPiloto({ config, pessoa, vinculo: entrada, texto, sinal, pedidoId, mesaId, autorizarJev }, {
-  banco, processamentos, harness, montarContexto,
+export async function interpretarPedidoPiloto({ config, pessoa, vinculo: entrada, texto, sinal, pedidoId, mesaId, autorizarJev, medicao,
+  perguntarAlvo, alvoEscolhido }, {
+  banco, processamentos, harness, montarContexto, passo,
 }) {
   const vinculo = config ? config.pessoas.find(({ id }) => id === pessoa) : undefined;
   const atorEntrada = entrada?.ator?.tipo === "entrada" ? entrada.ator : undefined;
@@ -143,29 +157,45 @@ export async function interpretarPedidoPiloto({ config, pessoa, vinculo: entrada
     autorizarEnvio: (envio) => autorizarJev === true && envio.pedidoId === pedidoId,
   });
   let candidatos;
+  let alvos;
+  /** Sem o canal escolhido entre os concedidos, a escolha não vale mais. */
+  const conferirEscolhido = (contexto) => (contexto.valido && alvoEscolhido
+    && !Object.values(contexto.mapa.canais).includes(alvoEscolhido.id) ? { valido: false, erro: "nada_concedido" } : contexto);
+  // A resposta à pergunta do canal só restringe: o provedor recebe esse canal, e a ACL o projeta de novo.
+  const oferecidos = () => (alvoEscolhido
+    ? { ...candidatos, canais: candidatos.canais.filter(({ id }) => id === alvoEscolhido.id) } : candidatos);
   const escolha = await interpretarPedidoNoLaco({ texto, sinal }, {
     async projetar(pedido) {
+      medicao?.entrar("autorizacao");
       if (config && vinculo) {
         candidatos = candidatosDoPiloto(config, vinculo, mesaId);
-        return projetar({ pedido, ...candidatos });
+        return conferirEscolhido(await projetar({ pedido, ...oferecidos() }));
       }
       const contexto = await projetar({
         pedido, mesa: mesaId,
         projetarAlvos(evento, proprios) {
           candidatos = candidatosDoCadastro(banco, mesaId, evento, proprios);
-          return candidatos;
+          return oferecidos();
         },
       });
       if (contexto.valido && !candidatos.proprio && /\bmeu\s+retorno\b/i.test(pedido)) {
         return { valido: false, erro: "retorno_nao_vinculado" };
       }
-      return contexto;
+      return conferirEscolhido(contexto);
     },
-    planejar(contexto) {
+    async planejar(contexto) {
+      medicao?.entrar("analise_local");
       const proprio = config && vinculo ? vinculo.aux_retorno : candidatos.proprio && Number(candidatos.proprio.slice(4));
       const dito = controles ? harness.analisarPedidoControle(texto, { canais: candidatos.canais, proprio }) : undefined;
       const citado = processamentos && harness.analisarPedidoProcessamento(restoDosControles(dito, texto));
-      return planejarPiloto(contexto, { candidatos, processamentos, dito, citado, planejar, harness });
+      const plano = await planejarPiloto(contexto, {
+        candidatos, processamentos, texto, passo, dito, citado, planejar, harness, medicao, alvoEscolhido,
+      });
+      if (perguntarAlvo && !alvoEscolhido && plano.estado === "duvida" && !dito?.temControle) {
+        alvos = harness.alvosAmbiguos({ texto, motivo: plano.motivo, contexto, passo,
+          canais: candidatos.canais, destinos: candidatos.destinos, proprio: candidatos.proprio });
+      }
+      return plano;
     },
   });
   if (escolha.motivo === "retorno_nao_vinculado") {
@@ -175,7 +205,8 @@ export async function interpretarPedidoPiloto({ config, pessoa, vinculo: entrada
     };
   }
   if (!escolha.comando) {
-    return escolha.motivo === "nada_concedido" ? { ...escolha, ...pelaEtapa() } : escolha;
+    if (escolha.motivo === "nada_concedido") return { ...escolha, ...pelaEtapa() };
+    return alvos && escolha.estado === "duvida" ? { ...escolha, alvos } : escolha;
   }
   return { ...escolha, comando: {
     ...escolha.comando, pedidoId, consentimentoId, via: `usb-${via}`, operacoesMesa, acl, pelaEtapa,
@@ -207,7 +238,7 @@ function desfecho(fila, acoes) {
   const parada = fila.parou_em;
   const falha = acoes.find((acao) => acao.posicao === parada?.posicao && acao.estado !== APLICADO);
   if (falha) return { estado: falha.estado, ...(falha.motivo && { motivo: falha.motivo }) };
-  if (fila.estado === "cancelado") return { estado: "cancelado" };
+  if (fila.estado === "cancelado") return { estado: "cancelado", ...(parada?.erro && { motivo: parada.erro }) };
   if (fila.estado === "invalido") return { estado: "invalido", motivo: fila.erro };
   if (parada?.etapa === "autorizacao") return { estado: "contexto_obsoleto" };
   return { estado: parada?.erro ?? "falha" };

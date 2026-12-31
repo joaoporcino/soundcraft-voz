@@ -1,5 +1,6 @@
 import { alcancesDoAlvo, TODOS_OS_EVENTOS } from '../../dominio/acesso/alcances.js';
 import { ehEquipamentoMesa } from '../../dominio/instalacao/conexao-mesa.js';
+import { CONSULTAR_NIVEL, PERMISSOES_CONSULTA_NIVEL } from '../../dominio/mesa/consulta-nivel.js';
 import { ALVOS_CONTROLE } from '../../dominio/mesa/controle-mesa.js';
 import { ehTerminalLocal } from '../casos-de-uso/acesso/index.js';
 import { criarCatalogoOperacoesMesa } from './catalogo-operacoes-mesa.js';
@@ -15,6 +16,9 @@ export const CAMPOS_CONSULTA_VOZ = Object.freeze({
   equipamento: Object.freeze(['id', 'nome', 'tipo', 'ativo']),
   evento: Object.freeze(['id', 'nome']),
   etapa: Object.freeze(['id', 'nome']),
+  ocorrencia: Object.freeze(['inicio', 'fim']),
+  vinculo_entrada: Object.freeze(['entrada', 'canal']),
+  vinculo_retorno: Object.freeze(['auxiliares']),
 });
 
 /** Dados usados em filtros ou no nome derivado legado; não ampliam a projeção das consultas. */
@@ -31,6 +35,8 @@ function permissaoDeMesa({ id, descricao, alvoAcl }) {
 export function permissoesDaAcl(cadastros) {
   return [
     ...criarCatalogoOperacoesMesa().filter(item => item.alvoAcl).map(permissaoDeMesa),
+    ...PERMISSOES_CONSULTA_NIVEL.map(({ permissao, alvo, descricao }) => (
+      { ...permissaoDeMesa({ id: permissao, descricao, alvoAcl: alvo }), casoDeUso: CONSULTAR_NIVEL })),
     ...cadastros.map(({ id, descricao }) => ({
       permissao: 'gestao_' + id, casoDeUso: id, descricao, alcances: ['qualquer'],
     })),

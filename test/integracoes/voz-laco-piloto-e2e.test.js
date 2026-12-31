@@ -98,10 +98,35 @@ test("o pedido da via vinculada ajusta e desfaz no próprio AUX, sem dados locai
 
 test("duas ações do plano executam na ordem", async (t) => {
   const c = await preparar(t);
-  const { resultado, corpos } = await c.falar([...AUMENTAR, ...MUTAR, ...FIM]);
+  const { resultado, corpos } = await c.falar([...AUMENTAR, ...MUTAR, ...FIM], { frase: "aumenta cinco no violão e muta ele" });
   assert.equal(resultado.estado, "aplicado_simulado");
   assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL}^0.55`, `3:::SETD^${MUTE}^1`]);
   assert.equal(corpos.length, 5);
+});
+
+test("NIVEL-MUTE-CONFERIDO: plano trocado pelo intérprete termina em dúvida sem ler nem escrever na mesa", async (t) => {
+  const c = await preparar(t);
+  const nivel = (extra) => [operacao("ajustar_nivel"), ajuste(extra), ...FIM];
+  const mute = (estado) => [operacao("definir_mute"), resposta({ destino: "d1", canal: "c1", estado }), ...FIM];
+  for (const [frase, roteiro] of [
+    ["coloca o violão em 40", nivel({ direcao: "definir", quantidade: "90" })],
+    ["aumenta cinco no violão", nivel({ direcao: "diminuir" })],
+    ["não aumenta o violão", nivel()],
+    ["aumenta cinco no teclado", nivel()],
+    ["aumenta cinco no violão no master", nivel()],
+    ["muta o violão", mute("liberar")],
+    ["silencia tudo menos o violão", mute("silenciar")],
+    ["aumenta cinco no violão e muta ele", nivel()],
+    ["aumenta cinco no violão", [operacao("desfazer_ajuste"), ...FIM]],
+  ]) {
+    const { resultado } = await c.falar(roteiro, { frase });
+    assert.equal(resultado.estado, "duvida", frase);
+  }
+  assert.deepEqual(c.chamadas, []);
+  assert.deepEqual(c.simulador.comandos, []);
+  const certo = await c.falar(nivel({ direcao: "definir", quantidade: "40" }), { frase: "coloca o violão em 40" });
+  assert.equal(certo.resultado.estado, "aplicado_simulado");
+  assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL}^0.4`]);
 });
 
 test("via sem vínculo, falta de autorização e pessoa sem concessão não chamam o Jev nem a mesa", async (t) => {
@@ -151,7 +176,7 @@ test("perda de confirmação interrompe o plano com uma única emissão", async 
     ...porta,
     async aplicarNivel(pedido) { await porta.aplicarNivel(pedido); return "resultado_desconhecido"; },
   }) });
-  const { resultado, corpos } = await c.falar([...AUMENTAR, ...MUTAR, ...FIM]);
+  const { resultado, corpos } = await c.falar([...AUMENTAR, ...MUTAR, ...FIM], { frase: "aumenta cinco no violão e muta ele" });
   assert.equal(resultado.estado, "resultado_desconhecido");
   assert.deepEqual(resultado.acoes, [{ posicao: 1, operacao_id: "ajustar_nivel", estado: "resultado_desconhecido" }]);
   assert.equal(corpos.length, 5);

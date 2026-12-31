@@ -16,9 +16,11 @@ PICO_MAXIMO = 10 ** (-1 / 20)
 # Valores iniciais do perfil adaptativo, a confirmar com WAVs reais (ver contrato do adapter).
 CORTE_PASSA_ALTA_HZ = 80
 RMS_ALVO_DBFS = -20
-PISO_RUIDO_DBFS = -50
+PISO_RUIDO_DBFS = -70
+FAIXA_FALA_DB = 25
+FOLGA_ESTALO_DB = 6
 GANHO_MINIMO_DB = -6
-GANHO_MAXIMO_DB = 24
+GANHO_MAXIMO_DB = 36
 QUADRO_NIVEL_S = 0.020
 ARQUIVOS_MODELO = (
     "encoder-model.int8.onnx",
@@ -112,18 +114,22 @@ def passa_alta(amostras, taxa):
 
 
 def ganho_adaptativo(amostras, taxa):
-    """Ganho linear até o alvo, medido só nos quadros acima do piso de ruído."""
+    """Ganho linear até o alvo, medido só nos quadros de fala; um estalo isolado pesa pouco."""
     import numpy as np
 
     quadro = round(QUADRO_NIVEL_S * taxa)
-    energia = 0.0
-    contagem = 0
+    medidas = []
     for inicio in range(0, len(amostras), quadro):
         trecho = amostras[inicio:inicio + quadro]
-        soma = float(np.dot(trecho, trecho))
-        if soma / len(trecho) > 10 ** (PISO_RUIDO_DBFS / 10):
-            energia += soma
-            contagem += len(trecho)
+        medidas.append((float(np.dot(trecho, trecho)), len(trecho)))
+    niveis = sorted(soma / tamanho for soma, tamanho in medidas)
+    # O nível superado por 10% dos quadros representa a fala forte, e não o quadro de um estalo.
+    forte = niveis[int(len(niveis) * 0.9)]
+    piso = max(10 ** (PISO_RUIDO_DBFS / 10), forte * 10 ** (-FAIXA_FALA_DB / 10))
+    teto = forte * 10 ** (FOLGA_ESTALO_DB / 10)
+    fala = [(soma, tamanho) for soma, tamanho in medidas if soma / tamanho > piso]
+    energia = sum(min(soma, teto * tamanho) for soma, tamanho in fala)
+    contagem = sum(tamanho for _, tamanho in fala)
     if not contagem:
         return 1.0
     ganho_db = RMS_ALVO_DBFS - 10 * math.log10(energia / contagem)

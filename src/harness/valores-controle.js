@@ -21,12 +21,12 @@ const VERBOS = [LIGAR, DESLIGAR, POR, RELATIVO, SILENCIAR, LIBERAR, MOVER, INVER
   "(?:inclui|inclua|seleciona|selecione|marca|marque|desmarca|desmarque|renomeia|renomeie)",
   "(?:toca|toque|pausa|pause|grava|gravar|inicia|inicie|comeca|comece|encerra|encerre|carrega|carregue|troca|troque)",
 ].join("|");
-const VERBO = new RegExp(`^(?:${VERBOS})$`);
+export const VERBO = new RegExp(`^(?:${VERBOS})$`);
 
 /** "para" é preposição: só é verbo de parar diante do que se para. */
 const PARADA = /^(?:para|pare) (?:(?:o|a) )?(?:player|multipista|gravacao|de gravar)\b/;
 const PALAVRA_DE_CONTROLE = /\b(phantom|fantasma|solo|pan|panorama|polaridade|fase|inversao|inverte|inverta|inverter|desinvert\w*|ganho|atraso|delay|efeitos?|fx|grupo|bpm|parametros?|pre-fader|pos-fader|reverb|chorus|room|centraliz\w*)\b|\b(automix|dim|grafico|nome|renomei\w*|matriz|aleatori\w*|shuffle|player|multipista|digitech|pre-processamento|pos-processamento|playlist|faixa|snapshot|cue|soundcheck|gravacao|gravar|grava|2 pistas)\b|@grupo|@fx/;
-const PROCESSAMENTO = /\b(gate|porta de ruido|compressor|compressao|de-?ess?er|de esser|equalizador|equalizacao|eq|banda|passa[- ]?altas?|hpf|low[- ]?cut|razao|limiar|threshold)\b/;
+const PROCESSAMENTO = /\b(gate|porta de ruido|compressor|compressao|de-?ess?er|de esser|equalizador|equalizacao|eq|banda|passa-(?:altas|baixas)|cort\w+ (?:(?:o|os|de|do|dos) )?(?:graves?|agudos?)|razao|limiar|threshold)\b/;
 
 const FX = de("@fx");
 const PHANTOM = `${ARTIGO}phantom(?: power)?(?: (?:de )?48(?: (?:v|volts))?)? ${CANAL}`;
@@ -109,7 +109,7 @@ function oracoes(pedido) {
 }
 
 /** Troca cada alvo dito por um marcador e devolve os alvos; alvo repetido do mesmo tipo é incerto. */
-function alvosDaOracao(oracao, { nomes, porNumero, proprio }) {
+export function alvosDaOracao(oracao, { nomes, porNumero, proprio }) {
   const achados = { canal: [], aux: [], fx: [], grupo: [], matriz: [], principal: [], sub: [] };
   const marcar = (tipo, valor) => {
     achados[tipo].push(valor);
@@ -138,7 +138,7 @@ function alvosDaOracao(oracao, { nomes, porNumero, proprio }) {
 const escapar = (texto) => texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Nomes dos canais, do maior para o menor, como aparecem na fala normalizada. */
-function nomesDosCanais(canais) {
+export function nomesDosCanais(canais) {
   return canais.flatMap(({ id, rotulo }) => rotulo.split(" ou ")
     .map((nome) => ({ id, fala: converterNumeros(separar(normalizarFala(nome))).join(" ") })))
     .filter(({ fala }) => fala)

@@ -248,7 +248,7 @@ def rms_dbfs(amostras):
 
 
 @pytest.mark.parametrize("taxa", TAXAS)
-@pytest.mark.parametrize("nivel", [-40, -30, -20, -16])
+@pytest.mark.parametrize("nivel", [-55, -52, -50, -40, -30, -20, -16])
 def test_adaptativo_leva_o_trecho_ao_alvo(taxa, nivel):
     amostras = seno(1000, nivel, taxa)
     copia = amostras.copy()
@@ -259,9 +259,9 @@ def test_adaptativo_leva_o_trecho_ao_alvo(taxa, nivel):
     assert np.array_equal(amostras, copia)
 
 
-def test_adaptativo_limita_o_ganho_entre_menos_6_e_mais_24_db():
-    baixo = worker.aplicar_perfil(seno(1000, -47), 16000, "adaptativo")
-    assert rms_dbfs(baixo) == pytest.approx(-47 + 24, abs=0.1)
+def test_adaptativo_limita_o_ganho_entre_menos_6_e_mais_36_db():
+    baixo = worker.aplicar_perfil(seno(1000, -65), 16000, "adaptativo")
+    assert rms_dbfs(baixo) == pytest.approx(-65 + 36, abs=0.1)
     alto = worker.aplicar_perfil(seno(1000, -6), 16000, "adaptativo")
     assert rms_dbfs(alto) == pytest.approx(-6 - 6, abs=0.1)
 
@@ -274,9 +274,24 @@ def test_adaptativo_ignora_pausas_na_medida_do_nivel():
 
 @pytest.mark.parametrize("taxa", TAXAS)
 def test_adaptativo_atenua_40_hz_com_o_passa_alta(taxa):
-    # -47 dBFS atenuado pelo filtro fica abaixo do piso: não há normalização.
-    saida = worker.aplicar_perfil(seno(40, -47, taxa), taxa, "adaptativo")
-    assert rms_dbfs(saida) == pytest.approx(-47 - 12.3, abs=0.2)
+    # -60 dBFS atenuado pelo filtro fica abaixo do piso: não há normalização.
+    saida = worker.aplicar_perfil(seno(40, -60, taxa), taxa, "adaptativo")
+    assert rms_dbfs(saida) == pytest.approx(-60 - 12.3, abs=0.2)
+
+
+def test_adaptativo_nao_conta_o_ruido_das_pausas_no_nivel():
+    amostras = np.concatenate([seno(1000, -65, segundos=3), seno(1000, -35)])
+    saida = worker.aplicar_perfil(amostras, 16000, "adaptativo")
+    assert rms_dbfs(saida[48000:]) == pytest.approx(-20, abs=0.1)
+
+
+def test_adaptativo_mede_a_fala_apesar_de_um_estalo():
+    amostras = seno(1000, -52, segundos=3)
+    amostras[16000:16320] += seno(1000, -20, segundos=0.02)
+    saida = worker.aplicar_perfil(amostras, 16000, "adaptativo")
+    ganho = rms_dbfs(saida[32000:]) + 52
+    assert 15 < ganho < 32.1
+    assert np.max(np.abs(saida)) <= 10 ** (-1 / 20) + 1e-6
 
 
 def test_adaptativo_respeita_o_pico_de_menos_1_dbfs():
@@ -289,9 +304,9 @@ def test_adaptativo_respeita_o_pico_de_menos_1_dbfs():
 def test_adaptativo_nao_amplifica_silencio_nem_ruido_abaixo_do_piso():
     silencio = np.zeros(16000, dtype=np.float32)
     assert np.array_equal(worker.aplicar_perfil(silencio, 16000, "adaptativo"), silencio)
-    ruido = seno(1000, -60)
+    ruido = seno(1000, -75)
     saida = worker.aplicar_perfil(ruido, 16000, "adaptativo")
-    assert rms_dbfs(saida) == pytest.approx(-60, abs=0.1)
+    assert rms_dbfs(saida) == pytest.approx(-75, abs=0.1)
 
 
 @pytest.mark.parametrize("taxa", TAXAS)

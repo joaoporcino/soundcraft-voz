@@ -69,6 +69,8 @@ O comando `registro consultar [--evento ID] [--pedido ID] [--resultado ESTADO] [
 
 Com `--somente-leitura`, a consulta não altera o arquivo e responde conforme a [leitura sem escrita](../../dominio/analise/registro-operacional.md#consulta-e-análise), a mesma da [tela de pedidos de voz](../tui/especificacao.md#pedidos-de-voz).
 
+`registro comandos consultar [--evento ID] [--pedido ID] [--grupo GRUPO] [--de UTC] [--ate UTC] [--json]` e `registro comandos resumir [--evento ID] [--de UTC] [--ate UTC] [--json]` leem o [registro de comandos de voz](../../aplicacao/avaliacao-comandos-voz.md#registro-de-comandos), sem alterar o arquivo. Sem histórico configurado, respondem `historico_desligado` com código 1.
+
 Os comandos `instalacao conexao consultar` e `instalacao conexao salvar` usam o [cadastro de conexão](../../dominio/instalacao/conexao-mesa.md#administração-e-leitura-pela-cli). A leitura `observar --mesa ID` resolve o endereço pelo cadastro.
 
 Os comandos `instalacao vinculo consultar --mesa ID`, `instalacao vinculo definir --mesa ID --equipamento ID --porta CODIGO [--entrada N] [--canal N] --revisao N` e `instalacao vinculo remover --mesa ID --equipamento ID --porta CODIGO --revisao N` usam o [vínculo com a entrada da mesa](../../dominio/instalacao/vinculo-entrada.md#operações).
@@ -119,12 +121,12 @@ Nas sessões `simular-sessao` e `controlar-retorno`, a entrada JSONL `restaurar`
 
 `voz escutar` publica o evento `patch_mesa` com os avisos da [conferência do patch salvo](../../dominio/mesa/roteamento-mesa.md#conferência-do-patch-salvo). O aviso não encerra nem suspende a escuta e não muda o código de saída.
 
-Tanto `voz escutar` quanto `voz testar` aceitam `--limiar-dbfs` (número entre −90 e 0), `--perfil-audio` (`original`, `ganho`, `ganho-compressao` ou `adaptativo`) e `--filtro-detector` (`nenhum` ou `passa-altas`). Quando informados, substituem os ajustes de ambiente somente para essa sessão. O limiar e o filtro opcional alteram a detecção de fala; o perfil atua depois dela. Nenhum altera a mesa ou o driver.
+Tanto `voz escutar` quanto `voz testar` aceitam `--limiar-dbfs` (número entre −90 e 0) ou `--limiar-automatico true`, `--perfil-audio` (`original`, `ganho`, `ganho-compressao` ou `adaptativo`) e `--filtro-detector` (`nenhum` ou `passa-altas`). Quando informados, substituem os ajustes de ambiente somente para essa sessão. O limiar e o filtro opcional alteram a detecção de fala; o perfil atua depois dela. Nenhum altera a mesa ou o driver.
 
 Por exemplo, para testar uma entrada fraca sem enviar pedidos ao intérprete:
 
 ```powershell
-npm run soundcraft -- voz testar --limiar-dbfs -60 --filtro-detector passa-altas --perfil-audio ganho
+npm run soundcraft -- voz testar --limiar-automatico true --perfil-audio adaptativo
 ```
 
 Um limiar mais negativo pode detectar mais ruído; o filtro experimental reduz graves e também pode atenuar a fala. Avalie os resultados no ambiente de uso.
@@ -134,6 +136,8 @@ A mesa ativa com conexão `fork-fixado` vem do cadastro. Sem conexão, `mesa_sem
 A consulta e a ficha mostram o cadastro e os valores efetivos. Confira Configurações da instalação para `configuracao_voz_incompleta` (lista `faltam`) ou `configuracao_voz_invalida` (lista `invalidos`). A credencial vem do cofre, com a variável como alternativa só na ausência da entrada. A falta retorna `credencial_jev_ausente` e a falha do cofre retorna `cofre_indisponivel`.
 
 Na forma legível, cada pedido aparece como foi entendido antes de ir ao intérprete, só na tela; com `--json` o texto não sai. Com `--encerramento explicito`, diga a expressão de fim cadastrada para concluir, mesmo após pausas longas. A escuta automática é o padrão.
+
+Quando só falta saber de qual canal se fala, a forma legível [pergunta](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#pergunta-do-canal): “Pedido de PESSOA, via N. Qual Voz: 1 Voz guia, 2 Voz apoio? Digite o número e Enter; outra resposta desiste.”. A resposta vale para a pergunta aberta, uma vez, por até 20 s; o que foi digitado antes dela é descartado. Outra resposta, o prazo ou um novo pedido encerram a pergunta, e o pedido sai em dúvida. A pergunta só existe com entrada e saída em terminal interativo. Com `--json` ou redirecionamento, o pedido termina em dúvida, sem esperar, e nenhum evento traz as opções. `voz testar` e `voz residente simular` não perguntam.
 
 Quando uma ação administrativa exigir confirmação, a CLI apresenta posição, operação e parâmetros resolvidos e solicita “confirmo” ou “cancelo” pela mesma via do pedido. No modo JSON, o evento `confirmacao_solicitada` contém esses mesmos campos; a resposta é verificada localmente. A confirmação não concede acesso. A disponibilidade depende da implementação da operação e de sua autorização específica.
 
@@ -152,7 +156,7 @@ soundcraft mesa canal processamentos --mesa ui --canal canal-1
 soundcraft mesa canal gate --mesa ui --canal canal-1 [--bypass true|false] [--limiar-db N] [--ataque-ms N] [--retencao-ms N] [--liberacao-ms N] [--atenuacao-db N]
 soundcraft mesa canal compressor --mesa ui --canal canal-1 [--bypass] [--joelho-suave] [--limiar-db] [--razao] [--ataque-ms] [--liberacao-ms] [--ganho-db]
 soundcraft mesa canal de-esser --mesa ui --canal canal-1 [--ativo] [--frequencia-hz] [--limiar-db] [--razao]
-soundcraft mesa canal eq --mesa ui --canal canal-1 [--bypass] [--hpf-frequencia-hz] [--hpf-inclinacao-db] [--banda1-frequencia-hz] [--banda1-q] [--banda1-ganho-db] ... [--banda4-ganho-db]
+soundcraft mesa canal eq --mesa ui --canal canal-1 [--bypass] [--hpf-frequencia-hz] [--hpf-inclinacao-db] [--lpf-frequencia-hz] [--lpf-inclinacao-db] [--banda1-frequencia-hz] [--banda1-q] [--banda1-ganho-db] ... [--banda4-ganho-db]
 ```
 
 Cada ajuste exige ao menos um campo. A composição resolve `--mesa` pela [conexão cadastrada](../../dominio/instalacao/conexao-mesa.md#administração-e-leitura-pela-cli) e, neste recorte, só abre endereço em loopback, como o do `npm run mesa-simulada`. O pedido usa a identidade do [terminal local](../../dominio/acesso/gestao-acesso.md#terminal-local-é-administrador). `consultado`, `aplicado_simulado` e `sem_alteracao` concluem com 0; os demais resultados, com 1. `mesa desfazer` só alcança ajustes feitos pelo mesmo processo, então uma invocação nova responde `sem_ajuste_para_desfazer`.

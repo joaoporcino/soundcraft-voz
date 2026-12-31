@@ -360,7 +360,8 @@ Usa o par de [conexões compartilhadas](#conexões-compartilhadas) da mesa.
 | `liberacao-ms` | ms | 5 a 2000 no gate, 10 a 2000 no compressor | 0,1 |
 | `frequencia-hz` (de-esser) | Hz | 2000 a 15000 | 1 |
 | `hpf-frequencia-hz` | Hz | 20 a 1000 | 1 |
-| `hpf-inclinacao-db` | dB por oitava | 12, 24 ou 36 | — |
+| `hpf-inclinacao-db` e `lpf-inclinacao-db` | dB por oitava | 12, 24 ou 36 | — |
+| `lpf-frequencia-hz` | Hz | 1000 a 22050 | 1 |
 | `bandaN-frequencia-hz` | Hz | 20 a 22050 | 1 |
 | `bandaN-q` | Q | 0,05 a 15 | 0,01 |
 | `bandaN-ganho-db` | dB | -20 a 20 | 0,1 |

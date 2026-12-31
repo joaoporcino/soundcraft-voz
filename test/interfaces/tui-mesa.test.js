@@ -184,6 +184,18 @@ test('sem confirmação da mesa o resultado é desconhecido e nada é reenviado'
   assert.deepEqual(await c.escritas(), ['3:::SETD^i.0.gate.thresh^0.5']);
 });
 
+test('LEITURA-MESA-NIVEL: a tela consulta o nível e o mute do canal sem escrever', async (t) => {
+  const c = await preparar(t, { sobrescritas: { 'i.0.mix': 0.62, 'i.0.mute': 1 } });
+  const app = await abrir(c.porta);
+  await operacao(app, 'nivel consultar', /NIVEL CONSULTAR/);
+  await escolherCanal1(app);
+  await app.ir(/ESCOLHER DESTINO[\s\S]*Principal\s+master[\s\S]*AUX 1/, ENTER);
+  await app.ir(/Destino \*\s+Principal · master/, ENTER);
+  await app.ver(/> \[Enviar\]/);
+  await app.ir(/nivel: 62[\s\S]*mute: sim/, ENTER);
+  assert.deepEqual(await c.escritas(), []);
+});
+
 test('o nível ajustado pela tela chega à mesa simulada e é desfeito por uma tecla', async (t) => {
   const c = await preparar(t, { sobrescritas: { 'i.0.mix': 0.5 } });
   const app = await abrir(c.porta);

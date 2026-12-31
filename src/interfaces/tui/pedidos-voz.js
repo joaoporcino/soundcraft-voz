@@ -5,6 +5,7 @@ import { useConsulta, useOperacoes } from "./contexto.js";
 import { classificar, limpar } from "./desfechos.js";
 
 const OPERACAO = "historico_consultar_piloto";
+const RESUMIR = "comandos_voz_resumir";
 export const LIMITE_PEDIDOS = 200;
 /** Contexto reservado dos pedidos feitos sem evento; não aparece em `evento_listar`. */
 const EVENTO_PADRAO = "evento-padrao";
@@ -23,6 +24,7 @@ const MOTIVOS = {
   valor_indefinido: "faltou o valor", confianca_baixa: "o pedido não foi entendido com segurança",
   pedido_ambiguo: "o que foi entendido não bateu com o que foi dito", rotulo_ambiguo: "há dois alvos com o mesmo nome",
   tipo_do_pedido_indefinido: "não ficou claro se era som ou cadastro",
+  pergunta_nao_reconhecida: "não entendi a pergunta sobre a mesa",
   referencia_ambigua: "o nome dito serve para mais de um cadastro",
   referencia_invalida: "o cadastro citado não foi encontrado",
   resultado_desconhecido: "não se sabe se a gravação aconteceu; confira o cadastro antes de repetir",
@@ -133,7 +135,8 @@ function Lista(props) {
 
   return h(ListaCadastro, {
     ...props, titulo: "PEDIDOS DE VOZ", registros: itens, vazio: "Nenhum pedido guardado neste evento.",
-    atalhos: { e: escolher, r: recarregar }, legenda: "e: outro evento · r: recarregar · ",
+    atalhos: { e: escolher, r: recarregar, s: () => props.abrir("pedidos-resumo", { evento: resposta.evento }) },
+    legenda: "s: resumo dos comandos · e: outro evento · r: recarregar · ",
     complemento: h(Box, { flexDirection: "column" },
       h(Text, null, `Evento: ${limpar(nome("evento", resposta.evento))}`),
       fora ? h(Text, null, `Há mais ${fora} pedidos antigos; aparecem os ${LIMITE_PEDIDOS} mais recentes.`) : null,
@@ -208,13 +211,62 @@ function linhasDoPedido(registro, nome, descrever) {
     ...(posterior === undefined ? [] : [["Nível depois", `${posterior} pontos`]])];
 }
 
-/** O que a lista trouxe, com nomes no lugar dos IDs; rola quando não cabe. */
+const GRUPOS = { atendido: "Atendidos", parcial: "Atendidos em parte", nao_entendido: "Não entendidos",
+  recusado: "Recusados", falhou: "Falharam", desconhecido: "Sem confirmação" };
+const TEMPOS = { transcricao: "Transcrição", interpretacao: "Interpretação", execucao: "Execução", total: "Total depois da fala" };
+const ETAPAS = { escuta: "escuta", tipo: "escolha entre som e cadastro", analise_local: "análise da frase",
+  interpretacao: "interpretação", conferencia: "conferência com a frase", autorizacao: "permissão", execucao: "execução" };
+const segundos = (ms) => `${(ms / 1000).toFixed(1).replace(".", ",")} s`;
+const doMaior = (totais) => Object.entries(totais).sort(([, a], [, b]) => b - a);
+
+/** O resumo em linhas; `atendido` diz o que a mesa recebeu, não o que a pessoa queria. */
+function linhasDoResumo({ pedidos, grupos, indicios, nao_atendidos: perdidos, operacoes, tempos_ms: tempos, chamadas, escutas }, descrever) {
+  if (!pedidos && !escutas.total) return ["Nenhum comando registrado neste evento.", "O registro começa na próxima escuta."];
+  const secao = (titulo, linhas) => (linhas.length ? ["", titulo, ...linhas] : []);
+  const semPalavra = escutas.contadores.sem_palavra;
+  return [
+    ["Pedidos", String(pedidos)], ...doMaior(grupos).filter(([, total]) => total).map(([grupo, total]) => [GRUPOS[grupo], String(total)]),
+    ...(indicios.desfeito ? [["Desfeitos logo depois", String(indicios.desfeito)]] : []),
+    ...(indicios.repetido ? [["Repetidos logo depois", String(indicios.repetido)]] : []),
+    "Atendido: a mesa recebeu o que foi entendido. Não prova que era o que a pessoa queria.",
+    ...secao("POR QUE NÃO FORAM ATENDIDOS", doMaior(perdidos.motivos)
+      .map(([motivo, total]) => `${total} × ${emPalavras(MOTIVOS, motivo)}`)),
+    ...secao("ONDE PARARAM", doMaior(perdidos.etapas).map(([etapa, total]) => `${total} × ${emPalavras(ETAPAS, etapa)}`)),
+    ...secao("COMANDOS IDENTIFICADOS", Object.entries(operacoes).map(([id, { concluida = 0, ...outros }]) => (
+      `${descrever(id)} ${concluida} de ${concluida + Object.values(outros).reduce((a, b) => a + b, 0)} concluídos`))),
+    ...secao("TEMPO (METADE DOS PEDIDOS · 9 EM CADA 10)", Object.entries(TEMPOS).filter(([etapa]) => tempos[etapa])
+      .map(([etapa, rotulo]) => `${rotulo}: até ${segundos(tempos[etapa].mediana)} · até ${segundos(tempos[etapa].p90)}`)),
+    ...secao("JEV", chamadas.total ? [`${chamadas.total} chamadas, ${chamadas.com_falha} com falha`] : []),
+    ...secao("ESCUTAS ENCERRADAS", escutas.total
+      ? [`${escutas.total} escutas${semPalavra ? `; ${semPalavra} falas sem a palavra de aviso` : ""}`] : []),
+  ];
+}
+
+function Resumo({ ativo, params: { evento }, voltar }) {
+  const { operacao } = useOperacoes();
+  const { resposta, recarregar } = useConsulta(RESUMIR, { evento });
+  if (resposta?.estado !== "consultado") {
+    return h(Explicacao, { ativo, voltar, recarregar }, resposta
+      ? h(Mensagem, { tipo: "erro", texto: "Não foi possível ler o resumo dos comandos." }) : h(Text, null, "Carregando…"));
+  }
+  const ignoradas = resposta.linhas_ignoradas;
+  const linhas = linhasDoResumo(resposta.resumo, (id) => operacao(id)?.descricao ?? id.replaceAll("_", " "));
+  return h(Rolagem, { ativo, voltar, titulo: "RESUMO DOS COMANDOS", linhas: ignoradas
+    ? [`AVISO: linhas do histórico que não puderam ser lidas: ${ignoradas}.`, ...linhas] : linhas });
+}
+
+/** O que a lista trouxe, com nomes no lugar dos IDs. */
 function Detalhe({ ativo, params: { registro }, voltar }) {
   const { operacao } = useOperacoes();
-  const { linhas: altura, moldura } = useLayout();
-  const [topo, setTopo] = useState(0);
   const nome = useNomes();
   const linhas = linhasDoPedido(registro, nome, (id) => operacao(id)?.descricao ?? id.replaceAll("_", " "));
+  return h(Rolagem, { ativo, voltar, titulo: "PEDIDO", linhas });
+}
+
+/** Linhas de leitura; rola quando não cabe. */
+function Rolagem({ ativo, voltar, titulo, linhas }) {
+  const { linhas: altura, moldura } = useLayout();
+  const [topo, setTopo] = useState(0);
   const janela = Math.max(3, altura - (moldura ? 8 : 6));
   const ultimo = Math.max(0, linhas.length - janela);
   const inicio = Math.min(topo, ultimo);
@@ -226,7 +278,7 @@ function Detalhe({ ativo, params: { registro }, voltar }) {
   }, { isActive: ativo });
 
   return h(Tela, { teclas: ultimo ? "Setas: rolar · Esc: voltar" : "Esc: voltar" },
-    h(Quadro, { titulo: "PEDIDO" },
+    h(Quadro, { titulo },
       inicio > 0 ? h(Text, null, `… ${inicio} linhas acima`) : null,
       h(Dados, { linhas: linhas.slice(inicio, inicio + janela) }),
       inicio < ultimo ? h(Text, null, `… ${ultimo - inicio} linhas abaixo`) : null));
@@ -234,5 +286,5 @@ function Detalhe({ ativo, params: { registro }, voltar }) {
 
 /** TUI-07: pedidos já feitos, somente leitura. */
 export const TELAS_PEDIDOS_VOZ = Object.freeze({
-  pedidos: Lista, "pedidos-detalhe": Detalhe, "pedidos-evento": EscolherEvento,
+  pedidos: Lista, "pedidos-detalhe": Detalhe, "pedidos-evento": EscolherEvento, "pedidos-resumo": Resumo,
 });

@@ -6,9 +6,10 @@ import { comporAcessoPessoa } from "./acesso-pessoa.js";
 import { motivoDosLimitesDeVoz } from "../dominio/voz/configuracao-servico-voz.js";
 import { eventoEmUso } from "../aplicacao/casos-de-uso/eventos/index.js";
 import {
-  executarAcaoCadastro, executarCadastroVoz, FILTROS_CANDIDATO, interpretarPedidoNoLaco, listarCandidatosCadastro,
-  motivoDaDuvidaNoCadastro, selecionarCandidatosCadastro, temNegacao,
+  comPrazoDoRegistro, CONSULTAS_RELACAO, executarAcaoCadastro, executarCadastroVoz, FILTROS_CANDIDATO, interpretarPedidoNoLaco, listarCandidatosCadastro,
+  motivoDaDuvidaNoCadastro, podeConsultarRelacao, projetarConsultaRelacao, selecionarCandidatosCadastro, temNegacao,
 } from "../aplicacao/casos-de-uso/voz/index.js";
+import { registroDoCadastro } from "../dominio/instalacao/relacoes-cadastro.js";
 import { criarCatalogoGestaoCadastros } from "../aplicacao/operacoes/catalogo-gestao-cadastros.js";
 import { CAMPOS_CONSULTA_VOZ } from "../aplicacao/operacoes/administracao-acl-local.js";
 import { filtrarCamposAutorizados } from "../aplicacao/operacoes/acesso-campos.js";
@@ -173,6 +174,14 @@ function consultaLocal(id, publicado, camposPermitidos) {
   return { [campo]: projetar(valor) };
 }
 
+/** Horizonte da consulta de datas por voz, em dias a partir de hoje no fuso da instalação. */
+const DIAS_DA_AGENDA = 30;
+
+function proximosDias({ agora, fuso }) {
+  const dia = (instante) => new Intl.DateTimeFormat("en-CA", { timeZone: fuso, dateStyle: "short" }).format(instante);
+  return { de: dia(agora), ate: dia(agora + DIAS_DA_AGENDA * 86_400_000) };
+}
+
 function portasDeExecucao({
   banco, registros, permitir, vigente, atualizarRevisao, revisaoConsulta, consultasRegistradas, carregamento, confirmar, sinal,
 }) {
@@ -235,6 +244,7 @@ function portasDeExecucao({
     mesaAtiva: (id) => banco.equipamentos.estaAtivo(id),
     conexaoMesa: (id) => banco.conexaoMesa.consultar(id),
     evento: (id) => banco.eventos.consultarEvento(id),
+    proximosDias: () => proximosDias(banco.calendario.ler()),
     eventoComRevisao: (id) => banco.eventos.consultarEventoComRevisao(id),
     mesa: () => banco.vinculosEntrada.mesa(),
     portasDeSaida: (id) => (banco.equipamentos.consultarEquipamento(id)?.portas ?? [])
@@ -249,7 +259,8 @@ function portasDeExecucao({
       const registro = registroDe(id);
       if (errosDeParametros(registro.parametros, parametros).length) return { motivo: "parametro_invalido" };
       const concedido = await permitido(id);
-      const revisaoDaLeitura = CONSULTAS_VOZ[id] ? revisaoConsulta() : undefined;
+      const relacao = Object.hasOwn(CONSULTAS_RELACAO, id);
+      const revisaoDaLeitura = CONSULTAS_VOZ[id] || relacao ? revisaoConsulta() : undefined;
       let camposPermitidos;
       if (CONSULTAS_VOZ[id]) {
         const tipo = CONSULTAS_VOZ[id][1];
@@ -263,6 +274,10 @@ function portasDeExecucao({
         } catch { return { motivo: "campos_nao_autorizados" }; }
         if (!camposPermitidos.size) return { motivo: "campos_nao_autorizados" };
       }
+      const permite = (tipo, campo) => permitir.podeLerCampo(tipo, campo) === true;
+      try {
+        if (relacao && !podeConsultarRelacao(id, permite)) return { motivo: "campos_nao_autorizados" };
+      } catch { return { motivo: "campos_nao_autorizados" }; }
       let publicado;
       const parametrosAutorizados = structuredClone(parametros);
       const contexto = {
@@ -280,7 +295,15 @@ function portasDeExecucao({
       if (registro.autorizar({ operacao: id, parametros }, contexto) !== true) return { motivo: "negado" };
       const codigo = await registro.executar(parametros, contexto);
       const { estado, motivo, tentativas, permissao } = publicado ?? {};
-      const consulta = codigo === 0 && camposPermitidos ? consultaLocal(id, publicado, camposPermitidos) : undefined;
+      let consulta = codigo === 0 && camposPermitidos ? consultaLocal(id, publicado, camposPermitidos) : undefined;
+      if (codigo === 0 && relacao) {
+        try {
+          consulta = banco.relacoesCadastro.ler((retrato) => projetarConsultaRelacao(id, publicado, parametros, {
+            permite, nomeDe: (tipo, item) => registroDoCadastro(retrato, tipo, item)?.nome,
+          }));
+        } catch { consulta = undefined; }
+        if (!consulta) return { motivo: "campos_nao_autorizados" };
+      }
       if (consulta) consultasRegistradas.push({ id, revisoes: revisaoDaLeitura });
       return { sucesso: codigo === 0, estado, motivo, tentativas, permissao, ...(consulta && { consulta }) };
     },
@@ -299,6 +322,7 @@ export function criarLacoCadastroVoz({
   if (!banco || typeof abrirRegistro !== "function" || !inteiro(limiteBytes)) {
     throw new TypeError("laco_de_voz_invalido");
   }
+  const abrirComPrazo = comPrazoDoRegistro(abrirRegistro);
   const registros = criarCatalogoGestaoCadastros().filter(({ exposicao }) => exposicao.harness);
   const operacoes = projetarOperacoesHarness(registros);
   const listar = listaDeCandidatos(banco);
@@ -317,16 +341,17 @@ export function criarLacoCadastroVoz({
       }
     },
     async interpretar(
-      { config, pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId, vinculo: entrada, conferirOrigem, conferirEntrada, renovarOrigem },
+      { config, pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId, vinculo: entrada, conferirOrigem, conferirEntrada, renovarOrigem, medicao },
       { fetchImpl, obterCredencial },
     ) {
+      medicao?.entrar("autorizacao");
       const iniciadoEm = new Date().toISOString();
       const motivo = motivoDosLimitesDeVoz(limites);
       if (motivo) return recusado(motivo);
       const ator = resolverAtor(config, pessoa, entrada);
       if (!ator) return recusado("vinculo_microfone_usb_ausente");
       // Conferido antes de consultar cadastros e de enviar nomes; o caso de uso confere de novo ao executar.
-      try { await abrirRegistro(); } catch { return recusado("registro_indisponivel"); }
+      try { await abrirComPrazo(); } catch { return recusado("registro_indisponivel"); }
 
       const permitir = criarPermissaoCadastroVoz({ banco, pessoa: ator, conferirOrigem, conferirEntrada });
       let projecao;
@@ -364,7 +389,11 @@ export function criarLacoCadastroVoz({
         canal: vinculo?.canal_microfone, ciclos, permitir,
       } });
       // Pedido negado não sai do computador.
-      if (temNegacao(texto)) return duvida("negacao_na_frase");
+      if (temNegacao(texto)) {
+        medicao?.entrar("analise_local");
+        return duvida("negacao_na_frase");
+      }
+      medicao?.entrar("interpretacao");
 
       const ciclos = [];
       const porta = criarPortaInterpretacaoAcl({
@@ -382,6 +411,7 @@ export function criarLacoCadastroVoz({
             provedor: uso.provedor, modelo: uso.modelo, tokens_entrada: uso.tokens_entrada,
             tokens_saida: uso.tokens_saida,
           });
+          medicao?.chamada(uso);
           await registrarUso(uso);
         },
         limiteBytes, prazoMs,
@@ -402,6 +432,10 @@ export function criarLacoCadastroVoz({
       });
 
       let plano;
+      if (escolha.comando) {
+        medicao?.propor(escolha.comando.acoes.map(({ operacao_id }) => ({ operacao: operacao_id, origem: "interprete" })));
+        medicao?.entrar("conferencia");
+      }
       if (escolha.comando && !conferirParesDePortas(escolha.comando.acoes, contexto)) return duvida("referencia_ambigua", ciclos);
       const motivoDaGuarda = escolha.comando && motivoDaDuvidaNoCadastro(texto, escolha.comando.acoes,
         rotulosCitados(contexto, escolha.comando.acoes), contexto.projecao.candidatos["modelo.evento"]);
@@ -435,7 +469,7 @@ export function criarLacoCadastroVoz({
       const criados = new Map();
       const pessoaHistorico = typeof ator === "object" ? ator.pessoa : ator;
       const resultado = await executarCadastroVoz({ pedidoId, iniciadoEm, pessoa: pessoaHistorico, canal, plano, ciclos }, {
-        abrirRegistro,
+        abrirRegistro: abrirComPrazo,
         async executar(acao) {
           if (sinal?.aborted) return { estado: "recusado", motivo: "cancelado" };
           const resposta = await executarAcaoCadastro({ acao, criados }, portas);

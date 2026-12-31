@@ -7,7 +7,8 @@ links_referencia: ["../canal.md", "https://www.harmanaudio.in/on/demandware.stat
 ---
 ## Situação atual
 
-- Estado: Contrato de domínio proposto e incompleto; não implementado.
+- Entregas: SOUNDCRAFT-PROCESSAMENTOS
+- Estado: Contrato de domínio proposto e incompleto. O ajuste de frequência e inclinação nos canais 1 a 24 está implementado, em simulação, pelas [operações de processamento](../../../aplicacao/executor-operacoes.md#processamentos-de-canal).
 - Integração: Relacionado ao [canal](../canal.md) e ao adapter da mesa; não descreve esquema SQLite existente.
 - Validação: Análise de manual e documentação oficial; não testado na mesa física, no firmware ou no adapter.
 

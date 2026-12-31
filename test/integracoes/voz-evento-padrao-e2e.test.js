@@ -30,6 +30,8 @@ const ENVIO_BIA = { mesa: ENDERECO, canal: "canal-4", saida: "aux-10" };
 const MASTER_BIA = { mesa: ENDERECO, canal: "canal-4", saida: "principal" };
 const NO_AUX = [operacao("ajustar_nivel"), ajuste()];
 const NA_MASTER = [operacao("ajustar_nivel"), ajuste({ destino: "d3" })];
+const DA_MASTER = "aumenta cinco no violão no master";
+const NOS_DOIS = "aumenta cinco no violão no meu retorno e no master";
 const FIM = [operacao("fim")];
 
 /** Banco JSON sem concessão alguma e sem evento selecionado; `ev` só concede o próprio AUX à Bia. */
@@ -73,7 +75,7 @@ test("sem seleção, via com e sem pessoa vinculada ajusta o envio e a master se
   const c = await preparar(t);
   const antes = c.documento();
 
-  const comPessoa = await c.falar([...NO_AUX, ...NA_MASTER, ...FIM]);
+  const comPessoa = await c.falar([...NO_AUX, ...NA_MASTER, ...FIM], { frase: NOS_DOIS });
   assert.equal(comPessoa.resultado.estado, "aplicado_simulado");
   assert.deepEqual(comPessoa.corpos[0].state.destinos,
     [{ id: "d1", rotulo: "meu retorno", proprio: true }, { id: "d2", rotulo: "retorno 9" }, { id: "d3", rotulo: "master" }]);
@@ -84,7 +86,7 @@ test("sem seleção, via com e sem pessoa vinculada ajusta o envio e a master se
 
   const semPessoa = await c.falar([
     operacao("ajustar_nivel"), ajuste({ destino: "d2" }), ...NA_MASTER, ...FIM,
-  ], { pessoa: "caio" });
+  ], { pessoa: "caio", frase: "aumenta cinco no violão no retorno 9 e no master" });
   assert.equal(semPessoa.resultado.motivo, "nada_concedido");
   assert.deepEqual(semPessoa.corpos, []);
   assert.deepEqual(c.simulador.comandos, ["3:::SETD^" + AUX_BIA + "^0.55", "3:::SETD^" + MASTER + "^0.45"]);
@@ -121,7 +123,7 @@ test("falha de leitura, documento ausente e evento não encontrado negam sem cai
     },
   }) });
   async function negado() {
-    const { resultado, corpos } = await c.falar([...NA_MASTER, ...FIM]);
+    const { resultado, corpos } = await c.falar([...NA_MASTER, ...FIM], { frase: DA_MASTER });
     assert.deepEqual([resultado.estado, resultado.motivo], ["recusado", "indisponivel"]);
     assert.equal(corpos.length, 0);
   }
@@ -136,7 +138,7 @@ test("falha de leitura, documento ausente e evento não encontrado negam sem cai
 
   writeFileSync(c.arquivoBanco, integro);
   c.banco.calendario.encerrar({});
-  const { resultado } = await c.falar([...NA_MASTER, ...FIM], {
+  const { resultado } = await c.falar([...NA_MASTER, ...FIM], { frase: DA_MASTER,
     intervir: antesDoEfeito(() => rmSync(c.arquivoBanco)),
   });
   assert.notEqual(resultado.estado, "aplicado_simulado");
@@ -149,20 +151,20 @@ test("evento selecionado entre a interpretação e o efeito reavalia cada ação
   c.concederAoMusico();
   const trocar = antesDoEfeito(() => c.banco.calendario.selecionar("ev"));
 
-  const master = await c.falar([...NA_MASTER, ...FIM], { intervir: trocar });
+  const master = await c.falar([...NA_MASTER, ...FIM], { frase: DA_MASTER, intervir: trocar });
   assert.equal(master.resultado.estado, "negado");
   assert.deepEqual(c.escritas(), []);
 
   c.banco.calendario.encerrar({});
   c.banco.pessoas.cadastrarPessoa({ id: "caio", nome: "Caio" });
   c.banco.pessoas.associarOpcaoPapel("caio", "administrador");
-  const semVinculo = await c.falar([...NA_MASTER, ...FIM], { pessoa: "caio", intervir: trocar });
+  const semVinculo = await c.falar([...NA_MASTER, ...FIM], { frase: DA_MASTER, pessoa: "caio", intervir: trocar });
   assert.equal(semVinculo.resultado.estado, "negado");
   assert.deepEqual(c.escritas(), []);
   assert.deepEqual(c.simulador.comandos, []);
 
   c.banco.calendario.encerrar({});
-  const plano = await c.falar([...NO_AUX, ...NA_MASTER, ...FIM], { intervir: trocar });
+  const plano = await c.falar([...NO_AUX, ...NA_MASTER, ...FIM], { frase: NOS_DOIS, intervir: trocar });
   assert.equal(plano.resultado.estado, "negado");
   assert.deepEqual(plano.resultado.acoes.map(({ estado }) => estado), ["aplicado_simulado", "negado"]);
   assert.deepEqual(c.simulador.comandos, [`3:::SETD^${AUX_BIA}^0.55`]);
@@ -173,7 +175,7 @@ test("troca de evento entre a leitura da mesa e a escrita nega sem emitir", asyn
     ...porta,
     async observar(alvo) { banco.calendario.selecionar("ev"); return porta.observar(alvo); },
   }) });
-  const { resultado } = await c.falar([...NA_MASTER, ...FIM]);
+  const { resultado } = await c.falar([...NA_MASTER, ...FIM], { frase: DA_MASTER });
   assert.equal(resultado.estado, "negado");
   assert.deepEqual(c.escritas(), []);
   assert.deepEqual(c.simulador.comandos, []);
@@ -191,7 +193,7 @@ test("com evento, o perfil Administrador dado pelo terminal abre a principal e s
     return JSON.parse(saida).estado;
   };
   const semPerfil = async () => {
-    const { resultado } = await c.falar([...NA_MASTER, ...FIM]);
+    const { resultado } = await c.falar([...NA_MASTER, ...FIM], { frase: DA_MASTER });
     assert.notEqual(resultado.estado, "aplicado_simulado");
   };
 
@@ -201,7 +203,7 @@ test("com evento, o perfil Administrador dado pelo terminal abre a principal e s
 
   assert.equal(await pedirPerfil("associar-papel", "bia"), "papel_associado");
   const antes = c.documento();
-  const comPerfil = await c.falar([...NA_MASTER, ...FIM]);
+  const comPerfil = await c.falar([...NA_MASTER, ...FIM], { frase: DA_MASTER });
   assert.equal(comPerfil.resultado.estado, "aplicado_simulado");
   assert.deepEqual(c.escritas(), [["aplicarNivel", MASTER_BIA, { valor: 45, unidade: "pontos" }]]);
   assert.deepEqual(c.simulador.comandos, [`3:::SETD^${MASTER}^0.45`]);
