@@ -525,12 +525,17 @@ O painel permite iniciar pelo registro comum `voz_escutar`, escolher som ou som 
 **Rolagem:** PgUp e PgDn percorrem os eventos da sessão, porque as setas são do menu; `End` volta aos mais recentes. Fora do fim, evento novo não move a leitura, e o painel diz quantas linhas há acima e abaixo. As opções da próxima escuta só aparecem com a escuta parada, e o menu encolhe antes de tirar da tela a última linha dos eventos; em curso, o espaço é dos eventos.
 
 **Conferência antes de escutar:** com a escuta parada, o painel confere mesa, serviço de voz, chave do Jev e microfones, por `instalacao_configuracoes_consultar`, `entrada_computador_consultar` e `entrada_administrativa_consultar`. Nada é aberto: nem mesa, nem microfone, nem intérprete.
-- Cada item que impede a escuta ocupa uma linha, no lugar dos eventos ou depois deles: endereço da mesa ausente, mais de uma mesa com endereço, mesa simulada, campos do serviço de voz que faltam ou são inválidos, chave ausente, cofre sem resposta, nenhum microfone definido e microfone que não está disponível. Com `som e cadastros` escolhido, entram os campos que só o cadastro exige.
+- Cada item que impede a escuta ocupa uma linha, no lugar dos eventos ou depois deles: endereço da mesa ausente, mais de uma mesa com endereço, campos do serviço de voz que faltam ou são inválidos, chave ausente, cofre sem resposta, nenhum microfone definido e microfone que não está disponível. Com `som e cadastros` escolhido, entram os campos que só o cadastro exige.
 - Sem impedimento conhecido e sem eventos, a linha é `Tudo pronto para escutar.`, com a ressalva de que a mesa só é testada ao iniciar. O microfone que chega pelo USB da mesa e a entrada administrativa contam como definidos, sem prova de sinal.
 - A conferência não bloqueia `Iniciar escuta`: quem decide é a aplicação. Consulta que falta, é negada ou falha não vira impedimento, nem `Tudo pronto`; sem poder listar os dispositivos, o painel diz que os microfones não foram verificados. Vínculo de pessoa inativa não conta; a dos microfones, que leva segundos, mostra `Conferindo os microfones…`.
 - O menu ganha `Abrir as configurações` ou `Escolher o microfone`, conforme o que falta.
 
-**Início recusado:** o painel diz o que impediu a escuta, o que falta preencher e onde. Quando a correção é feita nas configurações da instalação, o menu ganha `Abrir as configurações`. Mesa cadastrada com o endereço deste computador é a simulada: o painel diz que a escuta só aceita a mesa real e onde trocar o endereço.
+**Ensaio:** quando a única mesa com endereço é a deste computador, `Iniciar escuta` passa a `Iniciar ensaio`, que abre o [modo de ensaio](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#modo-de-ensaio).
+- Antes de iniciar, o painel diz que a mesa é a simulada, que nenhum som real muda, o comando que liga o simulador, com a porta cadastrada, e onde trocar para a mesa real. O menu mantém `Abrir as configurações`. Endereço local fora de `127.0.0.1` com porta é impedimento.
+- Durante o ensaio, a linha do estado traz `ENSAIO, mesa simulada`, e a situação na tela inicial diz `ensaio`.
+- `O que ouvir` não aparece: o ensaio só aceita pedidos de som.
+
+**Início recusado:** a linha do estado diz `não começou`, para não parecer que a escuta abriu e fechou. O painel diz o que impediu a escuta, o que falta preencher e onde. Quando a correção é feita nas configurações da instalação, o menu ganha `Abrir as configurações`. Simulador desligado mostra como ligá-lo.
 
 **Confirmação falada:** depois do desfecho do pedido que pediu a confirmação, ou da parada da escuta, o painel volta aos eventos. Tirar o desafio da tela antes disso continua negando a ação.
 

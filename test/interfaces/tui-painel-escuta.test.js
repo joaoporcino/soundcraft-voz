@@ -187,7 +187,7 @@ test("TUI-PAINEL-ROLAGEM: parado ou em curso, a tela cabe no terminal e a recusa
     preencherEm: "Configurações da instalação" };
   for (const [colunas, linhas] of [[80, 24], [60, 18], [40, 12]]) {
     const c = await montar(t, { colunas, linhas, resultado });
-    await c.item(/Estado: encerrado/, "Iniciar escuta");
+    await c.item(/Estado: não começou/, "Iniciar escuta");
     const altura = () => assert.ok(c.tela().split("\n").length < linhas, `${colunas}x${linhas}\n${c.tela()}`);
     let lido = "";
     for (let i = 0; i < 14; i += 1) { altura(); lido += c.tela(); await c.ir(/Estado/, PAGINA_ACIMA); }
@@ -253,7 +253,7 @@ test("TUI-PAINEL-MENU: abrir não capta, as letras antigas não fazem nada e o m
       await acionar({ stdin: c.stdin, tela: c.tela }, rotulo, 0);
       assert.ok(c.tela().split("\n").length < linhas, `${colunas}x${linhas}\n${c.tela()}`);
     }
-    await c.item(/Estado: encerrado/, "Iniciar escuta");
+    await c.item(/Estado: não começou/, "Iniciar escuta");
     assert.equal(c.inicios.length, 1);
     assert.doesNotMatch(c.tela(), /^[│\s]*> /m);
     assert.ok(c.tela().split("\n").length < linhas, `${colunas}x${linhas}\n${c.tela()}`);

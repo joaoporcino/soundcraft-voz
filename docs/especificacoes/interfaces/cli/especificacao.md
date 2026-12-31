@@ -128,7 +128,7 @@ Nas sessões `simular-sessao` e `controlar-retorno`, a entrada JSONL `restaurar`
 
 ### Escuta dos microfones
 
-`soundcraft voz escutar [--encerramento automatico|explicito] [--mesa ID] [--cadastro true] [--json]` inicia a [escuta contínua](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#escuta-na-cli). A invocação autoriza a captura local e o envio dos pedidos ao Jev. Com `--cadastro true`, também permite alterações reais no cadastro pela ACL da pessoa. O histórico usa `SOUNDCRAFT_REGISTRO` quando informado e, sem ela, o arquivo do banco com o sufixo `.registro.jsonl`. A [escolha salva](../../aplicacao/avaliacao-comandos-voz.md#o-que-é-guardado-e-quem-escolhe) pode desligá-lo para os pedidos de som.
+`soundcraft voz escutar [--encerramento automatico|explicito] [--mesa ID] [--cadastro true] [--ensaio true] [--json]` inicia a [escuta contínua](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#escuta-na-cli). A invocação autoriza a captura local e o envio dos pedidos ao Jev. Com `--cadastro true`, também permite alterações reais no cadastro pela ACL da pessoa. O histórico usa `SOUNDCRAFT_REGISTRO` quando informado e, sem ela, o arquivo do banco com o sufixo `.registro.jsonl`. A [escolha salva](../../aplicacao/avaliacao-comandos-voz.md#o-que-é-guardado-e-quem-escolhe) pode desligá-lo para os pedidos de som. `--ensaio true` usa a mesa simulada no lugar da física, conforme o [modo de ensaio](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#modo-de-ensaio).
 
 `voz escutar` publica o evento `patch_mesa` com os avisos da [conferência do patch salvo](../../dominio/mesa/roteamento-mesa.md#conferência-do-patch-salvo). O aviso não encerra nem suspende a escuta e não muda o código de saída.
 

@@ -20,6 +20,7 @@ export function criarFronteiraTui({ fachada, ator, contexto, observacaoInstalado
   let recusa;
   let desfecho;
   let abriu = false;
+  let emEnsaio = false;
   let estadoVoz = "parado";
   let controle;
   let emCurso;
@@ -43,7 +44,7 @@ export function criarFronteiraTui({ fachada, ator, contexto, observacaoInstalado
     }
     eventos = [...eventos, evento];
   }
-  const retrato = () => ({ estado: estadoVoz, linhas: linhasDos(eventos), descartadas, ...(recusa && { recusa }), ...(desfecho && { desfecho }),
+  const retrato = () => ({ estado: estadoVoz, linhas: linhasDos(eventos), descartadas, ...(recusa && { recusa }), ...(desfecho && { desfecho }), ...(emEnsaio && { ensaio: true }),
     ...(gravacao && { gravacao: linhaDaGravacao(gravacao) }) });
   function notificar() {
     for (const observar of observadores) {
@@ -64,7 +65,7 @@ export function criarFronteiraTui({ fachada, ator, contexto, observacaoInstalado
     guardar(evento.tipo === undefined ? { ...evento, abriu } : evento);
     if (evento.tipo === "pedido") desfecho = { via: evento.via };
     // O resultado final da escuta vem sem tipo; o que não é encerramento pedido diz o que corrigir.
-    if (evento.tipo === undefined && evento.estado !== "cancelado") recusa = { preencherEm: ondeCorrigir(evento) };
+    if (evento.tipo === undefined && evento.estado !== "cancelado") recusa = { preencherEm: ondeCorrigir(evento), ...(!abriu && { semAbrir: true }) };
     if (evento.tipo === "escutando" && estadoVoz !== "parando") estadoVoz = "escutando";
     const confirmacao = evento.tipo === "confirmacao_solicitada";
     if (confirmacao) guardar({ tipo: "Confirmação indisponível nesta tela; ação recusada." });
@@ -107,7 +108,7 @@ export function criarFronteiraTui({ fachada, ator, contexto, observacaoInstalado
       observar(retrato());
       return () => observadores.delete(observar);
     },
-    iniciarVoz({ cadastro = false, encerramento = "automatico", "limiar-dbfs": limiarDbfs, "limiar-automatico": limiarAutomatico,
+    iniciarVoz({ cadastro = false, ensaio = false, encerramento = "automatico", "limiar-dbfs": limiarDbfs, "limiar-automatico": limiarAutomatico,
       "perfil-audio": perfilAudio, "filtro-detector": filtroDetector, gravar, "gravar-minutos": gravarMinutos } = {}) {
       if (emCurso) return false;
       controle = new AbortController();
@@ -116,11 +117,12 @@ export function criarFronteiraTui({ fachada, ator, contexto, observacaoInstalado
       recusa = undefined;
       desfecho = undefined;
       abriu = false;
+      emEnsaio = ensaio;
       estadoVoz = "iniciando";
       notificar();
       const sinalAbortar = controle.signal;
       emCurso = Promise.resolve().then(() => fachada.despachar("tui", {
-        ator, operacao: "voz_escutar", parametros: { cadastro, encerramento,
+        ator, operacao: "voz_escutar", parametros: { cadastro, encerramento, ...(ensaio && { ensaio }),
           ...(limiarDbfs !== undefined && { "limiar-dbfs": limiarDbfs }),
           ...(limiarAutomatico !== undefined && { "limiar-automatico": limiarAutomatico }),
           ...(perfilAudio !== undefined && { "perfil-audio": perfilAudio }),

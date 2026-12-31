@@ -26,6 +26,7 @@ export const proximoPerfilSessao = (atual, passo) => proximaOpcao(PERFIS_SESSAO,
 export const proximoFiltroDetectorSessao = (atual, passo) => proximaOpcao(FILTROS_DETECTOR_SESSAO, atual, passo);
 const rotuloLimiar = (valor) => valor === undefined ? "padrão" : valor === LIMIAR_AUTOMATICO ? "automático, acompanha o ruído" : `${valor} dBFS`;
 const AUTORIZA = "Ouve este microfone e envia o pedido ao intérprete.";
+const AUTORIZA_ENSAIO = "Ouve o microfone, envia o pedido ao intérprete e muda só a mesa simulada.";
 
 const LINHAS_FORA_DA_PERGUNTA = 12;
 /** Número e espaço ao lado do rótulo, com folga; `largura` já desconta a moldura. */
@@ -239,7 +240,7 @@ export function PainelEscuta({ ativo, voltar, abrir }) {
   function iniciar() {
     setAncora(undefined);
     focar(undefined);
-    porta.iniciarVoz({ cadastro, ...(falado && { encerramento: "explicito" }), ...ajustes });
+    porta.iniciarVoz({ cadastro: cadastro && !conferencia.ensaio, ...(conferencia.ensaio && { ensaio: true }), ...(falado && { encerramento: "explicito" }), ...ajustes });
   }
   /** Item que troca um valor na própria linha; `trocar` recebe o sentido. */
   const opcao = (chave, rotulo, valor, descricao, trocar) => ({ chave, colunas: [rotulo, valor], descricao, trocar, acionar: () => trocar(1) });
@@ -264,11 +265,11 @@ export function PainelEscuta({ ativo, voltar, abrir }) {
       ];
     }
     return [
-      { chave: "iniciar", rotulo: "Iniciar escuta", descricao: AUTORIZA, acionar: iniciar },
-      ...(corrigir ? [{ chave: "corrigir", rotulo: "Abrir as configurações", descricao: "Onde se corrige o que impede a escuta.", acionar: () => abrir("configuracao") }] : []),
+      { chave: "iniciar", rotulo: conferencia.ensaio ? "Iniciar ensaio" : "Iniciar escuta", descricao: conferencia.ensaio ? AUTORIZA_ENSAIO : AUTORIZA, acionar: iniciar },
+      ...(corrigir ? [{ chave: "corrigir", rotulo: "Abrir as configurações", descricao: conferencia.ensaio ? "Onde se troca o endereço da mesa." : "Onde se corrige o que impede a escuta.", acionar: () => abrir("configuracao") }] : []),
       ...(conferencia.nosMicrofones && abrir ? [{ chave: "microfone", rotulo: "Escolher o microfone", descricao: "Abre Áudio e voz, onde cada pessoa tem o seu.", acionar: () => abrir("voz") }] : []),
-      opcao("ouvir", "O que ouvir", cadastro ? "som e cadastros" : "pedidos de som",
-        cadastro ? "A voz também altera cadastros. Vale para a próxima escuta." : "Níveis, mutes e perguntas à mesa.", () => setCadastro((atual) => !atual)),
+      ...(conferencia.ensaio ? [] : [opcao("ouvir", "O que ouvir", cadastro ? "som e cadastros" : "pedidos de som",
+        cadastro ? "A voz também altera cadastros. Vale para a próxima escuta." : "Níveis, mutes e perguntas à mesa.", () => setCadastro((atual) => !atual))]),
       opcao("fim", "Fim do pedido", falado ? "falado" : "automático",
         falado ? "O pedido só fecha com a expressão de fim. Vale para a próxima escuta." : "O pedido fecha quando a pessoa para de falar.", () => setFalado((atual) => !atual)),
       opcao("audio", "Gravar áudio", ROTULOS_AUDIO[audio] ?? "não", DESCRICOES_AUDIO[audio] ?? "O som do microfone não é guardado.",
@@ -289,7 +290,8 @@ export function PainelEscuta({ ativo, voltar, abrir }) {
   const cursor = posicao(foco);
   const teclas = compacto ? "Setas/Enter: escolher · Esc: voltar"
     : [pergunta ? "Número: responder" : `Setas: mover · Enter: escolher${emAjustes && parada ? " · ←/→: trocar" : ""}`, parada ? "Esc: voltar" : "Esc: voltar sem parar"].join(" · ");
-  const cabecalho = quebrar(`Estado: ${retrato.estado}`, largura);
+  const situacao = parada && retrato.recusa?.semAbrir ? "não começou" : retrato.estado;
+  const cabecalho = quebrar(`Estado: ${situacao}${retrato.ensaio && !parada ? " · ENSAIO, mesa simulada" : ""}`, largura);
   // Sem moldura o menu não mostra as frases, e elas trazem avisos: o painel as escreve. No terminal pequeno, o aviso de falha toma o lugar até a próxima seta.
   const semFrases = compacto && Boolean(aviso);
   const fraseDe = (item) => (item?.descricao && !semFrases ? quebrar(`  ${item.descricao}`, largura) : []);

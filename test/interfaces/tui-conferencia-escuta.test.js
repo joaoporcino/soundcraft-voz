@@ -9,6 +9,7 @@ import { criarPortasDaEscuta } from "../../src/composicao/portas-mesa.js";
 import { ContextoTela } from "../../src/interfaces/tui/componentes.js";
 import { conferirEscuta } from "../../src/interfaces/tui/conferencia-escuta.js";
 import { ContextoOperacoes } from "../../src/interfaces/tui/contexto.js";
+import { criarFronteiraTui } from "../../src/interfaces/tui/fronteira.js";
 import { PainelEscuta } from "../../src/interfaces/tui/painel-escuta.js";
 import { ContextoTema, criarTema } from "../../src/interfaces/tui/tema.js";
 
@@ -22,7 +23,13 @@ const conferir = ({ conexoes = [REAL], vinculos = [MICROFONE], administrativas =
 
 test("TUI-ESCUTA-CONFERENCIA: cada impedimento vira uma linha, no lugar certo", () => {
   assert.deepEqual(conferir(), { nasConfiguracoes: [], nosMicrofones: [], verificado: true, completa: true });
-  assert.match(conferir({ conexoes: [SIMULADA] }).nasConfiguracoes[0], /simulada.*só aceita a mesa real/);
+  // A mesa simulada não impede: vira ensaio, e o comando leva a porta cadastrada.
+  const ensaio = conferir({ conexoes: [SIMULADA] });
+  assert.deepEqual(ensaio.nasConfiguracoes, []);
+  assert.match(ensaio.ensaio.join("\n"), /nenhum som real muda[\s\S]*npm run mesa-simulada\n/);
+  assert.match(conferir({ conexoes: [{ ...SIMULADA, conexao: { endereco: "127.0.0.1:9000" } }] }).ensaio.join("\n"), /mesa-simulada -- --porta 9000/);
+  assert.match(conferir({ conexoes: [{ ...SIMULADA, conexao: { endereco: "localhost" } }] }).nasConfiguracoes[0], /127\.0\.0\.1 com a porta/);
+  assert.equal(conferir({ conexoes: [SIMULADA, REAL] }).ensaio, undefined);
   assert.match(conferir({ conexoes: [{ ...REAL, conexao: null }] }).nasConfiguracoes[0], /Falta o endereço/);
   assert.match(conferir({ conexoes: [REAL, REAL] }).nasConfiguracoes[0], /mais de uma mesa/);
   assert.match(conferir({ conexoes: [] }).nasConfiguracoes[0], /Nenhuma mesa/);
@@ -90,16 +97,17 @@ const respostas = (conexoes, vinculos, mudancas) => ({
 
 test("TUI-ESCUTA-CONFERENCIA: o painel mostra o que falta antes de iniciar e leva à tela que corrige", async (t) => {
   const c = await painel(t, respostas([SIMULADA], []));
-  await c.ver(/Abrir as configurações[\s\S]*Escolher o microfone[\s\S]*Antes de escutar, resolva:[\s\S]*mesa cadastrada é a simulada[\s\S]*Nenhum microfone definido\./);
-  assert.match(c.tela(), /> Iniciar escuta/);
+  await c.ver(/Abrir as configurações[\s\S]*Escolher o microfone[\s\S]*Mesa simulada, neste computador[\s\S]*Antes de ensaiar, resolva:[\s\S]*Nenhum microfone definido\./);
+  assert.match(c.tela(), /> Iniciar ensaio/);
+  assert.doesNotMatch(c.tela(), /O que ouvir/);
   await c.item("Abrir as configurações");
   await c.item("Escolher o microfone");
   assert.deepEqual(c.abertas, ["configuracao", "voz"]);
   assert.deepEqual(c.iniciadas, []);
   // A conferência avisa, mas quem recusa é a aplicação.
-  await c.item("Iniciar escuta");
+  await c.item("Iniciar ensaio");
   await c.ver(/Estado: escutando/);
-  assert.equal(c.iniciadas.length, 1);
+  assert.deepEqual(c.iniciadas, [{ cadastro: false, ensaio: true }]);
   assert.doesNotMatch(c.tela(), /Antes de escutar|Abrir as configurações/);
 });
 
@@ -107,6 +115,11 @@ test("TUI-ESCUTA-CONFERENCIA: tudo pronto, consulta negada e escuta em curso nã
   const pronto = await painel(t, respostas([REAL], [MICROFONE]));
   await pronto.ver(/Tudo pronto para escutar\. A mesa só é testada ao iniciar\./);
   assert.doesNotMatch(pronto.tela(), /Abrir as configurações|Escolher o microfone/);
+  await pronto.item("Iniciar escuta");
+  assert.deepEqual(pronto.iniciadas, [{ cadastro: false }]);
+  const ensaio = await painel(t, respostas([SIMULADA], [MICROFONE]));
+  await ensaio.ver(/Tudo pronto para ensaiar/);
+  assert.match(ensaio.tela(), /Ligue o simulador em outro terminal/);
   const negado = { estado: "negado" };
   const semDados = await painel(t, { instalacao_configuracoes_consultar: negado, entrada_computador_consultar: negado, entrada_administrativa_consultar: negado });
   assert.doesNotMatch(semDados.tela(), /Antes de escutar|Tudo pronto|Conferindo/);
@@ -114,7 +127,7 @@ test("TUI-ESCUTA-CONFERENCIA: tudo pronto, consulta negada e escuta em curso nã
   await semLista.ver(/Os microfones não foram verificados; a escuta confere ao iniciar\./);
   assert.doesNotMatch(semLista.tela(), /Antes de escutar|Tudo pronto|Escolher o microfone/);
   const emCurso = await painel(t, respostas([SIMULADA], []), { ativa: true });
-  assert.doesNotMatch(emCurso.tela(), /Antes de escutar/);
+  assert.doesNotMatch(emCurso.tela(), /Antes de|ensaio/);
 });
 
 test("TUI-ESCUTA-CONFERENCIA: com tudo faltando, a tela ainda cabe no terminal pequeno", async (t) => {
@@ -122,9 +135,31 @@ test("TUI-ESCUTA-CONFERENCIA: com tudo faltando, a tela ainda cabe no terminal p
   for (const [colunas, linhas] of [[80, 24], [60, 18], [40, 12]]) {
     const c = await painel(t, respostas([SIMULADA], [], { faltam }), { colunas, linhas });
     await c.ver(/microfone/i);
-    for (const rotulo of ["Abrir as configurações", "O que ouvir", "Dados da voz"]) {
+    for (const rotulo of ["Abrir as configurações", "Fim do pedido", "Dados da voz"]) {
       await c.item(rotulo).catch((erro) => { throw new Error(`${colunas}x${linhas}`, { cause: erro }); });
       assert.ok(c.tela().split("\n").length < linhas, `${colunas}x${linhas}\n${c.tela()}`);
     }
   }
+});
+
+test("VOZ-ENSAIO: a fronteira pede o ensaio à aplicação e o retrato o mostra até a próxima escuta", async () => {
+  const pedidos = [];
+  const fachada = { listar: () => [], async despachar(_interface, { parametros }, { publicar, sinalAbortar }) {
+    pedidos.push(parametros);
+    publicar({ tipo: "aviso", vias: [], ensaio: parametros.ensaio });
+    publicar({ tipo: "escutando" });
+    await new Promise((resolver) => { sinalAbortar.addEventListener("abort", resolver, { once: true }); });
+    return { estado: "executado", resultado: { estado: "cancelado" } };
+  } };
+  const porta = criarFronteiraTui({ fachada, ator: {}, contexto: {} });
+  let retrato;
+  porta.observarVoz((novo) => { retrato = novo; });
+  for (const ensaio of [true, undefined]) {
+    porta.iniciarVoz({ ensaio });
+    await esperar(10);
+    assert.equal(retrato.ensaio, ensaio);
+    assert.equal(retrato.linhas.some((linha) => /Ensaio na mesa simulada/.test(linha)), Boolean(ensaio));
+    await porta.pararVoz();
+  }
+  assert.deepEqual(pedidos, [{ cadastro: false, encerramento: "automatico", ensaio: true }, { cadastro: false, encerramento: "automatico" }]);
 });

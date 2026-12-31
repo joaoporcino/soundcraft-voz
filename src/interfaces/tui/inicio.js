@@ -46,7 +46,8 @@ const EM_CURSO = new Set(["iniciando", "escutando", "parando"]);
 const ESTADOS_VOZ = { parado: "parada", encerrado: "encerrada" };
 function situacaoVoz(voz) {
   if (!voz) return { texto: "desconhecido" };
-  const texto = ESTADOS_VOZ[voz.estado] ?? voz.estado;
+  const ensaio = voz.ensaio && EM_CURSO.has(voz.estado) ? " · ensaio" : "";
+  const texto = (voz.recusa?.semAbrir && voz.estado === "encerrado" ? "não começou" : ESTADOS_VOZ[voz.estado] ?? voz.estado) + ensaio;
   if (voz.gravacao) return { funcao: "aviso", texto: `${texto} · gravando` };
   return { ...(voz.estado === "escutando" && { funcao: "sucesso" }), texto };
 }

@@ -77,13 +77,16 @@ const PARADAS = Object.freeze({
   falha_execucao: "o programa falhou", falha_encerramento: "não foi possível fechar tudo; feche o terminal antes de abrir de novo",
   conexao_mesa_indisponivel: "não há conexão cadastrada para a mesa",
   mesa_simulada_na_escuta: "a mesa cadastrada é a simulada, neste computador, e a escuta só aceita a mesa real",
+  simulador_desligado: "a mesa simulada não está ligada; em outro terminal, rode npm run mesa-simulada com a porta cadastrada",
+  mesa_fora_da_simulacao: "o ensaio só usa a mesa simulada, em 127.0.0.1 com a porta",
+  cadastro_no_ensaio: "o ensaio só aceita pedidos de som",
   negado: "este terminal não pode iniciar a escuta",
   limiar_dbfs_invalido: "o limiar de detecção configurado é inválido",
   perfil_audio_invalido: "o perfil de áudio configurado é inválido",
   filtro_detector_invalido: "o filtro do detector configurado é inválido",
 });
 /** Paradas que se corrigem no endereço da mesa, embora a aplicação não diga onde. */
-const NO_ENDERECO_DA_MESA = new Set(["conexao_mesa_indisponivel", "mesa_simulada_na_escuta"]);
+const NO_ENDERECO_DA_MESA = new Set(["conexao_mesa_indisponivel", "mesa_simulada_na_escuta", "mesa_fora_da_simulacao"]);
 export const ondeCorrigir = ({ motivo, preencherEm }) =>
   preencherEm ?? (NO_ENDERECO_DA_MESA.has(motivo) ? "Configurações da instalação" : undefined);
 export const VIAS = Object.freeze({
@@ -171,7 +174,7 @@ function linhasDe(evento, contexto) {
       : `Escutando. Diga “${evento.palavra}” e o pedido.`];
   }
   if (tipo === "aviso") {
-    return [`Microfones: ${(evento.vias ?? []).map((item) =>
+    return [...(evento.ensaio ? ["Ensaio na mesa simulada: nenhum som real muda."] : []), `Microfones: ${(evento.vias ?? []).map((item) =>
       `via ${item.via}, ${item.microfone ?? item.dispositivo}, ${quem(item.pessoa) ?? "sem pessoa"}`).join(" · ")}.`,
     ...(evento.envio ? [evento.envio] : [])];
   }

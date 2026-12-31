@@ -51,6 +51,20 @@ npm run soundcraft -- voz escutar
 
 `voz testar` não envia nada. `voz escutar` envia os pedidos ao Jev, que é pago. Ctrl+C encerra. Acrescente `--cadastro true` para aceitar pedidos de cadastro, que são gravados de verdade.
 
+### Ensaiar a voz com a mesa simulada
+
+Cadastre `127.0.0.1:8080` como endereço da mesa e ligue o simulador em outro terminal:
+
+```powershell
+npm run mesa-simulada
+```
+
+```powershell
+npm run soundcraft -- voz escutar --ensaio true
+```
+
+Os pedidos mudam só o simulador. O microfone é o de verdade, e o pedido vai ao Jev, que é pago. Não aceita `--cadastro true`.
+
 ### Ligar um microfone a uma pessoa
 
 ```powershell
@@ -141,7 +155,7 @@ Opções entre colchetes são opcionais. Os valores aceitos por cada uma aparece
 
 | Comando | O que faz | Opções |
 | --- | --- | --- |
-| `voz escutar` | Autoriza a escuta e o envio do pedido ao intérprete. A mesa cadastrada é somente leitura; ajustes físicos exigem capacidade verificada. | [`--mesa`] [`--cadastro`] [`--encerramento`] [`--limiar-dbfs`] [`--limiar-automatico`] [`--perfil-audio`] [`--filtro-detector`] [`--gravar`] [`--gravar-minutos`] |
+| `voz escutar` | Autoriza a escuta e o envio do pedido ao intérprete. A mesa cadastrada é somente leitura; ajustes físicos exigem capacidade verificada. | [`--mesa`] [`--cadastro`] [`--ensaio`] [`--encerramento`] [`--limiar-dbfs`] [`--limiar-automatico`] [`--perfil-audio`] [`--filtro-detector`] [`--gravar`] [`--gravar-minutos`] |
 | `voz testar` | Testa os microfones e mostra o que foi entendido, sem enviar nada; só grava com --gravar. Ctrl+C encerra. | [`--encerramento`] [`--limiar-dbfs`] [`--limiar-automatico`] [`--perfil-audio`] [`--filtro-detector`] [`--gravar`] [`--gravar-minutos`] |
 | `voz residente simular` | Simula a escuta com palavra de aviso sobre arquivos WAV e a mesa simulada; não abre dispositivo. | [`--config`] [`--mesa`] `--audios` `--prazo-ms` [`--passo`] [`--maximo-na-fila`] [`--espera-maxima-ms`] [`--encerramento`] [`--cadastro`] `--autorizar-local` `--autorizar-jev` |
 | `voz gravacoes consentir` | Registra que a pessoa concordou. Os arquivos ficam sem criptografia própria: quem entra nesta conta do computador consegue ouvi-los. | `--pessoa` `--modos` `--maior-de-idade` |

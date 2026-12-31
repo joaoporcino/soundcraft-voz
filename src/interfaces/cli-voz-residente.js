@@ -49,7 +49,7 @@ function linhaDeEscuta(evento) {
   if (tipo === "aviso") {
     const entradas = vias.map((via) =>
       `${via.microfone ?? via.dispositivo} (${via.api}, via ${via.via}) · ${via.pessoa ?? "sem pessoa"}`);
-    return texto(`Escuta de ${entradas.join(", ")}. Palavra de aviso “${palavra}”. Mesa ${endereco}. ${envio}`);
+    return texto(`${evento.ensaio ? "ENSAIO na mesa simulada: nenhum som real muda. " : ""}Escuta de ${entradas.join(", ")}. Palavra de aviso “${palavra}”. Mesa ${endereco}. ${envio}`);
   }
   if (tipo === "escutando" && evento.fim) return texto(`Escutando. Diga “${palavra}”, o pedido e “${evento.fim}” para concluir.`);
   if (tipo === "escutando") return texto(`Escutando. Diga “${palavra}” e o pedido. Se fizer uma pausa, comece o pedido em até 5 segundos.`);
@@ -152,7 +152,7 @@ export function criarRespostaPeloTeclado(entrada, mostrar) {
   });
 }
 
-export async function executarCliEscuta({ mesa, cadastro, encerramento, "limiar-dbfs": limiarDbfs, "limiar-automatico": limiarAutomatico,
+export async function executarCliEscuta({ mesa, cadastro, ensaio, encerramento, "limiar-dbfs": limiarDbfs, "limiar-automatico": limiarAutomatico,
   "perfil-audio": perfilAudio, "filtro-detector": filtroDetector, gravar, "gravar-minutos": gravarMinutos }, {
   publicar, ambiente, fetchJev, sinalAbortar, registro, cadastros, vozResidente, segredos, terminal, instalacao, stdin, interativo,
 }) {
@@ -168,8 +168,8 @@ export async function executarCliEscuta({ mesa, cadastro, encerramento, "limiar-
     const publicado = { ...evento };
     delete publicado.pedido;
     publicar(publicado, linhaDeEscuta(evento));
-    // Só confere quando a escuta começou: uma recusa não abre conexão com a mesa.
-    if (evento.tipo === "escutando") conferencia.iniciar();
+    // Só confere quando a escuta começou: uma recusa não abre conexão com a mesa. No ensaio, o patch é o do simulador.
+    if (evento.tipo === "escutando" && !ensaio) conferencia.iniciar();
     return true;
   };
   const conferencia = criarConferenciaPatch({
@@ -179,7 +179,7 @@ export async function executarCliEscuta({ mesa, cadastro, encerramento, "limiar-
   // Sem terminal interativo ou com `--json` ninguém responde: o pedido termina em dúvida, sem pergunta.
   const teclado = interativo ? criarRespostaPeloTeclado(stdin, anunciar) : undefined;
   try {
-    const resultado = await escutarMicrofones({ mesa, cadastro, encerramento, gravar, gravarMinutos, sinal: sinalAbortar }, {
+    const resultado = await escutarMicrofones({ mesa, cadastro, ensaio, encerramento, gravar, gravarMinutos, sinal: sinalAbortar }, {
       ...vozResidente, banco: cadastros, ambiente: ambienteDaSessao(ambiente, { limiarDbfs, limiarAutomatico, perfilAudio, filtroDetector }),
       fetchImpl: fetchJev, registro, aoEvento: anunciar, perguntarAlvo: teclado?.perguntar, segredos, terminal, caminhoBanco: instalacao.caminhoPadrao,
     });

@@ -91,7 +91,7 @@ Para restaurar, rode o último comando com o valor que a consulta mostrou antes.
 Remove-Item Env:SOUNDCRAFT_BANCO
 ```
 
-**c) Voz.** `voz escutar` não funciona no simulador (responde `mesa_simulada_na_escuta`). Há a [simulação com arquivos de áudio](especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#simulação-na-cli) (`voz residente simular`), mas ela chama o Jev de verdade: precisa de autorização e tem custo.
+**c) Voz.** Com o simulador ligado, `voz escutar --ensaio true` usa o microfone de verdade e muda só o simulador. Há também a [simulação com arquivos de áudio](especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#simulação-na-cli) (`voz residente simular`), que dispensa o microfone. As duas chamam o Jev de verdade: precisam de autorização e têm custo.
 
 ## 2. Testes, na ordem
 
