@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { criarPortaEmbutida, localizarPorta } from '../../../src/dominio/equipamentos/porta-embutida.js';
+import { criarPortaEmbutida, lerConectorGravado, localizarPorta } from '../../../src/dominio/equipamentos/porta-embutida.js';
 
 const p1 = Object.freeze({ codigo: 'in-01', nome: 'Entrada 1', funcaoAudio: 'entrada' });
 const p2 = Object.freeze({ codigo: 'out-1', nome: 'Saída 1', funcaoAudio: 'saida' });
@@ -51,6 +51,13 @@ test('códigos distintos apenas por caixa são distintos na representação loca
   const equipamento = { portas: [p1, { ...p2, codigo: 'IN-01' }] };
   assert.deepEqual(localizarPorta(equipamento, 'in-01'), p1);
   assert.deepEqual(localizarPorta(equipamento, 'IN-01'), { ...p2, codigo: 'IN-01' });
+});
+
+test('conector gravado só como texto é lido com gênero desconhecido, e o cadastro continua exigindo os dois campos', () => {
+  assert.deepEqual(lerConectorGravado('xlr'), { tipo: 'xlr', genero: 'desconhecido' });
+  assert.deepEqual(lerConectorGravado({ tipo: 'XLR', genero: 'macho' }), { tipo: 'XLR', genero: 'macho' });
+  for (const invalido of ['', '  ', null, 7, [], { tipo: 'XLR' }]) assert.throws(() => lerConectorGravado(invalido), TypeError);
+  assert.throws(() => criarPortaEmbutida({ ...p1, conector: 'xlr' }), TypeError);
 });
 
 test('conector é opcional, e só tipo e gênero válidos são preservados', () => {

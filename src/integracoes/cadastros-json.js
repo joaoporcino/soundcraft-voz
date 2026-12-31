@@ -5,7 +5,7 @@ import { adicionarIntegrante, criarEquipe, substituirPapeisHabituais } from "../
 import {
   ATRIBUTOS_DESCRITIVOS, atributosDescritivosGravados, validarAtributosDescritivos,
 } from "../dominio/equipamentos/atributos-descritivos.js";
-import { criarPortaEmbutida, localizarPorta, validarConector } from "../dominio/equipamentos/porta-embutida.js";
+import { criarPortaEmbutida, lerConectorGravado, localizarPorta, validarConector } from "../dominio/equipamentos/porta-embutida.js";
 import { validarFuncaoAudio } from "../dominio/equipamentos/funcao-audio.js";
 import { validarTextoNaoVazio } from "../dominio/pessoas/validacao.js";
 
@@ -37,7 +37,7 @@ function ordenar(lista) { return [...lista].sort((a, b) => a.id < b.id ? -1 : Nu
 function portaPublica({ codigo, id, nome, funcaoAudio, ...atributos }) {
   const porta = { codigo: codigo ?? id, nome: nome ?? id };
   if (funcaoAudio !== undefined) porta.funcaoAudio = validarFuncaoAudio(funcaoAudio);
-  if (Object.hasOwn(atributos, "conector")) porta.conector = validarConector(atributos.conector);
+  if (Object.hasOwn(atributos, "conector")) porta.conector = lerConectorGravado(atributos.conector);
   return porta;
 }
 
