@@ -122,7 +122,7 @@ São o conteúdo inicial da ACL, e não regra do código: aparecem na consulta, 
 | Perfil | Pode | Onde |
 | --- | --- | --- |
 | `musico` | volume e mute dos envios | `proprio_retorno` |
-| `dirigente` | volume e mute dos envios; gestão de eventos, pessoas e equipamentos | `qualquer` |
+| `dirigente` | volume e mute dos envios; [consulta de nível e mute](../../aplicacao/leitura-mesa-voz.md#autorização) de qualquer canal; gestão de eventos, pessoas e equipamentos | `qualquer` |
 | `administrador` (operador de mesa) | `todas` as operações | `qualquer` |
 
 - `todas` cobre as operações do catálogo, inclusive as acrescentadas depois, menos `atribuir_perfil_administrador`.
@@ -238,7 +238,7 @@ O resultado é um novo objeto com os valores dos campos solicitados cuja avalia�
 
 O contrato é uma projeção local para uso por caso de uso já autorizado e não equivale a proteção geral de consultas, buscas ou exportações. O chamador deve autorizar a consulta/alvo, escolher somente campos conhecidos e impedir que filtros, ordenação ou outras saídas revelem campos restritos. O contexto passado ao avaliador deve vir de uma fronteira confiável; esta função não autentica nem valida a sua origem.
 
-Nas consultas básicas por voz, a permissão de executar a consulta não concede leitura dos campos. Cada campo básico tem concessão separada `ler_<tipo>_<campo>`, com alcance `qualquer`, para os tipos pessoa, equipe, papel, equipamento e evento. A composição avalia cada campo pela ACL da pessoa vinculada e aplica `filtrarCamposAutorizados` antes de publicar. Sem concessão para nenhum campo, recusa antes da consulta; na lista, um item sem qualquer campo autorizado não é devolvido. Relações e campos aninhados ficam fora deste recorte. A política de atribuição de permissões por voz continua pendente; estas concessões podem ser administradas pelo canal local existente. A concessão `todas` cobre os campos básicos segundo a regra geral da ACL.
+Nas consultas básicas por voz, a permissão de executar a consulta não concede leitura dos campos. Cada campo básico tem concessão separada `ler_<tipo>_<campo>`, com alcance `qualquer`, para os tipos pessoa, equipe, papel, equipamento e evento. A composição avalia cada campo pela ACL da pessoa vinculada e aplica `filtrarCamposAutorizados` antes de publicar. Sem concessão para nenhum campo, recusa antes da consulta; na lista, um item sem qualquer campo autorizado não é devolvido. Relações têm [consultas e leituras próprias](../../harness-interpretacao.md#consultas-de-relações-por-voz), que acrescentam `ler_ocorrencia_inicio`, `ler_ocorrencia_fim`, `ler_vinculo_entrada_entrada`, `ler_vinculo_entrada_canal` e `ler_vinculo_retorno_auxiliares`; nenhum perfil inicial além do administrador as recebe. A política de atribuição de permissões por voz continua pendente; estas concessões podem ser administradas pelo canal local existente. A concessão `todas` cobre os campos básicos segundo a regra geral da ACL.
 
 Na seleção de candidatos para qualquer operação por voz, inclusive escrita, a correspondência usa somente `nome` e `id` com a respectiva concessão de leitura, avaliada no mesmo retrato das operações. As permissões `ler_etapa_nome` e `ler_etapa_id` autorizam a identificação de etapas. Sem campo de identificação concedido, o tipo não é consultado nem oferecido ao provedor. Atributos e relações de equipamentos não fazem parte dos rótulos. O retrato é revalidado antes de cada envio; uma concessão revogada impede usar candidatos do retrato anterior.
 

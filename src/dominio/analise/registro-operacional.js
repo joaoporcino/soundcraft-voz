@@ -1,35 +1,17 @@
+import {
+  codigo, contagem, exigir, instanteUtc, inteiroPositivo, projetar, texto,
+} from "./campos-registro.js";
+import { comandoVoz, sessaoVoz } from "./comandos-voz.js";
+
+export { instanteUtc };
 const VERSAO = "soundcraft.registro_operacional.v1";
 const VERSAO_TIPADA = "soundcraft.registro_operacional.v2";
+const VERSAO_COMANDOS = "soundcraft.registro_operacional.v3";
 export const CONSULTAR_HISTORICO = "historico_consultar_piloto";
 export const ALVO_HISTORICO = Object.freeze({ recurso: "historico" });
 
-const texto = (valor) => typeof valor === "string" && valor.length <= 200 && valor.trim() !== "" && !/\p{Cc}/u.test(valor);
-const codigo = (valor) => typeof valor === "string" && /^[a-z][a-z0-9_]{0,63}$/.test(valor);
-const inteiroPositivo = (valor) => Number.isSafeInteger(valor) && valor > 0;
-const contagem = (valor) => Number.isSafeInteger(valor) && valor >= 0;
 const nivel = (valor) => Number.isFinite(valor) && valor >= 0 && valor <= 100;
 const ETAPAS = new Set(["entrada", "transcricao", "interpretacao", "autorizacao", "execucao"]);
-
-export function instanteUtc(valor) {
-  if (typeof valor !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(valor)) return NaN;
-  const instante = Date.parse(valor);
-  return Number.isFinite(instante) && new Date(instante).toISOString() === (valor.length === 20 ? valor.slice(0, -1) + ".000Z" : valor)
-    ? instante : NaN;
-}
-
-function exigir(condicao) {
-  if (!condicao) throw new TypeError("registro_invalido");
-}
-
-function projetar(dados, validadores) {
-  const campos = {};
-  for (const [campo, validar] of Object.entries(validadores)) {
-    if (dados[campo] === undefined) continue;
-    exigir(validar(dados[campo]));
-    campos[campo] = dados[campo];
-  }
-  return campos;
-}
 
 export const DESFECHOS_CADASTRO = Object.freeze(["concluido", "recusado", "duvida", "falha"]);
 export const CAUSAS_TROCA = Object.freeze([
@@ -101,7 +83,13 @@ function trocaEvento(dados) {
   };
 }
 
-const TIPOS = Object.freeze({ cadastro_voz: cadastroVoz, troca_evento: trocaEvento });
+const TIPOS = Object.freeze({
+  cadastro_voz: cadastroVoz, troca_evento: trocaEvento, comando_voz: comandoVoz, sessao_voz: sessaoVoz,
+});
+/** Linhas do registro de comandos, que têm consulta própria. */
+const DE_COMANDOS = new Set(["comando_voz", "sessao_voz"]);
+export const ehRegistroDeComandos = ({ tipo }) => DE_COMANDOS.has(tipo);
+const versaoDoTipo = (tipo) => (DE_COMANDOS.has(tipo) ? VERSAO_COMANDOS : VERSAO_TIPADA);
 
 /** A troca do ou para o evento padrão aparece na consulta do evento que ela cita, e não na do padrão. */
 export function registroDoEvento(registro, evento) {
@@ -113,7 +101,7 @@ export function registroDoEvento(registro, evento) {
 function criarRegistroTipado(dados) {
   exigir(Object.hasOwn(TIPOS, dados.tipo) && texto(dados.pedido_id) && Number.isFinite(instanteUtc(dados.iniciado_em)));
   const { tipo, pedido_id, iniciado_em } = dados;
-  return { versao: VERSAO_TIPADA, tipo, pedido_id, iniciado_em, ...TIPOS[tipo](dados) };
+  return { versao: versaoDoTipo(tipo), tipo, pedido_id, iniciado_em, ...TIPOS[tipo](dados) };
 }
 
 export function criarRegistroOperacional(dados) {
@@ -140,7 +128,8 @@ export function criarRegistroOperacional(dados) {
 }
 
 export function lerRegistroOperacional(dados) {
-  exigir(dados?.versao === (dados?.tipo === undefined ? VERSAO : VERSAO_TIPADA));
+  exigir(dados?.versao === (dados?.tipo === undefined ? VERSAO : versaoDoTipo(dados.tipo)));
+  if (ehRegistroDeComandos(dados)) return criarRegistroTipado(dados);
   const ciclos = dados.tipo === "troca_evento" ? [] : dados.ciclos;
   exigir(Array.isArray(ciclos) && ciclos.every((ciclo, indice) => ciclo?.ordem === indice + 1));
   return criarRegistroOperacional(dados);

@@ -16,7 +16,7 @@ export function iniciarCiclosDoPedido(pedidoId) {
 export async function registrarDesfechoPiloto({ origem, data, pessoa, comando, resultado, ciclos, pedidoId, evento }, gravar) {
   if (!gravar) return resultado;
   const { estado, motivo, destino, anterior, posterior } = resultado;
-  const intencao = comando?.intencao ?? comando?.acao;
+  const intencao = comando?.intencao ?? comando?.acao ?? resultado.intencao;
   try {
     await gravar({
       iniciado_em: data, origem, pessoa_id: pessoa, pedido_id: pedidoId,

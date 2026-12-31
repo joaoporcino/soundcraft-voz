@@ -107,3 +107,48 @@ test("a conferência exige processamento, canal e valores ditos, sem tocar em pl
   assert.equal(conferir("tira um pouco de grave do violão", [nivel({ canal: "c1", variacao: -5 })]), false);
   assert.equal(conferir("desfaz", [{ operacao_id: "desfazer_ajuste", parametros: {} }]), true);
 });
+
+test("CORTE-GRAVES-AGUDOS: os nomes do filtro e o corte dito com a frequência viram o campo certo", () => {
+  const graves = (hz) => ["hpf-frequencia-hz", hz];
+  const agudos = (hz) => ["lpf-frequencia-hz", hz];
+  for (const [frase, ...esperado] of [
+    ["corta os graves do canal 3 em 100 hertz", graves(100)],
+    ["corta os graves abaixo de cem hertz no violão", graves(100)],
+    ["aumenta o corte de graves do canal 3 para 120 hertz", graves(120)],
+    ["corta os agudos do canal 3 acima de 8 quilohertz", agudos(8000)],
+    ["corte de agudos do canal 3 em 8k com 24 dB por oitava", agudos(8000), ["lpf-inclinacao-db", 24]],
+    ["passa baixa em 10 khz no canal 3", agudos(10000)], ["high cut em 10 khz no canal 3", agudos(10000)],
+    ["LPF em 22050 hertz no canal 3", agudos(22050)],
+    ["passa-baixas em 8 quilohertz no canal 3. Inclinação de 24 dB", agudos(8000), ["lpf-inclinacao-db", 24]],
+    ["corta os graves em 100 hertz e os agudos em 8 quilohertz no canal 3", graves(100), agudos(8000)],
+    ["passa-altas em 100 hertz com 24 dB por oitava e passa-baixas em 8 quilohertz com 12 dB por oitava no canal 3",
+      graves(100), ["hpf-inclinacao-db", 24], agudos(8000), ["lpf-inclinacao-db", 12]],
+    ["corta 3 dB em 400 hertz na banda 2 e passa-baixas em 8 quilohertz no canal 3",
+      ["banda2-ganho-db", -3], ["banda2-frequencia-hz", 400], agudos(8000)],
+  ]) {
+    assert.deepEqual(ditos(frase), esperado, frase);
+    assert.equal(analisarPedidoProcessamento(frase).incerto, false, frase);
+  }
+});
+
+test("CORTE-GRAVES-AGUDOS: corte sem frequência, com decibéis, contraditório ou negado é incerto", () => {
+  for (const frase of [
+    "corta os graves do canal 3", "corta os agudos", "corta 3 dB dos graves em 100 hertz", "corta os graves em 3 dB no canal 3",
+    "corta os graves em 100 hertz com 12 dB", "corta os agudos abaixo de 8 quilohertz",
+    "corta os graves e os agudos em 100 hertz", "passa-altas e passa-baixas em 100 hertz", "high cut e low cut em 100 hertz",
+    "24 dB por oitava no equalizador do canal 3", "desliga o corte de graves", "desliga o passa-baixas",
+    "não corta os graves em 100 hertz", "corta os graves em 100 hertz na banda 1", "corta um pouco os graves em 100 hertz",
+    "sobe o corte de agudos do canal 3 em 500 hertz",
+  ]) assert.equal(analisarPedidoProcessamento(frase).incerto, true, frase);
+});
+
+test("CORTE-GRAVES-AGUDOS: o plano com o outro filtro, outra frequência ou timbre a mais é recusado", () => {
+  const eq = (parametros) => [{ operacao_id: "eq_canal_mesa", parametros: { canal: "c1", ...parametros } }];
+  const frase = "corta os agudos do canal 3 em 8 quilohertz";
+  assert.equal(conferir(frase, eq({ "lpf-frequencia-hz": 8000 })), true);
+  for (const errado of [{ "hpf-frequencia-hz": 8000 }, { "lpf-frequencia-hz": 800 }, {}, { "lpf-frequencia-hz": 8000, "lpf-inclinacao-db": 24 }]) {
+    assert.equal(conferir(frase, eq(errado)), false, JSON.stringify(errado));
+  }
+  assert.equal(conferir(frase, [nivel({ canal: "c1", variacao: -5 })]), false);
+  assert.equal(conferir(`${frase} e capricha nos graves`, eq({ "lpf-frequencia-hz": 8000 })), false);
+});

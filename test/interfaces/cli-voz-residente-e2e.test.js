@@ -20,7 +20,7 @@ import { PESSOA, responder } from "../fixtures/voz-cadastro-cli.js";
 
 const NIVEL_BIA = "i.3.aux.9.value";
 const NIVEL_CAIO = "i.3.aux.8.value";
-const FRASES = { 1000: "Mesa de som, aumenta meu retorno", 2000: "o violão do caio está alto demais" };
+const FRASES = { 1000: "Mesa de som, aumenta cinco no violão no meu retorno", 2000: "o violão do caio está alto demais" };
 
 /** O residente exige confiança mínima: cada escolha falsa informa a sua. */
 const comConfianca = (resposta) => resposta && {
@@ -142,7 +142,7 @@ test("PALAVRA-SIMULACAO: o pedido com a palavra altera só o retorno da pessoa d
   assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
   assert.deepEqual(transcritos.sort(), Object.values(FRASES).sort());
   assert.equal(corpos.length, 3);
-  for (const corpo of corpos) assert.equal(corpo.state.pedido, "aumenta meu retorno");
+  for (const corpo of corpos) assert.equal(corpo.state.pedido, "aumenta cinco no violão no meu retorno");
   // Sem --cadastro a pergunta do tipo não existe: as chamadas são só as do laço de som.
   assert.equal(corpos.some(({ questions }) => "tipo" in questions), false);
 
@@ -153,7 +153,7 @@ test("PALAVRA-SIMULACAO: o pedido com a palavra altera só o retorno da pessoa d
   assert.equal(linhas.at(-1).contadores.sem_palavra, 1);
 
   const historico = await readFile(c.arquivo("historico.jsonl"), "utf8");
-  assert.equal(historico.trim().split("\n").length, 1);
+  assert.deepEqual(historico.trim().split("\n").map((linha) => JSON.parse(linha).tipo), [undefined, "comando_voz", "sessao_voz"]);
   assert.match(historico, /"bia"/);
   for (const onde of [saida.stdout, saida.stderr, historico, JSON.stringify(corpos)]) {
     assert.doesNotMatch(onde, /alto demais|do caio/);
@@ -165,9 +165,9 @@ test("PALAVRA-CONTINUACAO: na simulação, o pedido em partes que termina junto 
   // A segunda parte acaba no último byte: o silêncio depois do arquivo precisa fechar o trecho e o pedido.
   await writeFile(c.arquivo("bia.wav"), wav(Buffer.concat([fala(1000), pcm(500, 3000)])));
   const { linhas, corpos, saida } = await c.rodar({
-    audios: `bia=${c.arquivo("bia.wav")}`, frases: { 1000: "Mesa de som, aumenta", 3000: "meu retorno" },
+    audios: `bia=${c.arquivo("bia.wav")}`, frases: { 1000: "Mesa de som, aumenta cinco no violão no", 3000: "meu retorno" },
   });
-  assert.deepEqual(corpos.map(({ state }) => state.pedido), Array(3).fill("aumenta meu retorno"), saida.stdout);
+  assert.deepEqual(corpos.map(({ state }) => state.pedido), Array(3).fill("aumenta cinco no violão no meu retorno"), saida.stdout);
   assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
   assert.equal(linhas.at(-1).contadores.pedidos, 1);
 });
@@ -446,7 +446,7 @@ test("VOZ-CADASTRO: duas vias do notebook ajustam cada uma o próprio AUX sem pi
   const c = await comVinculos(t);
   assert.equal(existsSync(c.arquivo("piloto.json")), false);
   const { linhas, corpos, saida } = await c.rodar({
-    frases: frases("aumenta meu retorno", "Mesa de som, aumenta meu retorno"),
+    frases: frases("aumenta cinco no violão no meu retorno", "Mesa de som, aumenta cinco no violão no meu retorno"),
     roteiro: [...AUMENTAR, ...AUMENTAR],
   });
   assert.deepEqual(linhas.slice(1, -1).map(({ pessoa, estado }) => [pessoa, estado]).sort(),
@@ -517,7 +517,7 @@ test("VOZ-CADASTRO: pedido sobre um dos dois canais da fonte emite no canal e no
   const c = await comFonteRepetida(t);
   const { linhas, saida } = await c.rodar({
     audios: "bia=" + c.arquivo("bia.wav"),
-    frases: { ...FRASES, 1000: "Mesa de som, aumenta o computador canal 22 no meu retorno" },
+    frases: { ...FRASES, 1000: "Mesa de som, aumenta cinco no computador canal 22 no meu retorno" },
     roteiro: [operacao("ajustar_nivel"), ajuste({ canal: "c3" }), operacao("fim")],
   });
   assert.equal(linhas[1].estado, "aplicado_simulado", saida.stdout);
@@ -638,9 +638,9 @@ const gravado = async (c) => {
   const { pessoas, papeis, equipes, eventos, acl } = (await documento(c)).cadastros;
   return { pessoas, papeis, equipes, eventos, acl };
 };
-/** Desfechos de pedido do histórico, sem os registros de troca de evento. */
+/** Desfechos de pedido do histórico, sem trocas de evento nem o registro de comandos. */
 const desfechos = async (c) => (await readFile(c.arquivo("historico.jsonl"), "utf8")).trim().split("\n")
-  .map((linha) => JSON.parse(linha)).filter(({ tipo }) => tipo !== "troca_evento");
+  .map((linha) => JSON.parse(linha)).filter(({ tipo }) => !["troca_evento", "comando_voz", "sessao_voz"].includes(tipo));
 
 test("PALAVRA-CADASTRO: o cadastro dito grava com o ator da via e um só desfecho no histórico", async (t) => {
   const c = await preparar(t, { papelBia: "administrador" });
@@ -712,7 +712,7 @@ test("PALAVRA-TIPO-DE-PEDIDO: dúvida, confiança baixa e resposta fora das opç
     const c = await preparar(t, { papelBia: "administrador" });
     const antes = await gravado(c);
     const { corpos, saida, linhas } = await c.rodar(porVoz({
-      frases: frases("cadastra a Maria Souza e aumenta meu retorno"), roteiro: [rodada],
+      frases: frases("cadastra a Maria Souza e aumenta cinco no violão no meu retorno"), roteiro: [rodada],
       ambiente: { ...LIMITES_NOUL, SOUNDCRAFT_VOZ_CONFIANCA_MINIMA: "0.5" },
     }));
     assert.deepEqual([linhas[1].estado, linhas[1].motivo, corpos.length], [estado, motivo, 1], saida.stdout);
@@ -733,7 +733,7 @@ test("PALAVRA-CADASTRO: evento mudado por voz invalida o trecho que já estava n
     ] });
     descartarTrocasPreparo(c.banco);
     const { codigo, saida, linhas, transcritos } = await c.rodar(porVoz({
-      frases: frases(frase, "Mesa de som, aumenta meu retorno"), roteiro,
+      frases: frases(frase, "Mesa de som, aumenta cinco no violão no meu retorno"), roteiro,
     }));
     assert.equal(codigo, 0, saida.stdout + saida.stderr);
     assert.deepEqual(linhas.map(({ tipo, estado, pessoa }) => [tipo, estado, pessoa]), [
@@ -803,17 +803,18 @@ async function comEtapaComCue(t) {
 test("PALAVRA-CADASTRO: a troca de etapa dita carrega cue e snapshot pela mesma conexão do pedido de som", async (t) => {
   const c = await comEtapaComCue(t);
   const { codigo, saida, linhas } = await c.rodar(porVoz({
-    frases: frases("troca para o louvor", "Mesa de som, aumenta meu retorno"),
+    frases: frases("troca para o louvor", "Mesa de som, aumenta cinco no violão no meu retorno"),
     roteiro: {
       "troca para o louvor": ["cadastro", "evento_etapa_trocar", { id: "louvor" }, "fim"],
-      "aumenta meu retorno": [operacao("ajustar_nivel"), ajuste(), operacao("fim")],
+      // Para o caio, o próprio retorno é o segundo destino oferecido.
+      "aumenta cinco no violão no meu retorno": [operacao("ajustar_nivel"), ajuste({ destino: "d2" }), operacao("fim")],
     },
   }));
   assert.equal(codigo, 0, saida.stdout + saida.stderr);
   assert.deepEqual(linhas.filter(({ tipo }) => tipo === "pedido").map(({ estado, pessoa }) => [estado, pessoa]),
     [["concluido", "bia"], ["aplicado_simulado", "caio"]], saida.stdout);
   assert.deepEqual(c.simulador.comandos,
-    ["3:::LOADCUE^Culto^Palavra", "3:::LOADSNAPSHOT^Culto^Louvor", `3:::SETD^${NIVEL_BIA}^0.55`]);
+    ["3:::LOADCUE^Culto^Palavra", "3:::LOADSNAPSHOT^Culto^Louvor", `3:::SETD^${NIVEL_CAIO}^0.55`]);
   assert.equal(c.banco.etapas.executar("atual", {}, () => true).etapa?.id, "louvor");
   // Um só par de conexões para os dois laços, encerrado com o residente.
   assert.equal(c.simulador.conexoes, 2);
@@ -827,7 +828,7 @@ test("PALAVRA-CADASTRO: carregar a etapa descarta o desfaz de quem trocou", asyn
   const { saida, linhas } = await c.rodar(porVoz({
     frases: { ...FRASES, 3000: "Mesa de som, troca para o louvor", 4000: "Mesa de som, desfaz" },
     roteiro: {
-      "aumenta meu retorno": ["som", operacao("ajustar_nivel"), ajuste(), operacao("fim")],
+      "aumenta cinco no violão no meu retorno": ["som", operacao("ajustar_nivel"), ajuste(), operacao("fim")],
       "troca para o louvor": ["cadastro", "evento_etapa_trocar", { id: "louvor" }, "fim"],
       desfaz: ["som", operacao("desfazer_ajuste"), operacao("fim")],
     },
@@ -983,7 +984,7 @@ test("VOZ-ESCUTA-REAL: anuncia antes de abrir, descarta sem palavra e ajusta só
   e.abertos.get("mic").aoFalha("desconexao");
   e.falar("usb", 1000);
   assert.equal(await e.execucao, 0);
-  assert.deepEqual(e.pedidos, Array(3).fill("aumenta meu retorno"));
+  assert.deepEqual(e.pedidos, Array(3).fill("aumenta cinco no violão no meu retorno"));
   assert.deepEqual(e.autorizacoes, Array(3).fill("Bearer chave-ficticia"));
   assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
   const [, aberta, descarte, queda, entendido, pedido, fim] = e.linhas();
@@ -1000,14 +1001,14 @@ test("VOZ-ESCUTA-REAL: anuncia antes de abrir, descarta sem palavra e ajusta só
   assert.equal((await documento(c)).cadastros.sessaoServico, null);
   const historico = await desfechos(c);
   assert.deepEqual(historico.map(({ pessoa_id, origem }) => [pessoa_id, origem]), [["bia", "cli"]]);
-  assert.doesNotMatch(JSON.stringify([historico, e.linhas()]), /aumenta meu retorno|alto demais|chave-ficticia/);
+  assert.doesNotMatch(JSON.stringify([historico, e.linhas()]), /aumenta cinco no violão no meu retorno|alto demais|chave-ficticia/);
 });
 
 test("VOZ-FIM-CONFIGURADO: CLI espera a expressão escolhida antes de enviar o pedido", async (t) => {
   const c = await prepararEscuta(t);
   c.banco.palavraDeAviso.definir({ fim: "encerrar agora", revisao: 0 });
   const e = escuta(t, c, { extras: ["--encerramento", "explicito"], comHistorico: true,
-    frases: { 1000: "mesa de som aumenta meu retorno", 2000: "encerrar agora" } });
+    frases: { 1000: "mesa de som aumenta cinco no violão no meu retorno", 2000: "encerrar agora" } });
   await e.pronto();
   e.falar("usb", 1000);
   for (let i = 0; i < 500 && e.transcritos.length < 1; i += 1) await esperar(2);
@@ -1015,14 +1016,14 @@ test("VOZ-FIM-CONFIGURADO: CLI espera a expressão escolhida antes de enviar o p
   assert.deepEqual(c.simulador.comandos, []);
   e.falar("usb", 2000);
   assert.equal(await e.execucao, 0);
-  assert.deepEqual(e.pedidos, Array(3).fill("aumenta meu retorno"));
+  assert.deepEqual(e.pedidos, Array(3).fill("aumenta cinco no violão no meu retorno"));
   assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
   assert.equal(e.linhas().find(({ tipo }) => tipo === "escutando").fim, "encerrar agora");
 });
 
 test("PALAVRA-PAUSA: depois de ouvir só a palavra, o pedido seguinte ajusta o AUX da pessoa no simulador", async (t) => {
   const c = await prepararEscuta(t);
-  const e = escuta(t, c, { json: false, frases: { 1000: "mesa de som", 2000: "aumenta meu retorno" } });
+  const e = escuta(t, c, { json: false, frases: { 1000: "mesa de som", 2000: "aumenta cinco no violão no meu retorno" } });
   await e.pronto();
   await esperar(0);
   e.falar("usb", 1000);
@@ -1033,13 +1034,13 @@ test("PALAVRA-PAUSA: depois de ouvir só a palavra, o pedido seguinte ajusta o A
   assert.equal(await e.execucao, 0);
   const linhas = e.linhas();
   assert.ok(linhas.includes("Ouvi “mesa de som”. Diga o pedido."));
-  assert.deepEqual(e.pedidos, Array(3).fill("aumenta meu retorno"));
+  assert.deepEqual(e.pedidos, Array(3).fill("aumenta cinco no violão no meu retorno"));
   assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
   assert.match(linhas.at(-1), /palavra_sem_pedido=0 /);
-  const entendido = linhas.indexOf("Pedido de bia: “aumenta meu retorno”.");
+  const entendido = linhas.indexOf("Pedido de bia: “aumenta cinco no violão no meu retorno”.");
   assert.ok(entendido > 0 && linhas[entendido + 1].startsWith("pedido · bia"), linhas.join("\n"));
   assert.ok(linhas.some((linha) => /1\. ajustar_nivel: aplicado_simulado/.test(linha)), linhas.join("\n"));
-  assert.equal(linhas.filter((linha) => linha.includes("aumenta meu retorno")).length, 1);
+  assert.equal(linhas.filter((linha) => linha.includes("aumenta cinco no violão no meu retorno")).length, 1);
 });
 
 test("DUVIDA-MOTIVO: a escuta diz o motivo de cada dúvida, sem escrita nem transcrição", async (t) => {
@@ -1070,7 +1071,7 @@ test("DUVIDA-MOTIVO: a escuta diz o motivo de cada dúvida, sem escrita nem tran
     ["duvida", "acao_indefinida"], ["duvida", "alvo_indefinido"], ["duvida", "valor_indefinido"],
     ["duvida", "confianca_baixa"], ["duvida", "pedido_ambiguo"],
   ]);
-  assert.doesNotMatch(JSON.stringify(historico), /aumenta meu retorno/);
+  assert.doesNotMatch(JSON.stringify(historico), /aumenta cinco no violão no meu retorno/);
 
   // Com --json o evento ganha só o motivo.
   const outro = await prepararEscuta(t);
@@ -1196,6 +1197,46 @@ test("VOZ-SENSIBILIDADE: opções da sessão prevalecem sobre o ambiente sem alt
     assert.deepEqual(ambiente, anterior);
     assert.equal(leituras, 0);
   }
+});
+
+test("VOZ-LIMIAR-AUTOMATICO: teste e escuta aceitam a fala baixa, e limiar fixo junto é recusado antes da captura", async (t) => {
+  for (const comando of ["testar", "escutar"]) {
+    const c = await prepararEscuta(t);
+    const opcoes = { comando, json: comando === "escutar", limiteMs: 60_000, frases: { 104: FRASES[1000] } };
+    const conflito = escuta(t, c, { ...opcoes, extras: ["--limiar-automatico", "true", "--limiar-dbfs", "-60"] });
+    assert.equal(await conflito.execucao, 1);
+    assert.match(JSON.stringify(conflito.linhas()), /limiar_conflitante/);
+    assert.deepEqual(conflito.chamadas, []);
+    const e = escuta(t, c, { ...opcoes, ambiente: { SOUNDCRAFT_VOZ_LIMIAR_DBFS: "-45" }, extras: ["--limiar-automatico", "true"] });
+    await e.pronto();
+    e.enviar("usb", Buffer.concat([pcm(1000), fala(104), pcm(900)]));
+    for (let i = 0; i < 5000 && !e.transcritos.length; i += 1) await esperar(2);
+    e.terminar();
+    assert.equal(await e.execucao, 0);
+    assert.deepEqual(e.transcritos, [FRASES[1000]]);
+    const desligado = await prepararEscuta(t);
+    const fixo = escuta(t, desligado, { ...opcoes, frases: { 104: "baixa", 2000: FRASES[2000] },
+      ambiente: { SOUNDCRAFT_VOZ_LIMIAR_DBFS: "automatico" }, extras: ["--limiar-automatico", "false"] });
+    await fixo.pronto();
+    fixo.enviar("usb", Buffer.concat([pcm(1000), fala(104), pcm(900), fala(2000), pcm(900)]));
+    for (let i = 0; i < 5000 && !fixo.transcritos.length; i += 1) await esperar(2);
+    fixo.terminar();
+    assert.equal(await fixo.execucao, 0);
+    assert.deepEqual(fixo.transcritos, [FRASES[2000]]);
+  }
+});
+
+test("VOZ-TESTE-SINAL: mostra o ruído e orienta quando a voz está perto dele ou satura", async (t) => {
+  const c = await prepararEscuta(t);
+  const e = escuta(t, c, { comando: "testar", json: false, limiteMs: 60_000, frases: { 1000: "perto", 32767: "saturado" } });
+  await e.pronto();
+  e.enviar("usb", Buffer.concat([pcm(4000, 150), pcm(600, 1000), pcm(4000, 150), pcm(4000), fala(32767), pcm(900)]));
+  for (let i = 0; i < 5000 && e.transcritos.length < 2; i += 1) await esperar(2);
+  e.terminar();
+  assert.equal(await e.execucao, 0);
+  const linhas = e.linhas().join("\n").split("\n").filter((linha) => linha.startsWith("Entendi"));
+  assert.match(linhas[0], /-30 dBFS · ruído -47 dBFS · bia, via 29$/);
+  assert.match(linhas[1], /Sinal saturado: reduza o ganho de entrada ou afaste o microfone\.$/);
 });
 
 test("VOZ-FILTRO: teste e escuta aplicam o filtro escolhido antes da transcrição", async (t) => {
@@ -1658,4 +1699,182 @@ test("VOZ-ESCUTA-REAL: cadastro opt-in usa o histórico local e a credencial do 
   const historico = await readFile(c.arquivo("cadastro.json.registro.jsonl"), "utf8");
   assert.match(historico, /"cadastro_voz"/);
   assert.doesNotMatch(historico, /cadastra a Maria Souza|ficticia/);
+});
+
+const NIVEIS_LEITURA = { "i.3.mix": 0.62, "i.3.mute": 0, "i.3.aux.9.mute": 1 };
+/** Uma pergunta na via da Bia, sem roteiro: qualquer chamada ao provedor falharia. */
+async function perguntar(t, frase, { opcoes, ...extras } = {}) {
+  const c = await preparar(t, { papelBia: "dirigente", sobrescritas: NIVEIS_LEITURA, ...opcoes });
+  const rodada = await c.rodar({ frases: { 1000: `Mesa de som, ${frase}` }, roteiro: [], ...extras });
+  const pedido = rodada.linhas.find(({ tipo }) => tipo === "pedido");
+  return { ...c, ...rodada, pedido, frase: pedido?.acoes?.[0].consulta?.frase };
+}
+const historicoDe = async (c) => (await readFile(c.arquivo("historico.jsonl"), "utf8")).trim();
+
+test("LEITURA-MESA-FORMAS: a pergunta é respondida com a leitura atual, sem provedor e sem escrever", async (t) => {
+  for (const [frase, resposta] of [
+    ["como está o canal 4?", "Canal 4, na principal: nível 62 pontos, mute desligado."],
+    ["como está o violão no meu retorno?", "Canal 4 (violão), no seu retorno: nível 50 pontos, mute ligado."],
+    ["o violão está mutado no aux 10", "Canal 4 (violão), no aux 10: mute ligado."],
+  ]) {
+    const c = await perguntar(t, frase);
+    assert.deepEqual([c.codigo, c.pedido?.estado, c.frase], [0, "consultado", resposta], c.saida.stdout + c.saida.stderr);
+    assert.deepEqual([c.corpos, c.simulador.comandos], [[], []]);
+  }
+});
+
+test("LEITURA-MESA-FORMAS: o administrador lê processamento, controle e grupos de mute", async (t) => {
+  for (const [frase, esperado] of [
+    ["como está o compressor do canal 4", /^Compressor do canal 4: (?:ligado|desligado), .*limiar −?[\d,]+ dB.*razão/],
+    ["o phantom do canal 4 está ligado?", /^Phantom do canal 4: desligado\.$/],
+    ["qual é o ganho do canal 4", /^Ganho do canal 4: −?[\d,]+ dB\.$/],
+    ["quais grupos de mute estão ligados", /^Grupos de mute ligados: 2\.$/],
+  ]) {
+    const c = await perguntar(t, frase, { opcoes: { papelBia: "administrador", sobrescritas: { ...NIVEIS_LEITURA, "mgmask": 2 } } });
+    assert.match(c.frase ?? "", esperado, c.saida.stdout);
+    assert.deepEqual([c.corpos, c.simulador.comandos], [[], []]);
+  }
+});
+
+test("LEITURA-MESA-SEM-AJUSTE: pergunta fora das formas, mista ou com dois alvos termina em dúvida sem ler", async (t) => {
+  for (const [frase, motivo] of [
+    ["como está o som", "pergunta_nao_reconhecida"], ["como está o canal 4 e aumenta ele", "pergunta_nao_reconhecida"],
+    ["como está o canal 4 e o canal 5", "alvo_indefinido"],
+  ]) {
+    const c = await perguntar(t, frase, { opcoes: { papelBia: "administrador" } });
+    assert.deepEqual([c.pedido?.estado, c.pedido?.motivo], ["duvida", motivo], c.saida.stdout);
+    assert.deepEqual([c.corpos, c.simulador.comandos, c.simulador.clientes], [[], [], 0]);
+  }
+});
+
+test("LEITURA-MESA-SEM-AJUSTE: com cadastro, a não reconhecida só pode seguir para o cadastro", async (t) => {
+  const opcoes = { papelBia: "administrador" };
+  const extras = { extras: ["--cadastro", "true"], ambiente: LIMITES_NOUL, opcoes };
+  const som = await perguntar(t, "como está o som", { ...extras, roteiro: ["som"] });
+  assert.deepEqual([som.pedido.estado, som.pedido.motivo, som.corpos.length], ["duvida", "pergunta_nao_reconhecida", 1], som.saida.stdout);
+  assert.deepEqual(som.simulador.comandos, []);
+  const cadastro = await perguntar(t, "qual é o evento atual", { ...extras, roteiro: ["cadastro", "evento_atual", "fim"] });
+  assert.equal(cadastro.pedido.estado, "concluido", cadastro.saida.stdout);
+  const direta = await perguntar(t, "como está o canal 4", { ...extras });
+  assert.deepEqual([direta.pedido.estado, direta.corpos], ["consultado", []], direta.saida.stdout);
+});
+
+test("LEITURA-MESA-SEM-AJUSTE: a leitura não muda o que o desfazer alcança", async (t) => {
+  const c = await preparar(t, { papelBia: "dirigente", sobrescritas: NIVEIS_LEITURA });
+  await writeFile(c.arquivo("bia.wav"), wav(Buffer.concat([fala(1000), fala(3000), fala(4000)])));
+  const { linhas, saida } = await c.rodar({
+    frases: { 1000: "Mesa de som, aumenta cinco no violão no meu retorno", 3000: "Mesa de som, como está o canal 4", 4000: "Mesa de som, desfaz" },
+    roteiro: [operacao("ajustar_nivel"), ajuste(), operacao("fim"), operacao("desfazer_ajuste"), operacao("fim")],
+  });
+  assert.deepEqual(linhas.filter(({ tipo }) => tipo === "pedido").map(({ estado }) => estado),
+    ["aplicado_simulado", "consultado", "aplicado_simulado"], saida.stdout);
+  assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`, `3:::SETD^${NIVEL_BIA}^0.5`]);
+});
+
+test("LEITURA-MESA-PEDIDO-COM-INTERROGACAO: o ajuste com interrogação continua chegando à mesa", async (t) => {
+  const c = await perguntar(t, "aumenta cinco no violão no meu retorno?", { roteiro: [operacao("ajustar_nivel"), ajuste(), operacao("fim")] });
+  assert.equal(c.pedido.estado, "aplicado_simulado", c.saida.stdout);
+  assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
+});
+
+test("LEITURA-MESA-PERFIS: o dirigente não lê o compressor e o músico não lê nem o próprio retorno", async (t) => {
+  for (const [papelBia, frase] of [["dirigente", "como está o compressor do canal 4"], ["musico", "como está o violão no meu retorno"],
+    ["dirigente", "quais grupos de mute estão ligados"], ["musico", "como está o canal 99"]]) {
+    const c = await perguntar(t, frase, { opcoes: { papelBia } });
+    assert.deepEqual([c.pedido?.estado, c.frase, c.simulador.clientes], ["negado", undefined, 0], c.saida.stdout);
+  }
+});
+
+test("LEITURA-MESA-HISTORICO: o histórico guarda o desfecho e o alvo, sem os valores lidos", async (t) => {
+  const c = await perguntar(t, "como está o violão no meu retorno");
+  const texto = await historicoDe(c);
+  const [desfecho, comando] = texto.split("\n");
+  const registro = JSON.parse(desfecho);
+  assert.deepEqual([registro.resultado, registro.intencao, registro.alvo], ["consultado", "consultar", { canal: 4, aux: 10 }]);
+  assert.doesNotMatch(desfecho, /pontos|n[ií]vel|mute|viol[aã]o/i);
+  assert.doesNotMatch(texto, /pontos|mute|viol[aã]o/i);
+  assert.deepEqual(JSON.parse(comando).acoes, [{ posicao: 1, operacao: "consultar_nivel", origem: "local", resultado: "concluida",
+    parametros: { canal: "canal-4", destino: "aux-10" } }]);
+});
+
+const linhasDe = async (c, tipo) => (await historicoDe(c)).split("\n").map((linha) => JSON.parse(linha))
+  .filter((linha) => linha.tipo === tipo);
+/** Uma frase na via da Bia; devolve também a única linha de comando gravada. */
+async function comandar(t, frase, roteiro, { opcoes, ...extras } = {}) {
+  const c = await preparar(t, opcoes);
+  const rodada = await c.rodar({ audios: `bia=${c.arquivo("bia.wav")}`, frases: { 1000: `Mesa de som, ${frase}` }, roteiro, ...extras });
+  const comandos = await linhasDe(c, "comando_voz");
+  assert.equal(comandos.length, 1, rodada.saida.stdout);
+  return { ...c, ...rodada, comando: comandos[0] };
+}
+const AUMENTA = "aumenta cinco no violão no meu retorno";
+
+test("COMANDO-VOZ-REGISTRO: o ajuste atendido guarda alvo, valor, tempos e chamadas, e a escuta encerra com os contadores", async (t) => {
+  const c = await comandar(t, AUMENTA, [operacao("ajustar_nivel"), ajuste(), operacao("fim")]);
+  const { comando, linhas } = c;
+  assert.equal(comando.pedido_id, linhas[1].pedido_id);
+  assert.deepEqual([comando.pessoa_id, comando.tipo_pedido, comando.etapa_final, comando.resultado],
+    ["bia", "som", "execucao", "aplicado_simulado"]);
+  assert.deepEqual(comando.acoes, [{ posicao: 1, operacao: "ajustar_nivel", origem: "interprete", resultado: "concluida",
+    parametros: { destino: "aux-10", canal: "canal-4", variacao: 5 } }]);
+  assert.deepEqual(comando.chamadas.map(({ provedor, resultado }) => [provedor, resultado]), Array(3).fill(["jev", "interpretado"]));
+  assert.deepEqual(Object.keys(comando.tempos_ms),
+    ["fala", "fila", "transcricao", "espera_continuacao", "interpretacao", "execucao", "total"]);
+  assert.ok(comando.tempos_ms.total >= comando.tempos_ms.interpretacao + comando.tempos_ms.execucao);
+  assert.deepEqual([comando.sinal.perfil_audio, comando.sinal.limiar, comando.sinal.filtro_detector], ["original", -45, "nenhum"]);
+  const [sessao] = await linhasDe(c, "sessao_voz");
+  assert.deepEqual(sessao.contadores, linhas.at(-1).contadores);
+  assert.doesNotMatch(await historicoDe(c), /violão|retorno|Bia|127\.0\.0\.1/);
+});
+
+test("COMANDO-VOZ-PLANO-RECUSADO: o plano errado do intérprete fica como dúvida, sem escrita", async (t) => {
+  const { comando, simulador } = await comandar(t, "aumenta sete no violão no meu retorno",
+    [operacao("ajustar_nivel"), ajuste(), operacao("fim")]);
+  assert.deepEqual([comando.resultado, comando.etapa_final], ["duvida", "conferencia"]);
+  assert.deepEqual(comando.acoes.map(({ resultado, parametros }) => [resultado, parametros.variacao]), [["duvida", 5]]);
+  assert.deepEqual(simulador.comandos, []);
+});
+
+test("COMANDO-VOZ-REGISTRO: leitura, cadastro, recusa e falha do provedor dizem o tipo e a etapa em que pararam", async (t) => {
+  const administrador = { opcoes: { papelBia: "administrador" } };
+  const comCadastro = { ...administrador, extras: ["--cadastro", "true"], ambiente: LIMITES_NOUL };
+  for (const [frase, roteiro, extras, esperado] of [
+    ["como está o canal 4", [], administrador, ["leitura", "execucao", "consultado", [["consultar_nivel", "local", "concluida"]]]],
+    ["como está o canal 4", [], {}, ["leitura", "autorizacao", "negado", [["consultar_nivel", "local", "recusada"]]]],
+    ["como está o som", [], administrador, ["leitura", "analise_local", "duvida", []]],
+    [AUMENTA, [], { opcoes: { perfilRestrito: true } }, ["som", "autorizacao", "recusado", []]],
+    [AUMENTA, [], {}, ["som", "interpretacao", "falha", []]],
+    ["cadastra a Maria Souza", ["cadastro", ...PESSOA, "fim"], comCadastro,
+      ["cadastro", "execucao", "concluido", [["pessoa_cadastrar", "interprete", "concluida"]]]],
+    ["cadastra a Maria Souza na entrada 5", ["cadastro", ...PESSOA, "fim"], comCadastro,
+      ["cadastro", "conferencia", "duvida", [["pessoa_cadastrar", "interprete", "duvida"]]]],
+    ["cadastra a Maria Souza", ["duvida"], comCadastro, ["indefinido", "tipo", "duvida", []]],
+  ]) {
+    const { comando } = await comandar(t, frase, roteiro, extras);
+    const acoes = comando.acoes.map(({ operacao: id, origem, resultado }) => [id, origem, resultado]);
+    assert.deepEqual([comando.tipo_pedido, comando.etapa_final, comando.resultado, acoes], esperado, `${frase} ${JSON.stringify(comando)}`);
+    assert.doesNotMatch(JSON.stringify(comando), /Maria|canal 4|nivel":/);
+  }
+});
+
+test("COMANDO-VOZ-COMPATIVEL: a consulta do histórico não muda, e a dos comandos só responde ao terminal", async (t) => {
+  const c = await comandar(t, AUMENTA, [operacao("ajustar_nivel"), ajuste(), operacao("fim")]);
+  async function consultar(argumentos, terminal = TERMINAL) {
+    let saida = "";
+    const codigo = await executarCli([...argumentos, "--json"], { cadastros: c.banco, terminal,
+      stdout: { write: (parte) => { saida += parte; } }, stderr: { write: (parte) => { saida += parte; } },
+      ambiente: { SOUNDCRAFT_REGISTRO: c.arquivo("historico.jsonl") } });
+    return { codigo, resposta: codigo ? saida : JSON.parse(saida) };
+  }
+  const antes = await historicoDe(c);
+  assert.deepEqual((await consultar(["registro", "consultar"])).resposta.registros.map(({ tipo }) => tipo), [undefined]);
+  const { resposta } = await consultar(["registro", "comandos", "consultar", "--grupo", "atendido"]);
+  assert.deepEqual(resposta.registros.map(({ pedido_id, grupo }) => [pedido_id, grupo]), [[c.comando.pedido_id, "atendido"]]);
+  assert.deepEqual((await consultar(["registro", "comandos", "consultar", "--grupo", "falhou"])).resposta.registros, []);
+  const { resumo } = (await consultar(["registro", "comandos", "resumir"])).resposta;
+  assert.deepEqual([resumo.pedidos, resumo.grupos.atendido, resumo.chamadas.total, resumo.escutas.total], [1, 1, 3, 1]);
+  const negada = await consultar(["registro", "comandos", "resumir"], { ator: "terminal-local" });
+  assert.notEqual(negada.codigo, 0);
+  assert.match(negada.resposta, /^Operação negada\./);
+  assert.equal(await historicoDe(c), antes);
 });

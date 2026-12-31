@@ -296,3 +296,28 @@ test('o executável ajusta o gate na mesa simulada com a conexão cadastrada', {
   assert.deepEqual([codigo, JSON.parse(stdout)], [0, { estado: 'aplicado_simulado' }]);
   assert.deepEqual(await c.escritas(), ['3:::SETD^i.0.gate.thresh^0.5']);
 });
+
+test('CORTE-GRAVES-AGUDOS: os dois cortes escrevem frequência e inclinação, e o valor inválido recusa sem escrever', async (t) => {
+  const c = await preparar(t, { sobrescritas: PAR });
+  const lido = (await c.ajustar('processamentos', {})).resultado;
+  assert.deepEqual([lido.processamentos.eq['lpf-frequencia-hz'], lido.processamentos.eq['lpf-inclinacao-db']], [22050, 36]);
+  assert.deepEqual(lido.limites.eq['lpf-frequencia-hz'], { tipo: 'numero', unidade: 'Hz', passo: 1, minimo: 1000, maximo: 22050 });
+  assert.deepEqual(lido.limites.eq['lpf-inclinacao-db'].valores, [12, 24, 36]);
+  for (const campos of [{ 'lpf-frequencia-hz': 999 }, { 'lpf-frequencia-hz': 22051 }, { 'lpf-inclinacao-db': 18 },
+    { 'hpf-frequencia-hz': 100, 'lpf-frequencia-hz': 999 }]) {
+    const { codigo, resultado } = await c.ajustar('eq', campos);
+    assert.deepEqual([codigo, resultado.motivo], [1, 'fora_da_faixa'], JSON.stringify(campos));
+  }
+  assert.deepEqual(await c.escritas(), []);
+  // O par vinculado recebe os dois lados; os extremos têm valor normalizado conhecido.
+  const { resultado } = await c.ajustar('eq', { 'hpf-frequencia-hz': 20, 'hpf-inclinacao-db': 24, 'lpf-inclinacao-db': 12 });
+  assert.deepEqual([resultado.estado, resultado.canais], ['aplicado_simulado', ['canal-1', 'canal-2']]);
+  assert.equal((await c.ajustar('eq', { 'lpf-frequencia-hz': 8000 })).resultado.estado, 'aplicado_simulado');
+  const escritas = await c.escritas();
+  const porLado = (lado) => escritas.filter((quadro) => quadro.startsWith(`3:::SETD^i.${lado}.`)).map((quadro) => quadro.replace(/^.*?i\.\d+\./, ''));
+  assert.deepEqual(porLado(0), porLado(1));
+  assert.equal(porLado(0).at(-2), 'eq.lpf.slope^0');
+  assert.match(porLado(0).at(-1), /^eq\.lpf\.freq\^0\.85/);
+  const { eq } = (await c.ajustar('processamentos', {})).resultado.processamentos;
+  assert.deepEqual([eq['lpf-frequencia-hz'], eq['lpf-inclinacao-db'], eq['hpf-inclinacao-db']], [8000, 12, 24]);
+});

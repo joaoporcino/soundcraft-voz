@@ -8,12 +8,13 @@ import { comMotivoDeDuvida, duvida } from "../../../dominio/voz/motivo-de-duvida
 import { rotuloComparavel } from "../../../dominio/voz/rotulo-comparavel.js";
 import { canaisDoVinculo } from "../acesso/index.js";
 import { montarLoteDoLaco } from "./apoio/lote-do-laco.js";
+import { acoesPropostas } from "./apoio/medicao-do-pedido.js";
 
 const APLICADO = "aplicado_simulado";
 const SAIDA_CANAL = "principal";
 
 /** Candidatos locais do piloto: as fontes como canais em uso, os AUX das pessoas e a principal. */
-function candidatosDoPiloto({ mesa, pessoas, fontes }, vinculo, mesaId = mesa.endereco) {
+export function candidatosDoPiloto({ mesa, pessoas, fontes }, vinculo, mesaId = mesa.endereco) {
   const aux = (numero) => alvoRestauracaoPiloto(mesa.endereco, { aux: numero }).saida;
   return {
     mesa: mesaId,
@@ -41,7 +42,7 @@ function numerarRepetidos(lista, tipo) {
 }
 
 /** Um alvo por canal ou AUX, mesmo quando o equipamento ou a saída é compartilhado. */
-function candidatosDoCadastro(banco, mesa, evento, proprios) {
+export function candidatosDoCadastro(banco, mesa, evento, proprios) {
   const { participantes, usosEquipamento } = banco.eventos.consultarEvento(evento);
   const pessoas = new Map(banco.pessoas.listarPessoas().map(({ id, nome }) => [id, nome]));
   const nomes = new Map(participantes.map(({ id, pessoa }) => [id, pessoas.get(pessoa)]));
@@ -97,9 +98,11 @@ async function comListasDaMesa(analise, { controle, catalogo, processamentos, me
 /** Os processamentos leem só o que não é oração de controle. */
 const restoDosControles = (controle, texto) => (controle?.temControle ? controle.restante : texto);
 
-async function planejarPiloto(contexto, { candidatos, processamentos, dito, citado, planejar, harness }) {
+async function planejarPiloto(contexto, {
+  candidatos, processamentos, texto, passo, dito, citado, planejar, harness, medicao,
+}) {
   const {
-    conferirPlanoControle, conferirPlanoProcessamento,
+    conferirPlanoControle, conferirPlanoNivel, conferirPlanoProcessamento,
     ehAcaoDeControle, listaPendente, resolverListas, revelarNomes,
   } = harness;
   let controle = dito;
@@ -115,8 +118,11 @@ async function planejarPiloto(contexto, { candidatos, processamentos, dito, cita
     ...(controle?.ditos.length ? { controlesDitos: controle.ditos } : {}),
   };
   const comValores = { ...contexto, projecao: { ...contexto.projecao, ...ditos } };
+  medicao?.entrar("interpretacao");
   const plano = await planejar(comValores);
-  if (!citado || plano.estado !== "proposta") return plano;
+  if (plano.estado !== "proposta") return plano;
+  medicao?.propor(acoesPropostas(plano.acoes, contexto.mapa));
+  medicao?.entrar("conferencia");
   // Canais pelos mesmos IDs opacos do plano, inclusive os que a pessoa não alcança nos processamentos.
   const locais = new Map(candidatos.canais.map((canal) => [canal.id, canal]));
   const canais = Object.entries(contexto.mapa.canais).map(([id, local]) => ({ ...locais.get(local), id }));
@@ -124,12 +130,18 @@ async function planejarPiloto(contexto, { candidatos, processamentos, dito, cita
     return duvida("pedido_ambiguo");
   }
   const acoes = plano.acoes.filter((acao) => !ehAcaoDeControle(acao));
+  const divergencia = conferirPlanoNivel({
+    texto: restoDosControles(controle, texto), acoes, mapa: contexto.mapa, passo,
+    canais: candidatos.canais, destinos: candidatos.destinos, proprio: candidatos.proprio,
+  });
+  if (divergencia) return duvida(divergencia);
+  if (!citado) return plano;
   if (!conferirPlanoProcessamento({ analise: citado, acoes, canais })) return duvida("pedido_ambiguo");
   return controle ? { ...plano, acoes: revelarNomes(controle, plano.acoes) } : plano;
 }
 
-export async function interpretarPedidoPiloto({ config, pessoa, vinculo: entrada, texto, sinal, pedidoId, mesaId, autorizarJev }, {
-  banco, processamentos, harness, montarContexto,
+export async function interpretarPedidoPiloto({ config, pessoa, vinculo: entrada, texto, sinal, pedidoId, mesaId, autorizarJev, medicao }, {
+  banco, processamentos, harness, montarContexto, passo,
 }) {
   const vinculo = config ? config.pessoas.find(({ id }) => id === pessoa) : undefined;
   const atorEntrada = entrada?.ator?.tipo === "entrada" ? entrada.ator : undefined;
@@ -145,6 +157,7 @@ export async function interpretarPedidoPiloto({ config, pessoa, vinculo: entrada
   let candidatos;
   const escolha = await interpretarPedidoNoLaco({ texto, sinal }, {
     async projetar(pedido) {
+      medicao?.entrar("autorizacao");
       if (config && vinculo) {
         candidatos = candidatosDoPiloto(config, vinculo, mesaId);
         return projetar({ pedido, ...candidatos });
@@ -162,10 +175,11 @@ export async function interpretarPedidoPiloto({ config, pessoa, vinculo: entrada
       return contexto;
     },
     planejar(contexto) {
+      medicao?.entrar("analise_local");
       const proprio = config && vinculo ? vinculo.aux_retorno : candidatos.proprio && Number(candidatos.proprio.slice(4));
       const dito = controles ? harness.analisarPedidoControle(texto, { canais: candidatos.canais, proprio }) : undefined;
       const citado = processamentos && harness.analisarPedidoProcessamento(restoDosControles(dito, texto));
-      return planejarPiloto(contexto, { candidatos, processamentos, dito, citado, planejar, harness });
+      return planejarPiloto(contexto, { candidatos, processamentos, texto, passo, dito, citado, planejar, harness, medicao });
     },
   });
   if (escolha.motivo === "retorno_nao_vinculado") {
@@ -207,7 +221,7 @@ function desfecho(fila, acoes) {
   const parada = fila.parou_em;
   const falha = acoes.find((acao) => acao.posicao === parada?.posicao && acao.estado !== APLICADO);
   if (falha) return { estado: falha.estado, ...(falha.motivo && { motivo: falha.motivo }) };
-  if (fila.estado === "cancelado") return { estado: "cancelado" };
+  if (fila.estado === "cancelado") return { estado: "cancelado", ...(parada?.erro && { motivo: parada.erro }) };
   if (fila.estado === "invalido") return { estado: "invalido", motivo: fila.erro };
   if (parada?.etapa === "autorizacao") return { estado: "contexto_obsoleto" };
   return { estado: parada?.erro ?? "falha" };

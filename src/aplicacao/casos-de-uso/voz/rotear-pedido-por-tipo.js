@@ -6,6 +6,7 @@ export function rotearPedidoPorTipo({ escolherTipo, lacos }) {
   return Object.freeze({
     async interpretar(pedido, transporte) {
       let tipo;
+      pedido.medicao?.entrar("tipo");
       try {
         tipo = await escolherTipo(pedido, transporte);
       } catch {
@@ -14,6 +15,7 @@ export function rotearPedidoPorTipo({ escolherTipo, lacos }) {
       }
       if (pedido.sinal?.aborted) return { estado: "cancelado" };
       if (!Object.hasOwn(lacos, tipo)) return { estado: "duvida", motivo: "tipo_do_pedido_indefinido" };
+      if (tipo === "cadastro") pedido.medicao?.definirTipo("cadastro");
       // A recusa do laço escolhido é o desfecho: o outro não é tentado.
       const escolha = await lacos[tipo].interpretar(pedido, transporte);
       return escolha.comando ? { ...escolha, comando: { tipo, comando: escolha.comando } } : escolha;

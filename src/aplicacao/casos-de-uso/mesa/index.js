@@ -3,6 +3,7 @@ export { ajustarProcessamento } from './ajustar-processamento.js';
 export { consultarProcessamentos } from './consultar-processamentos.js';
 export { ajustarControle } from './ajustar-controle.js';
 export { consultarControles } from './consultar-controles.js';
+export { consultarNivel } from './consultar-nivel.js';
 export { comissionarEnvio, NIVEL_COMISSIONAMENTO } from './comissionar-envio.js';
 export { consultarMesaLimitada, prazoValido } from './consulta-limitada-mesa.js';
 export { ajustarRetornoSimulado, alvoEnvio, envioInicial, GERACAO } from './ajustar-retorno-simulado.js';

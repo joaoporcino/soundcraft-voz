@@ -92,6 +92,16 @@ function removerEquipamento(parametros, evento) {
 
 const vinculo = (parametros) => ({ parametros });
 
+function noEventoAtual(_ditos, { eventoAtual }) {
+  const evento = eventoAtual();
+  return evento === undefined ? recusado("sem_evento_atual") : { parametros: { evento } };
+}
+
+function daMesa(_ditos, { mesa }) {
+  const id = mesa();
+  return id === undefined ? recusado("mesa_nao_encontrada_ou_inativa") : { parametros: { mesa: id } };
+}
+
 /** A voz exige o evento dito e o alcance; não transforma silêncio em regra global. */
 function administrarAcl(ditos, portas) {
   const { papel, permissao, alcance, evento } = ditos;
@@ -169,6 +179,19 @@ export const PARAMETROS_LOCAIS = Object.freeze({
   equipamento_listar: () => ({ parametros: { inativos: false } }),
   evento_consultar: (parametros) => ({ parametros }),
   evento_listar: () => ({ parametros: {} }),
+  evento_atual: () => ({ parametros: {} }),
+  evento_etapa_atual: noEventoAtual,
+  // Sem evento dito vale o atual; a resposta traz o nome do evento consultado.
+  evento_etapa_listar: (ditos, portas) => (ditos.evento === undefined ? noEventoAtual(ditos, portas) : { parametros: ditos }),
+  evento_ocorrencia_listar: (ditos, { proximosDias }) => ({ parametros: { ...proximosDias(), ...ditos } }),
+  vinculo_entrada_consultar: daMesa,
+  vinculo_retorno_consultar: daMesa,
+  conexao_portas_consultar: vinculo,
+  pessoa_vinculos_consultar: vinculo,
+  equipamento_vinculos_consultar: vinculo,
+  evento_vinculos_consultar: vinculo,
+  papel_vinculos_consultar: vinculo,
+  equipe_vinculos_consultar: vinculo,
   conexao_mesa_salvar({ mesa, endereco }, portas) {
     if (!portas.mesaAtiva(mesa)) return recusado("mesa_nao_encontrada_ou_inativa");
     const atual = portas.conexaoMesa(mesa);

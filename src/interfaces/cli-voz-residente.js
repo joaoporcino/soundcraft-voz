@@ -1,4 +1,5 @@
 /** Entrada da CLI para o residente de voz. */
+import { AJUSTES_DETECTOR_DE_FALA, LIMIAR_AUTOMATICO } from "../dominio/voz/detector-de-fala.js";
 import { linhaConferenciaPatch } from "./tui/conferencia-patch-texto.js";
 
 const DESCARTES = Object.freeze({
@@ -25,14 +26,17 @@ const DUVIDAS = Object.freeze({
   pedido_ambiguo: "O que entendi não bateu com o que foi dito; repita com uma ação por vez.",
   rotulo_ambiguo: "Há mais de um alvo com o mesmo nome; diferencie os nomes no cadastro.",
   tipo_do_pedido_indefinido: "Não sei se é pedido de som ou de cadastro; diga um de cada vez.",
+  pergunta_nao_reconhecida: "Não entendi a pergunta e nada foi alterado; pergunte, por exemplo, como está o canal 5.",
 });
 
 const texto = (valor) => String(valor).replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, " ");
+/** Folga sobre os 10 dB abaixo dos quais o erro disparou na medição sintética (contrato do Parakeet). */
+const RELACAO_MINIMA_DB = 15;
 const numero = (valor, casas) => valor.toFixed(casas).replace(".", ",");
 
 /** Uma linha por trecho do teste, por que foi descartado ou o pedido que se fechou. */
 function linhaDeTrecho({
-  pessoa, via, motivo, completo, transcrito, reconhecida, depoisDaPalavra, continuacao, pedido, duracaoMs, nivelDbfs,
+  pessoa, via, motivo, completo, transcrito, reconhecida, depoisDaPalavra, continuacao, pedido, duracaoMs, nivelDbfs, ruidoDbfs, saturado,
 }) {
   if (motivo) return `Descartado: ${DESCARTES[motivo] ?? motivo}.`;
   if (completo !== undefined) return texto(`Pedido completo: “${completo}”`);
@@ -41,7 +45,13 @@ function linhaDeTrecho({
   if (pedido !== undefined) partes.push(`pedido “${pedido}”`);
   else if (reconhecida && !continuacao) partes.push("aguardando o pedido");
   if (pedido !== undefined || continuacao) partes.push("parte do pedido");
-  partes.push(`${numero(duracaoMs / 1000, 1)} s`, `${numero(nivelDbfs, 0)} dBFS`, `${pessoa}, via ${via}`);
+  partes.push(`${numero(duracaoMs / 1000, 1)} s`, `${numero(nivelDbfs, 0)} dBFS`);
+  if (ruidoDbfs !== undefined) partes.push(`ruído ${numero(ruidoDbfs, 0)} dBFS`);
+  partes.push(`${pessoa}, via ${via}`);
+  const dica = saturado ? "Sinal saturado: reduza o ganho de entrada ou afaste o microfone."
+    : ruidoDbfs !== undefined && nivelDbfs - ruidoDbfs < RELACAO_MINIMA_DB
+      ? "Voz perto do ruído: aproxime o microfone ou reduza o som ao redor." : undefined;
+  if (dica) partes.push(dica);
   return texto(partes.join(" · "));
 }
 
@@ -82,7 +92,7 @@ function linhaDeEscuta(evento) {
   }
   if (tipo === "pedido" && (evento.acoes?.length || evento.pendentes?.length)) {
     const detalhes = [
-      ...(evento.acoes ?? []).map((acao) => `  ${acao.posicao}. ${acao.operacao ?? acao.operacao_id}: ${acao.resultado ?? acao.estado}${acao.motivo ? ` (${acao.motivo})` : ""}${acao.consulta ? ` · ${JSON.stringify(acao.consulta)}` : ""}`),
+      ...(evento.acoes ?? []).map((acao) => (acao.consulta?.frase ? `  ${acao.consulta.frase}` : `  ${acao.posicao}. ${acao.operacao ?? acao.operacao_id}: ${acao.resultado ?? acao.estado}${acao.motivo ? ` (${acao.motivo})` : ""}${acao.consulta ? ` · ${JSON.stringify(acao.consulta)}` : ""}`)),
       ...(evento.pendentes ?? []).map((acao) => `  ${acao.posicao}. ${acao.operacao ?? acao.operacao_id}: não tentada${acao.motivo === "dependencia_nao_concluida" ? " (depende de ação não concluída)" : ""}`),
     ];
     const mudouConexao = evento.acoes?.some((acao) => (acao.operacao ?? acao.operacao_id) === "conexao_mesa_salvar"
@@ -95,10 +105,16 @@ function linhaDeEscuta(evento) {
   if (contadores) return `${estado} · ${Object.entries(contadores).map(([nome, n]) => nome + "=" + n).join(" ")}`;
   return JSON.stringify(evento);
 }
-function ambienteDaSessao(ambiente, { limiarDbfs, perfilAudio, filtroDetector }) {
+const LIMIAR_CONFLITANTE = Object.freeze({ estado: "recusado", motivo: "limiar_conflitante" });
+
+function ambienteDaSessao(ambiente, { limiarDbfs, limiarAutomatico, perfilAudio, filtroDetector }) {
   const original = ambiente ?? {};
   const ajustes = {
     ...(limiarDbfs !== undefined && { SOUNDCRAFT_VOZ_LIMIAR_DBFS: String(limiarDbfs) }),
+    // "false" também é escolha da sessão: volta ao limiar padrão, mesmo com o automático no ambiente.
+    ...(limiarAutomatico === false && limiarDbfs === undefined && original.SOUNDCRAFT_VOZ_LIMIAR_DBFS?.trim() === LIMIAR_AUTOMATICO
+      && { SOUNDCRAFT_VOZ_LIMIAR_DBFS: String(AJUSTES_DETECTOR_DE_FALA.limiarDbfs) }),
+    ...(limiarAutomatico && { SOUNDCRAFT_VOZ_LIMIAR_DBFS: LIMIAR_AUTOMATICO }),
     ...(perfilAudio !== undefined && { SOUNDCRAFT_VOZ_PERFIL_AUDIO: perfilAudio }),
     ...(filtroDetector !== undefined && { SOUNDCRAFT_VOZ_FILTRO_DETECTOR: filtroDetector }),
   };
@@ -125,10 +141,14 @@ export function anunciarConferencia(anunciar) {
   };
 }
 
-export async function executarCliEscuta({ mesa, cadastro, encerramento, "limiar-dbfs": limiarDbfs,
+export async function executarCliEscuta({ mesa, cadastro, encerramento, "limiar-dbfs": limiarDbfs, "limiar-automatico": limiarAutomatico,
   "perfil-audio": perfilAudio, "filtro-detector": filtroDetector }, {
   publicar, ambiente, fetchJev, sinalAbortar, registro, cadastros, vozResidente, segredos, terminal, instalacao,
 }) {
+  if (limiarAutomatico && limiarDbfs !== undefined) {
+    publicar(LIMIAR_CONFLITANTE);
+    return 1;
+  }
   const { escutarMicrofones } = await import("../composicao/voz-residente.js");
   const { criarConferenciaPatch } = await import("../composicao/conferencia-patch.js");
   const { iniciarObservacaoEmProcesso } = await import("./observacao-mesa-processo.js");
@@ -147,7 +167,7 @@ export async function executarCliEscuta({ mesa, cadastro, encerramento, "limiar-
   conferencia.observar(anunciarConferencia(anunciar));
   try {
     const resultado = await escutarMicrofones({ mesa, cadastro, encerramento, sinal: sinalAbortar }, {
-      ...vozResidente, banco: cadastros, ambiente: ambienteDaSessao(ambiente, { limiarDbfs, perfilAudio, filtroDetector }),
+      ...vozResidente, banco: cadastros, ambiente: ambienteDaSessao(ambiente, { limiarDbfs, limiarAutomatico, perfilAudio, filtroDetector }),
       fetchImpl: fetchJev, registro, aoEvento: anunciar, segredos, terminal, caminhoBanco: instalacao.caminhoPadrao,
     });
     const fechamento = conferencia.encerrar();
@@ -159,12 +179,16 @@ export async function executarCliEscuta({ mesa, cadastro, encerramento, "limiar-
   }
 }
 
-export async function executarCliTesteEscuta({ encerramento, "limiar-dbfs": limiarDbfs, "perfil-audio": perfilAudio,
+export async function executarCliTesteEscuta({ encerramento, "limiar-dbfs": limiarDbfs, "limiar-automatico": limiarAutomatico, "perfil-audio": perfilAudio,
   "filtro-detector": filtroDetector }, { publicar, ambiente, sinalAbortar, cadastros, vozResidente }) {
+  if (limiarAutomatico && limiarDbfs !== undefined) {
+    publicar(LIMIAR_CONFLITANTE);
+    return 1;
+  }
   const { testarMicrofones } = await import("../composicao/voz-residente.js");
   const anunciar = (evento) => publicar(evento, linhaDeTeste(evento));
   const resultado = await testarMicrofones({ sinal: sinalAbortar, encerramento }, {
-    ...vozResidente, banco: cadastros, ambiente: ambienteDaSessao(ambiente, { limiarDbfs, perfilAudio, filtroDetector }), aoEvento: anunciar,
+    ...vozResidente, banco: cadastros, ambiente: ambienteDaSessao(ambiente, { limiarDbfs, limiarAutomatico, perfilAudio, filtroDetector }), aoEvento: anunciar,
   });
   anunciar(resultado);
   return resultado.estado === "cancelado" ? 0 : 1;

@@ -88,7 +88,7 @@ test("ACL-VOZ: o dirigente prepara a pessoa no evento padrão e ela passa a ajus
   // Trocar o vínculo do fone muda o retorno alcançado, sem mexer em regra nenhuma.
   const acl = c.banco.acesso.revisaoAtual();
   c.vincular(10);
-  const trocado = await c.falar(AUMENTA, aumentar(), { pessoa: "musico" });
+  const trocado = await c.falar("aumenta cinco no violão no retorno 10", aumentar(), { pessoa: "musico" });
   assert.equal(trocado.resultado.estado, "aplicado_simulado", JSON.stringify(trocado.resultado));
   assert.ok((await c.escritas())[1].startsWith(AUX_10));
   assert.equal(c.banco.acesso.revisaoAtual(), acl);

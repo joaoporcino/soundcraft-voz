@@ -195,7 +195,7 @@ test("duas ações do mesmo pedido executam na ordem, inclusive com ajuste de n�
   assert.deepEqual(await c.escritas(), [setd(3, "gate.thresh", -40), setd(5, "dyn.bypass", true)]);
 
   // O primeiro já está no valor pedido: a fila segue para o segundo.
-  const repetido = await c.dizer("limiar do gate do canal 3 em menos 40 dB e aumenta cinco no violão", [
+  const repetido = await c.dizer("limiar do gate do canal 3 em menos 40 dB e aumenta cinco no violão no retorno 8", [
     ...GATE, operacao("ajustar_nivel"), ajuste(), ...FIM,
   ]);
   assert.equal(repetido.resultado.estado, "aplicado_simulado", JSON.stringify(repetido.resultado));
@@ -343,4 +343,25 @@ test("perda de confirmação para o plano com uma única emissão, sem reenvio n
   const desfeito = await c.dizer("desfaz", [operacao("desfazer_ajuste"), ...FIM]);
   assert.equal(desfeito.resultado.estado, "sem_ajuste_para_desfazer");
   assert.equal((await c.escritas()).length, 1);
+});
+
+test("CORTE-GRAVES-AGUDOS: o corte dito chega à mesa e desfaz, e o plano com o filtro trocado não escreve", async (t) => {
+  const c = await preparar(t);
+  const corte = (campo) => [...acao("eq_canal_mesa", { canal: "c1", [campo]: "v1" }), ...FIM];
+  const frase = "corta os agudos do canal três acima de 8 quilohertz";
+  assert.equal((await c.dizer(frase, corte("lpf-frequencia-hz"))).resultado.estado, "aplicado_simulado");
+  assert.equal((await c.dizer("corta os graves do violão em cem hertz", corte("hpf-frequencia-hz"))).resultado.estado, "aplicado_simulado");
+  assert.deepEqual(await c.escritas(), [setd(3, "eq.lpf.freq", 8000), setd(3, "eq.hpf.freq", 100)]);
+  assert.equal((await c.dizer("desfaz", [operacao("desfazer_ajuste"), ...FIM])).resultado.estado, "aplicado_simulado");
+  assert.match((await c.escritas()).at(-1), /^3:::SETD\^i\.2\.eq\.hpf\.freq\^/);
+  // Sem valor utilizável não há candidato a escolher; com valor, a conferência recusa o plano.
+  for (const [recusada, escolhas] of [
+    ["corta os agudos do canal 3", {}], ["corta os graves do canal 3 acima de 100 hertz", { "hpf-frequencia-hz": "v1" }],
+    ["não corta os graves do canal 3 em 100 hertz", { "hpf-frequencia-hz": "v1" }],
+    ["corta os agudos do canal 3 em 8 quilohertz e capricha nos graves", { "lpf-frequencia-hz": "v1" }],
+  ]) {
+    const { resultado } = await c.dizer(recusada, [...acao("eq_canal_mesa", { canal: "c1", ...escolhas }), ...FIM]);
+    assert.equal(resultado.estado, "duvida", `${recusada}: ${JSON.stringify(resultado)}`);
+  }
+  assert.equal((await c.escritas()).length, 3);
 });

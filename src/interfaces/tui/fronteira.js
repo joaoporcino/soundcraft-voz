@@ -73,7 +73,7 @@ export function criarFronteiraTui({ fachada, ator, contexto, observacaoInstalado
       observar(retrato());
       return () => observadores.delete(observar);
     },
-    iniciarVoz({ cadastro = false, encerramento = "automatico", "limiar-dbfs": limiarDbfs,
+    iniciarVoz({ cadastro = false, encerramento = "automatico", "limiar-dbfs": limiarDbfs, "limiar-automatico": limiarAutomatico,
       "perfil-audio": perfilAudio, "filtro-detector": filtroDetector } = {}) {
       if (emCurso) return false;
       controle = new AbortController();
@@ -84,6 +84,7 @@ export function criarFronteiraTui({ fachada, ator, contexto, observacaoInstalado
       emCurso = Promise.resolve().then(() => fachada.despachar("tui", {
         ator, operacao: "voz_escutar", parametros: { cadastro, encerramento,
           ...(limiarDbfs !== undefined && { "limiar-dbfs": limiarDbfs }),
+          ...(limiarAutomatico !== undefined && { "limiar-automatico": limiarAutomatico }),
           ...(perfilAudio !== undefined && { "perfil-audio": perfilAudio }),
           ...(filtroDetector !== undefined && { "filtro-detector": filtroDetector }) },
       }, { ...contexto, sinalAbortar, publicar: publicarVoz, apresentarConfirmacao })).then((resposta) => {

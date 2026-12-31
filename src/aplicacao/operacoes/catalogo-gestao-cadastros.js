@@ -495,13 +495,15 @@ export function criarCatalogoGestaoCadastros() {
       [ID('Identificador do evento.')],
       ['evento_selecionado', 'inalterado'], (b, v) => b.calendario.selecionar(v.id))),
     { origens: { id: 'referencia' }, referencias: { id: 'modelo.evento' } }),
-    naTui(operacao('evento_atual', ['evento', 'atual'], 'Consulta o evento atual e sua origem, com participantes e usos.', [],
-      'recuperado', (b, _v, { pedidoEm }) => consultarEventoAtual(b, { pedidoEm }))),
+    naVoz(naTui(operacao('evento_atual', ['evento', 'atual'], 'Consulta o evento atual e sua origem, com participantes e usos.', [],
+      'recuperado', (b, _v, { pedidoEm }) => consultarEventoAtual(b, { pedidoEm }))), { origens: {} }),
     naVoz(naTui(operacao('evento_encerrar', ['evento', 'encerrar'], 'Encerra o evento atual e a ocorrência em andamento.',
       [opcional(parametro('evento', 'texto', 'Evento que se espera encerrar.'))],
       ['evento_encerrado', 'inalterado'], (b, v) => b.calendario.encerrar(v))),
     { origens: { evento: 'referencia' }, referencias: { evento: 'modelo.evento' } }),
-    ...catalogoOcorrenciasEvento().map(naTui),
+    ...catalogoOcorrenciasEvento().map(naTui).map((registro) => (registro.id === 'evento_ocorrencia_listar'
+      ? naVoz(registro, { origens: { de: 'local', ate: 'local', evento: 'referencia' },
+        referencias: { evento: 'modelo.evento' } }) : registro)),
     ...catalogoLimiteEvento().map(naTui),
     ...catalogoPalavraAviso().map(naTui),
     ...catalogoConfiguracoes().map(naTui),
@@ -554,9 +556,9 @@ function catalogoVinculosEntrada(mesa) {
   const item = [mesa, parametro('equipamento', 'texto', 'Equipamento cadastrado.'),
     parametro('porta', 'texto', 'Código da porta de saída do equipamento.')];
   return [
-    naTui(operacao('vinculo_entrada_consultar', ['instalacao', 'vinculo', 'consultar'],
+    naVoz(naTui(operacao('vinculo_entrada_consultar', ['instalacao', 'vinculo', 'consultar'],
       'Consulta os vínculos com a entrada da mesa e a relação com o patch observado.',
-      [mesa], 'lido', (b, v) => b.vinculosEntrada.consultar(v.mesa))),
+      [mesa], 'lido', (b, v) => b.vinculosEntrada.consultar(v.mesa))), { origens: { mesa: 'local' } }),
     naVoz(naTui(operacao('vinculo_entrada_definir', ['instalacao', 'vinculo', 'definir'],
       'Declara a entrada física e/ou o canal da porta de um equipamento; substitui o vínculo anterior.',
       [...item,
@@ -583,12 +585,12 @@ function catalogoVinculosRetorno(mesa) {
   const auxiliar = (nome, descricao) => parametro(nome, 'inteiro', descricao, { minimo: 1, maximo: 10 });
   const referencias = { equipamento: 'modelo.equipamento' };
   return [
-    naTui(operacao('vinculo_retorno_consultar', ['instalacao', 'retorno', 'consultar'],
+    naVoz(naTui(operacao('vinculo_retorno_consultar', ['instalacao', 'retorno', 'consultar'],
       'Consulta os auxiliares da mesa que alimentam cada equipamento de retorno.',
       [mesa], 'consultado', (b, v) => {
         const lido = b.vinculosRetorno.consultar(v.mesa);
         return lido.estado ? lido : { estado: 'consultado', ...lido };
-      })),
+      })), { origens: { mesa: 'local' } }),
     naVoz(naTui(operacao('vinculo_retorno_definir', ['instalacao', 'retorno', 'definir'],
       'Declara o auxiliar da mesa que alimenta o fone, transmissor ou caixa de retorno; substitui o anterior.',
       [mesa, equipamento, auxiliar('auxiliar', 'Auxiliar da mesa; no estéreo, o primeiro.'),
@@ -607,14 +609,15 @@ function catalogoVinculosRetorno(mesa) {
   ];
 }
 
-/** Fichas com os vínculos nos dois sentidos, lidas da tabela de relações; fora da voz. */
+/** Fichas com os vínculos nos dois sentidos, lidas da tabela de relações. */
 function catalogoFichas() {
-  return ['pessoa', 'equipamento', 'evento', 'papel', 'equipe'].map((tipo) => naTui(operacao(tipo + '_vinculos_consultar',
+  return ['pessoa', 'equipamento', 'evento', 'papel', 'equipe'].map((tipo) => naVoz(naTui(operacao(tipo + '_vinculos_consultar',
     [tipo, 'vinculos'], `Consulta a ficha de ${tipo} com os vínculos nos dois sentidos.`, [ID(`Identificador de ${tipo}.`)],
     'lido', (b, v) => consultarVinculos({
       retrato: b.relacoesCadastro, eventoAtual: () => eventoEmUso(b),
       etapas: (evento) => b.etapas.executar('listar', { evento }, () => true),
-    }, { tipo, id: v.id }))));
+    }, { tipo, id: v.id }))), { origens: { id: 'referencia' },
+    referencias: { id: tipo === 'equipamento' ? 'modelo.equipamento_consultavel' : 'modelo.' + tipo } }));
 }
 
 /** Vínculos em lote, um par de sentidos por relação; fora da voz. */
@@ -656,9 +659,11 @@ function catalogoConexoesPortas() {
   const acao = (nome, descricao, parametros, sucesso, executar) => naTui(operacao('conexao_portas_' + nome,
     ['instalacao', 'portas', nome], descricao, parametros, sucesso, executar));
   return [
-    acao('consultar', 'Consulta as conexões entre portas, de um equipamento ou de todos.',
+    naVoz(acao('consultar', 'Consulta as conexões entre portas, de um equipamento ou de todos.',
       [opcional(texto('equipamento', 'Equipamento; sem ele, todas as conexões.'))],
-      'lido', (b, v) => consultarConexoesPortas(b.conexoesPortas, v)),
+      'lido', (b, v) => consultarConexoesPortas(b.conexoesPortas, v)), {
+      origens: { equipamento: 'referencia' }, referencias: { equipamento: 'modelo.equipamento_consultavel' },
+    }),
     naVoz(acao('conectar', 'Registra a conexão entre duas portas; não comanda a mesa.',
       [...extremidades, opcional(parametro('sentido', 'enum', 'Sentido do sinal; sem ele, desconhecido.',
         { valores: [...SENTIDOS_SINAL] }))],
@@ -674,7 +679,7 @@ function catalogoConexoesPortas() {
   ];
 }
 
-/** Calendário e limite na CLI e no terminal; a voz vem depois (calendario.md). */
+/** Calendário e limite na CLI e no terminal; na voz, só a listagem (calendario.md). */
 function catalogoOcorrenciasEvento() {
   const evento = parametro('evento', 'texto', 'Identificador do evento.');
   const id = ID('Identificador estável da ocorrência.');
@@ -866,6 +871,10 @@ function catalogoEtapasEvento() {
         origens: { evento: 'referencia', id: 'referencia', nome: 'trecho', encarnacao: 'local', revisao: 'local' },
         referencias: { evento: 'modelo.evento', id: 'modelo.etapa_em_evento' }, revisao: true,
       });
+      if (definicao[0] === 'listar') return naVoz(registro, {
+        origens: { evento: 'referencia' }, referencias: { evento: 'modelo.evento' }, referenciaOpcional: 'evento',
+      });
+      if (definicao[0] === 'atual') return naVoz(registro, { origens: { evento: 'local' } });
       return registro;
     }),
     naVoz(trocar, { origens: { evento: 'local', id: 'referencia' }, referencias: { id: 'modelo.etapa_evento' } }),

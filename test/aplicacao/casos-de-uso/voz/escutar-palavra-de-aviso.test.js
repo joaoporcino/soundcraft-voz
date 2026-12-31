@@ -30,7 +30,7 @@ const VINCULOS = [
 function preparar({ ajustes, portas, vinculos = VINCULOS, entradas = ENTRADAS } = {}) {
   const estado = {
     vinculos: structuredClone(vinculos), palavra: "mesa de som", evento: "culto", relogio: 0,
-    transcricoes: [], interpretados: [], executados: [], historico: [], eventos: [], marcas: 0,
+    transcricoes: [], interpretados: [], executados: [], historico: [], comandos: [], eventos: [], marcas: 0,
     abertos: [], fechados: [], simultaneos: 0, maximoSimultaneo: 0,
   };
   const fluxos = new Map();
@@ -72,7 +72,10 @@ function preparar({ ajustes, portas, vinculos = VINCULOS, entradas = ENTRADAS } 
         estado.simultaneos -= 1;
         return { estado: "aplicado_simulado" };
       },
-      abrirHistorico: async () => (dados) => { estado.historico.push(dados); },
+      abrirHistorico: async () => (dados) => {
+        // O registro de comandos fica à parte do desfecho do pedido.
+        (["comando_voz", "sessao_voz"].includes(dados.tipo) ? estado.comandos : estado.historico).push(dados);
+      },
       marcarPedido: () => ({ confirmar: () => { estado.marcas += 1; } }),
       novoId: () => `pedido-${estado.eventos.length + 1}`,
       agora: () => estado.relogio,
@@ -1091,4 +1094,71 @@ test("PALAVRA-CONTINUACAO: o teste do microfone marca as partes e mostra o pedid
     [undefined, undefined, undefined, EM_PARTES],
   ]);
   assert.deepEqual([c.residente.contadores().pedidos, textos(c), c.estado.historico], [1, [], []]);
+});
+
+test("COMANDO-VOZ-REGISTRO: o pedido em partes soma as falas, e a escuta encerrada guarda uma só linha de contagem", async (t) => {
+  const c = await escutando(t);
+  c.falar("d1", { 1: dito(1000) });
+  c.falar("d1", { 1: dito(6100) });
+  await c.fechar("d1");
+  assert.equal(c.estado.comandos.length, 1);
+  const [{ tempos_ms: tempos, pessoa_id: pessoa, tipo_pedido: tipo }] = c.estado.comandos;
+  const umaParte = await escutando(t);
+  umaParte.falar("d1", { 1: dito(1000) });
+  await umaParte.fechar("d1");
+  assert.ok(tempos.fala > umaParte.estado.comandos[0].tempos_ms.fala, JSON.stringify(tempos));
+  assert.deepEqual([pessoa, tipo], ["bia", "indefinido"]);
+  await c.residente.encerrar();
+  await c.residente.encerrar();
+  assert.deepEqual(c.estado.comandos.map((linha) => linha.tipo), ["comando_voz", "sessao_voz"]);
+  assert.deepEqual([c.estado.comandos[1].vias, c.estado.comandos[1].contadores.pedidos], [[1, 2], 1]);
+});
+
+test("COMANDO-VOZ-FALHA: a linha que não grava avisa, mantém o resultado e não repete a execução", async (t) => {
+  const historico = [];
+  const c = await escutando(t, { portas: { abrirHistorico: async () => (dados) => {
+    if (dados.tipo) throw new Error("disco cheio");
+    historico.push(dados);
+  } } });
+  c.falar("d1", { 1: dito(1000) });
+  await c.fechar("d1");
+  const pedido = c.estado.eventos.find(({ tipo }) => tipo === "pedido");
+  assert.deepEqual([pedido.estado, pedido.registro, c.estado.executados.length, historico.length],
+    ["aplicado_simulado", "falha_registro", 1, 1]);
+  assert.equal((await c.residente.encerrar()).estado, "encerrado");
+});
+
+test("COMANDO-VOZ-FALHA: gravação presa não esconde o pedido executado nem impede encerrar", async (t) => {
+  const c = await escutando(t, { ajustes: { prazoRegistroMs: 30 }, portas: { abrirHistorico: async () => (dados) => (
+    dados.tipo ? new Promise(() => {}) : undefined) } });
+  c.falar("d1", { 1: dito(1000) });
+  await c.fechar("d1");
+  const pedido = c.estado.eventos.find(({ tipo }) => tipo === "pedido");
+  assert.deepEqual([pedido.estado, pedido.registro, c.estado.executados.length], ["aplicado_simulado", "falha_registro", 1]);
+  assert.equal((await c.residente.encerrar()).estado, "encerrado");
+});
+
+test("COMANDO-VOZ-FALHA: disco preso no desfecho ou na fila do histórico não esconde o pedido nem impede encerrar", async (t) => {
+  const executadoSemRegistro = ["aplicado_simulado", "falha_registro"];
+  const desfecho = await escutando(t, { ajustes: { prazoRegistroMs: 30 }, portas: { abrirHistorico: async () => () => new Promise(() => {}) } });
+  desfecho.falar("d1", { 1: dito(1000) });
+  await desfecho.fechar("d1");
+  const publicados = (c) => c.estado.eventos.filter(({ tipo }) => tipo === "pedido").map(({ estado, registro, motivo }) => [estado, registro ?? motivo]);
+  assert.deepEqual(publicados(desfecho), [executadoSemRegistro]);
+  assert.equal((await desfecho.residente.encerrar()).estado, "encerrado");
+
+  // A fila serial do arquivo: a linha presa segura quem vem depois, inclusive a abertura.
+  let filaDoArquivo = Promise.resolve();
+  const naFila = (trabalho) => (filaDoArquivo = filaDoArquivo.then(trabalho));
+  const presa = await escutando(t, { ajustes: { prazoRegistroMs: 30 }, portas: { abrirHistorico: async () => {
+    await naFila(() => {});
+    return (dados) => naFila(() => (dados.tipo ? new Promise(() => {}) : undefined));
+  } } });
+  for (let vez = 0; vez < 2; vez += 1) {
+    presa.falar("d1", { 1: dito(1000) });
+    await presa.fechar("d1");
+  }
+  assert.deepEqual(publicados(presa), [executadoSemRegistro, ["recusado", "registro_indisponivel"]]);
+  assert.equal(presa.estado.executados.length, 1);
+  assert.equal((await presa.residente.encerrar()).estado, "encerrado");
 });

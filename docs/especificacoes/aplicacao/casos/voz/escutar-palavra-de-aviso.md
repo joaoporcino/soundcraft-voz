@@ -7,7 +7,7 @@ links_referencia: ["../../../dominio/voz/origem-voz.md", "resolver-entrada-da-pe
 ---
 ## Situação atual
 
-- Entregas: VOZ-PALAVRA-DE-AVISO
+- Entregas: VOZ-PALAVRA-DE-AVISO, VOZ-DETECTOR-SILERO
 
 # Escutar os microfones até a palavra de aviso
 
@@ -37,7 +37,7 @@ O modo `automatico` é o padrão. O modo `explicito` aguarda a palavra de fim co
 4. Antes e depois da transcrição, confere que vínculo, pessoa, evento e palavra são os do início do trecho.
 5. Procura a palavra no início do texto. Sem ela, descarta áudio e texto.
 6. Mantém o restante em montagem na via e acrescenta as [continuações](../../../dominio/voz/origem-voz.md#palavra-de-aviso). Fechado o pedido, entrega o texto completo ao laço uma única vez, com a pessoa do vínculo como ator, e confere de novo a origem entre a interpretação e a execução. `aoPedido` recebe pessoa, via e o texto do pedido fechado imediatamente antes de `interpretar`. Pedido que não vai ao intérprete (incompleto, invalidado, conexão alterada ou histórico indisponível) não o chama.
-7. Grava um desfecho por pedido no histórico, sem o texto, e publica o evento do pedido. Se `executar` devolver `desfechoGravado`, como no cadastro, nenhuma outra linha é gravada.
+7. Grava um desfecho por pedido no histórico, sem o texto, e publica o evento do pedido. Se `executar` devolver `desfechoGravado`, como no cadastro, nenhum outro desfecho é gravado. Em seguida grava a linha do [registro de comandos](../../avaliacao-comandos-voz.md#registro-de-comandos), e o encerramento grava a da escuta; falha nelas não muda o resultado.
 
 Um pedido que muda a pessoa, o vínculo, o evento ou a palavra termina com o próprio desfecho. Num pedido com várias ações, a origem conferida é renovada depois de cada escrita dele (`renovarOrigem`), e quem falou continua sendo o ator, sempre pela ACL do contexto novo. Mudança feita por outra interface durante o pedido recusa as ações seguintes. A mudança vale do trecho seguinte em diante: o que já estava na fila com a origem antiga é invalidado.
 
@@ -69,6 +69,28 @@ Em `voz escutar` e `voz testar`, `SOUNDCRAFT_VOZ_PERFIL_AUDIO` seleciona o trata
 
 `voz escutar` e `voz testar` aceitam `--limiar-dbfs` entre −90 e 0 e `--perfil-audio` entre os quatro perfis. Cada opção explícita prevalece sobre a variável correspondente apenas naquela execução; opção omitida conserva o ambiente e os padrões anteriores. Valores inválidos são recusados antes de abrir captura. Na TUI, o painel permite escolher o limiar entre ambiente/padrão e −45, −50, −55, −60, −65 ou −70 dBFS e o perfil entre ambiente/padrão e os quatro valores; a escolha vale na próxima escuta, sem persistência ou mudança da mesa. Um limiar menor aumenta a sensibilidade também ao ruído; não constitui calibração automática. Os perfis continuam tratando somente trechos que o detector aceitou.
 
+**Limiar automático.** `--limiar-automatico true`, a opção “automático” do painel ou `SOUNDCRAFT_VOZ_LIMIAR_DBFS=automatico` fazem o limiar acompanhar o ruído de cada via. É opcional; sem escolha, continua −45 dBFS. Informar também `--limiar-dbfs` recusa com `limiar_conflitante` antes da captura.
+
+- O ruído é o nível superado por 95% dos quadros de 20 ms dos últimos 4 s. O limiar fica 8 dB acima dele, entre −65 e −30 dBFS.
+- Nos primeiros 500 ms da via, enquanto mede, vale −30 dBFS: só fala forte abre um trecho.
+- Com um trecho aberto, o limiar fica parado, para a fala não o elevar. Volta a acompanhar após 3 s se o som for constante, com menos de 6 dB entre os níveis fracos e fortes, ou após 30 s nos demais casos. Assim, um ruído contínuo que comece durante a escuta não segura o trecho, e uma fala longa não é cortada. Música com variação pode segurá-lo por esse tempo, em blocos de até 15 s.
+- `--limiar-automatico false` volta a −45 dBFS mesmo com o automático no ambiente.
+- Voz e música no mesmo nível continuam indistintas: não é reconhecimento de voz.
+
+Com o filtro do detector, ruído e limiar são medidos depois dele. Na [medição sintética](../../../integracoes/adapters/parakeet.md#medição-sintética-de-nível-e-ruído), foi a única opção que separou as frases em todas as condições. Falta medir na mesa.
+
+### Opção registrada: detector Silero
+
+Proposta de 30/12/2026, sem código. O usuário vai testar antes na mesa o detector atual com limiar automático e o perfil `adaptativo`; só depois se decide implementar.
+
+O detector atual mede volume e não distingue fala de outro som. O [Silero VAD](https://github.com/snakers4/silero-vad) é uma rede neural local, em CPU, que estima a probabilidade de fala por bloco, e o `onnx-asr` já usado [o aceita](https://istupakov.github.io/onnx-asr/usage/). Entraria como opção de detector, com o atual mantido.
+
+- Em um [estudo com 1,1 hora de áudio](https://arxiv.org/html/2601.17270v1), o coeficiente MCC foi 0,11 por energia, 0,41 com WebRTC e 0,72 com Silero. O detector por energia do estudo é mais simples que o limiar automático.
+- Canto é [confundido com fala](https://arxiv.org/pdf/2512.09713) por detectores em geral. A palavra de aviso continua necessária.
+- A redução de ruído antes da transcrição continua fora: [piorou o resultado nas 40 combinações medidas](https://arxiv.org/abs/2512.17562), Parakeet incluído, com um único filtro e áudio médico.
+
+A comparação usa as mesmas [gravações autorizadas](../../avaliacao-comandos-voz.md#uso-nas-melhorias), com fala, música e canto, e mede frases perdidas, trechos abertos sem fala, frases cortadas, tempo de resposta e uso de CPU com vários microfones. Na mesma rodada, comparar o Parakeet INT8 com o modelo completo em acerto e latência. O Silero só vira padrão se perder menos frases sem abrir mais trechos sem fala.
+
 O filtro de detector é opcional: `--filtro-detector` ou `SOUNDCRAFT_VOZ_FILTRO_DETECTOR` aceita `nenhum` (padrão) ou `passa-altas`. A opção explícita prevalece somente na sessão; valor inválido recusa antes da captura. O passa-altas experimental de primeira ordem, com corte de 80 Hz, afeta apenas a energia usada para decidir fala; cada detector mantém seu próprio estado entre quadros e entrega o PCM original à transcrição. O nível exibido continua medido no PCM original. O filtro pode reduzir componentes graves e também atenuar fala; não é supressão geral de ruído, nem altera o driver ou a mesa. Testes sintéticos comparam silêncio, tom grave e fala simulada; a eficácia presencial permanece não comprovada.
 
 Na escuta real, a conexão cadastrada fica vinculada à sessão e permite observar nível, mute e topologia. A porta física é somente leitura: sem capacidade de escrita verificada, o ajuste é recusado com `capacidade_nao_confirmada`, sem emitir quadro. A escuta real recusa loopback; os testes injetam explicitamente a porta simulada. Alteração da conexão exige abrir nova sessão. Esta proteção não substitui a revalidação da ACL e da origem de voz.
@@ -83,7 +105,7 @@ A via recusada na abertura produz `via_recusada` com o motivo, e a queda de uma 
 
 ## Teste do microfone
 
-`voz testar` (`voz_testar`) usa o mesmo caso de uso com a porta `aoTrecho`, só na CLI e no terminal local. Com ela, o caso de uso não chama `interpretar`, `executar`, `abrirHistorico` nem `marcarPedido` e não exige `autorizarJev`. A porta recebe, de cada trecho transcrito, o texto, se a palavra foi reconhecida, o pedido que seguiria, a duração do trecho e o nível médio da fala em dBFS, e de cada trecho descartado, o motivo. Cada trecho que integra um pedido sai marcado como parte dele, com linha própria, e o fechamento produz uma linha `Pedido completo: “…”`. O contador `pedidos` conta pedidos completos. Vínculos, captura, detector, transcrição local, comparação da palavra, espera do pedido e exclusividade são os de `voz escutar`.
+`voz testar` (`voz_testar`) usa o mesmo caso de uso com a porta `aoTrecho`, só na CLI e no terminal local. Com ela, o caso de uso não chama `interpretar`, `executar`, `abrirHistorico` nem `marcarPedido` e não exige `autorizarJev`. A porta recebe, de cada trecho transcrito, o texto, se a palavra foi reconhecida, o pedido que seguiria, a duração do trecho e o nível médio da fala em dBFS, e de cada trecho descartado, o motivo. A linha mostra também o ruído da via antes da fala, omitido nos primeiros 500 ms da escuta, e, quando couber, uma orientação: sinal saturado (três ou mais amostras no limite do conversor) ou voz a menos de 15 dB do ruído. São medidas do sinal capturado, sem gravar áudio. Cada trecho que integra um pedido sai marcado como parte dele, com linha própria, e o fechamento produz uma linha `Pedido completo: “…”`. O contador `pedidos` conta pedidos completos. Vínculos, captura, detector, transcrição local, comparação da palavra, espera do pedido e exclusividade são os de `voz escutar`.
 
 A montagem não exige chave do Jev, conexão da mesa nem limites, e não consulta cofre ou credencial. Exige Python, modelo e entrada vinculada, com as mesmas recusas orientadas. Não inicia sessão do calendário, não grava histórico nem arquivo. O registro do catálogo leva `semEscritaLocal`, e a fachada não o conta como último pedido do evento nem leva ao histórico uma troca de evento pendente.
 
@@ -97,6 +119,8 @@ Com `--cadastro true`, desligado por padrão, o pedido também pode ser um [cada
 
 ## Critérios de aceite
 
+- `VOZ-LIMIAR-AUTOMATICO` separa a mesma fala com ruídos diferentes, recupera a via após um som contínuo, vale nos dois comandos e no painel e recusa o conflito com o valor fixo sem abrir captura.
+- `VOZ-TESTE-SINAL` mostra o ruído e a orientação de saturação sem gravar áudio.
 - `VOZ-ESCUTA-REAL` verifica a escuta pela CLI com backend, transcrição e intérprete simulados. O pedido após a palavra ajusta só o AUX da pessoa. Sem palavra, o intérprete fica sem chamada. Configuração, cofre, conexão e exclusividade são conferidos antes da captura. A queda preserva as demais vias e o cancelamento libera os recursos.
 - `CAPTURA-TAXA`: a via abre na primeira taxa aceita, a transcrição recebe essa taxa e o dispositivo sem taxa aceita é recusado sem abrir.
 - `PALAVRA-RESIDENTE`: as vias são escutadas ao mesmo tempo sem se misturar, um pedido por vez, e a queda ou o encerramento não deixa captura aberta.

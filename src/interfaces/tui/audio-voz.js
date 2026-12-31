@@ -8,14 +8,15 @@ import { TELAS_PEDIDOS_VOZ } from "./pedidos-voz.js";
 
 const PROCURANDO = "procurando dispositivos…";
 const VIAS_MAXIMAS = 64;
-export const LIMIARES_SESSAO = Object.freeze([undefined, -45, -50, -55, -60, -65, -70]);
+const LIMIAR_AUTOMATICO = "automatico";
+export const LIMIARES_SESSAO = Object.freeze([undefined, LIMIAR_AUTOMATICO, -45, -50, -55, -60, -65, -70]);
 export const PERFIS_SESSAO = Object.freeze([undefined, "original", "ganho", "ganho-compressao", "adaptativo"]);
 export const FILTROS_DETECTOR_SESSAO = Object.freeze([undefined, "nenhum", "passa-altas"]);
 const proximaOpcao = (opcoes, atual) => opcoes[(opcoes.indexOf(atual) + 1) % opcoes.length];
 export const proximoLimiarSessao = (atual) => proximaOpcao(LIMIARES_SESSAO, atual);
 export const proximoPerfilSessao = (atual) => proximaOpcao(PERFIS_SESSAO, atual);
 export const proximoFiltroDetectorSessao = (atual) => proximaOpcao(FILTROS_DETECTOR_SESSAO, atual);
-const rotuloLimiar = (valor) => valor === undefined ? "ambiente/padrão" : `${valor} dBFS`;
+const rotuloLimiar = (valor) => valor === undefined ? "ambiente/padrão" : valor === LIMIAR_AUTOMATICO ? "automático, acompanha o ruído" : `${valor} dBFS`;
 const rotuloPerfil = (valor) => valor ?? "ambiente/padrão";
 const SITUACOES = {
   disponivel: "disponível",
@@ -339,7 +340,7 @@ export function PainelEscuta({ ativo, voltar }) {
       desafio.resolver(exibido === true && cabe ? { exibido: true, vigente: visivel } : false);
     }, () => { if (pendente.current === desafio) { pendente.current = undefined; desafio.resolver(false); } });
   }, [desafio, porta]);
-  const ajustes = { ...(limiarDbfs !== undefined && { "limiar-dbfs": limiarDbfs }),
+  const ajustes = { ...(limiarDbfs === LIMIAR_AUTOMATICO ? { "limiar-automatico": true } : limiarDbfs !== undefined && { "limiar-dbfs": limiarDbfs }),
     ...(perfilAudio !== undefined && { "perfil-audio": perfilAudio }),
     ...(filtroDetector !== undefined && { "filtro-detector": filtroDetector }) };
   const iniciar = (opcoes) => porta.iniciarVoz({ ...opcoes, ...ajustes });

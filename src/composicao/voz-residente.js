@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 import { consultarEventoAtual, eventoEmUso } from "../aplicacao/casos-de-uso/eventos/index.js";
 import { escutarPalavraDeAviso, lerOrigens, rotearPedidoPorTipo } from "../aplicacao/casos-de-uso/voz/index.js";
 import { ENDPOINT, MODELO } from "./escolha-comando-jev.js";
-import { criarDetectorDeFala, FILTROS_DETECTOR_FALA } from "../dominio/voz/detector-de-fala.js";
+import { criarDetectorDeFala, FILTROS_DETECTOR_FALA, LIMIAR_AUTOMATICO } from "../dominio/voz/detector-de-fala.js";
 import { FIM_PADRAO } from "../dominio/voz/palavra-de-aviso.js";
 import { mesmoDispositivo } from "../dominio/voz/vinculo-entrada-computador.js";
 import { criarBackendArquivosWav, lerPcmWav } from "../integracoes/captura-arquivos-wav.js";
@@ -22,6 +22,7 @@ import { criarLacoVozMesa } from "./voz-mesa.js";
 import { criarPortasDaEscuta } from "./portas-mesa.js";
 
 const TAXA = 16_000;
+const LIMIAR_PADRAO_DBFS = -45;
 const recusado = (motivo, dados) => ({ estado: "recusado", motivo, ...dados });
 
 function paraWav(pcm, taxa) {
@@ -79,6 +80,7 @@ function ajustesDeAudio(ambiente) {
   const valor = ambiente.SOUNDCRAFT_VOZ_LIMIAR_DBFS;
   if (valor === undefined) return { perfilAudio, filtroDetector };
   const texto = valor.trim();
+  if (texto === LIMIAR_AUTOMATICO) return { perfilAudio, limiarDbfs: LIMIAR_AUTOMATICO, filtroDetector };
   const limiarDbfs = Number(texto);
   if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(texto)
     || !Number.isFinite(limiarDbfs) || limiarDbfs < -90 || limiarDbfs > 0) return { falha: recusado("limiar_dbfs_invalido") };
@@ -100,8 +102,8 @@ function portasDoLaco({ config, laco, prazoMs, autorizarJev, fetchImpl, obterCre
       const declarada = config.pessoas.find(({ id }) => id === pessoa);
       return declarada ? { via: declarada.canal_usb, canalMesa: declarada.canal_microfone } : null;
     },
-    interpretar({ pessoa, vinculo, texto, sinal, pedidoId, conferirOrigem, conferirEntrada, renovarOrigem }) {
-      const pedido = { pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId, conferirOrigem, conferirEntrada, renovarOrigem };
+    interpretar({ pessoa, vinculo, texto, sinal, pedidoId, conferirOrigem, conferirEntrada, renovarOrigem, medicao }) {
+      const pedido = { pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId, conferirOrigem, conferirEntrada, renovarOrigem, medicao };
       const transporte = { fetchImpl, obterCredencial };
       return laco.interpretar({ ...pedido, vinculo, config }, transporte);
     },
@@ -110,11 +112,12 @@ function portasDoLaco({ config, laco, prazoMs, autorizarJev, fetchImpl, obterCre
 }
 
 /** O pedido pode ser de som ou de cadastro: uma pergunta fechada escolhe o laço, só se o cadastro puder atender. */
-function comCadastro({ som, cadastro, confiancaMinima }) {
+function comCadastro({ som, respondePergunta, cadastro, confiancaMinima }) {
   return rotearPedidoPorTipo({
     lacos: { som, cadastro },
     async escolherTipo(pedido, { fetchImpl, obterCredencial }) {
       const { texto, autorizarJev, prazoMs, sinal } = pedido;
+      if (respondePergunta(pedido)) return "som";
       // Sem cadastro possível o texto não vai a mais uma pergunta: vale o laço de som, como sem a opção.
       if (!await cadastro.podeAtender(pedido)) return "som";
       if (autorizarJev !== true) throw new Error("provedor_nao_autorizado");
@@ -122,9 +125,20 @@ function comCadastro({ som, cadastro, confiancaMinima }) {
         fetchImpl, obterCredencial, endpoint: ENDPOINT, model: MODELO, maxBytes: 65536,
       });
       const prazo = AbortSignal.timeout(prazoMs);
-      return consultarTipoDePedidoJev({ texto }, {
-        transportar, confiancaMinima, signal: sinal ? AbortSignal.any([sinal, prazo]) : prazo,
+      const inicio = performance.now();
+      const anotar = (desfecho) => pedido.medicao?.chamada({
+        provedor: "jev", modelo: MODELO, desfecho, duracao_ms: performance.now() - inicio,
       });
+      try {
+        const tipo = await consultarTipoDePedidoJev({ texto }, {
+          transportar, confiancaMinima, signal: sinal ? AbortSignal.any([sinal, prazo]) : prazo,
+        });
+        anotar("interpretado");
+        return tipo;
+      } catch (erro) {
+        anotar("falha");
+        throw erro;
+      }
     },
   });
 }
@@ -367,7 +381,7 @@ async function rodarResidente({
       }) : undefined;
     if (doCadastro?.falha) return doCadastro.falha;
     const laco = doCadastro ? comCadastro({
-      som: mesa.laco, cadastro: doCadastro.laco, confiancaMinima: doCadastro.limites.confiancaMinima,
+      som: mesa.laco, respondePergunta: mesa.respondePergunta, cadastro: doCadastro.laco, confiancaMinima: doCadastro.limites.confiancaMinima,
     }) : mesa.laco;
     if (sinal?.aborted) return { estado: "cancelado" };
     const carga = await transcricao.carregar();
@@ -395,6 +409,8 @@ async function rodarResidente({
         apresentarConfirmacao,
         transcrever: transcricao.transcrever,
         abrirHistorico: registro && (() => registro.iniciarGravacaoCadastro()),
+        escuta: { perfil_audio: perfilAudio ?? "original", limiar: limiarDbfs ?? LIMIAR_PADRAO_DBFS,
+          filtro_detector: filtroDetector ?? "nenhum" },
         marcarPedido: () => banco.calendario?.iniciarPedido(),
         novoId: randomUUID,
         agora: () => performance.now(),

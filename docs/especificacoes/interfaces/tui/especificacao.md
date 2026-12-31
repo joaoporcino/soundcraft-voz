@@ -456,12 +456,13 @@ O envio é a própria solicitação, um por vez, sem confirmação e sem reenvio
 - **Estado do contrato:** especificado, somente leitura.
 - **Finalidade:** ver os pedidos já feitos, lidos do [registro operacional](../../dominio/analise/registro-operacional.md): o que foi pedido, em que ordem as ações rodaram e como cada uma terminou.
 - **Fonte:** `historico_consultar_piloto`, a mesma operação de `registro consultar` na CLI, sempre com `somente-leitura`. Os nomes vêm de `pessoa_listar`, `equipamento_listar`, `evento_listar`, `equipe_listar` e `papel_listar`.
-- **Navegação:** início → Áudio e voz → `Pedidos de voz` (último item da lista, ou a tecla `p`) → lista → pedido. `e` escolhe o evento. Esc volta um nível.
+- **Navegação:** início → Áudio e voz → `Pedidos de voz` (último item da lista, ou a tecla `p`) → lista → pedido. `e` escolhe o evento e `s` abre o resumo dos comandos. Esc volta um nível.
 
 | Vista | Campos | Ação e operação | Parâmetros |
 | --- | --- | --- | --- |
 | Lista | hora local, pessoa, tipo e resultado | abrir ou `r`: `historico_consultar_piloto` | `somente-leitura: true` e o `evento` escolhido; sem escolha, o evento atual |
 | Escolha do evento | nome e identificador | Enter volta à lista com o evento | nenhum |
+| Resumo dos comandos | totais por desfecho, motivos, etapa em que pararam, comandos, tempos, chamadas ao Jev e escutas | `s` ou `r`: `comandos_voz_resumir` | o evento mostrado na lista |
 | Pedido | dados do pedido e, no cadastro por voz, as ações em ordem, com alvo, resultado e motivo | nenhuma; mostra o que a lista trouxe | nenhum |
 
 - **Lista:** do mais recente para o mais antigo, no máximo 200; havendo mais, a tela diz quantos ficaram de fora. A busca `/` vale sobre os mostrados. O tipo é texto: `Cadastro por voz`, `Ajuste de som` (linha sem `tipo` com intenção ou alvo), `Pedido de voz` (linha sem `tipo` sem os dois) ou `Troca de evento`. A linha sem `tipo` com o mesmo `pedido_id` de um cadastro é o mesmo pedido e não se repete.

@@ -1444,20 +1444,24 @@
         "docs/especificacoes/interfaces/cli/especificacao.md",
         "docs/especificacoes/dominio/mesa/processamentos/de-esser.md",
         "docs/especificacoes/dominio/mesa/processamentos/passa-altas.md",
+        "docs/especificacoes/dominio/mesa/processamentos/passa-baixas.md",
         "docs/especificacoes/aplicacao/casos/mesa/consultar-processamentos.md",
         "docs/especificacoes/aplicacao/casos/mesa/ajustar-processamento.md"
       ],
       "limitacoes": [
+        "Pedido com corte, nível e um terceiro trecho de canal desconhecido, como \"liga a guitarra\", aplica os dois primeiros sem avisar que o terceiro ficou de fora",
+        "Por voz, só os cortes de graves e de agudos são conferidos canal a canal. Em pedido com dois canais, gate, compressor, de-esser, banda ou chave do equalizador pode ser aceito no outro canal citado: \"desliga o compressor do violão e corta os graves da voz guia\" aceita um plano que desliga o da voz guia",
         "Escalas, passos e semânticas vêm das funções da interface web oficial no fork b644662; nenhuma foi conferida no firmware ou no áudio de uma mesa física",
-        "Somente canais de entrada 1 a 24; saídas, master, demais canais, LPF, DigiTech e inversão de fase não têm operação",
+        "Somente canais de entrada 1 a 24; saídas, master, demais canais, DigiTech e inversão de fase não têm operação",
         "Sem mapeamento confirmado: HPF e LPF das saídas, gain, level, amp e cab do DigiTech, gate do master, gate.enabled, dyn.gain, m.dyn.*.hold, AFS, eq.b5 e eq.easy. O modo prmod de gate e compressor não é lido nem considerado",
         "A composição só abre mesa em loopback (simulada); a confirmação depende de a mesa repassar o SETD a outra conexão, o que não foi conferido na mesa física",
         "Vários campos são emitidos em sequência, sem transação; resultado desconhecido pode ter aplicação parcial",
         "Desfazer só dentro do mesmo processo: a CLI encerra a cada comando. Não há desfazer quando os lados do par divergiam ou o valor anterior não pode ser pedido",
-        "Os ajustes chegam ao harness e à voz pelo laço, rastreados em VOZ-LOOP-HARNESS; a TUI não tem as operações e só lista as permissões na concessão"
+        "Os ajustes chegam ao harness e à voz pelo laço, rastreados em VOZ-LOOP-HARNESS"
       ],
-      "proximo_passo": "Conferir escalas, passo e repasse de confirmação em mesa física autorizada; avaliar as frases por voz com transcrição real; decidir a exposição à TUI e os processamentos das saídas e da master",
+      "proximo_passo": "Conferir escalas, passo e repasse de confirmação em mesa física autorizada; avaliar as frases por voz com transcrição real; decidir os processamentos das saídas e da master",
       "codigo": [
+        "src/harness/valores-corte.js",
         "src/integracoes/adapters/soundcraft-ui-processamentos.js",
         "src/integracoes/adapters/soundcraft-ui-processamento-escrita.js",
         "src/dominio/mesa/processamento-canal.js",
@@ -1467,6 +1471,7 @@
         "src/composicao/processamentos.js"
       ],
       "testes": [
+        "test/harness/valores-corte.test.js",
         "test/integracoes/adapters/soundcraft-ui-processamentos.test.js",
         "test/integracoes/adapters/soundcraft-ui-processamento-escrita.test.js",
         "test/interfaces/cli-mesa-processamentos-e2e.test.js",
@@ -1474,6 +1479,41 @@
         "test/integracoes/portas-mesa-e2e.test.js"
       ],
       "rastreabilidade": [
+        {
+          "id": "CORTE-GRAVES-AGUDOS",
+          "secao": "docs/especificacoes/aplicacao/executor-operacoes.md#processamentos-de-canal",
+          "codigo": [
+            "src/harness/valores-corte.js",
+            "src/dominio/mesa/processamento-canal.js",
+            "src/integracoes/adapters/soundcraft-ui-processamento-escrita.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/valores-corte.test.js",
+              "cenario": "CORTE-GRAVES-AGUDOS: o canal do pedido seguinte não entra no corte, e pedido sem ação no plano é recusado"
+            },
+            {
+              "arquivo": "test/harness/valores-corte.test.js",
+              "cenario": "CORTE-GRAVES-AGUDOS: o plano igual ao corte dito passa"
+            },
+            {
+              "arquivo": "test/harness/valores-corte.test.js",
+              "cenario": "CORTE-GRAVES-AGUDOS: negação, cancelamento, ressalva, descrição e sentido trocado não viram corte"
+            },
+            {
+              "arquivo": "test/harness/valores-corte.test.js",
+              "cenario": "CORTE-GRAVES-AGUDOS: canal ou filtro trocado, faltando ou a mais é recusado"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-processamentos-e2e.test.js",
+              "cenario": "CORTE-GRAVES-AGUDOS: os dois cortes escrevem frequência e inclinação, e o valor inválido recusa sem escrever"
+            },
+            {
+              "arquivo": "test/integracoes/voz-processamentos-e2e.test.js",
+              "cenario": "CORTE-GRAVES-AGUDOS: o corte dito chega à mesa e desfaz, e o plano com o filtro trocado não escreve"
+            }
+          ]
+        },
         {
           "id": "CONVERSAO-EQ-FILTROS",
           "secao": "docs/especificacoes/integracoes/adapters/soundcraft-ui.md#equalizador-paramétrico-e-filtros",
@@ -10702,7 +10742,7 @@
             },
             {
               "arquivo": "test/integracoes/test_parakeet_worker.py",
-              "cenario": "test_adaptativo_limita_o_ganho_entre_menos_6_e_mais_24_db",
+              "cenario": "test_adaptativo_limita_o_ganho_entre_menos_6_e_mais_36_db",
               "executor": "pytest"
             },
             {
@@ -14779,7 +14819,7 @@
         "PU-59",
         "PU-60"
       ],
-      "proximo_passo": "Projetar e implementar a conexão explícita de duas portas por voz conforme a proposta no contrato da ação, incluindo concessões de leitura, confirmação e revalidação sob a trava JSON; destino nos arquivos existentes de catálogo, ACL, candidatos, executor, caso de uso e adapter de conexões. Completar a qualidade da revisão. Concluir a paridade com CLI e TUI, em especial consultas de relações e portas; conferir as decisões vigentes sobre concessões e trava de escalada (PU-35). Ampliar a segmentação de pedidos além do limite de bytes, suportar pedidos mistos e comprovar dependências antes de continuar ações independentes. Avaliar trechos e guarda com corpus fictício e provedor somente com autorização.",
+      "proximo_passo": "Projetar e implementar a conexão explícita de duas portas por voz conforme a proposta no contrato da ação, incluindo concessões de leitura, confirmação e revalidação sob a trava JSON; destino nos arquivos existentes de catálogo, ACL, candidatos, executor, caso de uso e adapter de conexões. Completar a qualidade da revisão. Concluir a paridade com CLI e TUI; a leitura da mesa por voz está em VOZ-LEITURA-MESA; conferir as decisões vigentes sobre concessões e trava de escalada (PU-35). Ampliar a segmentação de pedidos além do limite de bytes, suportar pedidos mistos e comprovar dependências antes de continuar ações independentes. Avaliar trechos e guarda com corpus fictício e provedor somente com autorização.",
       "codigo": [
         "src/harness/candidatos-trecho.js",
         "src/aplicacao/casos-de-uso/voz/executar-cadastro-voz.js",
@@ -14791,7 +14831,8 @@
         "src/composicao/voz-cadastro.js",
         "src/aplicacao/casos-de-uso/voz/listar-candidatos-cadastro.js",
         "src/aplicacao/casos-de-uso/voz/apoio/guarda-cadastro.js",
-        "src/aplicacao/casos-de-uso/voz/apoio/parametros-locais-cadastro.js"
+        "src/aplicacao/casos-de-uso/voz/apoio/parametros-locais-cadastro.js",
+        "src/aplicacao/casos-de-uso/voz/apoio/consultas-relacao.js"
       ],
       "testes": [
         "test/harness/declaracao-cadastro.test.js",
@@ -14810,7 +14851,8 @@
         "test/aplicacao/voz-etapa-parametros.test.js",
         "test/integracoes/voz-etapa-criar-e2e.test.js",
         "test/integracoes/voz-etapa-renomear-e2e.test.js",
-        "test/integracoes/voz-conexao-portas-e2e.test.js"
+        "test/integracoes/voz-conexao-portas-e2e.test.js",
+        "test/integracoes/voz-consultas-relacao-e2e.test.js"
       ],
       "rastreabilidade": [
         {
@@ -15050,6 +15092,40 @@
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
               "cenario": "VOZ-CONSULTA: a escuta apresenta o resultado autorizado sem enviá-lo ao intérprete"
+            }
+          ]
+        },
+        {
+          "id": "VOZ-CONSULTA-RELACAO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#consultas-de-relações-por-voz",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/apoio/consultas-relacao.js",
+            "src/composicao/voz-cadastro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/voz-consultas-relacao-e2e.test.js",
+              "cenario": "VOZ-CONSULTA-RELACAO: evento atual, etapas e datas respondem com o evento consultado e sem gravar"
+            },
+            {
+              "arquivo": "test/integracoes/voz-consultas-relacao-e2e.test.js",
+              "cenario": "VOZ-CONSULTA-RELACAO: entradas, retornos e conexões saem com nome e número, sem ID não concedido"
+            },
+            {
+              "arquivo": "test/integracoes/voz-consultas-relacao-e2e.test.js",
+              "cenario": "VOZ-CONSULTA-RELACAO: mudança de acesso depois da leitura impede a divulgação"
+            },
+            {
+              "arquivo": "test/integracoes/voz-consultas-relacao-e2e.test.js",
+              "cenario": "VOZ-CONSULTA-RELACAO: sem uma das leituras exigidas a consulta é recusada antes de ler"
+            },
+            {
+              "arquivo": "test/integracoes/voz-consultas-relacao-e2e.test.js",
+              "cenario": "VOZ-CONSULTA-RELACAO: a ficha omite a seção sem leitura e recusa quando nenhuma pode sair"
+            },
+            {
+              "arquivo": "test/integracoes/voz-consultas-relacao-e2e.test.js",
+              "cenario": "VOZ-CONSULTA-RELACAO: sem concessão da operação ela não é oferecida ao intérprete"
             }
           ]
         },
@@ -15648,6 +15724,12 @@
           "data": "2026-12-29",
           "ref": "test/integracoes/voz-etapa-criar-e2e.test.js",
           "descricao": "Criação de etapa em simulação pela CLI e pelo laço com Jev falso e JSON temporário: destino explícito, recusa sem concessão ou evento resolvido, privacidade da projeção, revisão alterada, origem obsoleta e revogação no limite da escrita. A referência à etapa nova é recusada para evitar troca de homônima em outro evento."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-30",
+          "ref": "test/integracoes/voz-consultas-relacao-e2e.test.js",
+          "descricao": "Consultas de evento atual, etapas, datas, entradas, retornos, conexões e ficha de pessoa em simulação, com Jev falso e JSON temporário: resposta só com o autorizado, recusa antes de ler sem as leituras exigidas, seção sem leitura omitida e divulgação impedida quando o acesso muda. Nada consultado vai ao provedor ou ao histórico."
         }
       ],
       "limitacoes": [
@@ -15661,7 +15743,7 @@
         "O preflight gera os trechos com os limites padrão; um laço configurado com mais de 6 palavras por trecho teria o excedente recusado",
         "A paginação de trechos não elimina o limite de 64 KiB por requisição; falta segmentação segura para pedidos maiores",
         "A confirmação por ação cobre o conjunto administrativo explicitamente declarado, incluindo concessão e revogação de ACL; há outras operações administrativas ainda sem exposição por voz. Comandos de cadastro e som continuam em pedidos separados",
-        "Consultas por voz retornam somente campos básicos autorizados individualmente; relações, portas, itens inativos nas listagens e consulta individual à mesa ou ao evento padrão ainda não têm paridade",
+        "Consultas por voz retornam somente campos autorizados individualmente, escritos na tela e sem fala sintetizada. Patch, conexão de rede, configurações, ACL, histórico, detalhe de etapa, itens inativos nas listagens e leituras da mesa ainda não têm paridade. Além do administrador, nenhum perfil inicial recebe as leituras; a formulação das perguntas não foi avaliada com o provedor real",
         "Após recusa comprovadamente sem efeito, o laço continua ações sem dependência técnica explícita e deixa pendentes as dependentes. Cancelamento, contexto obsoleto, falha de confirmação ou resultado desconhecido interrompem; dependências semânticas não são inferidas",
         "A CLI usa o JSON; vínculo de entrada não existe no banco SQLite",
         "Os limites da PU-30 vêm de SOUNDCRAFT_VOZ_NOUL_SIM, SOUNDCRAFT_VOZ_NOUL_NAO, SOUNDCRAFT_VOZ_CONFIANCA_MINIMA, sem padrão; prazo por chamada 5000 ms (--prazo-ms) e 64 KiB por requisição",
@@ -15669,7 +15751,7 @@
         "No residente, a origem e a ACL são revalidadas pela entrada configurada; a entrada administrativa usa a política configurada para qualquer evento. O teste do piloto ainda tem configuração própria de pessoa e AUX",
         "A exposição em catalogo-gestao-cadastros, o parâmetro cadastro em catalogo-operacoes-piloto e cli-piloto, lerRevisoes em composicao-contexto-acl e o ID da mesa em acesso-mesa-json são rastreados nas entregas donas dos arquivos",
         "No evento padrão o cadastro por voz é registrado no contexto evento-padrao (PU-33); os ajustes de mesa e os comandos do piloto continuam sem registro sem evento",
-        "A voz permite alterar papéis, criar, alterar e excluir equipes, alterar eventos, reativar pessoas e equipamentos e configurar a conexão da mesa. Cadastrar ou excluir papel e excluir evento continuam recusados pela política pendente. As ações administrativas declaradas exigem confirmação na escuta residente; retorno testar-voz não tem confirmação interativa e as recusa. Um pedido é de ajuste ou de cadastro, não dos dois. Edição de portas, conexões entre portas, vínculos em lote, evento_definir_papeis e ocorrências continuam fora da voz. A vista de pedidos no terminal (C8) é só leitura e foi provada em teste local (test/interfaces/tui-pedidos-voz.test.js)",
+        "A voz permite alterar papéis, criar, alterar e excluir equipes, alterar eventos, reativar pessoas e equipamentos e configurar a conexão da mesa. Cadastrar ou excluir papel e excluir evento continuam recusados pela política pendente. As ações administrativas declaradas exigem confirmação na escuta residente; retorno testar-voz não tem confirmação interativa e as recusa. Um pedido é de ajuste ou de cadastro, não dos dois. Edição de portas, desconexão de portas, vínculos em lote, evento_definir_papeis e escrita de ocorrências continuam fora da voz. A vista de pedidos no terminal (C8) é só leitura e foi provada em teste local (test/interfaces/tui-pedidos-voz.test.js)",
         "Candidatos de trechos podem ser paginados; frases maiores usam trechos de até 4 palavras e permanecem sujeitas aos limites de bytes por chamada",
         "Um papel por participante no pedido (PU-59); o papel de administrador exige a permissão própria; equipe do evento não existe (PU-42).",
         "O canal da medusa não é representado: o canal dito fica só no uso do equipamento, e nada impede o provedor de propor um vínculo com esse número",
@@ -17812,6 +17894,12 @@
         {
           "tipo": "teste_local",
           "data": "2026-12-30",
+          "descricao": "Windows, Parakeet INT8 local, seis frases sintéticas a 48 kHz. Com fala a -52 dBFS, o limiar de -45 dBFS não entregou nenhuma frase e o automático separou as seis sem ruído e com ruído 20 e 10 dB abaixo. A tabela de erro por nível, ruído e perfil está no contrato do adapter Parakeet. Sem dispositivo, mesa ou provedor pago.",
+          "ref": "docs/especificacoes/integracoes/adapters/parakeet.md"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-30",
           "descricao": "Qualidade Python local no Windows com Python 3.14.7 e dependências de desenvolvimento fixadas: Ruff aprovado e 117 testes aprovados, incluindo captura e Parakeet sintéticos. O ambiente documentado para CI usa Python 3.12; esta execução não comprova CI nem áudio físico.",
           "ref": "test/integracoes/test_captura_continua.py"
         },
@@ -17901,6 +17989,7 @@
         }
       ],
       "limitacoes": [
+        "O limiar automático e o perfil adaptativo corrigido foram medidos só com voz sintética e ruído gerado, fora da mesa. Música, vazamento do PA, reverberação e a via USB real ainda precisam de medição.",
         "A palavra não é alterada por voz",
         "Persistência só no documento JSON; o SQLite não tem o campo, como o limite de horas do calendário",
         "O detector separa trechos pelo nível do sinal, opcionalmente após filtro passa-altas experimental; música pode contar como fala e a eficácia do filtro não foi medida presencialmente. A transcrição local reúne blocos de até 15 s sem teto de duração do pedido",
@@ -17917,7 +18006,7 @@
         "A junção do pedido em partes não foi conferida com microfone real; o prazo de 1,5 s não foi medido no local e atrasa o envio em pelo menos esse tempo"
       ],
       "criterio_promocao": "CI verde em Windows e Linux. Para uso, executar com autorização o roteiro T9 com dispositivo real.",
-      "proximo_passo": "Investigar o prazo excedido intermitente da suíte de base e concluir a qualidade completa da revisão. Medir detector e transcrição com vários microfones, com autorização e efeitos desligados, no roteiro T9. As falhas anteriores de VOZ-SENSIBILIDADE estão em logs/integracao-branch-voz-primeira.log, terceira.log e revisada.log; o recorte corrigido passou em logs/sensibilidade-diagnostico-correcao.log. Alteração da palavra por voz e palavra no meio da frase (PU-50) dependem de decisão.",
+      "proximo_passo": "Na mesa, com autorização, rodar voz testar pela via ASIO com --limiar-automatico true e --perfil-audio adaptativo, comparar as mesmas frases com o microfone interno e registrar voz, ruído e acertos. Investigar o prazo excedido intermitente da suíte de base e concluir a qualidade completa da revisão. Medir detector e transcrição com vários microfones, com autorização e efeitos desligados, no roteiro T9. As falhas anteriores de VOZ-SENSIBILIDADE estão em logs/integracao-branch-voz-primeira.log, terceira.log e revisada.log; o recorte corrigido passou em logs/sensibilidade-diagnostico-correcao.log. Alteração da palavra por voz e palavra no meio da frase (PU-50) dependem de decisão.",
       "pendencias_usuario": [
         "PU-50",
         "PU-61"
@@ -17979,6 +18068,26 @@
               "arquivo": "test/interfaces/tui-ajuste-audio.test.js",
               "cenario": "TUI-VOZ: só despacha os ajustes escolhidos e mantém as opções separadas por execução"
             }
+          ]
+        },
+        {
+          "id": "VOZ-LIMIAR-AUTOMATICO",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#ajuste-por-sessão",
+          "codigo": ["src/dominio/voz/detector-de-fala.js", "src/composicao/voz-residente.js", "src/interfaces/cli-voz-residente.js"],
+          "testes": [
+            { "arquivo": "test/dominio/voz/detector-de-fala.test.js", "cenario": "limiar automático separa a fala do ruído em níveis que nenhum valor fixo cobre" },
+            { "arquivo": "test/dominio/voz/detector-de-fala.test.js", "cenario": "limiar automático fecha o trecho quando um som contínuo começa e volta a ouvir depois que ele para" },
+            { "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js", "cenario": "VOZ-LIMIAR-AUTOMATICO: teste e escuta aceitam a fala baixa, e limiar fixo junto é recusado antes da captura" },
+            { "arquivo": "test/interfaces/tui-ajuste-audio.test.js", "cenario": "TUI-VOZ: painel percorre as opções de sessão e mostra os avisos" }
+          ]
+        },
+        {
+          "id": "VOZ-TESTE-SINAL",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#teste-do-microfone",
+          "codigo": ["src/dominio/voz/detector-de-fala.js", "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js", "src/interfaces/cli-voz-residente.js"],
+          "testes": [
+            { "arquivo": "test/dominio/voz/detector-de-fala.test.js", "cenario": "o trecho informa o ruído anterior à fala e o sinal saturado sem mudar o limiar fixo" },
+            { "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js", "cenario": "VOZ-TESTE-SINAL: mostra o ruído e orienta quando a voz está perto dele ou satura" }
           ]
         },
         {
@@ -19857,6 +19966,555 @@
       ]
     },
     {
+      "id": "VOZ-DETECTOR-SILERO",
+      "titulo": "Detector de fala Silero como opção, comparado com o limiar automático",
+      "area": "voz",
+      "nivel": "proposto",
+      "andamento": "pausado",
+      "depende_de": [
+        "VOZ-PALAVRA-DE-AVISO"
+      ],
+      "spec": [
+        "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md"
+      ],
+      "limitacoes": [
+        "As medidas publicadas são de outros áudios; nada foi medido neste projeto",
+        "Não separa canto de fala",
+        "O estado interno do detector precisa ser independente por microfone"
+      ],
+      "proximo_passo": "Aguardar o teste na mesa do detector atual com limiar automático e perfil adaptativo. Com o resultado e gravações autorizadas, decidir se implementa a opção e a comparação, incluindo Parakeet INT8 e completo.",
+      "justificativa_fora_marco": "Pedido explícito do usuário em 30/12/2026: deixar a opção registrada enquanto testa na mesa a versão atual."
+    },
+    {
+      "id": "VOZ-LEITURA-MESA",
+      "titulo": "Leitura da mesa por voz",
+      "area": "voz",
+      "nivel": "simulado",
+      "andamento": "pausado",
+      "depende_de": [
+        "VOZ-LOOP-HARNESS",
+        "VOZ-PALAVRA-DE-AVISO",
+        "SOUNDCRAFT-PORTA-OPERACOES",
+        "SOUNDCRAFT-CONTROLES-MESA"
+      ],
+      "spec": [
+        "docs/especificacoes/aplicacao/leitura-mesa-voz.md",
+        "docs/especificacoes/aplicacao/executor-operacoes.md",
+        "docs/especificacoes/harness-interpretacao.md",
+        "docs/especificacoes/aplicacao/casos/mesa/consultar-nivel.md",
+        "docs/especificacoes/aplicacao/casos/voz/consultar-mesa-por-voz.md"
+      ],
+      "limitacoes": [
+        "Responde na tela, sem fala sintetizada, e não diz se há som",
+        "As formas são um recorte de frases não avaliado com fala real",
+        "Só mesa simulada em loopback: na escuta com a mesa real a pergunta é recusada sem ler",
+        "Instalação com ACL já alterada não recebe as permissões do dirigente: o administrador as concede"
+      ],
+      "proximo_passo": "Avaliar as formas com frases reais e, com autorização do usuário, liberar a leitura na escuta com a mesa física.",
+      "justificativa_fora_marco": "Pedido explícito do usuário em 30/12/2026: contrato da leitura da mesa por voz.",
+      "codigo": [
+        "src/dominio/mesa/consulta-nivel.js",
+        "src/aplicacao/casos-de-uso/mesa/consultar-nivel.js",
+        "src/harness/perguntas-mesa.js",
+        "src/aplicacao/casos-de-uso/voz/consultar-mesa-por-voz.js",
+        "src/aplicacao/casos-de-uso/voz/apoio/frase-da-leitura.js",
+        "src/composicao/leitura-mesa-voz.js"
+      ],
+      "testes": [
+        "test/harness/perguntas-mesa.test.js",
+        "test/interfaces/cli-mesa-consultar-nivel-e2e.test.js",
+        "test/interfaces/cli-voz-residente-e2e.test.js",
+        "test/aplicacao/consultar-mesa-por-voz.test.js",
+        "test/interfaces/tui-mesa.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "LEITURA-MESA-NIVEL",
+          "secao": "docs/especificacoes/aplicacao/leitura-mesa-voz.md#consulta-de-nível-e-mute",
+          "codigo": [
+            "src/dominio/mesa/consulta-nivel.js",
+            "src/aplicacao/casos-de-uso/mesa/consultar-nivel.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-consultar-nivel-e2e.test.js",
+              "cenario": "LEITURA-MESA-NIVEL: lê nível e mute na principal e no AUX sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-consultar-nivel-e2e.test.js",
+              "cenario": "LEITURA-MESA-NIVEL: o par estéreo é sinalizado e o AUX em matriz é recusado só no envio"
+            },
+            {
+              "arquivo": "test/interfaces/cli-mesa-consultar-nivel-e2e.test.js",
+              "cenario": "LEITURA-MESA-NIVEL: sem observação completa responde indisponível, sem valor"
+            },
+            {
+              "arquivo": "test/aplicacao/consultar-mesa-por-voz.test.js",
+              "cenario": "LEITURA-MESA-NIVEL: falha ou campo não informado nunca vira valor"
+            },
+            {
+              "arquivo": "test/interfaces/tui-mesa.test.js",
+              "cenario": "LEITURA-MESA-NIVEL: a tela consulta o nível e o mute do canal sem escrever"
+            }
+          ]
+        },
+        {
+          "id": "LEITURA-MESA-FORMAS",
+          "secao": "docs/especificacoes/aplicacao/leitura-mesa-voz.md#reconhecimento-da-pergunta",
+          "codigo": [
+            "src/harness/perguntas-mesa.js",
+            "src/aplicacao/casos-de-uso/voz/consultar-mesa-por-voz.js",
+            "src/aplicacao/casos-de-uso/voz/apoio/frase-da-leitura.js",
+            "src/composicao/leitura-mesa-voz.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/perguntas-mesa.test.js",
+              "cenario": "LEITURA-MESA-FORMAS: cada forma fixa a consulta e o alvo exatos"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "LEITURA-MESA-FORMAS: a pergunta é respondida com a leitura atual, sem provedor e sem escrever"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "LEITURA-MESA-FORMAS: o administrador lê processamento, controle e grupos de mute"
+            },
+            {
+              "arquivo": "test/aplicacao/consultar-mesa-por-voz.test.js",
+              "cenario": "LEITURA-MESA-FORMAS: a resposta mostra só o que foi perguntado"
+            }
+          ]
+        },
+        {
+          "id": "LEITURA-MESA-SEM-AJUSTE",
+          "secao": "docs/especificacoes/aplicacao/leitura-mesa-voz.md#pergunta-que-não-é-reconhecida",
+          "codigo": [
+            "src/harness/perguntas-mesa.js",
+            "src/composicao/leitura-mesa-voz.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/perguntas-mesa.test.js",
+              "cenario": "LEITURA-MESA-SEM-AJUSTE: mais de um alvo é dúvida e pergunta fora das formas continua sendo pergunta"
+            },
+            {
+              "arquivo": "test/harness/perguntas-mesa.test.js",
+              "cenario": "LEITURA-MESA-SEM-AJUSTE: descrição do estado sem pedido também não vira ajuste"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "LEITURA-MESA-SEM-AJUSTE: pergunta fora das formas, mista ou com dois alvos termina em dúvida sem ler"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "LEITURA-MESA-SEM-AJUSTE: com cadastro, a não reconhecida só pode seguir para o cadastro"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "LEITURA-MESA-SEM-AJUSTE: a leitura não muda o que o desfazer alcança"
+            },
+            {
+              "arquivo": "test/aplicacao/consultar-mesa-por-voz.test.js",
+              "cenario": "LEITURA-MESA-SEM-AJUSTE: fora da simulação a pergunta é recusada sem tocar a porta"
+            }
+          ]
+        },
+        {
+          "id": "LEITURA-MESA-PEDIDO-COM-INTERROGACAO",
+          "secao": "docs/especificacoes/aplicacao/leitura-mesa-voz.md#pergunta-que-não-é-reconhecida",
+          "codigo": [
+            "src/harness/perguntas-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/perguntas-mesa.test.js",
+              "cenario": "LEITURA-MESA-PEDIDO-COM-INTERROGACAO: pedido de ajuste não vira pergunta"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "LEITURA-MESA-PEDIDO-COM-INTERROGACAO: o ajuste com interrogação continua chegando à mesa"
+            }
+          ]
+        },
+        {
+          "id": "LEITURA-MESA-ACESSO",
+          "secao": "docs/especificacoes/aplicacao/leitura-mesa-voz.md#fluxo",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/mesa/consultar-nivel.js",
+            "src/aplicacao/casos-de-uso/voz/consultar-mesa-por-voz.js",
+            "src/composicao/leitura-mesa-voz.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-consultar-nivel-e2e.test.js",
+              "cenario": "LEITURA-MESA-ACESSO: a perda de acesso durante a leitura não devolve o valor"
+            },
+            {
+              "arquivo": "test/aplicacao/consultar-mesa-por-voz.test.js",
+              "cenario": "LEITURA-MESA-ACESSO: sem permissão não lê, e mudança depois da leitura suprime os valores"
+            }
+          ]
+        },
+        {
+          "id": "LEITURA-MESA-PERFIS",
+          "secao": "docs/especificacoes/aplicacao/leitura-mesa-voz.md#autorização",
+          "codigo": [
+            "src/dominio/mesa/consulta-nivel.js",
+            "src/composicao/leitura-mesa-voz.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-mesa-consultar-nivel-e2e.test.js",
+              "cenario": "LEITURA-MESA-PERFIS: a permissão de ajustar não concede a de consultar, e a negada não abre conexão"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "LEITURA-MESA-PERFIS: o dirigente não lê o compressor e o músico não lê nem o próprio retorno"
+            }
+          ]
+        },
+        {
+          "id": "LEITURA-MESA-HISTORICO",
+          "secao": "docs/especificacoes/aplicacao/leitura-mesa-voz.md#resposta",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/consultar-mesa-por-voz.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "LEITURA-MESA-HISTORICO: o histórico guarda o desfecho e o alvo, sem os valores lidos"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-30",
+          "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
+          "descricao": "Perguntas de ponta a ponta com WAV sintético e mesa simulada: resposta exata, zero chamadas ao provedor e zero mensagens de escrita; recusas por perfil sem abrir conexão; histórico sem valores."
+        }
+      ],
+      "criterio_promocao": "Para ci: execução verde em Windows e Linux com os cenários LEITURA-MESA. Para fisico: autorização do usuário e leitura comparada com o que a mesa mostra."
+    },
+    {
+      "id": "VOZ-CONFERE-NIVEL",
+      "titulo": "Conferência de nível e mute com a frase dita",
+      "area": "voz",
+      "nivel": "simulado",
+      "andamento": "pausado",
+      "depende_de": [
+        "VOZ-LOOP-HARNESS",
+        "VOZ-LEITURA-MESA"
+      ],
+      "spec": [
+        "docs/especificacoes/harness-interpretacao.md",
+        "docs/especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md"
+      ],
+      "limitacoes": [
+        "Recusa paráfrases sem verbo conhecido, conjuntos como \"todos\", negações e condições",
+        "As formas não foram avaliadas com fala real nem com o Jev",
+        "Nome transcrito como outro nome cadastrado continua passando"
+      ],
+      "proximo_passo": "Medir com frases reais e autorização quantos pedidos válidos são recusados; depois, atualizar o corpus rotulado para o laço atual com respostas erradas de propósito.",
+      "justificativa_fora_marco": "Pedido explícito do usuário em 30/12/2026: conferir volume e mute com a frase, junto da proteção das perguntas.",
+      "codigo": [
+        "src/harness/valores-nivel.js"
+      ],
+      "testes": [
+        "test/harness/valores-nivel.test.js",
+        "test/integracoes/voz-laco-piloto-e2e.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "NIVEL-MUTE-CONFERIDO",
+          "secao": "docs/especificacoes/harness-interpretacao.md#nível-e-mute-por-voz",
+          "codigo": [
+            "src/harness/valores-nivel.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/valores-nivel.test.js",
+              "cenario": "NIVEL-MUTE-CONFERIDO: trocar qualquer campo de um plano certo o torna dúvida"
+            },
+            {
+              "arquivo": "test/harness/valores-nivel.test.js",
+              "cenario": "NIVEL-MUTE-CONFERIDO: sem número só vale o passo, e sem canal só o único oferecido"
+            },
+            {
+              "arquivo": "test/harness/valores-nivel.test.js",
+              "cenario": "NIVEL-MUTE-CONFERIDO: sem retorno próprio, o destino precisa ser dito ou ser o único"
+            },
+            {
+              "arquivo": "test/integracoes/voz-laco-piloto-e2e.test.js",
+              "cenario": "NIVEL-MUTE-CONFERIDO: plano trocado pelo intérprete termina em dúvida sem ler nem escrever na mesa"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-30",
+          "ref": "test/integracoes/voz-laco-piloto-e2e.test.js",
+          "descricao": "Intérprete falso devolvendo canal, destino, sentido, valor ou ação errados: dúvida, zero leituras e zero escritas na mesa simulada; o plano igual ao dito escreve o valor exato."
+        }
+      ],
+      "criterio_promocao": "Para ci: execução verde em Windows e Linux com os cenários NIVEL-MUTE-CONFERIDO."
+    },
+    {
+      "id": "VOZ-REGISTRO-COMANDOS",
+      "titulo": "Registro dos comandos de voz identificados e do desfecho",
+      "area": "voz",
+      "nivel": "simulado",
+      "andamento": "pausado",
+      "depende_de": [
+        "PILOTO-REGISTRO",
+        "VOZ-LOOP-HARNESS",
+        "VOZ-CONFERE-NIVEL"
+      ],
+      "spec": [
+        "docs/especificacoes/aplicacao/avaliacao-comandos-voz.md",
+        "docs/especificacoes/dominio/analise/registro-operacional.md"
+      ],
+      "limitacoes": [
+        "Pedido atendido significa que a mesa recebeu o que foi entendido, não que era o que a pessoa queria",
+        "Programa anterior recusa o histórico com as linhas novas",
+        "Só com intérprete e transcrição falsos e mesa simulada: nenhum pedido real foi medido",
+        "Desfeito e repetido são indícios por tempo, não erros confirmados"
+      ],
+      "proximo_passo": "Usar o resumo nas primeiras escutas reais autorizadas e comparar recusas com pedidos válidos.",
+      "justificativa_fora_marco": "Pedido explícito do usuário em 30/12/2026: escrever a melhoria de gravação de áudio e do registro dos comandos identificados, com o que falhou ou deu certo.",
+      "codigo": [
+        "src/dominio/analise/comandos-voz.js",
+        "src/dominio/analise/campos-registro.js",
+        "src/aplicacao/casos-de-uso/voz/apoio/medicao-do-pedido.js",
+        "src/aplicacao/casos-de-uso/voz/apoio/prazo-do-registro.js"
+      ],
+      "testes": [
+        "test/dominio/comandos-voz.test.js",
+        "test/interfaces/cli-voz-residente-e2e.test.js",
+        "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+        "test/interfaces/tui-pedidos-voz.test.js",
+        "test/aplicacao/casos-de-uso/voz/medicao-do-pedido.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "COMANDO-VOZ-REGISTRO",
+          "secao": "docs/especificacoes/aplicacao/avaliacao-comandos-voz.md#registro-de-comandos",
+          "codigo": [
+            "src/dominio/analise/comandos-voz.js",
+            "src/aplicacao/casos-de-uso/voz/apoio/medicao-do-pedido.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/comandos-voz.test.js",
+              "cenario": "COMANDO-VOZ-REGISTRO: a linha v3 volta igual da leitura e a versão errada é recusada"
+            },
+            {
+              "arquivo": "test/dominio/comandos-voz.test.js",
+              "cenario": "COMANDO-VOZ-REGISTRO: o grupo separa atendido, parcial, dúvida, recusa, falha e envio sem confirmação"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "COMANDO-VOZ-REGISTRO: o ajuste atendido guarda alvo, valor, tempos e chamadas, e a escuta encerra com os contadores"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "COMANDO-VOZ-REGISTRO: leitura, cadastro, recusa e falha do provedor dizem o tipo e a etapa em que pararam"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "COMANDO-VOZ-REGISTRO: o pedido em partes soma as falas, e a escuta encerrada guarda uma só linha de contagem"
+            }
+          ]
+        },
+        {
+          "id": "COMANDO-VOZ-SEM-CONTEUDO",
+          "secao": "docs/especificacoes/aplicacao/avaliacao-comandos-voz.md#ações-identificadas",
+          "codigo": [
+            "src/dominio/analise/comandos-voz.js",
+            "src/dominio/analise/campos-registro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/comandos-voz.test.js",
+              "cenario": "COMANDO-VOZ-SEM-CONTEUDO: nome e texto livre não passam pelos parâmetros nem por campo extra"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/medicao-do-pedido.test.js",
+              "cenario": "COMANDO-VOZ-SEM-CONTEUDO: texto no nome do modelo ou na moeda é omitido sem perder a linha"
+            }
+          ]
+        },
+        {
+          "id": "COMANDO-VOZ-PLANO-RECUSADO",
+          "secao": "docs/especificacoes/aplicacao/avaliacao-comandos-voz.md#ações-identificadas",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/apoio/medicao-do-pedido.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "COMANDO-VOZ-PLANO-RECUSADO: o plano errado do intérprete fica como dúvida, sem escrita"
+            }
+          ]
+        },
+        {
+          "id": "COMANDO-VOZ-INDICIOS",
+          "secao": "docs/especificacoes/aplicacao/avaliacao-comandos-voz.md#deu-certo-falhou-ou-não-se-sabe",
+          "codigo": [
+            "src/dominio/analise/comandos-voz.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/comandos-voz.test.js",
+              "cenario": "COMANDO-VOZ-INDICIOS: desfazer e repetir apontam só o pedido da mesma pessoa e dentro do prazo"
+            }
+          ]
+        },
+        {
+          "id": "COMANDO-VOZ-FALHA",
+          "secao": "docs/especificacoes/aplicacao/avaliacao-comandos-voz.md#falha-ao-registrar",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/apoio/prazo-do-registro.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "COMANDO-VOZ-FALHA: a linha que não grava avisa, mantém o resultado e não repete a execução"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "COMANDO-VOZ-FALHA: gravação presa não esconde o pedido executado nem impede encerrar"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "COMANDO-VOZ-FALHA: disco preso no desfecho ou na fila do histórico não esconde o pedido nem impede encerrar"
+            }
+          ]
+        },
+        {
+          "id": "COMANDO-VOZ-RESUMO",
+          "secao": "docs/especificacoes/aplicacao/avaliacao-comandos-voz.md#operações",
+          "codigo": [
+            "src/dominio/analise/comandos-voz.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/comandos-voz.test.js",
+              "cenario": "COMANDO-VOZ-RESUMO: soma grupos, motivos, operações, tempos, chamadas e falas sem a palavra"
+            },
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "COMANDO-VOZ-RESUMO: a tecla s mostra o resumo em palavras, sem gravar nada"
+            }
+          ]
+        },
+        {
+          "id": "COMANDO-VOZ-COMPATIVEL",
+          "secao": "docs/especificacoes/aplicacao/avaliacao-comandos-voz.md#registro-de-comandos",
+          "codigo": [
+            "src/dominio/analise/comandos-voz.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "COMANDO-VOZ-COMPATIVEL: a consulta do histórico não muda, e a dos comandos só responde ao terminal"
+            }
+          ]
+        },
+        {
+          "id": "COMANDO-VOZ-SEM-CONFIRMACAO",
+          "secao": "docs/especificacoes/aplicacao/avaliacao-comandos-voz.md#ações-identificadas",
+          "codigo": [
+            "src/dominio/analise/comandos-voz.js",
+            "src/aplicacao/casos-de-uso/voz/apoio/medicao-do-pedido.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/medicao-do-pedido.test.js",
+              "cenario": "COMANDO-VOZ-SEM-CONFIRMACAO: execução que para sem retorno não afirma que nada foi tentado"
+            }
+          ]
+        },
+        {
+          "id": "COMANDO-VOZ-ETAPA",
+          "secao": "docs/especificacoes/aplicacao/avaliacao-comandos-voz.md#registro-de-comandos",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/apoio/medicao-do-pedido.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/medicao-do-pedido.test.js",
+              "cenario": "COMANDO-VOZ-ETAPA: a recusa de acesso termina na autorização, e etapa não alcançada fica sem tempo"
+            }
+          ]
+        },
+        {
+          "id": "COMANDO-VOZ-GRUPO",
+          "secao": "docs/especificacoes/aplicacao/avaliacao-comandos-voz.md#deu-certo-falhou-ou-não-se-sabe",
+          "codigo": [
+            "src/dominio/analise/comandos-voz.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/medicao-do-pedido.test.js",
+              "cenario": "COMANDO-VOZ-GRUPO: cancelar depois de concluir é atendido, e desfazer sem ajuste é recusa"
+            }
+          ]
+        },
+        {
+          "id": "COMANDO-VOZ-CONSULTA-NEGADA",
+          "secao": "docs/especificacoes/aplicacao/avaliacao-comandos-voz.md#ações-identificadas",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/apoio/medicao-do-pedido.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/medicao-do-pedido.test.js",
+              "cenario": "COMANDO-VOZ-CONSULTA-NEGADA: a consulta que a pessoa não recebeu fica recusada"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-30",
+          "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
+          "descricao": "Escuta simulada: ajuste, leitura, cadastro, recusa, plano errado e falha do provedor geram uma linha cada, com etapa, ações e tempos, sem nomes nem frase; o plano errado não escreve na mesa simulada."
+        }
+      ],
+      "criterio_promocao": "Para ci: execução verde em Windows e Linux com os cenários COMANDO-VOZ."
+    },
+    {
+      "id": "VOZ-GRAVACAO-AVALIACAO",
+      "titulo": "Gravação opcional de áudio, revisão e avaliação da voz",
+      "area": "voz",
+      "nivel": "proposto",
+      "andamento": "pausado",
+      "depende_de": [
+        "VOZ-PALAVRA-DE-AVISO",
+        "VOZ-REGISTRO-COMANDOS"
+      ],
+      "spec": [
+        "docs/especificacoes/aplicacao/avaliacao-comandos-voz.md",
+        "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md"
+      ],
+      "limitacoes": [
+        "O consentimento de quem usa o microfone não cobre quem está perto",
+        "Os arquivos não têm criptografia própria"
+      ],
+      "pendencias_usuario": [
+        "PU-69",
+        "PU-70"
+      ],
+      "proximo_passo": "Definir consentimento, prazo e espaço; depois implementar gravação, revisão e avaliação com áudio sintético.",
+      "justificativa_fora_marco": "Pedido explícito do usuário em 30/12/2026: escrever a melhoria de gravação de áudio e do registro dos comandos identificados, com o que falhou ou deu certo."
+    },
+    {
       "id": "CADASTRO-APELIDOS-CONJUNTOS",
       "titulo": "Apelidos e conjuntos de equipamentos no cadastro",
       "area": "cadastros",
@@ -20458,6 +21116,28 @@
       "tipo": "decisao",
       "titulo": "Canal da medusa dito por voz",
       "descricao": "Definir como \"medusa no canal 6\" chega à entrada da mesa, já que a ligação entre a via da medusa e a entrada ainda não está cadastrada. Recomendação: até haver essa ligação, deixar o item como pendência e nunca gravar o número como canal ou entrada da mesa.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-68",
+      "tipo": "decisao",
+      "titulo": "Quem pode perguntar o estado da mesa",
+      "descricao": "Definir quais perfis iniciais recebem a leitura da mesa por voz, além do administrador. Recomendação: músico consulta nível e mute do próprio retorno; dirigente consulta qualquer canal e envio. Processamentos, controles e grupos de mute ficam só com o administrador.",
+      "estado": "resolvida",
+      "resolucao": "Em 30/12/2026, o usuário escolheu o dirigente. Além do administrador, só ele recebe a leitura inicial: nível e mute de qualquer canal e envio. Músico não consulta, nem o próprio retorno."
+    },
+    {
+      "id": "PU-69",
+      "tipo": "decisao",
+      "titulo": "Quem pode ser gravado",
+      "descricao": "Definir quem pode ter a voz gravada para avaliar os comandos e como o acordo é registrado. Recomendação: só adultos que concordaram, registrados pelo administrador no terminal, com autorização separada para gravar a sessão inteira; menores ficam de fora.",
+      "estado": "aberta"
+    },
+    {
+      "id": "PU-70",
+      "tipo": "decisao",
+      "titulo": "Prazo e espaço das gravações",
+      "descricao": "Definir por quanto tempo as gravações de voz ficam no computador e quanto espaço podem ocupar. Recomendação: apagar em 30 dias, mesmo prazo do histórico, com limite de 2 GB.",
       "estado": "aberta"
     }
   ]

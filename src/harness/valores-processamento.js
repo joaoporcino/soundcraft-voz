@@ -4,6 +4,7 @@
  * Contrato: docs/especificacoes/harness-interpretacao.md#processamentos-de-canal-por-voz
  */
 import { PROCESSAMENTOS_CANAL } from "../dominio/mesa/processamento-canal.js";
+import { lerCortes } from "./valores-corte.js";
 
 const NUMERO = /^-?\d+(\.\d+)?$/;
 const UNIDADES_PALAVRA = {
@@ -22,7 +23,7 @@ const CENTENAS = {
 };
 const UNIDADES = {
   db: ["db", 1], decibel: ["db", 1], decibeis: ["db", 1],
-  hz: ["hz", 1], hertz: ["hz", 1], khz: ["hz", 1000], k: ["hz", 1000], quilohertz: ["hz", 1000], quilo: ["hz", 1000],
+  hz: ["hz", 1], hertz: ["hz", 1], khz: ["hz", 1000], k: ["hz", 1000], quilohertz: ["hz", 1000], kilohertz: ["hz", 1000], quilo: ["hz", 1000],
   ms: ["ms", 1], milissegundo: ["ms", 1], milissegundos: ["ms", 1], s: ["ms", 1000], segundo: ["ms", 1000],
   segundos: ["ms", 1000],
 };
@@ -32,9 +33,35 @@ const NOMES = {
   gate: /\bgate\b|\bporta de ruido\b/,
   compressor: /\bcompressor\b|\bcompressao\b/,
   deesser: /\bde-?ess?er\b|\bde esser\b|\bdeess?er\b/,
-  eq: /\bequalizador\b|\bequalizacao\b|\beq\b|\bbanda \d|\bpassa[- ]?altas?\b|\bhpf\b|\blow[- ]?cut\b/,
+  eq: /\bequalizador\b|\bequalizacao\b|\beq\b|\bbanda \d|\bpassa-(?:altas|baixas)\b/,
 };
-const PASSA_ALTAS = /\bpassa[- ]?altas?\b|\bhpf\b|\blow[- ]?cut\b/;
+/** `normalizarFala` já reduziu os outros nomes dos filtros a estes. */
+const FILTROS = { "passa-altas": "hpf", "passa-baixas": "lpf" };
+const FILTRO = /\bpassa-(?:altas|baixas)\b/;
+/** Filtro citado no trecho: o prefixo dos campos dele, `null` quando há dois, `undefined` sem nenhum. */
+function filtroCitado(texto) {
+  const nomes = new Set(texto.match(new RegExp(FILTRO, "g")));
+  return nomes.size > 1 ? null : FILTROS[[...nomes][0]];
+}
+const CORTE_DE_TIMBRE = /\bcort(?:a|e|ar) (?:(?:o|os|de|do|dos) )?(graves?|agudos?)\b/;
+const LISTA_DE_CORTES = /( ,| e| e tambem) (?:(?:o|os|de|do|dos) )?(graves?|agudos?)\b/g;
+const DO_TIMBRE = (dito) => (dito.startsWith("grave") ? "passa-altas" : "passa-baixas");
+const EM_HERTZ = /\b(?:hz|hertz|khz|k|quilohertz|kilohertz|quilo)\b/;
+
+/**
+ * "Corta os graves em 100 hertz" é o passa-altas, e "corta os agudos", o passa-baixas. Só com a frequência ou
+ * a inclinação dita: sem ela, com decibéis ou com banda, o pedido pode ser do equalizador e continua incerto.
+ */
+function nomearCortes(trecho) {
+  if (!CORTE_DE_TIMBRE.test(trecho)) return trecho;
+  const decibeis = /\b(?:db|decibel|decibeis)\b(?! por oitava)/.test(trecho) && !/\b(?:inclinacao|slope)\b/.test(trecho);
+  const nomeado = trecho.replace(LISTA_DE_CORTES, (_, ligacao, dito) => ` | ${DO_TIMBRE(dito)}`)
+    .replace(CORTE_DE_TIMBRE, (_, dito) => DO_TIMBRE(dito));
+  const claro = nomeado.split("|").every((parte) => EM_HERTZ.test(parte) || /\b(?:inclinacao|slope|por oitava)\b/.test(parte));
+  if (!claro || decibeis || /\bbanda\b/.test(trecho)) return trecho;
+  // "Graves abaixo de" e "agudos acima de" é o sentido do filtro; o contrário fica na frase e vira dúvida.
+  return nomeado.split("|").map((parte) => parte.replace(/passa-altas/.test(parte) ? /\babaixo d[eo]s?\b/g : /\bacima d[eo]s?\b/g, "em")).join("|");
+}
 const ALVO = "(?:gate|compressor|de-?ess?er|de esser|equalizador|equalizacao|eq)";
 const LISTA = `(?:(?:o|a|no|do) )?${ALVO}(?: e (?:(?:o|a|no|do) )?${ALVO})*`;
 
@@ -59,8 +86,11 @@ const BYPASS_LIGADO = [
 const ESTADO = new RegExp(`${INICIO}(?:${POR} )?(?:(?:o|no) )?(${ALVO})\\b${COMPLEMENTO} (desligad[oa]|desativad[oa]|ligad[oa]|ativad[oa])(?: [.,])*$`);
 const ADJETIVO = /\b(desligad|desativad|ligad|ativad)\w*/;
 const VERBO_DE_CHAVE = new RegExp(`\\b(?:${DESLIGAR}|${LIGAR})\\b`);
-/** Parte do equalizador que não tem chave própria. */
-const SEM_CHAVE = new RegExp(`\\b(?:${DESLIGAR}|${LIGAR}) (?:(?:o|a) )?(?:passa[- ]?altas?|hpf|low[- ]?cut|banda)\\b`);
+/** Parte do equalizador que não tem chave própria; "liga o passa-altas em 100 hertz" diz o valor. */
+const DESLIGAR_PARTE = new RegExp(`\\b${DESLIGAR} (?:(?:o|a) )?(?:passa-(?:altas|baixas)|banda)\\b`);
+const LIGAR_PARTE = new RegExp(`\\b${LIGAR} (?:(?:o|a) )?(?:passa-(?:altas|baixas)|banda)\\b`);
+const semChave = (texto) => DESLIGAR_PARTE.test(texto)
+  || (LIGAR_PARTE.test(texto) && !(FILTRO.test(texto) && EM_HERTZ.test(texto)));
 
 /** Palavra que indica o campo, por classe de unidade. */
 const PALAVRAS_CHAVE = {
@@ -83,6 +113,12 @@ const VERBOS = "corta|corte|reforc\\w+|realc\\w+|desliga|liga|abre|fecha|ajusta|
   + "ativa|desativa|remove|retira|sai|coloque|deixe|desligue|aumenta|abaixa|diminui|sobe|baixa|tira|no canal|na banda|no compressor|no gate|no de-?ess?er|"
   + "no equalizador|no eq\\b";
 
+const VERBOS_DE_MUTE = "silenci\\w+|mut[ae]r?|desmut\\w+|liber\\w+";
+/** Cada filtro, e cada pedido ao lado dele, fica no próprio trecho. */
+const separarFiltros = (texto) => texto
+  .replace(/(?: ?,| e| com)+ (?=(?:(?:o|um|no|do) )?passa-(?:altas|baixas)\b)/g, " | ")
+  .replace(new RegExp(`(?: ?,| e)+ (?=(?:${VERBOS_DE_MUTE})\\b)`, "g"), " | ");
+
 export function normalizarFala(texto) {
   return String(texto).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
     .replace(/−/g, "-")
@@ -91,6 +127,9 @@ export function normalizarFala(texto) {
     .replace(/(\d):(\d)/g, "$1 para $2")
     .replace(/(\d)([a-z])/g, "$1 $2")
     .replace(/\bq(\d)/g, "q $1")
+    .replace(/\bpassa[- ]?alt[ao]s?\b|\bhpf\b|\blow[- ]?cut\b/g, "passa-altas")
+    .replace(/\bpassa[- ]?baix[ao]s?\b|\blpf\b|\b(?:high|hi)[- ]?cut\b/g, "passa-baixas")
+    .replace(/(?<![\d.])(\d{1,2}(?:\.\d)?) mil(?= (?:hz|hertz)\b)/g, (_, numero) => String(Math.round(Number(numero) * 1000)))
     .replace(/\s+/g, " ").trim();
 }
 
@@ -160,12 +199,18 @@ export function converterNumeros(palavras) {
       const casas = lerExtenso(palavras, indice + 1)
         ?? (/^\d+$/.test(palavras[indice + 1] ?? "") ? { valor: palavras[indice + 1], fim: indice + 2 } : null);
       if (casas) {
-        valor = Number(`${valor}.${casas.valor}`);
+        // "Oito vírgula cinco mil": o mil vale para o número inteiro.
+        const milhar = Number(casas.valor) >= 1000 && palavras[casas.fim - 1] === "mil";
+        valor = milhar ? Math.round(Number(`${valor}.${casas.valor / 1000}`) * 1000) : Number(`${valor}.${casas.valor}`);
         indice = casas.fim;
       }
     } else if (palavras[indice] === "e" && palavras[indice + 1] === "meio") {
       valor += 0.5;
       indice += 2;
+    } else if (UNIDADES[palavras[indice]]?.[1] === 1000 && palavras[indice + 1] === "e" && palavras[indice + 2] === "meio") {
+      saida.push(String(valor + 0.5), palavras[indice]);
+      indice += 3;
+      continue;
     }
     saida.push(String(valor));
   }
@@ -177,10 +222,14 @@ const comCampo = (processamentos, campo) => processamentos.filter((nome) =>
 
 const citados = (texto) => Object.keys(NOMES).filter((nome) => NOMES[nome].test(texto));
 
+const PALAVRA_DE_TIMBRE = /\b(?:graves?|medios?|agudos?)\b/;
+/** Trecho sobre processamento ou timbre, e não sobre nível ou mute. */
+export const citaProcessamento = (texto) => citados(texto).length > 0 || SO_DE_PROCESSAMENTO.test(texto) || PALAVRA_DE_TIMBRE.test(texto);
+
 /** Operações dos processamentos que a fala cita pelo nome, mesmo sem valor ou com forma não reconhecida. */
 export const operacoesCitadas = (analise) => analise.nomeados.map((nome) => PROCESSAMENTOS_CANAL[nome].operacao);
 
-/** Marca como lidos os números de "canal N" e "banda N". */
+/** Marca como lidos os números de "canal N", "banda N" e "retorno N"; o destino é conferido com o nível. */
 function lerIndices(palavras, lidos) {
   const canais = [];
   const bandas = new Map();
@@ -189,6 +238,7 @@ function lerIndices(palavras, lidos) {
       bandas.set(indice + 1, Number(palavras[indice + 1]));
       lidos.add(indice + 1);
     }
+    if (["aux", "auxiliar", "retorno"].includes(palavras[indice]) && NUMERO.test(palavras[indice + 1] ?? "")) lidos.add(indice + 1);
     if (!["canal", "canais"].includes(palavras[indice])) continue;
     let posicao = indice + 1;
     if (palavras[posicao] === "numero") posicao += 1;
@@ -228,7 +278,7 @@ function palavraChave(palavras, inicio, fim, classe, usadas) {
 }
 
 /** Devolve `{ campo, processamentos }` somente quando o campo é único. */
-function campoDoValor({ unidade, chave, escopo, banda, texto }) {
+function campoDoValor({ unidade, chave, escopo, banda, filtro, texto }) {
   const unico = (campo) => {
     const processamentos = comCampo(escopo, campo);
     return processamentos.length ? { campo, processamentos } : null;
@@ -239,20 +289,21 @@ function campoDoValor({ unidade, chave, escopo, banda, texto }) {
   };
   const ganhoDaBanda = banda ? `banda${banda}-ganho-db` : null;
   const corteOuReforco = CORTE.test(texto) || REFORCO.test(texto);
+  const inclinacoes = filtro ? [`${filtro}-inclinacao-db`] : ["hpf-inclinacao-db", "lpf-inclinacao-db"];
   switch (unidade) {
-    case "dbo": return unico("hpf-inclinacao-db");
+    case "dbo": return deUmSo(inclinacoes);
     case "db":
       if (chave === "limiar") return unico("limiar-db");
       if (chave === "atenuacao") return unico("atenuacao-db");
-      if (chave === "inclinacao") return unico("hpf-inclinacao-db");
+      if (chave === "inclinacao") return deUmSo(inclinacoes);
       if (corteOuReforco) return ganhoDaBanda ? unico(ganhoDaBanda) : null;
       if (chave === "ganho") return deUmSo([ganhoDaBanda, "ganho-db"].filter(Boolean));
       return deUmSo(escopo.flatMap((nome) => ({
         gate: ["limiar-db", "atenuacao-db"], compressor: ["limiar-db", "ganho-db"], deesser: ["limiar-db"],
-        eq: ganhoDaBanda ? [ganhoDaBanda] : ["hpf-inclinacao-db"],
+        eq: ganhoDaBanda ? [ganhoDaBanda] : inclinacoes,
       })[nome]));
     case "hz":
-      if (PASSA_ALTAS.test(texto) && !banda) return unico("hpf-frequencia-hz");
+      if (FILTRO.test(texto)) return banda || !filtro ? null : unico(`${filtro}-frequencia-hz`);
       return deUmSo([banda ? `banda${banda}-frequencia-hz` : null, "frequencia-hz"].filter(Boolean));
     case "ms": return chave ? unico(`${chave}-ms`) : null;
     case "q": return banda ? unico(`banda${banda}-q`) : null;
@@ -279,7 +330,7 @@ const chaveDe = (nome, ligado) => (nome === "deesser"
 function chaveDeBypass(texto, escopo) {
   const tirar = colher(texto, BYPASS_DESLIGADO);
   const { achou, resto } = tirar.achou ? tirar : colher(texto, BYPASS_LIGADO);
-  if (!achou || /\bbypass/.test(resto) || VERBO_DE_CHAVE.test(resto) || PASSA_ALTAS.test(texto) || /\bbanda \d/.test(texto)) {
+  if (!achou || /\bbypass/.test(resto) || VERBO_DE_CHAVE.test(resto) || filtroCitado(texto) !== undefined || /\bbanda \d/.test(texto)) {
     return { ditos: [], incerto: true };
   }
   let alvos = citados(texto);
@@ -291,7 +342,7 @@ function chaveDeBypass(texto, escopo) {
 }
 
 function chaveDeEstado(texto) {
-  if (SEM_CHAVE.test(texto)) return { ditos: [], incerto: true };
+  if (semChave(texto)) return { ditos: [], incerto: true };
   const ditos = [];
   const colherLista = (verbos, ligado) => texto.replace(new RegExp(`\\b${verbos} ${LISTA}`, "g"), (achado) => {
     citados(achado).forEach((nome) => ditos.push(chaveDe(nome, ligado)));
@@ -334,15 +385,17 @@ function chavesDoTrecho(texto, escopo) {
 export function analisarPedidoProcessamento(pedido) {
   const cortado = normalizarFala(pedido)
     .replace(/[;!?]|\.(?!\d)/g, " | ")
-    .replace(new RegExp(`(,|\\be depois\\b|\\bdepois\\b|\\be\\b)(?= +(?:${VERBOS})\\b)`, "g"), " | ");
-  const palavras = converterNumeros(separar(cortado));
+    .replace(new RegExp(`(,|\\be depois\\b|\\bdepois\\b|\\be\\b)(?= +(?:${VERBOS})\\b)`, "g"), " | ")
+    .split("|").map(nomearCortes).join("|");
+  const palavras = converterNumeros(separar(FILTRO.test(cortado) ? separarFiltros(cortado) : cortado));
   const texto = palavras.join(" ");
   const lidos = new Set();
   const usadas = new Set();
   const { canais, bandas } = lerIndices(palavras, lidos);
   const nomeados = citados(texto);
   const ditos = [];
-  let incerto = VAGO.test(texto) || NEGACAO.test(texto);
+  // A negação de "sem cortar os graves" está no verbo que o nome do filtro substitui.
+  let incerto = VAGO.test(texto) || NEGACAO.test(texto) || NEGACAO.test(normalizarFala(pedido));
 
   const trechos = [];
   for (let inicio = 0; inicio <= palavras.length;) {
@@ -353,6 +406,7 @@ export function analisarPedidoProcessamento(pedido) {
   }
 
   let anteriores = [];
+  let filtroAnterior;
   const bandasDitas = [...new Set(bandas.values())];
   for (const trecho of trechos) {
     const proprios = citados(trecho.texto);
@@ -361,7 +415,9 @@ export function analisarPedidoProcessamento(pedido) {
     if (proprios.length) anteriores = proprios;
     const noTrecho = [...new Set([...bandas].filter(([indice]) => indice >= trecho.inicio && indice < trecho.fim)
       .map(([, banda]) => banda))];
-    const candidatas = noTrecho.length ? noTrecho : bandasDitas;
+    const citado = filtroCitado(trecho.texto);
+    if (citado !== undefined || noTrecho.length) filtroAnterior = citado;
+    const candidatas = noTrecho.length || citado !== undefined ? noTrecho : bandasDitas;
     const banda = candidatas.length === 1 && candidatas[0] >= 1 && candidatas[0] <= 4 ? candidatas[0] : undefined;
     let sinalUsado = false;
 
@@ -396,7 +452,7 @@ export function analisarPedidoProcessamento(pedido) {
 
       const classe = unidade === "db" ? "db" : unidade === "ms" ? "ms" : null;
       const chave = palavraChave(palavras, inicio, fim, classe, usadas);
-      const achado = campoDoValor({ unidade, chave, escopo, banda, texto: trecho.texto });
+      const achado = campoDoValor({ unidade, chave, escopo, banda, filtro: filtroAnterior, texto: trecho.texto });
       lidos.add(indice);
       indice = fim - 1;
       if (!achado) {
@@ -415,7 +471,7 @@ export function analisarPedidoProcessamento(pedido) {
           sinalUsado = true;
         }
       }
-      if (achado.campo === "hpf-frequencia-hz") sinalUsado = true;
+      if (/^[hl]pf-frequencia-hz$/.test(achado.campo)) sinalUsado = true;
       ditos.push({ ...achado, valor, trecho: trecho.texto });
     }
     if ((CORTE.test(trecho.texto) || REFORCO.test(trecho.texto)) && !sinalUsado) incerto = true;
@@ -424,11 +480,15 @@ export function analisarPedidoProcessamento(pedido) {
     ditos.push(...chaves.ditos.map((dito) => ({ ...dito, trecho: trecho.texto })));
   }
 
+  // Filtro citado sem valor próprio: "passa-altas e passa-baixas em 100 hertz" não diz a frequência de um deles.
+  const comFiltro = new Set(ditos.map(({ campo }) => /^[hl]pf(?=-)/.exec(campo)?.[0]).filter(Boolean));
+  if (Object.entries(FILTROS).some(([nome, prefixo]) => texto.includes(nome) && !comFiltro.has(prefixo))) incerto = true;
+
   const unicos = new Map(ditos.map((dito) => [JSON.stringify([dito.campo, dito.valor, dito.processamentos]), dito]));
   const soltos = palavras.flatMap((palavra, posicao) => (NUMERO.test(palavra) && !lidos.has(posicao)
     ? [{ posicao, valor: Number(palavra) }] : []));
   return {
-    palavras, canais, nomeados, incerto, soltos,
+    palavras, canais, nomeados, incerto, soltos, pergunta: /\?/.test(pedido) && !/\b(?:pode|poderia|podia|consegue)\b/i.test(pedido),
     ditos: [...unicos.values()].map((dito, indice) => ({ id: `v${indice + 1}`, ...dito })),
     soDeProcessamento: SO_DE_PROCESSAMENTO.test(texto),
   };
@@ -452,6 +512,56 @@ function canaisPorNome(palavras, canais) {
     && outro.inicio <= achado.inicio && outro.fim >= achado.fim && outro.fim - outro.inicio > achado.fim - achado.inicio));
 }
 
+/** Os trechos da fala com cada canal dito trocado por `@cN`; `ditos[N]` guarda os IDs possíveis. */
+function marcarCanais({ palavras }, canais, nomes) {
+  const porNumero = new Map(canais.map(({ id, numero }) => [numero, id]));
+  const ditos = [];
+  const marca = (ids) => `@c${ditos.push(new Set(ids)) - 1}`;
+  const saida = [];
+  for (let indice = 0; indice < palavras.length;) {
+    const aqui = nomes.filter(({ inicio }) => inicio === indice);
+    if (aqui.length) {
+      const fim = Math.max(...aqui.map((nome) => nome.fim));
+      saida.push(marca(aqui.filter((nome) => nome.fim === fim).map(({ id }) => id)));
+      indice = fim;
+    } else saida.push(palavras[indice++]);
+  }
+  let texto = saida.join(" ")
+    .replace(/\bcanais (\d+(?:(?: ,| e)+ \d+)*)/g, (_, lista) => lista.match(/\d+/g).map((n) => marca([porNumero.get(Number(n))])).join(" e "))
+    .replace(/\bcanal (?:numero )?(\d+)\b/g, (_, numero) => marca([porNumero.get(Number(numero))]))
+    .replace(/\bcanal (?=(?:d[oae] )?@c)/g, "");
+  // "Canal 3 do violão" é um canal só: o que os dois nomes têm em comum.
+  const juntos = /@c(\d+) (?:d[oae] )?@c(\d+)/;
+  for (let par = juntos.exec(texto); par; par = juntos.exec(texto)) {
+    texto = texto.replace(par[0], marca([...ditos[par[1]]].filter((id) => ditos[par[2]].has(id))));
+  }
+  return { trechos: texto.split("|").map((trecho) => trecho.trim()).filter(Boolean), ditos };
+}
+
+const CORTE_NO_PLANO = /^[hl]pf-/;
+const COMECA_PEDIDO = new RegExp(`^(?:(?:e|,) )*(?:${VERBOS}|${VERBOS_DE_MUTE})\\b`);
+
+/** Os cortes do plano são exatamente os ditos: canal, filtro e valor de cada um. */
+function conferirCortes({ analise, acoes, canais, nomes, comOutros }) {
+  if (analise.pergunta) return false;
+  const { trechos, ditos } = marcarCanais(analise, canais, nomes);
+  const cortes = lerCortes(trechos, { comecaPedido: (trecho) => COMECA_PEDIDO.test(trecho), comOutros });
+  if (!cortes) return false;
+  const pedidos = new Map();
+  for (const { canais: marcas, campo, valor } of cortes) {
+    for (const marca of marcas) {
+      const ids = ditos[marca.slice(2)];
+      const [id] = ids;
+      const chave = `${id} ${campo}`;
+      if (ids.size !== 1 || id === undefined || pedidos.has(chave)) return false;
+      pedidos.set(chave, valor);
+    }
+  }
+  const planejados = acoes.flatMap(({ parametros: { canal, ...valores } }) => Object.entries(valores)
+    .filter(([campo]) => CORTE_NO_PLANO.test(campo)).map(([campo, valor]) => [`${canal} ${campo}`, valor]));
+  return planejados.length === pedidos.size && planejados.every(([chave, valor]) => pedidos.get(chave) === valor);
+}
+
 /**
  * Confere o plano inteiro contra o que foi dito. `canais` são `{ id, rotulo, numero }` com os mesmos IDs
  * que as ações citam. Plano e fala sem processamento não são alterados.
@@ -464,7 +574,12 @@ export function conferirPlanoProcessamento({ analise, acoes, canais }) {
   const doProcessamento = acoes.filter(({ operacao_id }) => porOperacao.has(operacao_id));
   if (!doProcessamento.length && !analise.ditos.length && !analise.nomeados.length && !analise.soDeProcessamento
     && !timbre) return true;
-  if (analise.incerto || (timbre && !doProcessamento.length)) return false;
+  // O corte dito já saiu das palavras: o timbre que sobra ao lado dele é outro pedido.
+  const comCorte = analise.palavras.some((palavra) => Object.hasOwn(FILTROS, palavra));
+  if (analise.incerto || (timbre && (comCorte || !doProcessamento.length))) return false;
+  if (comCorte && !conferirCortes({
+    analise, acoes: doProcessamento, canais, nomes, comOutros: acoes.length > doProcessamento.length,
+  })) return false;
 
   const planejados = new Set(doProcessamento.map(({ operacao_id }) => porOperacao.get(operacao_id)));
   if (planejados.size !== analise.nomeados.length || analise.nomeados.some((nome) => !planejados.has(nome))) return false;

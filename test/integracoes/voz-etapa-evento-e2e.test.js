@@ -31,6 +31,7 @@ const CONFIG = {
 };
 const ENVIO_BIA = { mesa: ENDERECO, canal: "canal-4", saida: "aux-10" };
 const NO_AUX = [operacao("ajustar_nivel"), ajuste(), operacao("fim")];
+const DA_MASTER = "aumenta cinco no violão no master";
 const NA_MASTER = [operacao("ajustar_nivel"), ajuste({ destino: "d3" }), operacao("fim")];
 
 const ARMAZENAMENTOS = {
@@ -152,7 +153,7 @@ for (const [nome, armazenamento] of Object.entries({ JSON: ARMAZENAMENTOS.JSON }
     assert.equal(negado.corpos.length, 0);
     assert.equal(c.simulador.comandos.length, 1);
 
-    assert.equal((await c.falar(NA_MASTER, { pessoa: "caio" })).resultado.estado, "aplicado_simulado");
+    assert.equal((await c.falar(NA_MASTER, { pessoa: "caio", frase: DA_MASTER })).resultado.estado, "aplicado_simulado");
     assert.equal(c.simulador.comandos.length, 2);
 
     assert.equal(trocar(c.banco, "passagem-de-som"), "etapa_trocada");
@@ -242,7 +243,7 @@ test("o perfil indicado na etapa amplia ou restringe o alcance, e voltar de etap
   assert.equal(definir("passagem-de-som", "bia-passagem"), "alterada");
   // Para a bia, a master é o segundo destino da projeção.
   const naMaster = [operacao("ajustar_nivel"), ajuste({ destino: "d2" }), operacao("fim")];
-  const amplo = await c.falar(naMaster);
+  const amplo = await c.falar(naMaster, { frase: DA_MASTER });
   assert.equal(amplo.resultado.estado, "aplicado_simulado", JSON.stringify(amplo.resultado));
   assert.deepEqual(c.simulador.comandos.slice(1), [`3:::SETD^${MASTER}^0.45`]);
 
@@ -262,7 +263,7 @@ test("o perfil indicado na etapa amplia ou restringe o alcance, e voltar de etap
   assert.equal(c.simulador.comandos.length, 3);
 
   assert.equal(trocar(c.banco, "passagem-de-som"), "etapa_trocada");
-  assert.equal((await c.falar(naMaster)).resultado.estado, "aplicado_simulado");
+  assert.equal((await c.falar(naMaster, { frase: DA_MASTER })).resultado.estado, "aplicado_simulado");
   assert.equal(c.simulador.comandos.length, 4);
 });
 

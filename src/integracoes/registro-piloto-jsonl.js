@@ -3,7 +3,7 @@ import { lstat, open, readFile, rename, unlink } from "node:fs/promises";
 import { extname, resolve } from "node:path";
 import { setTimeout as aguardar } from "node:timers/promises";
 import {
-  criarRegistroOperacional, instanteUtc, lerRegistroOperacional, registroDoEvento,
+  criarRegistroOperacional, ehRegistroDeComandos, instanteUtc, lerRegistroOperacional, registroDoEvento,
 } from "../dominio/analise/registro-operacional.js";
 
 const RETENCAO_MS = 30 * 24 * 60 * 60 * 1000;
@@ -125,9 +125,9 @@ export function criarRepositorioRegistroJsonl({ caminho, agora = Date.now }) {
     });
   }
 
-  const corresponde = ({ evento, pedido, resultado, de, ate }) => (registro) => {
+  const corresponde = ({ evento, pedido, resultado, de, ate, comandos = false }) => (registro) => {
     const inicio = instanteUtc(registro.iniciado_em);
-    return registroDoEvento(registro, evento)
+    return ehRegistroDeComandos(registro) === comandos && registroDoEvento(registro, evento)
       && (pedido === undefined || registro.pedido_id === pedido)
       && (resultado === undefined || registro.resultado === resultado)
       && inicio >= de && inicio <= ate;

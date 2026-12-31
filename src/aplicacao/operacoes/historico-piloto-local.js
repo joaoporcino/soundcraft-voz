@@ -4,6 +4,7 @@
  * Contrato: docs/especificacoes/dominio/analise/registro-operacional.md#consulta-e-análise.
  */
 import { randomUUID } from "node:crypto";
+import { avaliarComandos, resumirComandos } from "../../dominio/analise/comandos-voz.js";
 import { instanteUtc } from "../../dominio/analise/registro-operacional.js";
 import { CONTEXTO_EVENTO_PADRAO, ehTerminalLocal } from "../casos-de-uso/acesso/index.js";
 import { eventoEmUso, idEventoAtual, registrarTrocasEvento } from "../casos-de-uso/eventos/index.js";
@@ -20,7 +21,7 @@ export function criarHistoricoPilotoLocal({ banco, terminal, obterRepositorio })
     return (dados) => destino.registrar({ ...dados, pedido_id: dados.pedido_id ?? randomUUID(), evento_id: evento,
       // No padrão não há papéis, e o canal é a origem do pedido.
       papeis: padrao || dados.pessoa_id === undefined ? undefined : papeisDoAtor(banco, dados.pessoa_id, evento),
-      canal_origem: padrao ? dados.canal_origem : undefined,
+      canal_origem: padrao || dados.tipo === "comando_voz" ? dados.canal_origem : undefined,
     });
   }
 
@@ -31,7 +32,40 @@ export function criarHistoricoPilotoLocal({ banco, terminal, obterRepositorio })
     return abrirNoContexto(evento);
   }
 
+  /** Lê as linhas de comando sem criar, expurgar nem travar o arquivo. */
+  async function lerComandos({ evento, de, ate }) {
+    const inicio = de === undefined ? -Infinity : instanteUtc(de);
+    const fim = ate === undefined ? Infinity : instanteUtc(ate);
+    if (!(inicio <= fim)) return { estado: "filtros_invalidos" };
+    try {
+      if (!ehTerminalLocal(terminal)) return { estado: "acesso_negado" };
+      const contexto = evento ?? eventoAtual();
+      if (!contexto) return { estado: "cadastros_indisponiveis" };
+      const { registros, ignoradas } = await obterRepositorio()
+        .consultarSemGravar({ evento: contexto, de: inicio, ate: fim, comandos: true });
+      return { estado: "consultado", evento: contexto, registros, linhas_ignoradas: ignoradas };
+    } catch {
+      return { estado: "falha_registro" };
+    }
+  }
+
   return Object.freeze({
+    /** Os indícios comparam pedidos entre si: são calculados antes dos filtros de grupo e pedido. */
+    async consultarComandos({ pedido, grupo, ...filtros }) {
+      const lidos = await lerComandos(filtros);
+      if (lidos.estado !== "consultado") return lidos;
+      const { registros, ...resposta } = lidos;
+      return { ...resposta, registros: avaliarComandos(registros)
+        .filter((item) => (pedido === undefined || item.pedido_id === pedido) && (grupo === undefined || item.grupo === grupo)) };
+    },
+
+    async resumirComandos(filtros) {
+      const lidos = await lerComandos(filtros);
+      if (lidos.estado !== "consultado") return lidos;
+      const { registros, ...resposta } = lidos;
+      return { ...resposta, resumo: resumirComandos(registros) };
+    },
+
     iniciarGravacao,
 
     /**

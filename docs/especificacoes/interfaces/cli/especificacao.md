@@ -69,6 +69,8 @@ O comando `registro consultar [--evento ID] [--pedido ID] [--resultado ESTADO] [
 
 Com `--somente-leitura`, a consulta não altera o arquivo e responde conforme a [leitura sem escrita](../../dominio/analise/registro-operacional.md#consulta-e-análise), a mesma da [tela de pedidos de voz](../tui/especificacao.md#pedidos-de-voz).
 
+`registro comandos consultar [--evento ID] [--pedido ID] [--grupo GRUPO] [--de UTC] [--ate UTC] [--json]` e `registro comandos resumir [--evento ID] [--de UTC] [--ate UTC] [--json]` leem o [registro de comandos de voz](../../aplicacao/avaliacao-comandos-voz.md#registro-de-comandos), sem alterar o arquivo. Sem histórico configurado, respondem `historico_desligado` com código 1.
+
 Os comandos `instalacao conexao consultar` e `instalacao conexao salvar` usam o [cadastro de conexão](../../dominio/instalacao/conexao-mesa.md#administração-e-leitura-pela-cli). A leitura `observar --mesa ID` resolve o endereço pelo cadastro.
 
 Os comandos `instalacao vinculo consultar --mesa ID`, `instalacao vinculo definir --mesa ID --equipamento ID --porta CODIGO [--entrada N] [--canal N] --revisao N` e `instalacao vinculo remover --mesa ID --equipamento ID --porta CODIGO --revisao N` usam o [vínculo com a entrada da mesa](../../dominio/instalacao/vinculo-entrada.md#operações).
@@ -119,12 +121,12 @@ Nas sessões `simular-sessao` e `controlar-retorno`, a entrada JSONL `restaurar`
 
 `voz escutar` publica o evento `patch_mesa` com os avisos da [conferência do patch salvo](../../dominio/mesa/roteamento-mesa.md#conferência-do-patch-salvo). O aviso não encerra nem suspende a escuta e não muda o código de saída.
 
-Tanto `voz escutar` quanto `voz testar` aceitam `--limiar-dbfs` (número entre −90 e 0), `--perfil-audio` (`original`, `ganho`, `ganho-compressao` ou `adaptativo`) e `--filtro-detector` (`nenhum` ou `passa-altas`). Quando informados, substituem os ajustes de ambiente somente para essa sessão. O limiar e o filtro opcional alteram a detecção de fala; o perfil atua depois dela. Nenhum altera a mesa ou o driver.
+Tanto `voz escutar` quanto `voz testar` aceitam `--limiar-dbfs` (número entre −90 e 0) ou `--limiar-automatico true`, `--perfil-audio` (`original`, `ganho`, `ganho-compressao` ou `adaptativo`) e `--filtro-detector` (`nenhum` ou `passa-altas`). Quando informados, substituem os ajustes de ambiente somente para essa sessão. O limiar e o filtro opcional alteram a detecção de fala; o perfil atua depois dela. Nenhum altera a mesa ou o driver.
 
 Por exemplo, para testar uma entrada fraca sem enviar pedidos ao intérprete:
 
 ```powershell
-npm run soundcraft -- voz testar --limiar-dbfs -60 --filtro-detector passa-altas --perfil-audio ganho
+npm run soundcraft -- voz testar --limiar-automatico true --perfil-audio adaptativo
 ```
 
 Um limiar mais negativo pode detectar mais ruído; o filtro experimental reduz graves e também pode atenuar a fala. Avalie os resultados no ambiente de uso.
@@ -152,7 +154,7 @@ soundcraft mesa canal processamentos --mesa ui --canal canal-1
 soundcraft mesa canal gate --mesa ui --canal canal-1 [--bypass true|false] [--limiar-db N] [--ataque-ms N] [--retencao-ms N] [--liberacao-ms N] [--atenuacao-db N]
 soundcraft mesa canal compressor --mesa ui --canal canal-1 [--bypass] [--joelho-suave] [--limiar-db] [--razao] [--ataque-ms] [--liberacao-ms] [--ganho-db]
 soundcraft mesa canal de-esser --mesa ui --canal canal-1 [--ativo] [--frequencia-hz] [--limiar-db] [--razao]
-soundcraft mesa canal eq --mesa ui --canal canal-1 [--bypass] [--hpf-frequencia-hz] [--hpf-inclinacao-db] [--banda1-frequencia-hz] [--banda1-q] [--banda1-ganho-db] ... [--banda4-ganho-db]
+soundcraft mesa canal eq --mesa ui --canal canal-1 [--bypass] [--hpf-frequencia-hz] [--hpf-inclinacao-db] [--lpf-frequencia-hz] [--lpf-inclinacao-db] [--banda1-frequencia-hz] [--banda1-q] [--banda1-ganho-db] ... [--banda4-ganho-db]
 ```
 
 Cada ajuste exige ao menos um campo. A composição resolve `--mesa` pela [conexão cadastrada](../../dominio/instalacao/conexao-mesa.md#administração-e-leitura-pela-cli) e, neste recorte, só abre endereço em loopback, como o do `npm run mesa-simulada`. O pedido usa a identidade do [terminal local](../../dominio/acesso/gestao-acesso.md#terminal-local-é-administrador). `consultado`, `aplicado_simulado` e `sem_alteracao` concluem com 0; os demais resultados, com 1. `mesa desfazer` só alcança ajustes feitos pelo mesmo processo, então uma invocação nova responde `sem_ajuste_para_desfazer`.
