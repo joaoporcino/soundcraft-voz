@@ -19,6 +19,7 @@ export function criarFronteiraTui({ fachada, ator, contexto, observacaoInstalado
   let nomes = new Map();
   let recusa;
   let desfecho;
+  let abriu = false;
   let estadoVoz = "parado";
   let controle;
   let emCurso;
@@ -59,7 +60,8 @@ export function criarFronteiraTui({ fachada, ator, contexto, observacaoInstalado
     }
     if (evento.tipo === "gravacao_encerrada") gravacao = undefined;
     try { linhasDos([evento]); } catch { return false; }
-    guardar(evento);
+    if (evento.tipo === "escutando") abriu = true;
+    guardar(evento.tipo === undefined ? { ...evento, abriu } : evento);
     if (evento.tipo === "pedido") desfecho = { via: evento.via };
     // O resultado final da escuta vem sem tipo; o que não é encerramento pedido diz o que corrigir.
     if (evento.tipo === undefined && evento.estado !== "cancelado") recusa = { preencherEm: evento.preencherEm };
@@ -113,6 +115,7 @@ export function criarFronteiraTui({ fachada, ator, contexto, observacaoInstalado
       descartadas = 0;
       recusa = undefined;
       desfecho = undefined;
+      abriu = false;
       estadoVoz = "iniciando";
       notificar();
       const sinalAbortar = controle.signal;

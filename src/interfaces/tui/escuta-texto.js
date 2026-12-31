@@ -76,7 +76,7 @@ const PARADAS = Object.freeze({
   modelo_invalido: "o modelo de transcrição não pôde ser lido",
   motor_indisponivel: "o programa de transcrição não abriu; confira o Python do serviço de voz",
   prazo_excedido: "a transcrição demorou demais para abrir",
-  falha_execucao: "a escuta falhou",
+  falha_execucao: "o programa falhou", falha_encerramento: "não foi possível fechar tudo; feche o terminal antes de abrir de novo",
   conexao_mesa_indisponivel: "não há conexão cadastrada para a mesa",
   negado: "este terminal não pode iniciar a escuta",
   limiar_dbfs_invalido: "o limiar de detecção configurado é inválido",
@@ -133,9 +133,9 @@ function linhasDoDesfecho(evento, { quem, operacao }) {
   ];
 }
 
-function linhasDaParada({ motivo, faltam, invalidos, preencherEm, vias = [] }, contexto) {
+function linhasDaParada({ abriu, motivo, faltam, invalidos, preencherEm, vias = [] }, contexto) {
   return [
-    `A escuta não começou: ${emPalavras(PARADAS, motivo)}.`,
+    `${abriu ? "A escuta parou por falha" : "A escuta não começou"}: ${emPalavras(PARADAS, motivo)}.`,
     ...(faltam?.length ? [`  Falta preencher: ${faltantes(faltam)}.`] : []),
     ...(invalidos?.length ? [`  Corrigir: ${faltantes(invalidos)}.`] : []),
     ...(preencherEm ? [`  Onde: ${preencherEm}.`] : []),

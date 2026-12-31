@@ -13,6 +13,7 @@ export const FILTROS_DETECTOR_SESSAO = Object.freeze([undefined, "nenhum", "pass
 /** Áudio do próximo início; nunca é guardado como preferência. */
 export const AUDIOS_SESSAO = Object.freeze([undefined, "pedidos", "sessao"]);
 const MINUTOS_DO_PAINEL = 20;
+const MINIMO_DE_EVENTOS = 4;
 const ROTULOS_AUDIO = { pedidos: "só os pedidos de quem concordou", sessao: `sessão de ${MINUTOS_DO_PAINEL} min; capta quem estiver perto` };
 const proximaOpcao = (opcoes, atual) => opcoes[(opcoes.indexOf(atual) + 1) % opcoes.length];
 export const proximoLimiarSessao = (atual) => proximaOpcao(LIMIARES_SESSAO, atual);
@@ -100,23 +101,21 @@ function useNomesDasPessoas(porta) {
 }
 
 /**
- * A parte dos eventos que cabe, com as linhas já quebradas. `ancora` é a última linha lida, contada desde o início
- * da escuta; sem ela, valem as mais recentes.
+ * A parte dos eventos que cabe, contada em linhas da tela. `ancora` é a última linha lida: a do evento, contada desde
+ * o início da escuta, e a parte dela depois da quebra. Sem âncora, valem as mais recentes.
  */
 export function janelaDeEventos({ linhas, descartadas = 0 }, ancora, { largura, cabem }) {
-  const partes = linhas.map((linha) => quebrar(limpar(linha), largura));
-  const ultima = partes.length - 1;
-  let minima = 0;
-  for (let soma = partes[0]?.length ?? 0; minima < ultima && soma + partes[minima + 1].length <= cabem;) soma += partes[++minima].length;
-  const fim = ancora === undefined ? ultima : Math.min(ultima, Math.max(minima, ancora - descartadas));
-  let inicio = fim;
-  for (let soma = partes[fim]?.length ?? 0; inicio > 0 && soma + partes[inicio - 1].length <= cabem;) soma += partes[--inicio].length;
-  const ate = (indice) => {
-    const alvo = Math.max(minima, indice);
-    return alvo >= ultima ? undefined : descartadas + alvo;
-  };
-  return { visiveis: partes.slice(Math.max(0, inicio), fim + 1).flat().slice(0, cabem), acima: Math.max(0, inicio), abaixo: ultima - fim,
-    mover: (passo) => ate(fim + passo), pagina: Math.max(1, fim - inicio) };
+  const tela = linhas.flatMap((linha, i) => quebrar(limpar(linha), largura).map((texto, parte) => ({ texto, linha: descartadas + i, parte })));
+  const ultima = tela.length - 1;
+  const minima = Math.min(ultima, cabem - 1);
+  const lida = ancora && tela.findLastIndex(({ linha, parte }) => linha < ancora.linha || (linha === ancora.linha && parte <= ancora.parte));
+  const fim = ancora ? Math.max(minima, lida) : ultima;
+  const inicio = Math.max(0, fim - cabem + 1);
+  function mover(passo) {
+    const alvo = Math.max(minima, fim + passo);
+    return alvo >= ultima ? undefined : { linha: tela[alvo].linha, parte: tela[alvo].parte };
+  }
+  return { visiveis: tela.slice(inicio, fim + 1).map(({ texto }) => texto), acima: inicio, abaixo: ultima - fim, mover, pagina: Math.max(1, cabem - 1) };
 }
 
 /** Os eventos ficam em memória somente durante a sessão da TUI. */
@@ -143,9 +142,11 @@ export function PainelEscuta({ ativo, voltar, abrir }) {
     ultimoDesfecho.current = novo.desfecho;
     setRetrato(novo);
   }), [porta]);
-  // A escolha do áudio vale para uma escuta só.
+  // As escolhas do painel valem para uma escuta só.
   useEffect(() => {
-    if (anterior.current !== retrato.estado && ["parado", "encerrado"].includes(retrato.estado)) setAudio(undefined);
+    if (anterior.current !== retrato.estado && ["parado", "encerrado"].includes(retrato.estado)) {
+      for (const voltar of [setAudio, setLimiarDbfs, setPerfilAudio, setFiltroDetector]) voltar(undefined);
+    }
     anterior.current = retrato.estado;
   }, [retrato.estado]);
   useEffect(() => {
@@ -220,27 +221,30 @@ export function PainelEscuta({ ativo, voltar, abrir }) {
   };
   const emFoco = Boolean(desafio || pergunta);
   const corrigir = parada && Boolean(retrato.recusa?.preencherEm) && Boolean(abrir);
-  const dica = (texto) => (compacto ? "" : ` · ${texto}`);
-  const cabecalho = [
-    `Estado: ${retrato.estado}`,
-    ...(!parada || emFoco ? [] : [
-      "Iniciar autoriza captura local e envio do pedido ao intérprete.",
-      "Na próxima escuta (nada altera o sinal da mesa):",
-      `  l  Limiar: ${rotuloLimiar(limiarDbfs)}${dica("menor capta mais ruído")}`,
-      `  f  Perfil do áudio: ${rotuloPerfil(perfilAudio)}`,
-      `  g  Filtro do detector: ${filtroDetector ?? "padrão"}${dica("experimental; pode atenuar a fala")}`,
-      `  u  Áudio: ${ROTULOS_AUDIO[audio] ?? "não grava"}`,
-      `  a  Etapas do pedido: ${escolhas?.acompanhar === false ? "não mostra" : "mostra"}`,
-    ]),
-  ].flatMap((linha) => quebrar(linha, largura));
+  const etapas = escolhas?.acompanhar === false ? "não mostra" : "mostra";
+  const autoriza = "Iniciar autoriza captura local e envio do pedido ao intérprete.";
+  // Do mais completo ao mais curto: vale o primeiro que ainda deixa ler os eventos.
+  const cabecalhos = (!parada || emFoco ? [[]] : [[
+    autoriza,
+    "Na próxima escuta (nada altera o sinal da mesa):",
+    `  l  Limiar: ${rotuloLimiar(limiarDbfs)} · menor capta mais ruído`,
+    `  f  Perfil do áudio: ${rotuloPerfil(perfilAudio)}`,
+    `  g  Filtro do detector: ${filtroDetector ?? "padrão"} · experimental; pode atenuar a fala`,
+    `  u  Áudio: ${ROTULOS_AUDIO[audio] ?? "não grava"}`,
+    `  a  Etapas do pedido: ${etapas}`,
+  ], [autoriza, `Próxima: l limiar ${rotuloLimiar(limiarDbfs)} · f perfil ${rotuloPerfil(perfilAudio)} · g filtro ${filtroDetector ?? "padrão"}`
+    + ` · u áudio ${ROTULOS_AUDIO[audio] ?? "não grava"} · a etapas ${etapas}`], [autoriza]])
+    .map((extras) => [`Estado: ${retrato.estado}`, ...extras].flatMap((linha) => quebrar(linha, largura)));
   const teclas = [
-    ...(parada ? ["s: escutar som", "c: som e cadastros", "d/e: idem, com fim falado", ...(corrigir ? ["i: configurar"] : []), "o: dados da voz"]
+    ...(parada ? [...(compacto ? ["s/c: som/e cadastros", "d/e: fim falado"] : ["s: escutar som", "c: som e cadastros", "d/e: idem, com fim falado"]), ...(corrigir ? ["i: configurar"] : []), "o: dados da voz"]
       : ["p: parar", `a: ${escolhas?.acompanhar === false ? "mostrar" : "esconder"} etapas`, ...(retrato.gravacao ? ["k: parar áudio"] : [])]),
     parada ? "Esc: voltar" : "Esc: voltar sem parar",
   ].join(" · ");
   // Caminho, título, aviso da rolagem e uma linha livre, além da moldura e do que está escrito acima e abaixo dos eventos.
-  const cabem = Math.max(1, linhas - 4 - (moldura ? 2 : 0) - cabecalho.length - (retrato.gravacao ? 1 : 0)
-    - quebrar(teclas, colunas).length - (aviso ? quebrar(`AVISO: ${aviso}`, colunas).length : 0));
+  const livres = linhas - 4 - (moldura ? 2 : 0) - (retrato.gravacao ? 1 : 0)
+    - quebrar(teclas, colunas).length - (aviso ? quebrar(`AVISO: ${aviso}`, colunas).length : 0);
+  const cabecalho = cabecalhos.find((opcao) => livres - opcao.length >= MINIMO_DE_EVENTOS) ?? cabecalhos.at(-1);
+  const cabem = Math.max(1, livres - cabecalho.length);
   const janela = useMemo(() => janelaDeEventos(retrato, ancora, { largura, cabem }), [retrato, ancora, largura, cabem]);
   useInput((entrada, tecla) => {
     if (tecla.escape) return voltar();

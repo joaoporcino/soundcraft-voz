@@ -16,16 +16,18 @@ const ANA = [{ id: "pessoa-1", nome: "Ana Fictícia" }];
 /** Painel sobre a fronteira verdadeira; só o residente e o cadastro são falsos. */
 async function montar(t, { linhas = 24, colunas = 80, resultado } = {}) {
   const inicios = [];
+  const recebidos = [];
   const abertas = [];
   const fachada = {
     listar: () => [{ id: "pessoa_cadastrar", descricao: "Cadastra uma pessoa." }],
-    async despachar(_interface, { operacao }, contexto) {
+    async despachar(_interface, { operacao, parametros }, contexto) {
       if (operacao === "pessoa_listar") {
         contexto.publicar({ estado: "lido", pessoas: ANA });
         return { estado: "executado" };
       }
       if (operacao !== "voz_escutar") return { estado: "indisponivel" };
       inicios.push(contexto);
+      recebidos.push(parametros);
       if (resultado) {
         contexto.publicar(resultado);
         return { estado: "executado", resultado };
@@ -53,7 +55,7 @@ async function montar(t, { linhas = 24, colunas = 80, resultado } = {}) {
     await ver(padrao);
   }
   await esperar(20);
-  return { porta, inicios, abertas, tela, ver, ir, publicar: (evento) => inicios.at(-1).publicar(evento) };
+  return { porta, inicios, parametros: recebidos, abertas, tela, ver, ir, publicar: (evento) => inicios.at(-1).publicar(evento) };
 }
 
 test("TUI-PAINEL-LEITURA: pedido, ações e resposta da mesa aparecem com nomes e sem códigos", async (t) => {
@@ -110,7 +112,21 @@ test("TUI-PAINEL-ROLAGEM: a janela nunca passa do espaço e a linha longa quebra
     assert.equal(partes.join("").replace(/\s/g, ""), longa.replace(/\s/g, ""));
     for (const cabem of [1, 5, 12]) {
       const retrato = { linhas: ["a", longa, "b", "c"], descartadas: 0 };
-      for (const ancora of [undefined, 0, 1, 2]) assert.ok(janelaDeEventos(retrato, ancora, { largura, cabem }).visiveis.length <= cabem);
+      // Do fim ao começo e de volta, linha a linha ou por página, todo o texto passa pela tela, sem buraco.
+      const tudo = retrato.linhas.flatMap((linha) => quebrar(linha, largura));
+      for (const passo of [1, "pagina"]) {
+        let janela = janelaDeEventos(retrato, undefined, { largura, cabem });
+        for (const sentido of [-1, 1]) {
+          for (let voltas = 0; voltas < 60 && (sentido < 0 ? janela.acima : janela.abaixo); voltas += 1) {
+            assert.deepEqual(janela.visiveis, tudo.slice(janela.acima, tudo.length - janela.abaixo));
+            assert.ok(janela.visiveis.length <= cabem);
+            const anterior = janela.acima;
+            janela = janelaDeEventos(retrato, janela.mover(sentido * (passo === "pagina" ? janela.pagina : passo)), { largura, cabem });
+            assert.ok(Math.abs(janela.acima - anterior) <= cabem && janela.acima !== anterior);
+          }
+          assert.equal(sentido < 0 ? janela.acima : janela.abaixo, 0);
+        }
+      }
     }
   }
   const vazia = janelaDeEventos({ linhas: [] }, undefined, { largura: 76, cabem: 5 });
@@ -137,6 +153,37 @@ test("TUI-PAINEL-RECUSA: o início recusado diz o que falta, onde, e i abre as c
   await semMicrofone.ir(/nenhum microfone pôde ser aberto\.[\s\S]*Via 1 \(Ana Fictícia\) não abriu: o dispositivo não foi encontrado/, "s");
   await semMicrofone.ir(/PAINEL DE ESCUTA/, "i");
   assert.deepEqual(semMicrofone.abertas, []);
+});
+
+test("TUI-PAINEL-ROLAGEM: parado ou em curso, a tela cabe no terminal e a recusa inteira pode ser lida", async (t) => {
+  const resultado = { estado: "recusado", motivo: "configuracao_voz_incompleta", faltam: ["python", "modelo", "credencialJev"],
+    preencherEm: "Configurações da instalação" };
+  for (const [colunas, linhas] of [[80, 24], [60, 18], [40, 12]]) {
+    const c = await montar(t, { colunas, linhas, resultado });
+    await c.ir(/Onde:/, "s");
+    const altura = () => assert.ok(c.tela().split("\n").length < linhas, `${colunas}x${linhas}\n${c.tela()}`);
+    let lido = "";
+    for (let i = 0; i < 8; i += 1) { altura(); lido += c.tela(); await c.ir(/Estado/, CIMA); }
+    for (const parte of ["A escuta não", "completo.", "Falta preencher", "Credencial"]) assert.ok(lido.includes(parte), `${colunas}x${linhas}: ${parte}\n${lido}`);
+  }
+});
+
+test("TUI-PAINEL-RECUSA: a falha depois de abrir não diz que a escuta não começou", async (t) => {
+  const c = await montar(t);
+  await c.ir(/Estado: escutando/, "s");
+  c.publicar({ estado: "falha", motivo: "falha_execucao" });
+  await c.ver(/A escuta parou por falha: o programa falhou\./);
+  assert.doesNotMatch(c.tela(), /não começou/);
+});
+
+test("TUI-AJUSTE-AUDIO: limiar, perfil e filtro valem para uma escuta só", async (t) => {
+  const c = await montar(t);
+  await c.ir(/Limiar: automático[\s\S]*Perfil do áudio: original[\s\S]*Filtro do detector: nenhum/, "l", "f", "g");
+  await c.ir(/Estado: escutando/, "s");
+  await c.ir(/Estado: parado[\s\S]*Limiar: padrão[\s\S]*Perfil do áudio: padrão[\s\S]*Filtro do detector: padrão/, "p");
+  await c.ir(/Estado: escutando/, "s");
+  assert.deepEqual(c.parametros.map((itens) => Object.keys(itens).sort()), [
+    ["cadastro", "encerramento", "filtro-detector", "limiar-automatico", "perfil-audio"], ["cadastro", "encerramento"]]);
 });
 
 test("TUI-CONFIRMACAO: os eventos voltam só com o desfecho do pedido da mesma via", async (t) => {

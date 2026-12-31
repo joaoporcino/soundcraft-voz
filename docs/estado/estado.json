@@ -12459,6 +12459,9 @@
             { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-PAINEL-ROLAGEM: a janela nunca passa do espaço e a linha longa quebra sem perder texto" },
             { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-PAINEL-LEITURA: descartes iguais seguidos ocupam uma linha com a contagem" },
             { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-PAINEL-RECUSA: o início recusado diz o que falta, onde, e i abre as configurações" },
+            { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-PAINEL-ROLAGEM: parado ou em curso, a tela cabe no terminal e a recusa inteira pode ser lida" },
+            { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-PAINEL-RECUSA: a falha depois de abrir não diz que a escuta não começou" },
+            { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-AJUSTE-AUDIO: limiar, perfil e filtro valem para uma escuta só" },
             { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-CONFIRMACAO: os eventos voltam só com o desfecho do pedido da mesma via" }
           ]
         },

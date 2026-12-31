@@ -1212,12 +1212,12 @@ test("VOZ-SENSIBILIDADE: as opções do painel da TUI chegam à escuta e não va
   const frases = { 104: FRASES[1000], 2000: FRASES[2000] };
   const conflito = escuta(t, await prepararEscuta(t), { tui: { "limiar-automatico": true, "limiar-dbfs": -60 } });
   assert.equal(await conflito.execucao, 1);
+  const ambiente = { SOUNDCRAFT_VOZ_LIMIAR_DBFS: "-45", SOUNDCRAFT_VOZ_PERFIL_AUDIO: "original" };
   assert.deepEqual([conflito.linhas(), conflito.chamadas], [[{ estado: "recusado", motivo: "limiar_conflitante" }], []]);
   for (const [tui, perfil, ouvido] of [
     [{ "limiar-dbfs": -60, "perfil-audio": "ganho", "filtro-detector": "nenhum" }, "ganho", FRASES[1000]],
     [{}, "original", FRASES[2000]],
   ]) {
-    const ambiente = { SOUNDCRAFT_VOZ_LIMIAR_DBFS: "-45", SOUNDCRAFT_VOZ_PERFIL_AUDIO: "original" };
     const e = escuta(t, await prepararEscuta(t), { tui, ambiente, limiteMs: 60_000, frases });
     await e.pronto();
     assert.equal(e.chamadas[0].perfilAudio, perfil);
