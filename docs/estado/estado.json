@@ -20704,7 +20704,8 @@
           "id": "COMANDO-VOZ-PLANO-RECUSADO",
           "secao": "docs/especificacoes/aplicacao/avaliacao-comandos-voz.md#ações-identificadas",
           "codigo": [
-            "src/aplicacao/casos-de-uso/voz/apoio/medicao-do-pedido.js"
+            "src/aplicacao/casos-de-uso/voz/apoio/medicao-do-pedido.js",
+            "src/aplicacao/casos-de-uso/voz/apoio/conferencia-do-plano.js"
           ],
           "testes": [
             {
@@ -20870,7 +20871,9 @@
           "secao": "docs/especificacoes/aplicacao/avaliacao-comandos-voz.md#critérios-de-aceite",
           "codigo": [
             "src/dominio/analise/escolhas-registro-voz.js",
-            "src/integracoes/registro-voz-json.js"
+            "src/integracoes/registro-voz-json.js",
+            "src/aplicacao/operacoes/catalogo-registro-voz.js",
+            "src/interfaces/tui/dados-voz.js"
           ],
           "testes": [
             {
@@ -20895,7 +20898,9 @@
           "id": "REGISTRO-LIMPEZA",
           "secao": "docs/especificacoes/aplicacao/avaliacao-comandos-voz.md#critérios-de-aceite",
           "codigo": [
-            "src/aplicacao/casos-de-uso/voz/limpar-registros-voz.js"
+            "src/aplicacao/casos-de-uso/voz/limpar-registros-voz.js",
+            "src/aplicacao/operacoes/catalogo-registro-voz.js",
+            "src/interfaces/tui/dados-voz.js"
           ],
           "testes": [
             {
@@ -20978,6 +20983,7 @@
         "test/interfaces/cli-voz-residente-e2e.test.js",
         "test/aplicacao/operacoes-registro-voz.test.js",
         "test/interfaces/tui-dados-voz.test.js",
+        "test/composicao/avaliacao-gravacoes-voz.test.js",
         "test/aplicacao/casos-de-uso/voz/gravar-escuta.test.js",
         "test/integracoes/gravacoes-voz-locais.test.js",
         "test/aplicacao/casos-de-uso/voz/avaliar-gravacoes.test.js",
@@ -21108,7 +21114,8 @@
           "secao": "docs/especificacoes/aplicacao/avaliacao-comandos-voz.md#critérios-de-aceite",
           "codigo": [
             "src/aplicacao/casos-de-uso/voz/gravar-escuta.js",
-            "src/integracoes/gravacoes-voz-locais.js"
+            "src/integracoes/gravacoes-voz-locais.js",
+            "src/interfaces/tui/gravacao-texto.js"
           ],
           "testes": [
             {
@@ -21146,7 +21153,8 @@
             {
               "arquivo": "test/aplicacao/casos-de-uso/voz/gravar-escuta.test.js",
               "cenario": "GRAVACAO-LIMITES: pedido que passa do limite solta o áudio já guardado e o que vier depois"
-            }
+            },
+            { "arquivo": "test/interfaces/tui-dados-voz.test.js", "cenario": "TUI-VOZ-GRAVAR: u escolhe o áudio de uma escuta só, k para o áudio e o fim volta a não gravar" }
           ]
         },
         {
@@ -21209,7 +21217,9 @@
           "secao": "docs/especificacoes/aplicacao/avaliacao-comandos-voz.md#critérios-de-aceite",
           "codigo": [
             "src/aplicacao/casos-de-uso/voz/avaliar-gravacoes.js",
-            "src/dominio/analise/avaliacao-gravacoes.js"
+            "src/dominio/analise/avaliacao-gravacoes.js",
+            "src/composicao/avaliacao-gravacoes-voz.js",
+            "src/composicao/portas-gravacoes-voz.js"
           ],
           "testes": [
             {
@@ -21247,7 +21257,9 @@
             {
               "arquivo": "test/dominio/avaliacao-gravacoes.test.js",
               "cenario": "AVALIACAO-OFFLINE: resumo soma por marcação e tira a mediana dos tempos"
-            }
+            },
+            { "arquivo": "test/composicao/avaliacao-gravacoes-voz.test.js", "cenario": "AVALIACAO-OFFLINE: a montagem local usa as regras da escuta, um transcritor por perfil, e fecha todos" },
+            { "arquivo": "test/composicao/avaliacao-gravacoes-voz.test.js", "cenario": "AVALIACAO-OFFLINE: sem o transcritor configurado, a montagem recusa sem abrir sessão" }
           ]
         }
       ],
