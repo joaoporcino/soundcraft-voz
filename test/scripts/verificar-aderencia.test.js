@@ -796,3 +796,15 @@ test("inventário aceita base anterior ao estado e recusa base inválida", (t) =
   assert.equal(recusa.stdout, "");
   assert.match(recusa.stderr, /base/i);
 });
+
+test("base com estado maior que 1 MiB é comparada sem erro operacional", (t) => {
+  const f = fixture(t);
+  f.escrever(ESTADO, JSON.stringify({ entregas: [{ ...f.entrega, resumo: "x".repeat(1_100_000) }] }));
+  f.git("add", ".");
+  f.git("commit", "-qm", "estado grande");
+  f.escrever("src/outro.js", "export const outro = 2;\n");
+  const resultado = executarCLI(f, ["--base", "HEAD", "--json"]);
+  assert.equal(resultado.stderr, "");
+  assert.notEqual(resultado.status, 2);
+  assert.equal(JSON.parse(resultado.stdout).erro_operacional, undefined);
+});
