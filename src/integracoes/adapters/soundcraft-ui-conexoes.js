@@ -80,7 +80,8 @@ function criarReservas() {
 function criarConexao(endereco, conferirConexao) {
   const socket = criarSocketRestrito(conferirConexao);
   const escritor = new SoundcraftUI({ targetIP: endereco, webSocketCtor: socket.construtor });
-  const leitor = new SoundcraftUI({ targetIP: endereco });
+  // Sem emissão liberada, o socket da leitura só deixa passar pedidos de dados.
+  const leitor = new SoundcraftUI({ targetIP: endereco, webSocketCtor: criarSocketRestrito().construtor });
   const valores = new Map();
   const textos = new Map();
   const listas = new Map();
@@ -139,6 +140,9 @@ function criarConexao(endereco, conferirConexao) {
     },
   });
 }
+
+/** Conexões que nunca deixam sair um comando, nem durante uma emissão. */
+export const criarConexoesSomenteLeitura = () => criarConexoesSoundcraft(() => false);
 
 /** Registro de um par de conexões por endereço; o par fecha quando o último uso é solto. */
 export function criarConexoesSoundcraft(conferirConexao) {

@@ -1522,6 +1522,65 @@ test("VOZ-ESCUTA-REAL: mudança do endereço durante a leitura invalida o alvo s
   assert.deepEqual(c.simulador.comandos, []);
 });
 
+/** Pergunta na escuta com as portas da mesa real; só o transporte vai ao simulador. Provedor sem roteiro falharia. */
+async function perguntarNaEscuta(t, frase, { papelBia = "administrador", aoConectar, antesDeFalar } = {}) {
+  const c = await prepararEscuta(t, { papelBia, sobrescritas: {
+    ...NIVEIS_LEITURA, mgmask: 2, "i.3.dyn.threshold": 0.5, "hw.3.gain": 0.5,
+  } });
+  const { destinos, endereco } = redirecionarMesa(t, c, aoConectar && (() => aoConectar(c)));
+  const e = escuta(t, c, { montarPortas: null, limiteMs: 20_000, roteiro: [], frases: { 1000: `mesa de som ${frase}` } });
+  await e.pronto();
+  assert.deepEqual(destinos, []);
+  antesDeFalar?.(c);
+  e.falar("usb", 1000);
+  assert.equal(await e.execucao, 0);
+  const pedido = e.linhas().find(({ tipo }) => tipo === "pedido");
+  for (let i = 0; i < 500 && c.simulador.clientes; i += 1) await esperar(2);
+  assert.deepEqual([c.simulador.comandos, c.simulador.clientes, e.pedidos], [[], 0, []]);
+  return { pedido, destinos, endereco, frase: pedido?.acoes?.[0].consulta?.frase };
+}
+
+test("LEITURA-MESA-REAL: na escuta cada família de pergunta lê a mesa cadastrada sem emitir comando", async (t) => {
+  for (const [frase, esperado, papelBia] of [
+    ["como está o canal 4", /^Canal 4, na principal: nível 62 pontos, mute desligado\.$/, "dirigente"],
+    ["o violão está mutado no aux 10", /^Canal 4 \(Violão\), no aux 10: mute ligado\.$/, "dirigente"],
+    ["como está o compressor do canal 4", /^Compressor do canal 4: .*limiar −42 dB,/],
+    ["qual é o ganho do canal 4", /^Ganho do canal 4: 25,5 dB\.$/],
+    ["quais grupos de mute estão ligados", /^Grupos de mute ligados: 2\.$/],
+  ]) {
+    const { pedido, destinos, endereco, frase: resposta } = await perguntarNaEscuta(t, frase, { papelBia });
+    assert.equal(pedido.estado, "consultado", JSON.stringify(pedido));
+    assert.match(resposta, esperado);
+    assert.deepEqual(destinos, Array(2).fill("ws://" + endereco));
+    t.mock.restoreAll();
+  }
+});
+
+const trocarConexao = (c) => c.banco.conexaoMesa
+  .salvar({ mesa: MESA, endereco: "outra.invalid", adapter: "fork-fixado", revisao: 2 });
+
+test("LEITURA-MESA-REAL: conexão alterada antes da pergunta recusa sem abrir a mesa", async (t) => {
+  const { pedido, destinos } = await perguntarNaEscuta(t, "como está o canal 4", { antesDeFalar: trocarConexao });
+  assert.deepEqual([pedido.estado, pedido.motivo, pedido.acoes, destinos], ["recusado", "conexao_alterada", undefined, []]);
+});
+
+test("LEITURA-MESA-REAL: conexão alterada durante a leitura suprime os valores", async (t) => {
+  for (const frase of ["como está o canal 4", "como está o compressor do canal 4", "qual é o ganho do canal 4"]) {
+    const { pedido, frase: resposta } = await perguntarNaEscuta(t, frase, { aoConectar: trocarConexao });
+    assert.deepEqual([pedido.estado, pedido.motivo], ["indisponivel", "conexao_alterada"], JSON.stringify(pedido));
+    assert.match(resposta, /^Não consegui ler/);
+    t.mock.restoreAll();
+  }
+});
+
+test("LEITURA-MESA-REAL: sem permissão a escuta não abre conexão com a mesa", async (t) => {
+  for (const [papelBia, frase] of [["dirigente", "como está o compressor do canal 4"], ["musico", "como está o canal 4"]]) {
+    const { pedido, destinos } = await perguntarNaEscuta(t, frase, { papelBia });
+    assert.deepEqual([pedido.estado, destinos], ["negado", []]);
+    t.mock.restoreAll();
+  }
+});
+
 test("VOZ-ESCUTA-REAL: falha no meio da abertura mostra a via recusada e não deixa nada aberto", async (t) => {
   const c = await prepararEscuta(t);
   const livre = async (e) => assert.deepEqual(

@@ -20149,10 +20149,11 @@
       "limitacoes": [
         "Responde na tela, sem fala sintetizada, e não diz se há som",
         "As formas são um recorte de frases não avaliado com fala real",
-        "Só mesa simulada em loopback: na escuta com a mesa real a pergunta é recusada sem ler",
+        "Na escuta, as perguntas leem a mesa física cadastrada, só leitura (autorizado em 30/12/2026); ainda não foram executadas em uma Ui24R. O ajuste por voz na mesa física continua recusado",
+        "A porta de leitura da escuta fica em src/composicao/portas-mesa.js, rastreada na entrega dona do arquivo",
         "Instalação com ACL já alterada não recebe as permissões do dirigente: o administrador as concede"
       ],
-      "proximo_passo": "Avaliar as formas com frases reais e, com autorização do usuário, liberar a leitura na escuta com a mesa física.",
+      "proximo_passo": "Com a Ui24R disponível, rodar voz escutar, fazer uma pergunta de cada família e comparar a resposta com o que a mesa mostra. Avaliar as formas com frases reais.",
       "justificativa_fora_marco": "Pedido explícito do usuário em 30/12/2026: contrato da leitura da mesa por voz.",
       "codigo": [
         "src/dominio/mesa/consulta-nivel.js",
@@ -20167,7 +20168,8 @@
         "test/interfaces/cli-mesa-consultar-nivel-e2e.test.js",
         "test/interfaces/cli-voz-residente-e2e.test.js",
         "test/aplicacao/consultar-mesa-por-voz.test.js",
-        "test/interfaces/tui-mesa.test.js"
+        "test/interfaces/tui-mesa.test.js",
+        "test/integracoes/porta-mesa-somente-leitura.test.js"
       ],
       "rastreabilidade": [
         {
@@ -20255,10 +20257,6 @@
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
               "cenario": "LEITURA-MESA-SEM-AJUSTE: a leitura não muda o que o desfazer alcança"
-            },
-            {
-              "arquivo": "test/aplicacao/consultar-mesa-por-voz.test.js",
-              "cenario": "LEITURA-MESA-SEM-AJUSTE: fora da simulação a pergunta é recusada sem tocar a porta"
             }
           ]
         },
@@ -20328,6 +20326,43 @@
               "cenario": "LEITURA-MESA-HISTORICO: o histórico guarda o desfecho e o alvo, sem os valores lidos"
             }
           ]
+        },
+        {
+          "id": "LEITURA-MESA-REAL",
+          "secao": "docs/especificacoes/aplicacao/leitura-mesa-voz.md#mesa-física",
+          "codigo": [
+            "src/composicao/leitura-mesa-voz.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "LEITURA-MESA-REAL: na escuta cada família de pergunta lê a mesa cadastrada sem emitir comando"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "LEITURA-MESA-REAL: conexão alterada durante a leitura suprime os valores"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "LEITURA-MESA-REAL: sem permissão a escuta não abre conexão com a mesa"
+            },
+            {
+              "arquivo": "test/integracoes/porta-mesa-somente-leitura.test.js",
+              "cenario": "LEITURA-MESA-REAL: a conexão da escuta não deixa sair ajuste de processamento nem de controle"
+            },
+            {
+              "arquivo": "test/integracoes/porta-mesa-somente-leitura.test.js",
+              "cenario": "LEITURA-MESA-REAL: as duas conexões da escuta descartam comandos e o laço não recebe a porta de processamentos"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "LEITURA-MESA-REAL: conexão alterada antes da pergunta recusa sem abrir a mesa"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "VOZ-ESCUTA-REAL: observa a mesa cadastrada e recusa o ajuste sem capacidade verificada"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -20336,6 +20371,12 @@
           "data": "2026-12-30",
           "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
           "descricao": "Perguntas de ponta a ponta com WAV sintético e mesa simulada: resposta exata, zero chamadas ao provedor e zero mensagens de escrita; recusas por perfil sem abrir conexão; histórico sem valores."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-30",
+          "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
+          "descricao": "Perguntas pela composição da escuta real, com só o transporte desviado ao simulador: nível, mute, compressor, ganho e grupos de mute lidos, zero comandos e conexão alterada sem valores. Revisão independente de arquitetura e de qualidade em 30/12/2026, com os achados corrigidos. Nenhuma mesa física foi acessada."
         }
       ],
       "criterio_promocao": "Para ci: execução verde em Windows e Linux com os cenários LEITURA-MESA. Para fisico: autorização do usuário e leitura comparada com o que a mesa mostra."

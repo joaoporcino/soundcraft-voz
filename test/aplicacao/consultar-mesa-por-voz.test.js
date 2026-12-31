@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { consultarMesaPorVoz, prepararDivulgacaoConsulta } from "../../src/aplicacao/casos-de-uso/voz/index.js";
-import { criarLeituraMesaVoz } from "../../src/composicao/leitura-mesa-voz.js";
 
 const NIVEL = { operacao: "consultar_nivel", canal: "canal-5", destino: "aux-3", campos: ["nivel", "mute"], nome: "Violão" };
 const LIDO = { estado: "consultado", nivel: 62.5, unidade: "pontos", mute: false, vinculo_estereo: true };
@@ -52,13 +51,4 @@ test("LEITURA-MESA-NIVEL: falha ou campo não informado nunca vira valor", async
     assert.deepEqual([estado, acoes[0].consulta.frase], ["indisponivel", "Não consegui ler o canal 5 (Violão) agora."]);
   }
   assert.deepEqual(await consultarMesaPorVoz({ pergunta: NIVEL, sinal: AbortSignal.abort() }, portas()), { estado: "cancelado" });
-});
-
-test("LEITURA-MESA-SEM-AJUSTE: fora da simulação a pergunta é recusada sem tocar a porta", async () => {
-  const proibida = () => { throw new Error("porta acionada"); };
-  const acesso = { acl: { revalidar: () => true },
-    operacoesMesa: { fabricaAcesso: () => ({ permite: () => true }) } };
-  const leitura = criarLeituraMesaVoz({ banco: {}, mesa: "mesa", habilitada: false, portas: { mesaOperacoes: { observar: proibida } } });
-  const resultado = await leitura.executar({ pergunta: NIVEL, acesso, operador: "bia", revisoes: {} });
-  assert.deepEqual([resultado.estado, resultado.motivo], ["indisponivel", "mesa_fora_da_simulacao"]);
 });

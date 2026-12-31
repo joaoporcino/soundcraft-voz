@@ -20,7 +20,16 @@ O objetivo é responder "como está o canal 5?" sem que uma pergunta possa virar
 - Fala sintetizada: a resposta é escrita na interface local.
 - Efeitos, matriz, snapshots, cues, player, gravação e ajustes gerais, que seguem na CLI e no terminal.
 - Dizer se há som. A resposta informa o que a mesa declara no controle lido.
-- Mesa física. Fora do loopback, inclusive na escuta com a mesa real, a pergunta é reconhecida e termina em `indisponivel` com `mesa_fora_da_simulacao`, sem ler. Usar uma mesa real depende de autorização própria.
+- Ajustar a mesa física. A autorização abaixo é só de leitura.
+
+## Mesa física
+
+Em 30/12/2026 o usuário autorizou: "autorizo as perguntas por voz na mesa real, só leitura". Na escuta (`voz escutar`, pela CLI ou pelo terminal), todas as perguntas da tabela abaixo leem a mesa cadastrada, com as mesmas permissões da simulação.
+
+- A conexão das perguntas, separada da [conferência do patch](casos/mesa/conferir-patch-salvo.md), abre na primeira leitura autorizada e só deixa sair o que a biblioteca usa para manter a conexão e pedir dados. Nenhum comando de ajuste sai, nem por erro de outra camada.
+- A porta de processamentos e controles é entregue só às perguntas. O laço de ajuste não a recebe, e por isso não oferece esses ajustes na mesa física.
+- Se o cadastro da conexão mudar antes da pergunta, ela é `recusado` com `conexao_alterada`, sem abrir a mesa. Se mudar durante a leitura, a resposta é `indisponivel` com o mesmo motivo, sem valores.
+- A autorização não cobre ajuste, CLI `mesa ...` nem tela Mesa, que seguem restritas ao simulador.
 
 ## Consulta de nível e mute
 
@@ -112,6 +121,7 @@ Processamentos, controles e grupos de mute ficam só com o administrador. Outro 
 - `LEITURA-MESA-PEDIDO-COM-INTERROGACAO`: "aumenta o meu retorno?" continua chegando ao ajuste.
 - `LEITURA-MESA-ACESSO`: sem permissão não há leitura, e a perda de acesso depois da leitura suprime os valores.
 - `LEITURA-MESA-PERFIS`: nas regras iniciais, o dirigente consulta nível e mute em qualquer canal e AUX e é recusado no compressor; o músico é recusado também no próprio retorno, sem leitura.
+- `LEITURA-MESA-REAL`: na escuta, cada família de pergunta lê a mesa cadastrada sem emitir comando; a conexão alterada antes da pergunta a recusa e, durante a leitura, suprime os valores; o ajuste continua recusado.
 - `LEITURA-MESA-HISTORICO`: a linha do histórico não contém os valores.
 
 Os testes de ponta a ponta usam a [mesa simulada em loopback](../integracoes/adapters/soundcraft-ui-ferramentas.md#simulador-websocket) e conferem as mensagens recebidas por ela.

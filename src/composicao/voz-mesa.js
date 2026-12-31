@@ -89,7 +89,7 @@ export async function criarLacoVozMesa({
     banco, mesa: operacoes, processamentos, registrarUso, limiteBytes: LIMITE_BYTES,
     confiancaMinima: limites.confiancaMinima, passo, mesaId: mesa, historico,
   });
-  const leitura = criarLeituraMesaVoz({ banco, portas, mesa, habilitada: enderecoSimulado(endereco) });
+  const leitura = criarLeituraMesaVoz({ banco, portas, mesa });
   return {
     config,
     /** Pergunta que o laço de som já responde ou recusa sozinho, sem precisar da pergunta do tipo. */

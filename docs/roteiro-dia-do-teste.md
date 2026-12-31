@@ -175,8 +175,8 @@ Use a configuração que se saiu melhor na etapa 2. **Não use `--cadastro true`
 
 Diga poucas frases combinadas de volume e mute no próprio retorno. Ctrl+C encerra.
 
-- **Observar:** o pedido entendido aparece correto e termina **recusado** (o esperado é `capacidade_nao_confirmada`); no aplicativo da mesa, nada muda. Perguntas ("como está o canal 5?") também são recusadas hoje. Pedidos de filtro, gate, compressor e outros controles não são atendidos.
-- **Anotar:** quantas frases, quantas entendidas certo, quantas em dúvida, demora percebida.
+- **Observar:** o pedido entendido aparece correto e termina **recusado** (o esperado é `capacidade_nao_confirmada`); no aplicativo da mesa, nada muda. Perguntas ("como está o canal 5?", "como está o compressor do canal 5?") são [respondidas na tela](especificacoes/aplicacao/leitura-mesa-voz.md#mesa-física), sem usar o Jev; compare cada resposta com o aplicativo da mesa. Compressor, gate, ganho e outros controles só são respondidos ao administrador. Pedidos para mudar filtro, gate, compressor e outros controles não são atendidos.
+- **Anotar:** quantas frases, quantas entendidas certo, quantas em dúvida, demora percebida; em cada pergunta, o valor dito e o do aplicativo.
 - **Parar:** qualquer mudança na mesa, resposta de ajuste aplicado ou gasto acima do combinado.
 - **Restaurar:** se algo mudou, volte pelo aplicativo da mesa e encerre o dia de testes de escrita.
 
@@ -217,7 +217,7 @@ npm run soundcraft -- retorno comissionar-envio --mesa $idMesa --revisao-conexao
 
 ### Etapa 6: equalização num canal sem uso
 
-**Bloqueada hoje.** O programa só abre a equalização (inclusive para ler) numa mesa simulada no próprio computador; com o IP da mesa responde `mesa_fora_da_simulacao`.
+**Bloqueada hoje.** Fora das perguntas por voz da etapa 3, o programa só abre a equalização (inclusive para ler) numa mesa simulada no próprio computador; com o IP da mesa responde `mesa_fora_da_simulacao`.
 
 Antes de acontecer, é preciso: liberar essa escrita no programa, com a revisão que o projeto exige; provar no simulador; e autorizar o canal, o campo e os valores. Depois, a ordem será: consultar e anotar, mudar um único campo, conferir, voltar ao valor anterior.
 
@@ -238,9 +238,8 @@ No dia, **não improvise** por outro caminho (como `capturar-mesa --escrever`). 
 | O que | Por quê hoje | O que precisa antes |
 | --- | --- | --- |
 | Ajustar nível e mute pelos comandos `mesa canal` e `mesa envio` | Só abrem mesa simulada | Liberar no programa e autorizar |
-| Equalizador, filtros, gate, compressor e demais controles (ler ou mudar) | Só abrem mesa simulada | Liberar, conferir escalas na mesa e autorizar |
+| Equalizador, filtros, gate, compressor e demais controles: mudar, ou ler pelos comandos `mesa` | Só abrem mesa simulada; por voz, a leitura já funciona | Liberar, conferir escalas na mesa e autorizar |
 | Ajustar de fato por voz na escuta | Na mesa real a escuta é só leitura | Capacidade de escrita comprovada e liberada |
-| Perguntar o estado da mesa por voz | Recusado na mesa real | A leitura por voz está em outra ramificação (`claude/leitura-mesa-real`), **ainda não incluída** |
 | `controlar-retorno` escrever (testes T6 e T10, queda de rede e travas) | Só consulta; não há comprovação de capacidade aprovada | Resultado do T5 revisado e fonte de capacidade integrada (PU-19) |
 | Ensaio com músico e medição de acerto (T8, T12) | Depende do ajuste por voz e do protocolo | PU-20 |
 
