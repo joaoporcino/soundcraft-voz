@@ -3,40 +3,48 @@
  * O operador e as dependências vêm da composição, separados dos parâmetros coletados na tela.
  * `carregamentoDeTela` marca a consulta feita para montar a tela, que não conta como pedido (calendario.md).
  */
-import { linhaConferenciaPatch } from "./conferencia-patch-texto.js";
-import { linhaDaEtapa, linhaDaGravacao } from "./gravacao-texto.js";
+import { linhasDoEvento } from "./escuta-texto.js";
+import { linhaDaGravacao } from "./gravacao-texto.js";
 
-const textoSeguro = (valor) => String(valor ?? "").replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, " ");
-
-function linhaVoz(evento) {
-  if (evento.tipo === "confirmacao_solicitada") {
-    const parametros = Object.entries(evento.parametros ?? {}).map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join(", ");
-    return textoSeguro(`Via ${evento.via ?? "?"}: confirme ${evento.posicao} ${evento.operacao} ${parametros}. Diga confirmo ou cancelo.`);
-  }
-  if (evento.tipo === "patch_mesa") return textoSeguro(linhaConferenciaPatch(evento));
-  if (evento.tipo === "etapa") return textoSeguro(linhaDaEtapa(evento));
-  if (evento.tipo === "gravacao_encerrada") return textoSeguro(linhaDaGravacao(evento));
-  if (evento.tipo === "pedido_entendido") return textoSeguro(`Pedido de ${evento.pessoa ?? "entrada"}: ${evento.pedido}`);
-  if (evento.tipo === "pedido") {
-    const acoes = (evento.acoes ?? []).map((a) => `${a.posicao}. ${a.operacao ?? a.operacao_id}: ${a.resultado ?? a.estado}${a.motivo ? ` (${a.motivo})` : ""}`);
-    const pendentes = (evento.pendentes ?? []).map((a) => `${a.posicao}. ${a.operacao ?? a.operacao_id}: pendente${a.motivo ? ` (${a.motivo})` : ""}`);
-    return textoSeguro([evento.tipo, evento.pessoa, evento.estado, evento.motivo, ...acoes, ...pendentes].filter(Boolean).join(" · "));
-  }
-  return textoSeguro([evento.tipo ?? evento.estado, evento.pessoa, evento.microfone, evento.motivo].filter(Boolean).join(" · "));
-}
+const MAXIMO_DE_EVENTOS = 200;
 
 export function criarFronteiraTui({ fachada, ator, contexto, observacaoInstalador }) {
   const observadores = new Set();
   let apresentadorConfirmacao;
   let apresentadorPergunta;
   let esperarRender;
-  let linhas = [];
+  let eventos = [];
+  // Quantas linhas já saíram da janela: mantém a posição de leitura do painel quando a lista anda.
+  let descartadas = 0;
+  let nomes = new Map();
+  let recusa;
+  let desfecho;
+  let abriu = false;
   let estadoVoz = "parado";
   let controle;
   let emCurso;
   let acompanhar = true;
   let gravacao;
-  const retrato = () => ({ estado: estadoVoz, linhas: [...linhas], ...(gravacao && { gravacao: linhaDaGravacao(gravacao) }) });
+  let descricoes;
+  function descrever(id) {
+    descricoes ??= new Map(fachada.listar?.("tui").map((operacao) => [operacao.id, operacao.descricao]));
+    return descricoes.get(id);
+  }
+  const linhasDos = (lista) => lista.flatMap((evento) => linhasDoEvento(evento, { nomes, descrever }));
+  function guardar(evento) {
+    const ultimo = eventos.at(-1);
+    if (evento.tipo === "descarte" && ultimo?.tipo === "descarte" && ultimo.motivo === evento.motivo) {
+      eventos = [...eventos.slice(0, -1), { ...ultimo, vezes: (ultimo.vezes ?? 1) + 1 }];
+      return;
+    }
+    if (eventos.length === MAXIMO_DE_EVENTOS) {
+      descartadas += linhasDos(eventos.slice(0, 1)).length;
+      eventos = eventos.slice(1);
+    }
+    eventos = [...eventos, evento];
+  }
+  const retrato = () => ({ estado: estadoVoz, linhas: linhasDos(eventos), descartadas, ...(recusa && { recusa }), ...(desfecho && { desfecho }),
+    ...(gravacao && { gravacao: linhaDaGravacao(gravacao) }) });
   function notificar() {
     for (const observar of observadores) {
       try { observar(retrato()); } catch { /* observador indisponível */ }
@@ -51,12 +59,15 @@ export function criarFronteiraTui({ fachada, ator, contexto, observacaoInstalado
       return true;
     }
     if (evento.tipo === "gravacao_encerrada") gravacao = undefined;
-    let linha;
-    try { linha = linhaVoz(evento); } catch { return false; }
-    if (linha) linhas = [...linhas.slice(-199), linha];
+    try { linhasDos([evento]); } catch { return false; }
+    if (evento.tipo === "escutando") abriu = true;
+    guardar(evento.tipo === undefined ? { ...evento, abriu } : evento);
+    if (evento.tipo === "pedido") desfecho = { via: evento.via };
+    // O resultado final da escuta vem sem tipo; o que não é encerramento pedido diz o que corrigir.
+    if (evento.tipo === undefined && evento.estado !== "cancelado") recusa = { preencherEm: evento.preencherEm };
     if (evento.tipo === "escutando" && estadoVoz !== "parando") estadoVoz = "escutando";
     const confirmacao = evento.tipo === "confirmacao_solicitada";
-    if (confirmacao) linhas = [...linhas.slice(-199), "Confirmação indisponível nesta tela; ação recusada."];
+    if (confirmacao) guardar({ tipo: "Confirmação indisponível nesta tela; ação recusada." });
     notificar();
     // Atualizar o estado React não comprova que o desafio chegou ao terminal. Recusa até haver a porta de apresentação.
     return !confirmacao;
@@ -100,7 +111,11 @@ export function criarFronteiraTui({ fachada, ator, contexto, observacaoInstalado
       "perfil-audio": perfilAudio, "filtro-detector": filtroDetector, gravar, "gravar-minutos": gravarMinutos } = {}) {
       if (emCurso) return false;
       controle = new AbortController();
-      linhas = [];
+      eventos = [];
+      descartadas = 0;
+      recusa = undefined;
+      desfecho = undefined;
+      abriu = false;
       estadoVoz = "iniciando";
       notificar();
       const sinalAbortar = controle.signal;
@@ -112,13 +127,18 @@ export function criarFronteiraTui({ fachada, ator, contexto, observacaoInstalado
           ...(filtroDetector !== undefined && { "filtro-detector": filtroDetector }),
           ...(gravar !== undefined && { gravar }), ...(gravarMinutos !== undefined && { "gravar-minutos": gravarMinutos }) },
       }, { ...contexto, sinalAbortar, publicar: publicarVoz, apresentarConfirmacao, perguntarAlvo })).then((resposta) => {
-        if (resposta.estado !== "executado") publicarVoz({ tipo: "recusado", motivo: resposta.estado });
+        if (resposta.estado !== "executado") publicarVoz({ estado: "recusado", motivo: resposta.estado });
         estadoVoz = resposta.estado === "executado" && resposta.resultado?.estado === "cancelado" ? "parado" : "encerrado";
-      }, () => { publicarVoz({ tipo: "falha", motivo: "falha_execucao" }); estadoVoz = "encerrado"; })
+      }, () => { publicarVoz({ estado: "falha", motivo: "falha_execucao" }); estadoVoz = "encerrado"; })
         .finally(() => { emCurso = undefined; controle = undefined; gravacao = undefined; notificar(); });
       return true;
     },
     pararVoz,
+    /** Nomes do cadastro para a tela; os eventos só trazem o identificador. */
+    nomearPessoasVoz(pessoas) {
+      nomes = new Map(pessoas.map(({ id, nome }) => [id, nome]));
+      notificar();
+    },
     /** Só apresentação: as etapas deixam de entrar na lista do painel. */
     acompanharVoz(ligado) { acompanhar = ligado; },
     iniciarObservacaoInstalador: (conexao) => observacaoInstalador?.iniciar(conexao) ?? { estado: "recusado", motivo: "observacao_indisponivel" },

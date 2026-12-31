@@ -6,13 +6,18 @@ import { criarFronteiraTui } from "./tui/fronteira.js";
 import { criarCatalogoVozResidente } from "../aplicacao/operacoes/catalogo-voz-residente.js";
 import { criarConferenciaPatch } from "../composicao/conferencia-patch.js";
 import { iniciarObservacaoEmProcesso } from "./observacao-mesa-processo.js";
-import { anunciarConferencia } from "./cli-voz-residente.js";
+import { ambienteDaSessao, anunciarConferencia, LIMIAR_CONFLITANTE } from "./cli-voz-residente.js";
 import { criarObservacaoInstalador } from "../composicao/instalador-observacao.js";
 
 /** A mesma escuta da CLI, com eventos entregues diretamente ao terminal. */
-async function executarEscutaTui({ mesa, cadastro, encerramento, gravar, "gravar-minutos": gravarMinutos }, {
+export async function executarEscutaTui({ mesa, cadastro, encerramento, gravar, "gravar-minutos": gravarMinutos, "limiar-dbfs": limiarDbfs,
+  "limiar-automatico": limiarAutomatico, "perfil-audio": perfilAudio, "filtro-detector": filtroDetector }, {
   publicar, apresentarConfirmacao, perguntarAlvo, ambiente, fetchJev, sinalAbortar, registro, cadastros, vozResidente, segredos, terminal, instalacao, conferenciaPatch,
 }) {
+  if (limiarAutomatico && limiarDbfs !== undefined) {
+    publicar(LIMIAR_CONFLITANTE);
+    return LIMIAR_CONFLITANTE;
+  }
   const { escutarMicrofones } = await import("../composicao/voz-residente.js");
   // A escuta usa a conferência que o terminal já mantém.
   let desobservar;
@@ -23,7 +28,7 @@ async function executarEscutaTui({ mesa, cadastro, encerramento, gravar, "gravar
   };
   try {
     const resultado = await escutarMicrofones({ mesa, cadastro, encerramento, gravar, gravarMinutos, sinal: sinalAbortar }, {
-      ...vozResidente, banco: cadastros, ambiente, fetchImpl: fetchJev, registro, segredos, terminal,
+      ...vozResidente, banco: cadastros, ambiente: ambienteDaSessao(ambiente, { limiarDbfs, limiarAutomatico, perfilAudio, filtroDetector }), fetchImpl: fetchJev, registro, segredos, terminal,
       caminhoBanco: instalacao.caminhoPadrao, aoEvento, aoEtapa: publicar, apresentarConfirmacao, perguntarAlvo,
     });
     desobservar?.();

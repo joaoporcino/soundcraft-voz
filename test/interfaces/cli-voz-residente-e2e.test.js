@@ -10,6 +10,7 @@ import { setTimeout as esperar } from "node:timers/promises";
 import { cadastrarPerfis, concederEnvios } from "../fixtures/perfis.js";
 import { criarArmazemGravacoes } from "../../src/integracoes/gravacoes-voz-locais.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
+import { executarEscutaTui } from "../../src/interfaces/tui-entrada.js";
 import { criarPortasDaEscuta, criarPortasDaSimulacao } from "../../src/composicao/portas-mesa.js";
 import { criarBackendSounddevice } from "../../src/integracoes/adapters/captura-continua-sounddevice.js";
 import { amplitudeDe, fala, pcm, wav } from "../fixtures/audio-sintetico.js";
@@ -862,7 +863,7 @@ const COFRE = { presente: () => true, ler: (nome) => nome === "jev" ? "chave-fic
 function escuta(t, c, { extras = [], ambiente = {}, segredos = COFRE, roteiro = [...AUMENTAR],
   aoInterpretar, aoAbrir, carga = { estado: "pronto" }, falharAbertura = [], comHistorico = false, frases = FRASES,
   json = true, criarBackend, aoEscutar, comando = "escutar", montarPortas = criarPortasDaSimulacao, limiteMs = 5000,
-  iniciarObservacaoPatch } = {}) {
+  iniciarObservacaoPatch, tui } = {}) {
   const controle = new AbortController();
   if (comHistorico) ambiente.SOUNDCRAFT_REGISTRO = c.arquivo("historico.jsonl");
   const linhas = [];
@@ -881,7 +882,14 @@ function escuta(t, c, { extras = [], ambiente = {}, segredos = COFRE, roteiro = 
   const pronto = Promise.withResolvers();
   const limite = setTimeout(terminar, limiteMs);
   t.after(() => clearTimeout(limite));
-  const execucao = executarCli(["voz", comando, ...extras, ...(json ? ["--json"] : [])], {
+  // Com `tui`, a mesma escuta entra pelo terminal administrativo, com as opções do painel.
+  const executar = tui
+    ? async ({ stdout, ...portas }) => (await executarEscutaTui(tui, { ...portas, publicar(evento) {
+      stdout.write(JSON.stringify(evento));
+      return true;
+    } })).estado === "cancelado" ? 0 : 1
+    : (portas) => executarCli(["voz", comando, ...extras, ...(json ? ["--json"] : [])], portas);
+  const execucao = executar({
     terminal: TERMINAL, cadastros: c.banco, sinalAbortar: controle.signal,
     ambiente,
     instalacao: { caminhoPadrao: c.arquivo("cadastro.json") }, segredos,
@@ -1197,6 +1205,27 @@ test("VOZ-SENSIBILIDADE: opções da sessão prevalecem sobre o ambiente sem alt
     assert.deepEqual(e.transcritos, [FRASES[1000]]);
     assert.deepEqual(ambiente, anterior);
     assert.equal(leituras, 0);
+  }
+});
+
+test("VOZ-SENSIBILIDADE: as opções do painel da TUI chegam à escuta e não valem para a seguinte", async (t) => {
+  const frases = { 104: FRASES[1000], 2000: FRASES[2000] };
+  const conflito = escuta(t, await prepararEscuta(t), { tui: { "limiar-automatico": true, "limiar-dbfs": -60 } });
+  assert.equal(await conflito.execucao, 1);
+  const ambiente = { SOUNDCRAFT_VOZ_LIMIAR_DBFS: "-45", SOUNDCRAFT_VOZ_PERFIL_AUDIO: "original" };
+  assert.deepEqual([conflito.linhas(), conflito.chamadas], [[{ estado: "recusado", motivo: "limiar_conflitante" }], []]);
+  for (const [tui, perfil, ouvido] of [
+    [{ "limiar-dbfs": -60, "perfil-audio": "ganho", "filtro-detector": "nenhum" }, "ganho", FRASES[1000]],
+    [{}, "original", FRASES[2000]],
+  ]) {
+    const e = escuta(t, await prepararEscuta(t), { tui, ambiente, limiteMs: 60_000, frases });
+    await e.pronto();
+    assert.equal(e.chamadas[0].perfilAudio, perfil);
+    e.enviar("usb", Buffer.concat([fala(104), pcm(900), fala(2000), pcm(900)]));
+    for (let i = 0; i < 5000 && !e.transcritos.length; i += 1) await esperar(2);
+    e.terminar();
+    assert.equal(await e.execucao, 0);
+    assert.equal(e.transcritos[0], ouvido);
   }
 });
 

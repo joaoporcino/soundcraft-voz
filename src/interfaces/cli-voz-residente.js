@@ -2,34 +2,8 @@
 import { createInterface } from "node:readline";
 import { AJUSTES_DETECTOR_DE_FALA, LIMIAR_AUTOMATICO } from "../dominio/voz/detector-de-fala.js";
 import { linhaConferenciaPatch } from "./tui/conferencia-patch-texto.js";
+import { DESCARTES, DUVIDAS } from "./tui/escuta-texto.js";
 import { linhaDaGravacao } from "./tui/gravacao-texto.js";
-
-const DESCARTES = Object.freeze({
-  sem_palavra: "a frase não começou com a palavra de aviso",
-  palavra_sem_pedido: "ouvi só a palavra de aviso e o pedido não veio a tempo",
-  sem_fala: "não reconheci fala no som",
-  trecho_curto: "som curto demais",
-  trecho_longo: "fala longa demais",
-  falha_transcricao: "a transcrição falhou",
-  pedido_incompleto: "não entendi uma parte do pedido; diga de novo",
-  fila_cheia: "há falas demais na fila",
-  espera_excedida: "demorou demais na fila",
-  sem_pessoa: "o microfone está sem pessoa",
-  invalidado: "o cadastro ou o evento mudou durante a fala",
-  falha: "falha ao tratar o som",
-});
-
-/** O que dizer depois de uma dúvida, por motivo do laço. */
-const DUVIDAS = Object.freeze({
-  acao_indefinida: "Não identifiquei o que fazer; diga a ação, por exemplo aumentar, diminuir ou silenciar.",
-  alvo_indefinido: "Não identifiquei o canal ou a saída; use o nome que está no cadastro.",
-  valor_indefinido: "Aumentar ou diminuir quanto? Diga o valor.",
-  confianca_baixa: "Não entendi com segurança; repita dizendo a ação, o canal e o valor.",
-  pedido_ambiguo: "O que entendi não bateu com o que foi dito; repita com uma ação por vez.",
-  rotulo_ambiguo: "Há mais de um alvo com o mesmo nome; diferencie os nomes no cadastro.",
-  tipo_do_pedido_indefinido: "Não sei se é pedido de som ou de cadastro; diga um de cada vez.",
-  pergunta_nao_reconhecida: "Não entendi a pergunta e nada foi alterado; pergunte, por exemplo, como está o canal 5.",
-});
 
 const texto = (valor) => String(valor).replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, " ");
 /** Folga sobre os 10 dB abaixo dos quais o erro disparou na medição sintética (contrato do Parakeet). */
@@ -113,9 +87,10 @@ function linhaDeEscuta(evento) {
   if (contadores) return `${estado} · ${Object.entries(contadores).map(([nome, n]) => nome + "=" + n).join(" ")}`;
   return JSON.stringify(evento);
 }
-const LIMIAR_CONFLITANTE = Object.freeze({ estado: "recusado", motivo: "limiar_conflitante" });
+export const LIMIAR_CONFLITANTE = Object.freeze({ estado: "recusado", motivo: "limiar_conflitante" });
 
-function ambienteDaSessao(ambiente, { limiarDbfs, limiarAutomatico, perfilAudio, filtroDetector }) {
+/** O ambiente com as escolhas de áudio desta escuta; também usado pela TUI. */
+export function ambienteDaSessao(ambiente, { limiarDbfs, limiarAutomatico, perfilAudio, filtroDetector }) {
   const original = ambiente ?? {};
   const ajustes = {
     ...(limiarDbfs !== undefined && { SOUNDCRAFT_VOZ_LIMIAR_DBFS: String(limiarDbfs) }),

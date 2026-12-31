@@ -5,7 +5,8 @@ import { ContextoOperacoes } from "./contexto.js";
 import { ContextoTema, criarTema } from "./tema.js";
 import { FormularioOperacao } from "./formulario.js";
 import { CredencialJev } from "./instalacao.js";
-import { ROTULOS_SERVICO, situacaoCredencialJev, valoresServico, valorInicial } from "./audio-voz.js";
+import { situacaoCredencialJev, valoresServico, valorInicial } from "./audio-voz.js";
+import { ROTULOS_SERVICO } from "./escuta-texto.js";
 import { limpar } from "./desfechos.js";
 
 const ROTULOS = {

@@ -5,7 +5,7 @@ import { render } from "ink-testing-library";
 import { setTimeout as esperar } from "node:timers/promises";
 import { ContextoOperacoes } from "../../src/interfaces/tui/contexto.js";
 import { ContextoTela } from "../../src/interfaces/tui/componentes.js";
-import { PainelEscuta } from "../../src/interfaces/tui/audio-voz.js";
+import { PainelEscuta } from "../../src/interfaces/tui/painel-escuta.js";
 
 const evento = { via: 2, posicao: 1, operacao: "acl_revogar", parametros: { id: "ana" } };
 
@@ -68,7 +68,7 @@ test("TUI-CONFIRMACAO: ajustes não ocupam a área do desafio em terminal estrei
   for (let i = 0; i < 100 && !c.app.lastFrame()?.includes("acl_revogar"); i++) await esperar(10);
   const quadro = c.app.lastFrame();
   assert.match(quadro.replace(/[│\s]/gu, ""), /"id":"ana"/);
-  assert.doesNotMatch(quadro, /Limiar na próxima escuta/);
+  assert.doesNotMatch(quadro, /Limiar:/);
   assert.ok(quadro.split("\n").length <= 18);
   c.flush.resolve(true);
   assert.equal((await resposta).exibido, true);
