@@ -5,7 +5,7 @@ import { setTimeout as esperar } from "node:timers/promises";
 import { createElement as h } from "react";
 import { render } from "ink-testing-library";
 import { criarRespostaPeloTeclado } from "../../src/interfaces/cli-voz-residente.js";
-import { PainelEscuta } from "../../src/interfaces/tui/audio-voz.js";
+import { PainelEscuta } from "../../src/interfaces/tui/painel-escuta.js";
 import { ContextoTela } from "../../src/interfaces/tui/componentes.js";
 import { ContextoOperacoes } from "../../src/interfaces/tui/contexto.js";
 

@@ -12368,7 +12368,9 @@
         "src/interfaces/tui/referencia.js",
         "src/interfaces/tui/seletor.js",
         "src/interfaces/tui/ficha.js",
-        "src/interfaces/tui/relacoes.js"
+        "src/interfaces/tui/relacoes.js",
+        "src/interfaces/tui/painel-escuta.js",
+        "src/interfaces/tui/escuta-texto.js"
       ],
       "testes": [
         "test/interfaces/tui.test.js",
@@ -12382,11 +12384,13 @@
         "test/interfaces/tui-servico-voz.test.js",
         "test/interfaces/tui-confirmacao-voz.test.js",
         "test/integracoes/tui-voz-acl-confirmacao-e2e.test.js",
+        "test/interfaces/cli-voz-residente-e2e.test.js",
         "test/interfaces/cli-entrada-computador-e2e.test.js",
         "test/interfaces/tui-mesa.test.js",
         "test/interfaces/tui-pedidos-voz.test.js",
         "test/interfaces/tui-conexao-portas.test.js",
-        "test/interfaces/tui-fichas.test.js"
+        "test/interfaces/tui-fichas.test.js",
+        "test/interfaces/tui-painel-escuta.test.js"
       ],
       "rastreabilidade": [
         {
@@ -12394,7 +12398,9 @@
           "secao": "docs/especificacoes/interfaces/tui/especificacao.md#painel-da-escuta",
           "codigo": [
             "src/interfaces/tui/audio-voz.js",
-            "src/interfaces/tui/fronteira.js"
+            "src/interfaces/tui/fronteira.js",
+            "src/interfaces/tui/painel-escuta.js",
+            "src/interfaces/tui-entrada.js"
           ],
           "testes": [
             {
@@ -12412,7 +12418,8 @@
             {
               "arquivo": "test/interfaces/tui-confirmacao-voz.test.js",
               "cenario": "TUI-CONFIRMACAO: desafio no limite cabe na largura real de 60 colunas"
-            }
+            },
+            { "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js", "cenario": "VOZ-SENSIBILIDADE: as opções do painel da TUI chegam à escuta e não valem para a seguinte" }
           ]
         },
         {
@@ -12421,7 +12428,9 @@
           "codigo": [
             "src/interfaces/tui/audio-voz.js",
             "src/interfaces/tui/fronteira.js",
-            "src/interfaces/tui-entrada.js"
+            "src/interfaces/tui-entrada.js",
+            "src/interfaces/tui/painel-escuta.js",
+            "src/interfaces/tui/escuta-texto.js"
           ],
           "testes": [
             {
@@ -12443,7 +12452,14 @@
             {
               "arquivo": "test/integracoes/tui-voz-acl-confirmacao-e2e.test.js",
               "cenario": "TUI-VOZ-ACL: sair do painel antes de confirmar não altera a ACL"
-            }
+            },
+            { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-PAINEL-LEITURA: pedido, ações e resposta da mesa aparecem com nomes e sem códigos" },
+            { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-PAINEL-LEITURA: dúvida orienta, entrega desconhecida não vira sucesso e código novo não some" },
+            { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-PAINEL-ROLAGEM: em 80x24 lê o começo, não se move com evento novo e volta ao fim" },
+            { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-PAINEL-ROLAGEM: a janela nunca passa do espaço e a linha longa quebra sem perder texto" },
+            { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-PAINEL-LEITURA: descartes iguais seguidos ocupam uma linha com a contagem" },
+            { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-PAINEL-RECUSA: o início recusado diz o que falta, onde, e i abre as configurações" },
+            { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-CONFIRMACAO: os eventos voltam só com o desfecho do pedido da mesma via" }
           ]
         },
         {
@@ -13250,7 +13266,8 @@
           "codigo": [
             "src/interfaces/tui/pedidos-voz.js",
             "src/interfaces/tui/audio-voz.js",
-            "src/interfaces/tui/navegacao.js"
+            "src/interfaces/tui/navegacao.js",
+            "src/interfaces/tui/escuta-texto.js"
           ],
           "testes": [
             {

@@ -3,6 +3,7 @@ import { Box, Text, useInput } from "ink";
 import { Dados, ListaCadastro, Mensagem, Quadro, Tela, useLayout } from "./componentes.js";
 import { useConsulta, useOperacoes } from "./contexto.js";
 import { classificar, limpar } from "./desfechos.js";
+import { emPalavras, MOTIVOS, RESULTADOS } from "./escuta-texto.js";
 
 const OPERACAO = "historico_consultar_piloto";
 const RESUMIR = "comandos_voz_resumir";
@@ -10,28 +11,6 @@ export const LIMITE_PEDIDOS = 200;
 /** Contexto reservado dos pedidos feitos sem evento; não aparece em `evento_listar`. */
 const EVENTO_PADRAO = "evento-padrao";
 
-const RESULTADOS = {
-  concluido: "concluído", recusado: "recusado", duvida: "ficou em dúvida", falha: "falhou",
-  evento_trocado: "evento trocado", observado: "aplicado", sem_alteracao: "sem alteração",
-  aplicado_simulado: "aplicado na simulação", resultado_desconhecido: "não se sabe se foi aplicado",
-  cancelado: "cancelado", conflito: "conflito", selecao_necessaria: "faltou escolher o alvo",
-};
-const MOTIVOS = {
-  negado: "a pessoa não tem permissão", acesso_negado: "a pessoa não tem permissão",
-  nome_duplicado: "já existe um cadastro com este nome", entrada_ocupada: "a entrada já está ocupada",
-  via_ocupada: "a via já está ocupada", duvida: "faltou certeza sobre o pedido", incompleto: "faltou informação",
-  acao_indefinida: "não identifiquei a ação", alvo_indefinido: "não identifiquei o canal ou a saída",
-  valor_indefinido: "faltou o valor", confianca_baixa: "o pedido não foi entendido com segurança",
-  pedido_ambiguo: "o que foi entendido não bateu com o que foi dito", rotulo_ambiguo: "há dois alvos com o mesmo nome",
-  tipo_do_pedido_indefinido: "não ficou claro se era som ou cadastro",
-  pergunta_nao_reconhecida: "não entendi a pergunta sobre a mesa",
-  referencia_ambigua: "o nome dito serve para mais de um cadastro",
-  referencia_invalida: "o cadastro citado não foi encontrado",
-  resultado_desconhecido: "não se sabe se a gravação aconteceu; confira o cadastro antes de repetir",
-  falha_execucao: "a execução falhou", plano_invalido: "o pedido não foi entendido",
-  recusa_sem_motivo: "recusado sem motivo informado", conflito_revisao: "o cadastro mudou durante o pedido",
-  registro_indisponivel: "o histórico não estava disponível", falha_persistencia: "não foi possível gravar",
-};
 const CAUSAS = {
   selecao: "seleção de outro evento", encerramento: "evento encerrado ou excluído",
   inicio_ocorrencia: "início de uma ocorrência", fim_ocorrencia: "fim de uma ocorrência",
@@ -43,7 +22,6 @@ const INTENCOES = {
   ajustar: "ajustar o nível", consultar: "consultar o nível", desfazer: "desfazer o ajuste", restaurar: "restaurar o nível",
 };
 
-const emPalavras = (tabela, codigo) => (Object.hasOwn(tabela, codigo) ? tabela[codigo] : String(codigo).replaceAll("_", " "));
 const dois = (numero) => String(numero).padStart(2, "0");
 
 /** Data e hora no fuso do computador; o histórico guarda só 30 dias, por isso sem o ano. */

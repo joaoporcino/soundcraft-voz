@@ -286,7 +286,7 @@ test("TUI-VOZ-ACOMPANHAR: a tecla a salva e as etapas novas deixam de aparecer, 
   const falsa = escutaFalsa();
   const f = preparar(t, falsa);
   const c = await abrir(f.porta);
-  await c.ir(/PAINEL DE ESCUTA[\s\S]*Estado: escutando[\s\S]*etapas: mostra/, "v");
+  await c.ir(/PAINEL DE ESCUTA[\s\S]*Estado: escutando[\s\S]*a: esconder etapas/, "v");
   await ate(() => f.chamadas.some(({ operacao }) => operacao === "registro_voz_consultar"), "escolhas não consultadas");
   await pausa(30);
   const { publicar } = falsa.inicios[0];
@@ -294,14 +294,14 @@ test("TUI-VOZ-ACOMPANHAR: a tecla a salva e as etapas novas deixam de aparecer, 
   publicar({ tipo: "etapa", etapa: "transcricao", duracao_ms: 1200 });
   await c.ver(/Transcrição: 1,2 s/);
 
-  await c.ir(/etapas: não mostra/, "a");
+  await c.ir(/a: mostrar etapas/, "a");
   assert.equal(f.documento().registroVoz.escolhas.acompanhar, false);
   assert.equal(f.documento().registroVoz.escolhas.revisao, 1);
 
   publicar({ tipo: "etapa", etapa: "interprete", duracao_ms: 3400 });
   publicar({ tipo: "pedido_entendido", pessoa: "Ana", pedido: "liga o canal" });
   publicar({ tipo: "pedido", pessoa: "Ana", estado: "concluido" });
-  await c.ver(/Pedido de Ana: liga o canal[\s\S]*pedido · Ana · concluido/);
+  await c.ver(/Pedido de Ana: liga o canal[\s\S]*Resultado do pedido de Ana: concluído\./);
   assert.doesNotMatch(c.tela(), /Jev: 3,4 s/);
 });
 
@@ -312,12 +312,12 @@ test("TUI-VOZ-GRAVAR: u escolhe o áudio de uma escuta só, k para o áudio e o 
   const c = await abrir(f.porta);
   await c.ir(/ÁUDIO E VOZ[\s\S]*Painel de escuta/, "6");
   await c.ir(/> Painel de escuta/, SETA_CIMA, SETA_CIMA);
-  await c.ir(/PAINEL DE ESCUTA[\s\S]*Áudio na próxima escuta: não grava/, ENTER);
+  await c.ir(/PAINEL DE ESCUTA[\s\S]*Áudio: não grava/, ENTER);
 
-  await c.ir(/próxima escuta: só os pedidos de quem concordou/, "u");
-  await c.ir(/próxima escuta: sessão de 20 min/, "u");
-  await c.ir(/próxima escuta: não grava/, "u");
-  await c.ir(/próxima escuta: sessão de 20 min/, "u", "u");
+  await c.ir(/Áudio: só os pedidos de quem concordou/, "u");
+  await c.ir(/Áudio: sessão de 20 min/, "u");
+  await c.ir(/Áudio: não grava/, "u");
+  await c.ir(/Áudio: sessão de 20 min/, "u", "u");
   assert.equal(falsa.inicios.length, 0);
 
   await c.ir(/Estado: escutando/, "s");
@@ -338,7 +338,7 @@ test("TUI-VOZ-GRAVAR: u escolhe o áudio de uma escuta só, k para o áudio e o 
   await c.ver(/Gravação encerrada: parada pedida\. A escuta segue\./);
   assert.doesNotMatch(c.tela(), /GRAVANDO/);
 
-  await c.ir(/Estado: parado[\s\S]*Áudio na próxima escuta: não grava/, "p");
+  await c.ir(/Estado: parado[\s\S]*Áudio: não grava/, "p");
   await c.ir(/Estado: escutando/, "s");
   assert.deepEqual(falsa.inicios[1].parametros, { cadastro: false, encerramento: "automatico" });
 });

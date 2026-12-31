@@ -68,7 +68,7 @@ O `instalar.cmd` conduz boa parte destes passos. Pelo terminal:
 
 ## Painel de escuta
 
-Diga a palavra de aviso e faça o pedido. O painel mostra o que foi entendido e como terminou.
+Diga a palavra de aviso e faça o pedido. O painel mostra o que foi entendido, cada ação e como terminou, com o nome da pessoa. Com a escuta parada, mostra também as opções da próxima.
 
 | Tecla | O que faz |
 | --- | --- |
@@ -81,6 +81,10 @@ Diga a palavra de aviso e faça o pedido. O painel mostra o que foi entendido e 
 | `u` | escolhe o áudio da próxima escuta: nenhum, só os pedidos ou sessão de 20 minutos |
 | `k` | para a gravação de áudio; a escuta continua |
 | `o` | abre Dados da voz, com a escuta parada |
+| `i` | abre as configurações, quando a escuta não começou por falta delas |
+| setas, PgUp e PgDn | leem os eventos anteriores; `End` volta aos mais recentes |
+
+Se a escuta não começar, o painel diz o motivo, o que falta preencher e onde.
 
 Com as etapas ligadas, cada pedido mostra: escuta, transcrição, análise local, envio ao Jev, resposta, conferência e execução, com o tempo de cada uma.
 

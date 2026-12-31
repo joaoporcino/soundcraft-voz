@@ -31,7 +31,7 @@ test("TUI-VOZ: inicia uma vez, mostra eventos e aguarda a liberação ao parar",
   evento({ tipo: "pedido", estado: "recusado", acoes: [{ posicao: 1, operacao: "mute", resultado: "negado" }],
     pendentes: [{ posicao: 2, operacao: "solo", motivo: "dependencia_nao_concluida" }] });
   assert.equal(atual.estado, "escutando");
-  assert.match(atual.linhas.join(" "), /1\. mute: negado.*2\. solo: pendente/);
+  assert.match(atual.linhas.join(" "), /1\. mute: não permitido.*2\. solo: não tentada \(depende de uma ação que não foi concluída\)/);
   assert.equal(atual.linhas.join(" ").includes(String.fromCharCode(27)), false);
   const desafio = evento({ tipo: "confirmacao_solicitada", via: 2, posicao: 1, operacao: "acl_conceder", parametros: { id: "ana" } });
   assert.equal(desafio, false);
@@ -58,5 +58,5 @@ test("TUI-VOZ: terminal sem identidade local é negado sem iniciar captura", asy
   await ceder();
   assert.equal(iniciou, false);
   assert.equal(atual.estado, "encerrado");
-  assert.match(atual.linhas.join(" "), /negado/);
+  assert.match(atual.linhas.join(" "), /A escuta não começou: este terminal não pode iniciar a escuta/);
 });

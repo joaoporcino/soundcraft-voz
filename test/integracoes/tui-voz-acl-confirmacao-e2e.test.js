@@ -11,7 +11,7 @@ import { criarCapturadorAudio } from "../../src/integracoes/captura-porta.js";
 import { criarFachadaOperacoes } from "../../src/interfaces/dispatch-operacoes.js";
 import { ContextoTela } from "../../src/interfaces/tui/componentes.js";
 import { ContextoOperacoes } from "../../src/interfaces/tui/contexto.js";
-import { PainelEscuta } from "../../src/interfaces/tui/audio-voz.js";
+import { PainelEscuta } from "../../src/interfaces/tui/painel-escuta.js";
 import { criarFronteiraTui } from "../../src/interfaces/tui/fronteira.js";
 import { amplitudeDe, pcm } from "../fixtures/audio-sintetico.js";
 import { CONFIG, LIMITES, preparar, responder } from "../fixtures/voz-cadastro-cli.js";
