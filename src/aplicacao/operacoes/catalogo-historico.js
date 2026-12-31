@@ -14,13 +14,13 @@ const PERIODO = [
   filtro("ate", "Fim inclusivo em ISO 8601 UTC."),
 ];
 
-/** A linha continua depois que a gravação saiu; sem conseguir ler a pasta, não se afirma nada. */
-async function comGravacoesApagadas(resultado, armazem) {
+/** A linha continua depois que a gravação saiu ou se ela não chegou ao disco; sem conseguir ler a pasta, não se afirma nada. */
+async function comGravacoesAusentes(resultado, armazem) {
   if (!armazem || !resultado.registros?.some(({ gravacao_id: id }) => id !== undefined)) return resultado;
   const registros = await Promise.all(resultado.registros.map(async (registro) => {
     if (registro.gravacao_id === undefined) return registro;
     const achada = await armazem.ler(registro.gravacao_id).catch(() => true);
-    return achada ? registro : { ...registro, gravacao: "apagada" };
+    return achada ? registro : { ...registro, gravacao: "ausente" };
   }));
   return { ...resultado, registros };
 }
@@ -33,7 +33,7 @@ function leituraDeComandos({ id, descricao, parametros, caminho, metodo, tui }) 
     autorizar: (_solicitacao, contexto) => ehTerminalLocal(contexto?.terminal),
     async executar(filtros, { registro, registroVoz = registro, gravacoesVoz, publicar }) {
       const lido = registroVoz ? await registroVoz[metodo](filtros) : { estado: "historico_desligado" };
-      const resultado = await comGravacoesApagadas(lido, gravacoesVoz?.armazem);
+      const resultado = await comGravacoesAusentes(lido, gravacoesVoz?.armazem);
       publicar(resultado);
       return resultado.estado === "consultado" ? 0 : 1;
     },

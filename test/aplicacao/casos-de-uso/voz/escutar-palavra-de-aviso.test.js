@@ -1317,3 +1317,20 @@ test("VOZ-RESPONDE-DUVIDA: sem a porta da pergunta o pedido termina em dúvida c
   assert.equal(Object.hasOwn(pedidos[0], "perguntarAlvo"), false);
   assert.deepEqual(c.estado.historico.map(({ resultado, motivo }) => [resultado, motivo]), [DUVIDA]);
 });
+
+test("GRAVACAO-CONSENTIMENTO: a fala perdida de quem assumiu o microfone não entra no pedido da pessoa anterior", async (t) => {
+  const origem = { microfone: "mic", via: 1, situacao: "disponivel", pessoa: "bia" };
+  const guardados = [];
+  const c = await escutando(t, { portas: {
+    vinculos: { consultar: () => ({ vinculos: [], evento: "culto", revisoes: [1], origens: [{ ...origem }],
+      entradaUsbMesa: { mesa: "ui", dispositivo: "Interface", api: "ASIO" } }) },
+    gravador: { iniciar: async () => ({ estado: "pronto" }), comecar() {}, bloco() {}, cair() {}, encerrar: async () => {},
+      guardaFala: () => true, pedido: (dados) => { guardados.push(dados); } },
+  } });
+  c.falar("d1", { 1: dito(5000) });
+  await c.residente.ocioso();
+  origem.pessoa = "caio";
+  c.falar("d1", { 1: Buffer.concat([dito(8000), pcm(6000)]) });
+  await c.residente.ocioso();
+  assert.deepEqual(guardados.map(({ pessoa, partes }) => [pessoa, partes.map(({ pcm: audio }) => amplitudeDe(audio))]), [["bia", [5000]]]);
+});

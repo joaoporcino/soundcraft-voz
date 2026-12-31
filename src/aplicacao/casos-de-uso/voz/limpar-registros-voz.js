@@ -9,7 +9,10 @@ import { revisaoSemFrase, semTipos, temTipo, TIPOS_CONTEUDO } from "../../../dom
 export const TIPOS_LIMPEZA = Object.freeze(["resultado", ...TIPOS_CONTEUDO, "tudo"]);
 
 const chaveDaLinha = ({ versao, tipo, pedido_id }) => `${versao}:${tipo ?? ""}:${pedido_id}`;
-const tiposEm = ({ dados, audio }) => [...["frase", "contexto"].filter((tipo) => temTipo(dados, tipo)), ...(audio ? ["audio"] : [])];
+/** O complemento da revisão é o que a pessoa disse: conta como frase, mesmo sem a transcrição. */
+const temFrase = ({ dados, revisao }) => temTipo(dados, "frase") || revisao?.marcacoes.some(({ complemento }) => complemento !== undefined);
+const tiposEm = (item) => [...(temFrase(item) ? ["frase"] : []), ...(temTipo(item.dados, "contexto") ? ["contexto"] : []),
+  ...(item.audio ? ["audio"] : [])];
 
 async function apagarConteudo({ dados, revisao, audio }, tipos, armazem) {
   const id = dados.gravacao_id;
@@ -30,6 +33,8 @@ export async function limparRegistrosVoz({ tipo, de, ate, pessoa, gravacao, conf
   const tipos = tipo === "tudo" ? TIPOS_CONTEUDO : TIPOS_CONTEUDO.filter((item) => item === tipo);
   const comLinhas = ["resultado", "tudo"].includes(tipo);
 
+  // Fecha as interrompidas e tira as vencidas antes de contar o que sairia.
+  await armazem.expurgar().catch(() => {});
   let linhas = [];
   let lidas = { gravacoes: [], ilegiveis: [] };
   try {

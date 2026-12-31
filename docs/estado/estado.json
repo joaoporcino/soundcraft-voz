@@ -20761,6 +20761,10 @@
             {
               "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
               "cenario": "COMANDO-VOZ-RESUMO: a tecla s mostra o resumo em palavras, sem gravar nada"
+            },
+            {
+              "arquivo": "test/interfaces/tui-pedidos-voz.test.js",
+              "cenario": "COMANDO-VOZ-RESUMO: sem SOUNDCRAFT_REGISTRO a tela lê o arquivo ao lado do banco, sem criá-lo"
             }
           ]
         },
@@ -20841,6 +20845,10 @@
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
               "cenario": "COMANDO-VOZ-ETAPAS-JEV: a linha guarda envio, respostas e conferência sem a frase nem os nomes"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/medicao-do-pedido.test.js",
+              "cenario": "COMANDO-VOZ-ETAPAS-JEV: sem resposta à pergunta do canal, a linha mantém a regra que recusou o plano"
             }
           ]
         },
@@ -20876,6 +20884,10 @@
             {
               "arquivo": "test/interfaces/tui-dados-voz.test.js",
               "cenario": "REGISTRO-ESCOLHAS: alternar Frase salva no banco, sobe a revisão e a tela continua aberta"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "REGISTRO-ESCOLHAS: com o resultado desligado o pedido de som não deixa linha nem arquivo"
             }
           ]
         },
@@ -20901,6 +20913,10 @@
             {
               "arquivo": "test/interfaces/tui-dados-voz.test.js",
               "cenario": "REGISTRO-LIMPEZA: prévia e Esc não apagam, mudança volta à prévia e só a confirmação apaga"
+            },
+            {
+              "arquivo": "test/aplicacao/operacoes-registro-voz.test.js",
+              "cenario": "REGISTRO-LIMPEZA: o complemento sem transcrição sai com a frase, e limpar tira as vencidas"
             }
           ]
         }
@@ -20965,7 +20981,8 @@
         "test/aplicacao/casos-de-uso/voz/gravar-escuta.test.js",
         "test/integracoes/gravacoes-voz-locais.test.js",
         "test/aplicacao/casos-de-uso/voz/avaliar-gravacoes.test.js",
-        "test/dominio/avaliacao-gravacoes.test.js"
+        "test/dominio/avaliacao-gravacoes.test.js",
+        "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js"
       ],
       "rastreabilidade": [
         {
@@ -20985,7 +21002,7 @@
             },
             {
               "arquivo": "test/aplicacao/operacoes-registro-voz.test.js",
-              "cenario": "GRAVACAO-TEXTO: a consulta dos comandos diz quando a gravação citada já foi apagada"
+              "cenario": "GRAVACAO-TEXTO: a consulta dos comandos diz quando a gravação citada não está mais lá"
             }
           ]
         },
@@ -21017,6 +21034,10 @@
             {
               "arquivo": "test/aplicacao/casos-de-uso/voz/gravar-escuta.test.js",
               "cenario": "GRAVACAO-PEDIDOS: as falas do pedido ficam em um áudio só, com a pausa em silêncio"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "GRAVACAO-PEDIDOS: o pedido dito em partes guarda o áudio de todas elas"
             }
           ]
         },
@@ -21050,6 +21071,10 @@
             {
               "arquivo": "test/interfaces/tui-dados-voz.test.js",
               "cenario": "GRAVACAO-CONSENTIMENTO: registra pela tela; revogar apaga as gravações da pessoa e só as dela"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "GRAVACAO-CONSENTIMENTO: a fala perdida de quem assumiu o microfone não entra no pedido da pessoa anterior"
             }
           ]
         },
@@ -21067,6 +21092,14 @@
             {
               "arquivo": "test/aplicacao/casos-de-uso/voz/gravar-escuta.test.js",
               "cenario": "GRAVACAO-NAO-ATRAPALHA: ouvinte de eventos com erro não derruba a gravação"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "GRAVACAO-NAO-ATRAPALHA: disco com erro não muda destino, valor nem resultado na mesa simulada"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/gravar-escuta.test.js",
+              "cenario": "GRAVACAO-NAO-ATRAPALHA: depois da falha avisada nada mais é gravado, e o pedido que falhou fica incompleto"
             }
           ]
         },
@@ -21105,6 +21138,14 @@
             {
               "arquivo": "test/integracoes/gravacoes-voz-locais.test.js",
               "cenario": "GRAVACAO-LIMITES: apaga só o que o adapter escreveu e nunca recria gravação apagada"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/gravar-escuta.test.js",
+              "cenario": "GRAVACAO-LIMITES: a via que não grava não repete o aviso, e a pasta presa não segura o início"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/gravar-escuta.test.js",
+              "cenario": "GRAVACAO-LIMITES: pedido que passa do limite solta o áudio já guardado e o que vier depois"
             }
           ]
         },

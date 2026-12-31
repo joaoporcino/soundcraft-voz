@@ -8,7 +8,9 @@ const FIM_DA_GRAVACAO = Object.freeze({
 
 /** `GRAVANDO` e o fim dela, iguais na CLI e no painel. */
 export function linhaDaGravacao({ tipo, modo, vias, termina_em, motivo }, agora = Date.now()) {
-  if (tipo === "gravacao_encerrada") return `Gravação encerrada: ${FIM_DA_GRAVACAO[motivo] ?? String(motivo).replaceAll("_", " ")}. A escuta segue.`;
+  if (tipo === "gravacao_encerrada") {
+    return `Gravação encerrada: ${FIM_DA_GRAVACAO[motivo] ?? String(motivo).replaceAll("_", " ")}.${motivo === "escuta_encerrada" ? "" : " A escuta segue."}`;
+  }
   const resta = termina_em && Math.max(0, Math.ceil((Date.parse(termina_em) - agora) / 60_000));
   return [`GRAVANDO ${MODOS[modo]}`, vias.length ? `via ${vias.join(", ")}` : "aguardando som",
     resta !== undefined && `${resta} min restantes`].filter(Boolean).join(" · ");

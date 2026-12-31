@@ -231,7 +231,7 @@ gravacoes\AAAA-MM-DD\<gravacao_id>\
   revisao.json    só depois de revisada
 ```
 
-Cada pedido gera uma gravação; no modo `sessao`, há uma por via, com os pedidos dela. A linha do registro traz `gravacao_id`, e `dados.json` traz `pedido_id`. Nome de pasta e de arquivo não traz nome de pessoa. Com a gravação apagada, a linha do registro continua, e a consulta dos comandos traz `gravacao: apagada` nela. A gravação cujo registro foi apagado continua legível.
+Cada pedido gera uma gravação; no modo `sessao`, há uma por via, com os pedidos dela. A linha do registro traz `gravacao_id`, e `dados.json` traz `pedido_id`. Nome de pasta e de arquivo não traz nome de pessoa. Com a gravação apagada, ou que não chegou ao disco, a linha do registro continua, e a consulta dos comandos traz `gravacao: ausente` nela. A gravação cujo registro foi apagado continua legível.
 
 ### Onde fica
 
@@ -250,7 +250,7 @@ Os valores de prazo e espaço são recomendações, pendentes na PU-70.
 
 ### Não atrapalhar a escuta
 
-A escrita usa fila própria e limitada, fora do caminho da captura. Disco lento, cheio ou com erro encerra a gravação com o motivo, marca-a como `incompleta` e não descarta áudio da escuta, não atrasa o pedido nem muda o resultado dele. Uma queda do programa deixa um arquivo recuperável até a última escrita; na próxima abertura ele é fechado como `incompleta`.
+A escrita usa fila própria e limitada, fora do caminho da captura. Disco lento, cheio ou com erro encerra toda a gravação daquela escuta com o motivo, marca-a como `incompleta` e não descarta áudio da escuta, não atrasa o pedido nem muda o resultado dele. Uma queda do programa deixa um arquivo recuperável até a última escrita; ao iniciar outra gravação, listar ou limpar, ele é fechado como `incompleta`.
 
 ## Limpeza
 
@@ -291,7 +291,7 @@ Sem dizer o que era certo, a gravação ajuda pouco. `voz gravacoes revisar` per
 
 - pedidos perdidos e trechos abertos sem fala;
 - transcrições diferentes do que foi dito;
-- planos errados aceitos, que devem ser zero, e planos certos recusados;
+- planos errados aceitos, entre os marcados `entendeu_errado`, que devem ser zero, e planos certos recusados;
 - tempo de detecção e de transcrição.
 
 Só entra na conta o que foi revisado; o resto aparece como `sem_revisao`. Pedido de cadastro, sem conferência de plano local, aparece como `sem_conferencia`. Comparação de texto ignora maiúsculas, acentos e pontuação.
@@ -316,7 +316,7 @@ Todas são do [terminal local](../dominio/acesso/gestao-acesso.md#terminal-local
 | `voz gravacoes parar` | encerra o áudio em curso |
 | `voz gravacoes revisar`, `avaliar`, `promover` | conforme as seções acima |
 
-As duas operações de `registro comandos` leem sem criar, expurgar nem travar o arquivo e informam as linhas ilegíveis. Na TUI, a tecla `s` da tela de pedidos de voz abre o resumo, e a tela [Dados da voz](../interfaces/tui/especificacao.md#dados-da-voz) reúne escolhas, espaço, consentimentos, gravações e limpeza. Saídas com `--json` não trazem frase nem contexto: `mostrar` informa a pasta e o que ela contém.
+As duas operações de `registro comandos` leem sem criar, expurgar nem travar o arquivo e informam as linhas ilegíveis. Na TUI, a tecla `s` da tela de pedidos de voz abre o resumo, e a tela [Dados da voz](../interfaces/tui/especificacao.md#dados-da-voz) reúne escolhas, espaço, consentimentos, gravações e limpeza. Saídas da CLI não trazem frase nem contexto: `mostrar` informa a pasta e o que ela contém. A exceção é `promover`, que mostra o caso já com nomes fictícios, para a pessoa conferir antes de salvar; nome de até duas letras não é detectado.
 
 ## Critérios de aceite
 

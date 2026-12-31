@@ -261,6 +261,8 @@ export function criarArmazemGravacoes({
     const disponivel = await livre();
     // Sem saber o espaço livre, não grava.
     if (disponivel === null || disponivel - bytes < limites.livreBytes) return "sem_espaco";
+    // Outra tela pode ter limpado a pasta desde a última soma.
+    if (usado + bytes > limites.totalBytes) await somarUso();
     return usado + bytes > limites.totalBytes ? "limite_gravacoes" : undefined;
   }
 
@@ -305,7 +307,8 @@ export function criarArmazemGravacoes({
       const dados = await lerJson(join(gravacao.caminho, "dados.json"), lerGravacao, gravacao.id);
       // Ilegível: conta o fim do dia da pasta, para nunca apagar antes do prazo.
       const vencida = dados ? Date.parse(dados.iniciado_em) < limite : Date.parse(gravacao.dia + "T00:00:00Z") + DIA_MS <= limite;
-      if (vencida && await emFila(gravacao.id, () => remover(gravacao))) apagadas += 1;
+      if (!vencida) await emFila(gravacao.id, () => fecharAbandonada(gravacao)).catch(() => {});
+      else if (await emFila(gravacao.id, () => remover(gravacao))) apagadas += 1;
     }
     return apagadas;
   }
@@ -338,7 +341,6 @@ export function criarArmazemGravacoes({
       if (motivo) return { estado: "recusado", motivo };
       await mkdir(pasta, { recursive: true, mode: 0o700 });
       await expurgar();
-      for (const gravacao of await varrer()) await emFila(gravacao.id, () => fecharAbandonada(gravacao));
       await somarUso();
       const semLugar = await motivoDoEspaco();
       return semLugar ? { estado: "recusado", motivo: semLugar } : { estado: "pronto" };

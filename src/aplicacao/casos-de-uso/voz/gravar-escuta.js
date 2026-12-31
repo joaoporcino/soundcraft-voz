@@ -34,6 +34,15 @@ export function juntarFalas(partes, taxa) {
   return pcm;
 }
 
+const pcmDe = (partes) => partes.reduce((total, { pcm, inicioMs, fimMs }) => total + (pcm ? fimMs - inicioMs : 0), 0);
+
+/** Junta falas ao pedido; passado o limite, solta o áudio de todas e deixa a marca de que ele existia. */
+export function acrescentarFalas(partes, novas) {
+  const juntas = [...partes, ...novas];
+  if (!juntas.some(({ cortada }) => cortada) && pcmDe(juntas) <= MAXIMO_DO_PEDIDO_MS) return juntas;
+  return juntas.map(({ pcm: _solto, ...parte }) => ({ ...parte, cortada: true }));
+}
+
 /**
  * `situacao(pessoa, modo)` devolve `permitido`, `suspenso` ou `revogado`; falha é suspensão. `pessoaDaVia(via)` diz
  * quem está na via agora. As vias são os objetos da escuta, usados só como chave.
@@ -46,6 +55,8 @@ export function criarGravadorDaEscuta({ escolhas, audio, minutos, intervaloMs = 
   /** Gravações desta execução por pessoa, para a revogação alcançá-las. */
   const feitas = new Map();
   let ativo = false;
+  /** Falha do disco ou falta de espaço encerra tudo, não só o áudio. */
+  let guardando = true;
   let audioAtivo = audio !== undefined;
   let iniciadoEm;
   let terminaEm;
@@ -113,6 +124,17 @@ export function criarGravadorDaEscuta({ escolhas, audio, minutos, intervaloMs = 
     avisar({ tipo: "gravacao_encerrada", motivo });
   }
 
+  /** O que falhou não continua por trás do aviso de que acabou. */
+  function parar(motivo) {
+    if (!guardando) return;
+    guardando = false;
+    audioAtivo = false;
+    enfileirar(async () => {
+      for (const via of vias.values()) await fecharSessao(via, "incompleta", motivo).catch(() => {});
+    }).catch(() => {});
+    avisar({ tipo: "gravacao_encerrada", motivo });
+  }
+
   async function abrirSessao(via) {
     const id = novoId();
     const dados = { versao: VERSAO_GRAVACAO, gravacao_id: id, modo: "sessao", situacao: "em_curso",
@@ -128,13 +150,14 @@ export function criarGravadorDaEscuta({ escolhas, audio, minutos, intervaloMs = 
     const consentimento = consultar(via.pessoa, "sessao");
     if (atual !== via.pessoa || consentimento !== "permitido") {
       const anterior = via.pessoa;
-      await fecharSessao(via, "completa", atual !== via.pessoa ? "pessoa_trocada" : "consentimento_ausente");
+      const mudou = atual !== via.pessoa || via.sessao !== undefined;
+      await fecharSessao(via, "completa", atual !== via.pessoa ? "pessoa_trocada" : "consentimento_ausente").catch(() => {});
       pendente -= via.pendente;
       via.blocos = [];
       via.pendente = 0;
       if (consentimento === "revogado") await esquecer(anterior);
       via.pessoa = atual;
-      if (audioAtivo) mostrarGravando();
+      if (audioAtivo && mudou) mostrarGravando();
       return;
     }
     const { blocos } = via;
@@ -156,7 +179,7 @@ export function criarGravadorDaEscuta({ escolhas, audio, minutos, intervaloMs = 
     const parada = await armazem.paradaPedidaEm();
     if (parada !== undefined && parada >= iniciadoEm) return encerrarAudio("parada_pedida");
     const semEspaco = await armazem.motivoDoEspaco(pendente);
-    if (semEspaco) return encerrarAudio(semEspaco);
+    if (semEspaco) return parar(semEspaco);
     if (audio === "sessao") for (const [chave, via] of vias) if (!via.caida) await conferirVia(chave, via);
     if (terminaEm !== undefined && agora() >= terminaEm) return encerrarAudio("tempo");
     if (agora() - avisadoEm >= AVISO_MS) mostrarGravando();
@@ -165,8 +188,7 @@ export function criarGravadorDaEscuta({ escolhas, audio, minutos, intervaloMs = 
   function bater() {
     if (conferindo) return;
     conferindo = true;
-    enfileirar(conferirTudo).catch(() => enfileirar(() => encerrarAudio("falha_gravacao", "incompleta")).catch(() => {}))
-      .finally(() => { conferindo = false; });
+    enfileirar(conferirTudo).catch(() => parar("falha_gravacao")).finally(() => { conferindo = false; });
   }
 
   /** Só os tipos escolhidos; o áudio leva junto o que é preciso para avaliá-lo. */
@@ -186,20 +208,30 @@ export function criarGravadorDaEscuta({ escolhas, audio, minutos, intervaloMs = 
     const dados = { versao: VERSAO_GRAVACAO, gravacao_id: id, modo, situacao: "em_curso", iniciado_em: new Date(agora()).toISOString(),
       pessoa_id: pessoa, via, pedidos: [pedido] };
     const semEspaco = await armazem.motivoDoEspaco(pcm?.length ?? 0);
-    if (semEspaco) return avisar({ tipo: "gravacao_encerrada", motivo: semEspaco });
+    if (semEspaco) return parar(semEspaco);
     await armazem.criar(dados);
     anotarFeita(pessoa, id);
+    try {
+      await completarPedido({ dados, taxa, pcm, pedido, incompleto });
+    } catch (erro) {
+      await armazem.salvar({ ...dados, situacao: "incompleta", motivo: "falha_gravacao",
+        encerrado_em: new Date(agora()).toISOString() }).catch(() => {});
+      throw erro;
+    }
+    // A revogação pode ter chegado entre a conferência e a escrita.
+    if (consultar(pessoa, modo) === "revogado") await esquecer(pessoa);
+  }
+
+  async function completarPedido({ dados, taxa, pcm, pedido, incompleto }) {
     let medidas = {};
     if (pcm) {
-      const audioDoPedido = await armazem.abrirAudio(id, { taxa });
+      const audioDoPedido = await armazem.abrirAudio(dados.gravacao_id, { taxa });
       try { await audioDoPedido.escrever(pcm); } finally { medidas = { taxa, duracao_ms: (await audioDoPedido.encerrar()).duracao_ms }; }
       pedido.inicio_ms = 0;
       pedido.fim_ms = medidas.duracao_ms;
     }
     await armazem.salvar({ ...dados, ...medidas, situacao: incompleto ? "incompleta" : "completa",
       ...(incompleto && { motivo: "pedido_longo" }), encerrado_em: new Date(agora()).toISOString(), pedidos: [pedido] });
-    // A revogação pode ter chegado entre a conferência e a escrita.
-    if (consultar(pessoa, modo) === "revogado") await esquecer(pessoa);
   }
 
   return Object.freeze({
@@ -211,7 +243,12 @@ export function criarGravadorDaEscuta({ escolhas, audio, minutos, intervaloMs = 
       if (audio !== undefined && !gravaveis.length) return { estado: "recusado", motivo: "nenhuma_via_gravavel" };
       if (audio === undefined && !guardaTexto) return { estado: "pronto" };
       let abertura;
-      try { abertura = await armazem.abrir(); } catch { abertura = { estado: "recusado", motivo: "falha_gravacao" }; }
+      let prazo;
+      const vencida = new Promise((resolver) => {
+        prazo = setTimeout(resolver, PRAZO_ENCERRAR_MS, { estado: "recusado", motivo: "disco_lento" });
+      });
+      try { abertura = await Promise.race([armazem.abrir(), vencida]); } catch { abertura = { estado: "recusado", motivo: "falha_gravacao" }; }
+      clearTimeout(prazo);
       if (abertura.estado !== "pronto") {
         if (audio !== undefined) return abertura;
         avisar({ tipo: "gravacao_encerrada", motivo: abertura.motivo });
@@ -234,12 +271,7 @@ export function criarGravadorDaEscuta({ escolhas, audio, minutos, intervaloMs = 
       const via = vias.get(chave);
       if (!ativo || !audioAtivo || audio !== "sessao" || !via || via.caida || via.pessoa === undefined) return;
       if (pendente + dados.length > MAXIMO_PENDENTE) {
-        audioAtivo = false;
-        const fechar = async () => {
-          for (const outra of vias.values()) await fecharSessao(outra, "incompleta", "disco_lento").catch(() => {});
-        };
-        enfileirar(fechar).catch(() => {});
-        return avisar({ tipo: "gravacao_encerrada", motivo: "disco_lento" });
+        return parar("disco_lento");
       }
       // A captura reaproveita a memória do bloco.
       via.blocos.push({ dados: Uint8Array.from(dados), inicioMs });
@@ -251,7 +283,7 @@ export function criarGravadorDaEscuta({ escolhas, audio, minutos, intervaloMs = 
     /** Devolve o ID que a linha do resultado cita; a escrita segue depois, na fila própria. */
     pedido({ chave, pessoa, partes, ...pedido }) {
       const via = vias.get(chave);
-      if (!ativo || !via || pessoa === undefined) return undefined;
+      if (!ativo || !guardando || !via || pessoa === undefined) return undefined;
       const { sessao } = via;
       if (sessao && sessao.inicioMs !== undefined && via.pessoa === pessoa && permitido(pessoa, "sessao")) {
         const montado = montarPedido(pedido, true);
@@ -260,25 +292,26 @@ export function criarGravadorDaEscuta({ escolhas, audio, minutos, intervaloMs = 
         enfileirar(async () => {
           sessao.dados = { ...sessao.dados, pedidos: [...sessao.dados.pedidos, montado] };
           await armazem.salvar(sessao.dados);
-        }).catch(() => avisar({ tipo: "gravacao_encerrada", motivo: "falha_gravacao" }));
+        }).catch(() => parar("falha_gravacao"));
         return sessao.dados.gravacao_id;
       }
       const comPcm = partes.filter(({ pcm }) => pcm);
-      const longo = comPcm.reduce((total, { pcm }) => total + duracaoMs(pcm.length, via.taxa), 0) > MAXIMO_DO_PEDIDO_MS;
-      const comAudio = audioAtivo && audio === "pedidos" && comPcm.length > 0 && permitido(pessoa, "pedidos");
+      const longo = partes.some(({ cortada }) => cortada)
+        || comPcm.reduce((total, { pcm }) => total + duracaoMs(pcm.length, via.taxa), 0) > MAXIMO_DO_PEDIDO_MS;
+      const comAudio = audioAtivo && audio === "pedidos" && (longo || comPcm.length > 0) && permitido(pessoa, "pedidos");
       const modo = comAudio ? "pedidos" : "texto";
       if (!comAudio && (!guardaTexto || !permitido(pessoa, "texto"))) return undefined;
       const id = novoId();
       const pcm = comAudio && !longo ? juntarFalas(comPcm, via.taxa) : undefined;
       const tamanho = pcm?.length ?? 0;
       if (pendente + tamanho > MAXIMO_PENDENTE) {
-        avisar({ tipo: "gravacao_encerrada", motivo: "disco_lento" });
+        parar("disco_lento");
         return undefined;
       }
       pendente += tamanho;
       enfileirar(() => gravarPedido({ id, pessoa, via: via.numero, taxa: via.taxa, pcm, modo, incompleto: comAudio && longo,
         pedido: montarPedido(pedido, comAudio) }))
-        .catch(() => avisar({ tipo: "gravacao_encerrada", motivo: "falha_gravacao" })).finally(() => { pendente -= tamanho; });
+        .catch(() => parar("falha_gravacao")).finally(() => { pendente -= tamanho; });
       return id;
     },
     cair(chave) {

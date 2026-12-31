@@ -134,9 +134,10 @@ export function medirPedido({ fala, escuta, agora, aoEtapa, guardarConteudo = fa
     },
     /** A espera pela resposta da pessoa não conta no tempo total. */
     suspender() { suspensoEm = agora(); },
-    retomar() {
+    retomar({ refazer = true } = {}) {
       if (suspensoEm !== undefined) suspenso += agora() - suspensoEm;
       suspensoEm = undefined;
+      if (!refazer) return;
       // A proposta anterior à resposta não é a do pedido refeito.
       propostas = [];
       conferencia = undefined;

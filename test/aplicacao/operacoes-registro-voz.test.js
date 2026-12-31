@@ -169,12 +169,27 @@ test("GRAVACAO-REVISAO: a CLI mostra a pasta e o desfecho sem a frase, e o caso 
   assert.equal(await readFile(destino, "utf8"), "meu");
 });
 
-test("GRAVACAO-TEXTO: a consulta dos comandos diz quando a gravação citada já foi apagada", async (t) => {
+test("GRAVACAO-TEXTO: a consulta dos comandos diz quando a gravação citada não está mais lá", async (t) => {
   const c = await preparar(t);
   await c.gravar("gravacao-a");
   const linhas = [c.linha("com", { gravacao_id: "gravacao-a" }), c.linha("sem", { gravacao_id: "gravacao-z" }), c.linha("nenhuma")];
   await writeFile(c.historico, `${linhas.join("\n")}\n`);
   const { resposta, stderr } = await c.cli("registro", "comandos", "consultar", "--evento", "culto");
   assert.deepEqual(resposta?.registros.map(({ pedido_id, gravacao }) => [pedido_id, gravacao]).sort(),
-    [["com", undefined], ["nenhuma", undefined], ["sem", "apagada"]], stderr);
+    [["com", undefined], ["nenhuma", undefined], ["sem", "ausente"]], stderr);
+});
+
+test("REGISTRO-LIMPEZA: o complemento sem transcrição sai com a frase, e limpar tira as vencidas", async (t) => {
+  const c = await preparar(t);
+  await writeFile(c.historico, "");
+  await c.gravar("gravacao-a");
+  await c.gravar("gravacao-vencida", { pessoa: "bia", dias: 31 });
+  const filtro = ["registro", "limpar", "--tipo", "frase", "--gravacao", "gravacao-a"];
+  await c.cli(...filtro, "--confirmar", (await c.cli(...filtro)).resposta.codigo);
+  assert.deepEqual(await c.ids(), ["gravacao-a"]);
+  await c.cli("voz", "gravacoes", "revisar", "--gravacao", "gravacao-a", "--marcacao", "ouviu_errado", "--complemento", "segredo certo");
+  const { resposta: previa } = await c.cli(...filtro);
+  assert.equal(previa.gravacoes, 1);
+  await c.cli(...filtro, "--confirmar", previa.codigo);
+  assert.doesNotMatch(JSON.stringify(await c.armazem.ler("gravacao-a")), /segredo/);
 });

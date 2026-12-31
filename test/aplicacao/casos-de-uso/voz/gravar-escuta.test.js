@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setTimeout as esperar } from "node:timers/promises";
-import { criarGravadorDaEscuta, juntarFalas } from "../../../../src/aplicacao/casos-de-uso/voz/gravar-escuta.js";
+import { acrescentarFalas, criarGravadorDaEscuta, juntarFalas } from "../../../../src/aplicacao/casos-de-uso/voz/gravar-escuta.js";
 
 const TAXA = 16_000;
 const INTERVALO = 5;
@@ -148,9 +148,9 @@ test("GRAVACAO-NAO-ATRAPALHA: ouvinte de eventos com erro não derruba a gravaç
 });
 
 test("GRAVACAO-LIMITES: tempo, parada pedida e falta de espaço encerram o áudio, e o pedido seguinte não leva áudio", async (t) => {
-  for (const [encerrar, motivo] of [
-    [(c) => { c.estado.agora += 5 * 60_000; }, "tempo"], [(c) => c.parar(c.estado.agora), "parada_pedida"],
-    [(c) => c.encher("limite_de_espaco"), "limite_de_espaco"],
+  for (const [encerrar, motivo, situacao] of [
+    [(c) => { c.estado.agora += 5 * 60_000; }, "tempo", "completa"], [(c) => c.parar(c.estado.agora), "parada_pedida", "completa"],
+    [(c) => c.encher("limite_gravacoes"), "limite_gravacoes", "incompleta"],
   ]) {
     const c = await preparar(t, { audio: "sessao" });
     c.gravador.bloco(c.bia, bloco(), 0);
@@ -161,7 +161,7 @@ test("GRAVACAO-LIMITES: tempo, parada pedida e falta de espaço encerram o áudi
     assert.equal(c.gravador.pedido(pedidoDe(c.bia)), undefined);
     await c.gravador.encerrar();
     const [{ dados, audio }, ...outras] = [...c.guardadas.values()];
-    assert.deepEqual([outras.length, dados.situacao, dados.motivo, audio.length, encerradas(c)], [0, "completa", motivo, 1, [motivo]]);
+    assert.deepEqual([outras.length, dados.situacao, dados.motivo, audio.length, encerradas(c)], [0, situacao, motivo, 1, [motivo]]);
   }
   const antiga = await preparar(t, { audio: "sessao" });
   antiga.parar(antiga.estado.agora - 1);
@@ -197,4 +197,37 @@ test("GRAVACAO-TEXTO: guarda só o tipo escolhido", async (t) => {
 test("GRAVACAO-PEDIDOS: as falas do pedido ficam em um áudio só, com a pausa em silêncio", () => {
   const juntas = juntarFalas([{ inicioMs: 0, fimMs: 100, pcm: bloco(1) }, { inicioMs: 200, fimMs: 300, pcm: bloco(2) }], TAXA);
   assert.deepEqual([juntas.length, juntas[0], juntas[3200], juntas[6400]], [9600, 1, 0, 2]);
+});
+
+test("GRAVACAO-NAO-ATRAPALHA: depois da falha avisada nada mais é gravado, e o pedido que falhou fica incompleto", async (t) => {
+  const c = await preparar(t, { audio: "pedidos", escolhas: { frase: true } });
+  const abrirAudio = c.porta.abrirAudio;
+  c.porta.abrirAudio = async () => { throw new Error("disco"); };
+  c.gravador.pedido(pedidoDe(c.bia));
+  await ate(() => encerradas(c).length === 1, "a falha devia ser avisada");
+  c.porta.abrirAudio = abrirAudio;
+  assert.equal(c.gravador.guardaFala("bia"), false);
+  assert.equal(c.gravador.pedido(pedidoDe(c.bia, { pedidoId: "p2" })), undefined);
+  await c.gravador.encerrar();
+  assert.deepEqual([...c.guardadas.values()].map(({ dados }) => [dados.situacao, dados.motivo]), [["incompleta", "falha_gravacao"]]);
+  assert.deepEqual(encerradas(c), ["falha_gravacao"]);
+});
+
+test("GRAVACAO-LIMITES: a via que não grava não repete o aviso, e a pasta presa não segura o início", async (t) => {
+  const c = await preparar(t, { audio: "sessao" });
+  c.gravador.bloco(c.bia, bloco(), 0);
+  await ate(() => c.guardadas.size === 1, "a sessão devia começar");
+  await esperar(INTERVALO * 20);
+  assert.equal(c.estado.eventos.filter(({ tipo }) => tipo === "gravacao").length, 2);
+  const preso = await preparar(t, { audio: "sessao", falhas: { abrir: () => new Promise(() => {}) } });
+  assert.deepEqual(preso.inicio, { estado: "recusado", motivo: "disco_lento" });
+});
+
+test("GRAVACAO-LIMITES: pedido que passa do limite solta o áudio já guardado e o que vier depois", () => {
+  const parte = (minuto) => ({ inicioMs: minuto * 60_000, fimMs: (minuto + 1) * 60_000, pcm: bloco() });
+  let partes = [];
+  for (let i = 0; i < 5; i += 1) partes = acrescentarFalas(partes, [parte(i)]);
+  assert.ok(partes.every(({ pcm }) => pcm));
+  for (let i = 5; i < 8; i += 1) partes = acrescentarFalas(partes, [parte(i)]);
+  assert.deepEqual([partes.length, partes.some(({ pcm }) => pcm)], [8, false]);
 });

@@ -9,6 +9,7 @@ import {
   ESPERA_DA_CONTINUACAO_MS, ESPERA_DO_PEDIDO_MS, juntarPartes, pedidoDepoisDaPalavra, separarFimDoPedido,
   somenteAPalavra, temPalavras,
 } from "../../../dominio/voz/palavra-de-aviso.js";
+import { acrescentarFalas } from "./gravar-escuta.js";
 import { diverge, resolverEntradaDaPessoa } from "./resolver-entrada-da-pessoa.js";
 import { medirPedido, somarFalas } from "./apoio/medicao-do-pedido.js";
 import { criarPerguntaDeAlvo } from "./apoio/pergunta-de-alvo.js";
@@ -162,10 +163,10 @@ export function escutarPalavraDeAviso(
     }
   }
 
-  /** O pedido perdido depois da palavra também é guardado, com a parte que se perdeu. */
+  /** O pedido perdido depois da palavra também é guardado, com a parte que se perdeu, se foi a mesma pessoa. */
   function gravarPerdido(aberto, motivo, trechos = []) {
     if (motivo === "invalidado") return;
-    gravar(aberto.item, { ...aberto, partes: [...aberto.partes, ...trechos] },
+    gravar(aberto.item, { ...aberto, partes: acrescentarFalas(aberto.partes, trechos.filter(({ chave }) => chave === aberto.item.chave)) },
       { pedidoId: novoId(), desfecho: { estado: "descartado", motivo } });
   }
 
@@ -194,7 +195,7 @@ export function escutarPalavraDeAviso(
     aoConcluir(pedido, alvo) {
       aprontar(async () => {
         perguntados.delete(pedido);
-        pedido.medicao.retomar();
+        pedido.medicao.retomar({ refazer: Boolean(alvo) });
         pedido.historico.retomar();
         if (alvo) await seguir(pedido, alvo);
         else await finalizar(pedido, pedido.duvida);
@@ -333,7 +334,7 @@ export function escutarPalavraDeAviso(
           montagem.texto = juntarPartes(montagem.texto, texto);
           montagem.transcricao = juntarPartes(montagem.transcricao, texto);
         }
-        montagem.partes.push(...trechosDe(item));
+        montagem.partes = acrescentarFalas(montagem.partes, trechosDe(item));
         montagem.medida = somarFalas(montagem.medida, item.medida);
         montagem.fimMs = item.fimMs;
         return { continuacao: true };
@@ -361,7 +362,7 @@ export function escutarPalavraDeAviso(
       via.espera = undefined;
       via.montagem = { item: guardado(item), texto: pedido, fimMs: item.fimMs, medida: item.medida,
         transcricao: daPalavra ? juntarPartes(daPalavra.transcricao, texto) : texto,
-        partes: [...(daPalavra?.partes ?? []), ...trechosDe(item)] };
+        partes: acrescentarFalas(daPalavra?.partes ?? [], trechosDe(item)) };
     }
     return { pedido };
   }
@@ -617,9 +618,10 @@ export function escutarPalavraDeAviso(
           avisar({ tipo: "via_recusada", microfone: via.microfone, via: via.vinculo.via, motivo: via.aberto.motivo });
         } else if (via.aberto) {
           if (evento.parcial) via.aberto.blocos ??= { texto: "", duracaoMs: 0, trechos: [] };
-          const trecho = { inicioMs: via.aberto.inicioMs, fimMs: evento.fimMs,
+          const trecho = { chave: via.aberto.chave, inicioMs: via.aberto.inicioMs, fimMs: evento.fimMs,
             ...(gravador?.guardaFala(via.aberto.vinculo.pessoa) && { pcm: evento.pcm }) };
-          via.aberto.blocos?.trechos.push(trecho);
+          const { blocos } = via.aberto;
+          if (blocos) blocos.trechos = acrescentarFalas(blocos.trechos, [trecho]);
           enfileirar({ via, ...via.aberto, trecho, parcial: evento.parcial, somenteSilencio: evento.somenteSilencio,
             fimMs: evento.fimMs, nivelDbfs: evento.nivelDbfs, ruidoDbfs: evento.ruidoDbfs, saturado: evento.saturado, duracaoMs: (evento.pcm.length / 2 / via.taxa) * 1000,
             pcm: evento.pcm, chegou: agora() });
