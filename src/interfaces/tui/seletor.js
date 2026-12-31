@@ -74,7 +74,9 @@ function Seletor({ ativo, params, visao, aviso, lembrar, abrir, voltar }) {
   const criar = lida && !buscando && fonte.criar && operacao(fonte.criar.operacao)
     ? [{ chave: "+", rotulo: fonte.criar.rotulo }] : [];
   // O lote alcança só o que pode ser marcado aqui; na busca ele sai, para não marcar o que não está à vista.
-  const lote = buscando ? [] : comLotes(opcoes.map(({ id }) => ({ chave: id, avulsa: protegidos.has(id) || (nomeDaFonte === "papel" && id === PAPEL_ADMINISTRADOR) })), marcas)
+  // Nem pela ficha da pessoa, nem pela do perfil: o administrador é dado a um por vez.
+  const semLote = idOperacao === "papel_vincular_pessoas" && fixos.id === PAPEL_ADMINISTRADOR;
+  const lote = buscando || semLote ? [] : comLotes(opcoes.map(({ id }) => ({ chave: id, avulsa: protegidos.has(id) || (nomeDaFonte === "papel" && id === PAPEL_ADMINISTRADOR) })), marcas)
     .filter((item) => item.lote).map(({ marca, rotulo, ...item }) => ({ ...item,
       rotulo: `${marca} ${fonte.feminino ? rotulo : rotulo.replace("todas", "todos")}` }));
   const itens = [...lote, ...achadas.map(({ id, rotulo, inativo }) => ({

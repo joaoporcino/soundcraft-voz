@@ -21,7 +21,7 @@ const conferir = ({ conexoes = [REAL], vinculos = [MICROFONE], administrativas =
   nomes: new Map([["ana", "Ana Fictícia"]]) });
 
 test("TUI-ESCUTA-CONFERENCIA: cada impedimento vira uma linha, no lugar certo", () => {
-  assert.deepEqual(conferir(), { nasConfiguracoes: [], nosMicrofones: [], completa: true });
+  assert.deepEqual(conferir(), { nasConfiguracoes: [], nosMicrofones: [], verificado: true, completa: true });
   assert.match(conferir({ conexoes: [SIMULADA] }).nasConfiguracoes[0], /simulada.*só aceita a mesa real/);
   assert.match(conferir({ conexoes: [{ ...REAL, conexao: null }] }).nasConfiguracoes[0], /Falta o endereço/);
   assert.match(conferir({ conexoes: [REAL, REAL] }).nasConfiguracoes[0], /mais de uma mesa/);
@@ -42,8 +42,12 @@ test("TUI-ESCUTA-CONFERENCIA: microfone ausente é dito com o nome, e USB da mes
   assert.deepEqual(conferir({ vinculos: [], entradaUsbMesa: { mesa: "m" } }).nosMicrofones, []);
   assert.deepEqual(conferir({ vinculos: [], administrativas: { entradas: [{ via: 1 }] } }).nosMicrofones, []);
   // O que não foi lido não vira impedimento.
-  assert.deepEqual(conferir({ vinculos: [], administrativas: null }).nosMicrofones, []);
-  assert.deepEqual(conferirEscuta({}), { nasConfiguracoes: [], nosMicrofones: [], completa: false });
+  const incerto = { nasConfiguracoes: [], nosMicrofones: [], verificado: false, completa: false };
+  assert.deepEqual(conferir({ vinculos: [], administrativas: null }), incerto);
+  assert.deepEqual(conferir({ vinculos: [{ pessoa: "ana", situacao: "nao_verificado" }] }), incerto);
+  assert.deepEqual(conferirEscuta({}), incerto);
+  // A escuta não abre o microfone de pessoa inativa.
+  assert.deepEqual(conferir({ vinculos: [{ ...MICROFONE, pessoaAtiva: false }] }).nosMicrofones, ["Nenhum microfone definido."]);
 });
 
 test("TUI-ESCUTA-CONFERENCIA: a tela e a escuta usam a mesma regra para o endereço deste computador", () => {
@@ -106,6 +110,9 @@ test("TUI-ESCUTA-CONFERENCIA: tudo pronto, consulta negada e escuta em curso nã
   const negado = { estado: "negado" };
   const semDados = await painel(t, { instalacao_configuracoes_consultar: negado, entrada_computador_consultar: negado, entrada_administrativa_consultar: negado });
   assert.doesNotMatch(semDados.tela(), /Antes de escutar|Tudo pronto|Conferindo/);
+  const semLista = await painel(t, respostas([REAL], [{ pessoa: "ana", situacao: "nao_verificado" }]));
+  await semLista.ver(/Os microfones não foram verificados; a escuta confere ao iniciar\./);
+  assert.doesNotMatch(semLista.tela(), /Antes de escutar|Tudo pronto|Escolher o microfone/);
   const emCurso = await painel(t, respostas([SIMULADA], []), { ativa: true });
   assert.doesNotMatch(emCurso.tela(), /Antes de escutar/);
 });

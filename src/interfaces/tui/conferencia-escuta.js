@@ -35,20 +35,25 @@ function faltasDoServico({ faltam, invalidos = [], credencialJev }, cadastro) {
     ...invalidos.map((campo) => `Valor inválido no serviço de voz: ${nomeDoCampo(campo)}.`)];
 }
 
-function faltasDosMicrofones({ vinculos, entradaUsbMesa }, administrativas, nomes) {
-  if (entradaUsbMesa || administrativas?.entradas?.length || vinculos.some(({ situacao }) => situacao === "disponivel")) return [];
-  // Sem saber das entradas administrativas, a falta de vínculo não prova que não há microfone.
-  if (!vinculos.length) return administrativas ? ["Nenhum microfone definido."] : [];
-  return vinculos.map(({ pessoa, situacao }) =>
-    `Microfone de ${nomes.get(pessoa) ?? pessoa}: ${emPalavras(VIAS, `entrada_computador_${situacao}`)}.`);
+/** `verificado` é falso quando não dá para afirmar nem que há microfone, nem que falta. */
+function conferirMicrofones({ vinculos, entradaUsbMesa }, administrativas, nomes) {
+  // A escuta pula o vínculo de pessoa inativa.
+  const ativos = vinculos.filter(({ pessoaAtiva }) => pessoaAtiva !== false);
+  if (entradaUsbMesa || administrativas?.entradas?.length || ativos.some(({ situacao }) => situacao === "disponivel")) {
+    return { faltas: [], verificado: true };
+  }
+  if (!administrativas || ativos.some(({ situacao }) => situacao === "nao_verificado")) return { faltas: [], verificado: false };
+  if (!ativos.length) return { faltas: ["Nenhum microfone definido."], verificado: true };
+  return { verificado: true, faltas: ativos.map(({ pessoa, situacao }) =>
+    `Microfone de ${nomes.get(pessoa) ?? pessoa}: ${emPalavras(VIAS, Object.hasOwn(VIAS, situacao) ? situacao : `entrada_computador_${situacao}`)}.`) };
 }
 
 /** `lidas` são as respostas que chegaram; a que falta ou falhou não vira impedimento. */
 export function conferirEscuta({ configuracoes, entradas, administrativas, cadastro = false, nomes = new Map() }) {
   const nasConfiguracoes = configuracoes
     ? [...faltasDaMesa(configuracoes.conexoes), ...faltasDoServico(configuracoes.servico, cadastro)] : [];
-  const nosMicrofones = entradas ? faltasDosMicrofones(entradas, administrativas, nomes) : [];
-  return { nasConfiguracoes, nosMicrofones, completa: Boolean(configuracoes && entradas) };
+  const { faltas: nosMicrofones, verificado } = entradas ? conferirMicrofones(entradas, administrativas, nomes) : { faltas: [], verificado: false };
+  return { nasConfiguracoes, nosMicrofones, verificado, completa: Boolean(configuracoes) && verificado };
 }
 
 const lida = (resposta) => (resposta?.estado === "lido" ? resposta : undefined);
@@ -60,14 +65,16 @@ export function useConferencia({ parada, cadastro, nomes }) {
   const configuracoes = useConsulta(id("instalacao_configuracoes_consultar"), {}).resposta;
   const entradas = useConsulta(id("entrada_computador_consultar"), {}).resposta;
   const administrativas = useConsulta(id("entrada_administrativa_consultar"), {}).resposta;
-  const { nasConfiguracoes, nosMicrofones, completa } = conferirEscuta({
+  const { nasConfiguracoes, nosMicrofones, verificado, completa } = conferirEscuta({
     configuracoes: lida(configuracoes)?.configuracoes, entradas: lida(entradas), administrativas: lida(administrativas), cadastro, nomes,
   });
   const faltas = [...nasConfiguracoes, ...nosMicrofones];
-  const procurando = parada && Boolean(operacao("entrada_computador_consultar")) && !entradas;
+  const pendente = (nome, resposta) => parada && Boolean(operacao(nome)) && !resposta;
+  const procurando = pendente("entrada_computador_consultar", entradas) || pendente("entrada_administrativa_consultar", administrativas);
   const linhas = [...(faltas.length ? ["Antes de escutar, resolva:", ...faltas.map((falta) => `  ${falta}`)] : []),
-    ...(procurando ? ["Conferindo os microfones…"] : completa && !faltas.length
-      ? ["Tudo pronto para escutar. A mesa só é testada ao iniciar."] : [])];
+    ...(procurando ? ["Conferindo os microfones…"]
+      : lida(entradas) && !verificado ? ["Os microfones não foram verificados; a escuta confere ao iniciar."]
+        : completa && !faltas.length ? ["Tudo pronto para escutar. A mesa só é testada ao iniciar."] : [])];
   return { linhas: parada ? linhas : [], impede: faltas.length > 0,
     nasConfiguracoes: nasConfiguracoes.length > 0, nosMicrofones: nosMicrofones.length > 0 };
 }

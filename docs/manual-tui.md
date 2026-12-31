@@ -78,7 +78,7 @@ Em **Perfis e acessos → Perfis**, abra o perfil e escolha **+ Acrescentar**.
 
 Com tudo marcado, aparece também **Acesso total**: uma regra só, que vale até para operações criadas depois. Dar ou retirar o perfil de administrador nunca entra nas marcas em lote: marque à parte.
 
-**Retirar regras** funciona do mesmo jeito. Retirar todas pede confirmação.
+**Retirar regras** funciona do mesmo jeito. Deixar o perfil sem nenhuma regra pede confirmação.
 
 ## Painel de escuta
 

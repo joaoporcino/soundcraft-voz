@@ -180,8 +180,10 @@ function Retirar({ params, ativo, voltar }) {
   const [confirmando, setConfirmando] = useState(false);
   const { enviar, enviando, emVoo } = useMutacao((despachar, marcadas) =>
     gravarRegras(despachar, "acl_revogar", params, marcadas, (n, total) => setProgresso(`Retirando ${n} de ${total}…`)));
-  const itens = porAssunto(regras, ({ permissao }) => permissoes.find((item) => item.permissao === permissao), operacao)
-    .map(({ grupo, item: regra }) => ({ chave: chaveDaRegra(regra), grupo, rotulo: descrever(permissoes, regra), regra }));
+  const permissaoDe = ({ permissao }) => permissoes.find((item) => item.permissao === permissao);
+  // A regra de permissão fora do catálogo é recusada pela aplicação: no lote, ela pararia as demais.
+  const itens = porAssunto(regras, permissaoDe, operacao).map(({ grupo, item: regra }) => ({ chave: chaveDaRegra(regra), grupo,
+    rotulo: descrever(permissoes, regra), regra, avulsa: ESPECIAIS.includes(regra.permissao) || !permissaoDe(regra) }));
   const retirar = async (marcadas) => {
       if (emVoo.current) return;
       const { resposta, aviso: falha } = await enviar("acl_revogar", marcadas.map(({ regra }) => regra));
@@ -191,7 +193,7 @@ function Retirar({ params, ativo, voltar }) {
   if (confirmando) return h(TelaMenu, {
     titulo: "RETIRAR TODAS AS REGRAS", ativo, voltar: () => setConfirmando(false),
     orientacao: "O perfil fica sem nenhuma permissão.",
-    itens: [{ chave: "voltar", rotulo: "Voltar sem retirar" }, { chave: "retirar", rotulo: `Retirar as ${escolhidas.length} regras` }],
+    itens: [{ chave: "voltar", rotulo: "Voltar sem retirar" }, { chave: "retirar", rotulo: escolhidas.length === 1 ? "Retirar a única regra" : `Retirar as ${escolhidas.length} regras` }],
     abrir: (chave) => {
       setConfirmando(false);
       if (chave === "retirar") retirar(escolhidas);
@@ -201,7 +203,7 @@ function Retirar({ params, ativo, voltar }) {
     titulo: "RETIRAR REGRAS", itens, marcada, iniciais: escolhidas?.map(({ chave }) => chave), ativo, voltar, enviando, progresso, aviso, verbo: "retirar",
     concluir: (marcadas) => {
       setEscolhidas(marcadas);
-      if (marcadas.length === regras.length && regras.length > 1) return setConfirmando(true);
+      if (marcadas.length === regras.length) return setConfirmando(true);
       return retirar(marcadas);
     },
   });
@@ -252,9 +254,10 @@ function Conceder({ params, ativo, voltar }) {
   if (!escolha) return h(TelaMenu, {
     titulo: "ALCANCE", ativo, abrir: setEscolha, voltar: () => setMarcando(true),
     orientacao: `${marcadas.length} ${marcadas.length === 1 ? "operação marcada" : "operações marcadas"}.`,
-    itens: [...(total ? [{ chave: "total", rotulo: "Acesso total: uma regra só, vale também para operações futuras" }] : []),
-      ...Object.entries(ALCANCES).filter(([id]) => marcadas.every(({ item }) => item.alcances.includes(id)))
-        .map(([chave, rotulo]) => ({ chave, rotulo: total ? `${rotulo}: uma regra por operação` : rotulo }))],
+    itens: [...Object.entries(ALCANCES).filter(([id]) => marcadas.every(({ item }) => item.alcances.includes(id)))
+        .map(([chave, rotulo]) => ({ chave, rotulo: total ? `${rotulo}: uma regra por operação` : rotulo })),
+    // Por último, para um Enter repetido não escolher o alcance mais amplo.
+    ...(total ? [{ chave: "total", rotulo: "Acesso total: uma regra só, vale também para operações futuras" }] : [])],
   });
 
   // Acesso total troca as operações comuns por uma regra; a especial marcada à parte continua valendo.

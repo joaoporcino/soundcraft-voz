@@ -209,7 +209,7 @@ test('LEITURA-MESA-NIVEL: a tela consulta o nível e o mute do canal sem escreve
 test('o nível ajustado pela tela chega à mesa simulada e é desfeito por uma tecla', async (t) => {
   const c = await preparar(t, { sobrescritas: { 'i.0.mix': 0.5 } });
   const app = await abrir(c.porta);
-  await operacao(app, 'ajustar-nivel', /AUMENTAR OU DIMINUIR O NÍVEL DE UM CANAL/);
+  await operacao(app, 'ajustar-nivel', /AUMENTAR, DIMINUIR OU DEFINIR O NÍVEL DE UM CANAL/);
   await escolherMesa(app);
   await app.ir(/ESCOLHER DESTINO[\s\S]*Principal\s+master[\s\S]*AUX 1/, ENTER);
   await app.ir(/Destino \*\s+Principal · master/, ENTER);
@@ -404,7 +404,7 @@ test('automix e EQ gráfico aparecem na tela com o valor atual e chegam à mesa 
 test('o nome, o dim e o modo matriz chegam à mesa simulada pela tela, com o aviso antes do envio', async (t) => {
   const c = await preparar(t);
   const app = await abrir(c.porta);
-  await operacao(app, 'matriz modo', /TROCAR AUX POR MATRIZ[\s\S]*Atenção: trocar o modo[\s\S]*não há desfazer/);
+  await operacao(app, 'matriz modo', /TROCAR ENTRE AUX E MATRIZ[\s\S]*Atenção: trocar o modo[\s\S]*não há desfazer/);
   await escolherMesa(app);
   await app.ir(/ESCOLHER SAÍDA/, ENTER);
   await app.ir(/> matriz \*\s+< manter >/, ENTER);
@@ -445,7 +445,7 @@ test('o player e o soundcheck são comandados pela tela, com o aviso do soundche
   // O primeiro Esc volta à lista com a busca anterior e o segundo a limpa.
   await app.ir(/Buscar: player estado_/, ESC);
   await app.ir(/Buscar: gravacao soundcheck_/, ESC, '/', 'gravacao soundcheck');
-  await app.ir(/LIGAR O SOUNDCHECK[\s\S]*Atenção: o soundcheck troca a fonte dos canais/, ENTER);
+  await app.ir(/LIGAR OU DESLIGAR O SOUNDCHECK[\s\S]*Atenção: o soundcheck troca a fonte dos canais/, ENTER);
 });
 
 test('o DigiTech é ligado pela tela no canal 1', async (t) => {

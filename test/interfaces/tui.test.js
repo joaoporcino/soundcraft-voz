@@ -1531,8 +1531,8 @@ test('TUI-ACESSO-LOTE: marcar todas oferece acesso total em uma regra e não inc
   await c.ir(/> \[ \] Marcar todas/, SETA_CIMA, SETA_CIMA);
   await c.ir(/> \[x\] Marcar todas/, ' ');
   await c.ir(/\[ \] Atribui ou retira o perfil administrador/, SETA_CIMA);
-  await c.ir(/ALCANCE[\s\S]*> 1\. Acesso total: uma regra só[\s\S]*2\. Qualquer: uma regra por operação/, ENTER);
-  await c.ir(/ACRESCENTAR REGRAS[\s\S]*Todas as operações, exceto/, ENTER);
+  await c.ir(/ALCANCE[\s\S]*> 1\. Qualquer: uma regra por operação[\s\S]*2\. Acesso total: uma regra só/, ENTER);
+  await c.ir(/ACRESCENTAR REGRAS[\s\S]*Todas as operações, exceto/, '2');
   await focar(c, />\s+\[Salvar\]/);
   await c.ir(/Regras acrescentadas\./, ENTER);
   assert.deepEqual(escritas, [['acl_conceder', { papel: 'baixo', permissao: 'todas', alcance: 'qualquer', revisao: 0 }]]);
@@ -1546,7 +1546,7 @@ test('TUI-ACESSO-LOTE: marcar todas também grava uma regra por operação, sem 
   await c.ver(/Marcar todas/);
   await c.ir(/> \[x\] Marcar todas/, SETA_CIMA, SETA_CIMA, ' ');
   await c.ir(/ALCANCE/, ENTER);
-  await c.ir(/ACRESCENTAR REGRAS[\s\S]*PROCESSAMENTOS: 5[\s\S]*LEITURA DE CAMPOS POR VOZ: \d+/, '2');
+  await c.ir(/ACRESCENTAR REGRAS[\s\S]*PROCESSAMENTOS: 5[\s\S]*LEITURA DE CAMPOS POR VOZ: \d+/, '1');
   await focar(c, />\s+\[Salvar\]/);
   await c.teclas(ENTER);
   await ate(() => /Regras acrescentadas\./.test(c.tela()) || !/Gravando|Salvando/.test(c.tela()) && /Regras pendentes/.test(c.tela()), c.tela);
@@ -1573,6 +1573,27 @@ test('TUI-ACESSO-LOTE: retirar todas as regras pede confirmação, e voltar pres
   await c.ir(/RETIRAR TODAS AS REGRAS/, ENTER);
   await c.ir(/Regras retiradas\./, '2');
   assert.deepEqual((await ler('baixo')).regras, []);
+});
+
+test('TUI-ACESSO-LOTE: a retirada em lote deixa as especiais e a fora do catálogo, e a única regra pede confirmação', async (t) => {
+  const regra = (permissao) => ({ permissao, alcance: 'qualquer' });
+  const especiais = ['todas', 'atribuir_perfil_administrador'].map((permissao) => ({
+    permissao, casoDeUso: permissao, descricao: `Especial ${permissao}`, alcances: ['qualquer'], alvo: [] }));
+  const comuns = respostasPadrao.acl_permissoes.permissoes;
+  let regras = ['nivel_canal_mesa', 'mute_envio_mesa', 'todas', 'atribuir_perfil_administrador', 'antiga'].map(regra);
+  const fronteira = fronteiraSimulada({ acl_consultar: () => ({ ...ACL, regras }),
+    acl_permissoes: { estado: 'consultado', permissoes: [...comuns, ...especiais] } });
+  const c = await abrirConcessoes(t, fronteira);
+  await escolher(c, />\s+Retirar regras/);
+  await c.ver(/Marcar todas \(2\)/);
+  assert.equal(c.tela().match(/Marcar o grupo/g)?.length, 1, c.tela());
+  await c.ir(/> \[x\] Marcar todas/, SETA_CIMA, SETA_CIMA, ' ');
+  regras = [regra('mute_envio_mesa')];
+  await c.ir(/Regras retiradas\./, ENTER);
+  assert.deepEqual(fronteira.escritas().map(([, { permissao }]) => permissao), ['nivel_canal_mesa', 'mute_envio_mesa']);
+  await escolher(c, />\s+Silenciar envio/);
+  await c.ir(/RETIRAR TODAS AS REGRAS[\s\S]*> 1\. Voltar sem retirar[\s\S]*2\. Retirar a única regra/, ENTER);
+  assert.equal(fronteira.escritas().length, 2);
 });
 
 test('a tela inicial diz se a mesa tem endereço e se é a simulada, sem abrir conexão', async (t) => {

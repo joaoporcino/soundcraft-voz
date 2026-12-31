@@ -616,6 +616,35 @@ test('TUI-ACESSO-LOTE: marcar todos no seletor deixa o administrador de fora e s
   assert.deepEqual(fronteira.escritas().map(([, dados]) => dados.adicionar), [['violao']]);
 });
 
+test('TUI-ACESSO-LOTE: a lista de pessoas do administrador não oferece marcar todas', async (t) => {
+  const { banco, fronteira, gravar } = await real(t);
+  await gravar('pessoa_cadastrar', { id: 'caio', nome: 'Caio' });
+  await gravar('pessoa_cadastrar', { id: 'duda', nome: 'Duda' });
+  await gravar('papel_cadastrar', { id: 'administrador', nome: 'Administrador', codigo: 'adm' });
+  await gravar('papel_cadastrar', { id: 'cantor', nome: 'Cantor', codigo: 'ca' });
+  const c = await abrir(t, fronteira);
+  await c.ir(/PERFIS E ACESSOS/, '4');
+  await c.ir(/PERFIS[\s\S]*Administrador/, '1');
+  const abrirPessoas = async (perfil) => {
+    await focarLinha(c, new RegExp(`> ${perfil}`));
+    await c.ir(new RegExp(`PERFIL: ${perfil}`), ENTER);
+    await focarLinha(c, />.*(Nenhuma pessoa|PESSOAS)/);
+    await c.ir(/Escolher[\s\S]*\[ \] Caio/, ENTER);
+  };
+  await abrirPessoas('Administrador');
+  assert.doesNotMatch(c.tela(), /Marcar todas/);
+  await c.ir(/PERFIL: Administrador/, ESC);
+  await c.ir(/PERFIS/, ESC);
+  await abrirPessoas('Cantor');
+  assert.match(c.tela(), /Marcar todas/);
+  assert.deepEqual(banco.pessoas.consultarPessoa('caio').papeis, []);
+});
+
+async function focarLinha(c, padrao) {
+  for (let i = 0; i < 40 && !padrao.test(c.tela()); i += 1) await c.ir(/./, SETA_BAIXO);
+  assert.match(c.tela(), padrao);
+}
+
 const abrirPapeisDaAna = async (c) => {
   await abrirAna(c);
   await c.ir(/PAPÉIS DE|PAPÉIS HABITUAIS[\s\S]*\[ \] Violão/, TAB, ENTER);

@@ -13524,6 +13524,8 @@
             { "arquivo": "test/interfaces/tui.test.js", "cenario": "TUI-ACESSO-LOTE: marcar todas oferece acesso total em uma regra e não inclui o administrador" },
             { "arquivo": "test/interfaces/tui.test.js", "cenario": "TUI-ACESSO-LOTE: marcar todas também grava uma regra por operação, sem as permissões especiais" },
             { "arquivo": "test/interfaces/tui.test.js", "cenario": "TUI-ACESSO-LOTE: retirar todas as regras pede confirmação, e voltar preserva as marcas" },
+            { "arquivo": "test/interfaces/tui-fichas.test.js", "cenario": "TUI-ACESSO-LOTE: a lista de pessoas do administrador não oferece marcar todas" },
+            { "arquivo": "test/interfaces/tui.test.js", "cenario": "TUI-ACESSO-LOTE: a retirada em lote deixa as especiais e a fora do catálogo, e a única regra pede confirmação" },
             { "arquivo": "test/interfaces/tui-fichas.test.js", "cenario": "TUI-ACESSO-LOTE: marcar todos no seletor deixa o administrador de fora e some na busca" },
             {
               "arquivo": "test/interfaces/tui.test.js",
