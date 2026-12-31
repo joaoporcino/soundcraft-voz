@@ -6,12 +6,12 @@ import { analisarPerguntaMesa } from "../harness/perguntas-mesa.js";
 import { comporAcessoPessoa } from "./acesso-pessoa.js";
 
 /** Só os métodos que leem: a consulta não recebe como escrever. */
-function portasDeLeitura({ mesaOperacoes, processamentos }) {
+function portasDeLeitura({ mesaOperacoes, processamentos, leituraProcessamentos = processamentos }) {
   return {
     mesa: Object.freeze({ observar: (alvo) => mesaOperacoes.observar(alvo) }),
-    processamentos: processamentos && Object.freeze({
-      observar: (alvo) => processamentos.observar(alvo),
-      observarControles: (pedido) => processamentos.observarControles(pedido),
+    processamentos: leituraProcessamentos && Object.freeze({
+      observar: (alvo) => leituraProcessamentos.observar(alvo),
+      observarControles: (pedido) => leituraProcessamentos.observarControles(pedido),
     }),
   };
 }
@@ -21,8 +21,7 @@ function concessaoDe({ operacao, canal, destino }, mesa) {
   return { operacao, alvo: canal ? { mesa, canal } : { mesa } };
 }
 
-/** `habilitada` é falso fora da simulação: a pergunta é reconhecida e recusada sem ler a mesa. */
-export function criarLeituraMesaVoz({ banco, portas, mesa, habilitada }) {
+export function criarLeituraMesaVoz({ banco, portas, mesa }) {
   const leitura = portasDeLeitura(portas);
 
   return Object.freeze({
@@ -55,10 +54,10 @@ export function criarLeituraMesaVoz({ banco, portas, mesa, habilitada }) {
         permitido,
         vigente: () => permitido() && acesso.acl.revalidar(revisoes),
         motivoDaRecusa: () => fabricaAcesso?.motivoDaRecusa(),
-        consultar: () => (habilitada ? executarOperacaoMesa({
+        consultar: () => executarOperacaoMesa({
           operacao, ator: operador, sinal, acesso: fabricaAcesso(revisoes), ...leitura,
           parametros: { mesa, ...(canal && { canal }), ...(destino && { destino }) },
-        }) : { estado: "indisponivel", motivo: "mesa_fora_da_simulacao" }),
+        }),
       });
     },
   });
