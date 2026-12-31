@@ -82,7 +82,7 @@ Na tela inicial, escolha **Iniciar escuta**. No painel, use as setas para mover 
 
 As escolhas valem para uma escuta só, menos **Mostrar etapas**.
 
-Com a escuta ligada, o menu passa a ter **Mostrar etapas**, **Parar gravação**, quando há áudio sendo gravado, e **Parar escuta**. O resto da tela mostra os pedidos: diga a palavra de aviso e faça o pedido. Aparecem o que foi entendido, cada ação e como terminou, com o nome da pessoa. PgUp e PgDn leem os anteriores; End volta aos mais recentes.
+Com a escuta ligada, o menu passa a ter **Mostrar etapas**, **Parar gravação**, quando há áudio sendo gravado, e **Parar escuta**. O resto da tela mostra os pedidos: diga a palavra de aviso e faça o pedido. Aparecem o que foi entendido, cada ação e como terminou, com o nome da pessoa. Quando a escuta liga ou desliga, use uma seta antes do Enter: assim, uma tecla repetida não para nem religa o microfone. PgUp e PgDn leem os anteriores; End volta aos mais recentes.
 
 Se a escuta não começar, o painel diz o motivo, o que falta preencher e onde. Quando a correção é nas configurações, o menu ganha **Abrir as configurações**.
 

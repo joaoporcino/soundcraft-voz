@@ -12466,9 +12466,13 @@
             { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-AJUSTE-AUDIO: limiar, perfil e filtro valem para uma escuta só" },
             { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-CONFIRMACAO: os eventos voltam só com o desfecho do pedido da mesma via" },
             { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-PAINEL-MENU: abrir não capta, as letras antigas não fazem nada e o menu cabe com a recusa à vista" },
+            { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-PAINEL-MENU: Enter repetido ou atrasado não inicia, não para e não troca a escolha salva" },
+            { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-PAINEL-MENU: seta e Enter que chegam juntos valem pelo item novo" },
+            { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-PAINEL-MENU: os avisos das opções aparecem no leitor de tela e no terminal pequeno" },
+            { "arquivo": "test/interfaces/tui-painel-escuta.test.js", "cenario": "TUI-PAINEL-MENU: gravando e com falha ao salvar, a tela ainda cabe em 40x12" },
             { "arquivo": "test/interfaces/tui-dados-voz.test.js", "cenario": "TUI-VOZ-INICIO: o item abre o painel sem captar, o painel inicia uma vez e para, e a situação mostra escutando e gravando" },
             { "arquivo": "test/interfaces/tui-dados-voz.test.js", "cenario": "TUI-VOZ-ACOMPANHAR: Mostrar etapas salva e as etapas novas deixam de aparecer, sem esconder pedido e desfecho" },
-            { "arquivo": "test/interfaces/voz-pergunta-canal.test.js", "cenario": "VOZ-RESPONDE-DUVIDA: na pergunta o menu some, e o Enter logo depois do número não para a escuta" }
+            { "arquivo": "test/interfaces/voz-pergunta-canal.test.js", "cenario": "VOZ-RESPONDE-DUVIDA: na pergunta o menu some, e o Enter depois do número não para a escuta" }
           ]
         },
         {

@@ -211,7 +211,7 @@ O consentimento de quem usa o microfone não cobre quem está perto. O modo `ses
 
 ### Aviso
 
-Enquanto grava, a tela mostra `GRAVANDO`, o modo, as vias e o tempo restante. Na CLI, a linha aparece ao abrir, a cada mudança e a cada minuto. `voz gravacoes parar`, ou a tecla do painel, encerra o áudio sem encerrar a escuta, inclusive a de outro processo: o pedido de parada fica na pasta e é lido em até 1 s.
+Enquanto grava, a tela mostra `GRAVANDO`, o modo, as vias e o tempo restante. Na CLI, a linha aparece ao abrir, a cada mudança e a cada minuto. `voz gravacoes parar`, ou `Parar gravação` no painel, encerra o áudio sem encerrar a escuta, inclusive a de outro processo: o pedido de parada fica na pasta e é lido em até 1 s.
 
 ### O que é guardado
 

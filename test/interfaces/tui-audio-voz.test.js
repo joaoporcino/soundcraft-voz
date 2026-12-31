@@ -339,7 +339,7 @@ test('TUI-VOZ: painel inicia o residente escolhido, mostra eventos e solicita pa
   await c.ir(/Fim do pedido +falado/, SETA_BAIXO, ENTER);
   await c.ir(/> Iniciar escuta/, SETA_CIMA, SETA_CIMA);
   await c.ir(/Estado: escutando[\s\S]*pedido · ana · concluido/, ENTER);
-  await c.ir(/> Parar escuta/, SETA_BAIXO);
+  await c.ir(/> Parar escuta/, SETA_BAIXO, SETA_BAIXO);
   await c.ir(/Estado: parado/, ENTER);
   assert.deepEqual(pedidos, [['iniciar', { cadastro: true, encerramento: 'explicito' }], ['parar']]);
 });

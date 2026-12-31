@@ -14,8 +14,6 @@ export const FILTROS_DETECTOR_SESSAO = Object.freeze([undefined, "nenhum", "pass
 export const AUDIOS_SESSAO = Object.freeze([undefined, "pedidos", "sessao"]);
 const MINUTOS_DO_PAINEL = 20;
 const MINIMO_DE_EVENTOS = 4;
-/** O Enter dado logo depois do número da resposta não pode acionar o menu que volta à tela. */
-const ESPERA_APOS_RESPOSTA_MS = 1_000;
 const ROTULOS_AUDIO = { pedidos: "só os pedidos", sessao: `sessão, ${MINUTOS_DO_PAINEL} min` };
 const DESCRICOES_AUDIO = {
   pedidos: "Só de quem concordou. Vale para a próxima escuta.",
@@ -83,12 +81,12 @@ function useAcompanhamento(porta) {
   async function alternar() {
     if (!escolhas) return;
     const resposta = await porta.despachar("registro_voz_definir", { revisao: escolhas.revisao, acompanhar: !escolhas.acompanhar });
-    if (!resposta.escolhas) return setAviso("Não foi possível salvar a escolha. Abra o painel de novo.");
+    if (!resposta.escolhas) return setAviso("escolha não salva; abra de novo.");
     setAviso(undefined);
     setEscolhas(resposta.escolhas);
     porta.acompanharVoz?.(resposta.escolhas.acompanhar);
   }
-  return { escolhas, alternar, aviso };
+  return { escolhas, alternar, aviso, esquecerAviso: () => setAviso(undefined) };
 }
 
 /** Nomes das pessoas para os eventos, que só trazem o identificador. */
@@ -127,7 +125,7 @@ export function janelaDeEventos({ linhas, descartadas = 0 }, ancora, { largura, 
 /** Os eventos ficam em memória somente durante a sessão da TUI. */
 export function PainelEscuta({ ativo, voltar, abrir }) {
   const { porta } = useOperacoes();
-  const { escolhas, alternar, aviso } = useAcompanhamento(porta);
+  const { escolhas, alternar, aviso, esquecerAviso } = useAcompanhamento(porta);
   const nomes = useNomesDasPessoas(porta);
   const [audio, setAudio] = useState();
   const [ancora, setAncora] = useState();
@@ -142,8 +140,13 @@ export function PainelEscuta({ ativo, voltar, abrir }) {
   const [cadastro, setCadastro] = useState(false);
   const [falado, setFalado] = useState(false);
   const [emAjustes, setEmAjustes] = useState(false);
-  const [foco, setFoco] = useState();
-  const respondidaEm = useRef();
+  // Na ref também, para seta e Enter que chegam juntos valerem pelo foco novo, e não pelo último desenho.
+  const [foco, setFoco] = useState("iniciar");
+  const focoAtual = useRef("iniciar");
+  const focar = (chave) => {
+    focoAtual.current = chave;
+    setFoco(chave);
+  };
   const pendente = useRef();
   const atual = useRef();
   atual.current = { ativo, linhas, largura, compacto, desafio };
@@ -155,6 +158,8 @@ export function PainelEscuta({ ativo, voltar, abrir }) {
   }), [porta]);
   // As escolhas do painel valem para uma escuta só.
   useEffect(() => {
+    // Escuta já aberta ao entrar: o fim dela não pode deixar o início em foco.
+    if (!["parado", "encerrado"].includes(retrato.estado) && focoAtual.current === "iniciar") focar(undefined);
     if (anterior.current !== retrato.estado && ["parado", "encerrado"].includes(retrato.estado)) {
       for (const voltar of [setAudio, setLimiarDbfs, setPerfilAudio, setFiltroDetector]) voltar(undefined);
       for (const voltar of [setCadastro, setFalado]) voltar(false);
@@ -231,7 +236,7 @@ export function PainelEscuta({ ativo, voltar, abrir }) {
   const ajustado = [limiarDbfs, perfilAudio, filtroDetector].some((valor) => valor !== undefined);
   function iniciar() {
     setAncora(undefined);
-    setFoco(undefined);
+    focar(undefined);
     porta.iniciarVoz({ cadastro, ...(falado && { encerramento: "explicito" }), ...ajustes });
   }
   /** Item que troca um valor na própria linha; `trocar` recebe o sentido. */
@@ -239,7 +244,7 @@ export function PainelEscuta({ ativo, voltar, abrir }) {
   const etapas = opcao("etapas", "Mostrar etapas", escolhas?.acompanhar === false ? "não" : "sim",
     "Cada passo do pedido, com o tempo. A escolha fica salva.", () => void alternar());
   const parar = { chave: "parar", rotulo: "Parar escuta", descricao: "Fecha o microfone. O pedido em curso é interrompido.", acionar: () => {
-    setFoco(undefined);
+    focar(undefined);
     void porta.pararVoz();
   } };
   function itensDoMenu() {
@@ -267,22 +272,25 @@ export function PainelEscuta({ ativo, voltar, abrir }) {
         (passo) => setAudio((atual) => proximaOpcao(AUDIOS_SESSAO, atual, passo))),
       etapas,
       { chave: "ajustes", colunas: ["Ajustes de captação", ajustado ? "alterados" : "padrão"], descricao: "Limiar, tratamento e filtro. Nada altera o sinal da mesa.",
-        acionar: () => { setEmAjustes(true); setFoco(undefined); } },
+        acionar: () => { setEmAjustes(true); focar("limiar"); } },
       ...(abrir ? [{ chave: "dados", rotulo: "Dados da voz", descricao: "O que fica guardado, consentimentos, gravações e limpeza.", acionar: () => abrir("dados-voz") }] : []),
     ];
   }
   function fecharAjustes() {
     setEmAjustes(false);
-    setFoco("ajustes");
+    focar("ajustes");
   }
   const itens = pergunta ? [] : itensDoMenu();
-  // O item em foco pode sair da tela quando a escuta muda de estado: vale o primeiro.
-  const cursor = Math.max(0, itens.findIndex(({ chave }) => chave === foco));
+  // O item em foco sai da tela quando a escuta muda de estado. Nada herda o foco, senão o Enter de parar poderia iniciar.
+  const posicao = (chaveEmFoco) => itens.findIndex(({ chave }) => chave === chaveEmFoco);
+  const cursor = posicao(foco);
   const teclas = compacto ? "Setas/Enter: escolher · Esc: voltar"
     : [pergunta ? "Número: responder" : `Setas: mover · Enter: escolher${emAjustes && parada ? " · ←/→: trocar" : ""}`, parada ? "Esc: voltar" : "Esc: voltar sem parar"].join(" · ");
-  // Sem moldura o menu não mostra as frases dos itens; a do início autoriza a captura e não pode faltar.
-  const cabecalho = [`Estado: ${retrato.estado}`, ...(parada && !moldura && !emAjustes ? [AUTORIZA] : [])].flatMap((linha) => quebrar(linha, largura));
-  const frases = moldura ? Math.max(0, ...itens.map(({ descricao }) => (descricao ? quebrar(`  ${descricao}`, largura).length : 0))) : 0;
+  const cabecalho = quebrar(`Estado: ${retrato.estado}`, largura);
+  // Sem moldura o menu não mostra as frases, e elas trazem avisos: o painel as escreve. No terminal pequeno, o aviso de falha toma o lugar até a próxima seta.
+  const semFrases = compacto && Boolean(aviso);
+  const fraseDe = (item) => (item?.descricao && !semFrases ? quebrar(`  ${item.descricao}`, largura) : []);
+  const frases = Math.max(0, ...itens.map((item) => fraseDe(item).length));
   // Caminho, título, aviso da rolagem e uma linha livre, além da moldura e do que está escrito acima e abaixo dos eventos.
   const livres = linhas - 4 - (moldura ? 2 : 0) - (retrato.gravacao ? 1 : 0) - cabecalho.length - frases
     - quebrar(teclas, colunas).length - (aviso ? quebrar(`AVISO: ${aviso}`, colunas).length : 0);
@@ -296,20 +304,20 @@ export function PainelEscuta({ ativo, voltar, abrir }) {
     if (tecla.escape) return emAjustes && parada ? fecharAjustes() : voltar();
     if (pergunta) {
       if (!/^\d$/.test(entrada)) return undefined;
-      respondidaEm.current = performance.now();
+      focar(undefined);
       return responder(Number(entrada));
     }
     if (tecla.pageUp) return setAncora(janela.mover(-janela.pagina));
     if (tecla.pageDown) return setAncora(janela.mover(janela.pagina));
     if (tecla.end) return setAncora(undefined);
     const passo = passoDeFoco(tecla);
-    // Pelo foco mais recente: setas seguidas não se perdem antes do próximo desenho.
-    if (passo) return setFoco((atual) => itens[mover(Math.max(0, itens.findIndex(({ chave }) => chave === atual)), passo, itens.length)].chave);
-    if (emAjustes && parada && (tecla.leftArrow || tecla.rightArrow)) return itens[cursor].trocar?.(tecla.leftArrow ? -1 : 1);
-    if (!tecla.return) return undefined;
-    const logoAposResponder = performance.now() - (respondidaEm.current ?? -Infinity) < ESPERA_APOS_RESPOSTA_MS;
-    respondidaEm.current = undefined;
-    return logoAposResponder ? undefined : itens[cursor].acionar();
+    const atual = posicao(focoAtual.current);
+    if (passo) {
+      esquecerAviso();
+      return focar(itens[atual < 0 ? (passo > 0 ? 0 : itens.length - 1) : mover(atual, passo, itens.length)].chave);
+    }
+    if (emAjustes && parada && (tecla.leftArrow || tecla.rightArrow)) return itens[atual]?.trocar?.(tecla.leftArrow ? -1 : 1);
+    return tecla.return ? itens[atual]?.acionar() : undefined;
   }, { isActive: ativo });
   const texto = (chave, conteudo, extras) => h(Text, { key: chave, wrap: "truncate-end", ...extras }, conteudo);
   return h(Tela, { teclas, mensagens: [aviso && { tipo: "aviso", texto: aviso }] },
@@ -317,6 +325,7 @@ export function PainelEscuta({ ativo, voltar, abrir }) {
       ...(retrato.gravacao ? [texto("gravando", retrato.gravacao, { bold: true })] : []),
       ...cabecalho.map((linha, i) => texto(`cabecalho-${i}`, linha)),
       ...(itens.length ? [h(Menu, { key: "menu", itens, cursor, linhas: linhasDoMenu })] : []),
+      ...(moldura ? [] : fraseDe(itens[cursor]).map((linha, i) => texto(`frase-${i}`, linha))),
       ...(pergunta ? [
         texto("pergunta", limpar(`Qual ${pergunta.dito}? Pedido de ${nomes.get(pergunta.pessoa) ?? pergunta.pessoa ?? "entrada"}, via ${pergunta.via}.`)),
         ...pergunta.opcoes.map(({ numero, rotulo }) => texto(`opcao-${numero}`, limpar(`${numero} ${rotulo}`))),

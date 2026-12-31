@@ -68,7 +68,7 @@ test("VOZ-RESPONDE-DUVIDA: o painel mostra as opções e devolve o número tecla
   }
 });
 
-test("VOZ-RESPONDE-DUVIDA: na pergunta o menu some, e o Enter logo depois do número não para a escuta", async (t) => {
+test("VOZ-RESPONDE-DUVIDA: na pergunta o menu some, e o Enter depois do número não para a escuta", async (t) => {
   const { app, ate, perguntar, paradas } = await preparar(t);
   await focar({ stdin: app.stdin, tela: () => app.lastFrame() }, "Parar escuta");
   const resposta = perguntar();
@@ -78,10 +78,11 @@ test("VOZ-RESPONDE-DUVIDA: na pergunta o menu some, e o Enter logo depois do nú
   await esperar(20);
   app.stdin.write("2");
   assert.equal(await resposta, 2);
-  await ate(() => app.lastFrame().includes("> Parar escuta"));
+  await ate(() => app.lastFrame().includes("Parar escuta"));
   app.stdin.write("\r");
   await esperar(50);
   assert.equal(paradas.length, 0);
+  await focar({ stdin: app.stdin, tela: () => app.lastFrame() }, "Parar escuta");
   app.stdin.write("\r");
   await ate(() => paradas.length === 1);
 });

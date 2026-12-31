@@ -6,10 +6,13 @@ import { render } from "ink-testing-library";
 import { acionar } from "../fixtures/menu-tui.js";
 import { linhasDoEvento, quebrar } from "../../src/interfaces/tui/escuta-texto.js";
 import { ContextoTela } from "../../src/interfaces/tui/componentes.js";
+import { ContextoTema, criarTema } from "../../src/interfaces/tui/tema.js";
 import { ContextoOperacoes } from "../../src/interfaces/tui/contexto.js";
 import { criarFronteiraTui } from "../../src/interfaces/tui/fronteira.js";
 import { janelaDeEventos, PainelEscuta } from "../../src/interfaces/tui/painel-escuta.js";
 
+const BAIXO = "\x1b[B";
+const ENTER = "\r";
 const PAGINA_ACIMA = "\x1b[5~";
 const DIREITA = "\x1b[C";
 const ESQUERDA = "\x1b[D";
@@ -18,16 +21,22 @@ const FIM = "\x1b[F";
 const ANA = [{ id: "pessoa-1", nome: "Ana Fictícia" }];
 
 /** Painel sobre a fronteira verdadeira; só o residente e o cadastro são falsos. */
-async function montar(t, { linhas = 24, colunas = 80, resultado } = {}) {
+async function montar(t, { linhas = 24, colunas = 80, resultado, linear = false, registro } = {}) {
   const inicios = [];
   const recebidos = [];
   const abertas = [];
+  let encerrar;
   const fachada = {
     listar: () => [{ id: "pessoa_cadastrar", descricao: "Cadastra uma pessoa." }],
     async despachar(_interface, { operacao, parametros }, contexto) {
       if (operacao === "pessoa_listar") {
         contexto.publicar({ estado: "lido", pessoas: ANA });
         return { estado: "executado" };
+      }
+      if (registro && operacao.startsWith("registro_voz_")) {
+        const resposta = registro(operacao, parametros);
+        contexto.publicar(resposta);
+        return { estado: "executado", resultado: resposta };
       }
       if (operacao !== "voz_escutar") return { estado: "indisponivel" };
       inicios.push(contexto);
@@ -37,16 +46,20 @@ async function montar(t, { linhas = 24, colunas = 80, resultado } = {}) {
         return { estado: "executado", resultado };
       }
       contexto.publicar({ tipo: "escutando", palavra: "mesa de som" });
-      await new Promise((resolve) => contexto.sinalAbortar.addEventListener("abort", resolve, { once: true }));
-      contexto.publicar({ estado: "cancelado" });
-      return { estado: "executado", resultado: { estado: "cancelado" } };
+      const fim = await new Promise((resolve) => {
+        encerrar = resolve;
+        contexto.sinalAbortar.addEventListener("abort", () => resolve({ estado: "cancelado" }), { once: true });
+      });
+      contexto.publicar(fim);
+      return { estado: "executado", resultado: fim };
     },
   };
   const porta = criarFronteiraTui({ fachada, ator: { modo: "terminal" }, contexto: {} });
   porta.definirEsperaRender(async () => true);
-  const app = render(h(ContextoOperacoes.Provider, { value: porta },
-    h(ContextoTela.Provider, { value: { caminho: ["Início", "Painel de escuta"], colunas, linhas } },
-      h(PainelEscuta, { ativo: true, voltar() {}, abrir: (tela) => abertas.push(tela) }))));
+  const app = render(h(ContextoTema.Provider, { value: { ...criarTema({ cor: false }), linear } },
+    h(ContextoOperacoes.Provider, { value: porta },
+      h(ContextoTela.Provider, { value: { caminho: ["Início", "Painel de escuta"], colunas, linhas } },
+        h(PainelEscuta, { ativo: true, voltar() {}, abrir: (tela) => abertas.push(tela) })))));
   Object.defineProperty(app.stdout, "columns", { value: colunas, configurable: true });
   t.after(async () => { app.unmount(); await porta.pararVoz(); });
   const tela = () => app.lastFrame() ?? "";
@@ -64,7 +77,7 @@ async function montar(t, { linhas = 24, colunas = 80, resultado } = {}) {
     await ver(padrao);
   }
   await esperar(20);
-  return { porta, item, stdin: app.stdin, inicios, parametros: recebidos, abertas, tela, ver, ir, publicar: (evento) => inicios.at(-1).publicar(evento) };
+  return { porta, item, stdin: app.stdin, encerrar: (fim) => encerrar(fim), inicios, parametros: recebidos, abertas, tela, ver, ir, publicar: (evento) => inicios.at(-1).publicar(evento) };
 }
 
 test("TUI-PAINEL-LEITURA: pedido, ações e resposta da mesa aparecem com nomes e sem códigos", async (t) => {
@@ -242,8 +255,73 @@ test("TUI-PAINEL-MENU: abrir não capta, as letras antigas não fazem nada e o m
     }
     await c.item(/Estado: encerrado/, "Iniciar escuta");
     assert.equal(c.inicios.length, 1);
-    assert.match(c.tela(), /> Iniciar escuta/);
+    assert.doesNotMatch(c.tela(), /^[│\s]*> /m);
     assert.ok(c.tela().split("\n").length < linhas, `${colunas}x${linhas}\n${c.tela()}`);
-    assert.match(c.tela(), /abaixo|acima|Onde:/);
+    assert.match(c.tela(), /Onde: Config/);
   }
+});
+
+test("TUI-PAINEL-MENU: Enter repetido ou atrasado não inicia, não para e não troca a escolha salva", async (t) => {
+  const definicoes = [];
+  const registro = (operacao, parametros) => {
+    if (operacao === "registro_voz_definir") definicoes.push(parametros);
+    return { estado: "lido", escolhas: { revisao: 0, acompanhar: true } };
+  };
+  const c = await montar(t, { registro });
+  await c.item(/Estado: escutando/, "Iniciar escuta");
+  await c.ir(/Estado: escutando/, ENTER, ENTER);
+  assert.deepEqual(definicoes, []);
+
+  // A escuta falha com "Parar escuta" em foco: o Enter que era para parar não religa o microfone.
+  await acionar(c, "Parar escuta", 0);
+  c.encerrar({ estado: "falha", motivo: "falha_execucao" });
+  await c.ver(/Estado: encerrado/);
+  await c.ir(/Estado: encerrado/, ENTER, ENTER);
+  assert.equal(c.inicios.length, 1);
+
+  await c.item(/Estado: escutando/, "Iniciar escuta");
+  await c.item(/Estado: parado/, "Parar escuta", 3);
+  assert.equal(c.inicios.length, 2);
+
+  await c.item(/Estado: escutando/, "Iniciar escuta");
+  await acionar(c, "Mostrar etapas", 0);
+  const resposta = c.inicios[2].apresentarConfirmacao({ via: 2, posicao: 1, operacao: "acl_revogar", parametros: { id: "ana" } }, {});
+  await c.ver(/diga confirmo ou cancelo/);
+  await c.ir(/diga confirmo ou cancelo[\s\S]*acl_revogar/, ENTER);
+  assert.equal((await resposta).vigente(), true);
+});
+
+test("TUI-PAINEL-MENU: seta e Enter que chegam juntos valem pelo item novo", async (t) => {
+  const c = await montar(t);
+  c.stdin.write(BAIXO);
+  c.stdin.write(ENTER);
+  await c.ver(/> O que ouvir +som e cadastros/);
+  assert.equal(c.inicios.length, 0);
+});
+
+test("TUI-PAINEL-MENU: os avisos das opções aparecem no leitor de tela e no terminal pequeno", async (t) => {
+  for (const tamanho of [{ linear: true }, { colunas: 60, linhas: 17 }, { colunas: 40, linhas: 12 }]) {
+    const c = await montar(t, tamanho);
+    await acionar(c, "Gravar áudio", 2);
+    const corrida = () => c.tela().replace(/\s+/g, " ");
+    assert.match(corrida(), /Capta também quem estiver perto\./, c.tela());
+    await acionar(c, "Ajustes de captação");
+    assert.match(corrida(), /também mais ruído\./, c.tela());
+    await acionar(c, "Filtro do detector", 0);
+    assert.match(corrida(), /Experimental; pode atenuar a fala\./, c.tela());
+    assert.ok(c.tela().split("\n").length < (tamanho.linhas ?? 24), c.tela());
+  }
+});
+
+test("TUI-PAINEL-MENU: gravando e com falha ao salvar, a tela ainda cabe em 40x12", async (t) => {
+  const registro = (operacao) => (operacao === "registro_voz_definir" ? { estado: "falha" }
+    : { estado: "lido", escolhas: { revisao: 0, acompanhar: true } });
+  const c = await montar(t, { colunas: 40, linhas: 12, registro });
+  await c.item(/Estado: escutando/, "Iniciar escuta");
+  c.publicar({ tipo: "gravacao", modo: "pedidos", vias: [1] });
+  await c.ver(/GRAVANDO/);
+  await c.item(/AVISO: escolha não salva/, "Mostrar etapas");
+  assert.ok(c.tela().split("\n").length < 12, c.tela());
+  await c.ir(/> Parar gravação/, BAIXO);
+  assert.doesNotMatch(c.tela(), /AVISO/);
 });
