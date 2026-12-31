@@ -2,11 +2,12 @@ import {
   ALVOS_CONTROLE, CONSULTAS_CONTROLE, consultaDoControle, CONTROLES_MESA, GRUPOS_MUTE,
 } from '../../dominio/mesa/controle-mesa.js';
 import { FONTES_MATRIZ } from '../../dominio/mesa/controle-mesa-saidas.js';
+import { CONSULTAR_NIVEL } from '../../dominio/mesa/consulta-nivel.js';
 import { CONSULTAR_PROCESSAMENTOS, PROCESSAMENTOS_CANAL } from '../../dominio/mesa/processamento-canal.js';
 import {
   ajusteNivelValido, AJUSTAR_NIVEL, DEFINIR_MUTE, DESFAZER_AJUSTE, executarOperacaoMesa, MUTE_CONTRIBUICOES,
 } from './executor-operacoes-mesa.js';
-import { ehTerminalLocal } from '../casos-de-uso/acesso/index.js';
+import { atorDeAcessoValido, ehTerminalLocal } from '../casos-de-uso/acesso/index.js';
 
 function parametro(nome, tipo, descricao, extras = {}) {
   return { nome, tipo, descricao, obrigatorio: true, ...extras };
@@ -56,7 +57,8 @@ function operacao(id, caminho, descricao, parametros, harness, regra, portas = [
       ...(harness ? { harness } : {}),
     },
     autorizar: (_solicitacao, contexto) => ehTerminalLocal(contexto?.terminal)
-      || (typeof contexto?.operador === 'string' && contexto.operador.trim() !== ''),
+      || (atorDeAcessoValido(contexto?.operador)
+        && (typeof contexto.operador === 'string' || typeof contexto.fabricaAcesso === 'function')),
     async executar(valores, contexto) {
       if (!portas.some((porta) => contexto[porta]) || typeof contexto.fabricaAcesso !== 'function') {
         return { estado: 'mesa_indisponivel' };
@@ -205,6 +207,8 @@ export function criarCatalogoOperacoesMesa() {
       undefined, { ajuda: 'Informe só um: variacao (diferente de zero) ou valor.' }),
     operacao(DEFINIR_MUTE, ['mesa', 'definir-mute'], 'Silencia ou libera um canal num destino permitido.',
       [MESA, DESTINO, CANAL, MUTE], exposicaoMesa(DEFINIR_MUTE, REFERENCIAS)),
+    operacao(CONSULTAR_NIVEL, ['mesa', 'nivel', 'consultar'], 'Consulta o nível e o mute de um canal na principal ou num AUX.',
+      [MESA, CANAL, DESTINO], undefined, undefined, undefined, { grupo: 'nivel' }),
     operacao(DESFAZER_AJUSTE, ['mesa', 'desfazer'], 'Desfaz o último ajuste genérico observado do operador.',
       [], exposicaoMesa(DESFAZER_AJUSTE), undefined, ['mesaOperacoes', 'processamentos'], { atalho: 'd' }),
     operacao('mute_envio_mesa', ['mesa', 'envio', 'mute'], 'Silencia ou libera o envio de um canal.', [MESA, CANAL, SAIDA, MUTE], undefined, undefined, undefined, undefined, 'envio'),

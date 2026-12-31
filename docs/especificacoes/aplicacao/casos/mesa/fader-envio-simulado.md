@@ -21,6 +21,8 @@ Ajustar um envio (canal para uma saída) por portas injetadas. Nível: básico.
 
 `ator`, `alvo` (`mesa`, `canal`, `saida`), `nivel` (`valor` ou `variacao`, com `unidade`) e `sinal`. Portas: `acesso.permite` e `mesa` (`observar`, `aplicarNivel`).
 
+O ator pode ser uma pessoa identificada ou uma entrada tipada válida entregue pela composição confiável. A forma da identidade não concede acesso: a porta ACL confirma a origem, a política e o alvo antes da leitura e novamente antes da escrita.
+
 ## Fluxo
 
 1. Validar ator, alvo e nível.

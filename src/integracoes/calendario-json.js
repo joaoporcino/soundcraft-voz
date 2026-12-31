@@ -5,10 +5,10 @@
  */
 import { randomUUID } from "node:crypto";
 import {
-  exigirOcorrenciaRemovivel, novaOcorrencia, ocorrenciaAlterada, ocorrenciasNoPeriodo,
+  exigirOcorrenciaRemovivel, instanteLocal, novaOcorrencia, ocorrenciaAlterada, ocorrenciasNoPeriodo,
 } from "../dominio/eventos/ocorrencia.js";
 import {
-  encerrarEventoAtual, encerrarSessaoServico, iniciarSessaoServico, marcarPedido, resolverEventoAtual, selecionarEvento,
+  encerrarEventoAtual, encerrarSessaoServico, expiracaoSelecao, iniciarSessaoServico, marcarPedido, resolverEventoAtual, selecionarEvento,
 } from "../dominio/eventos/resolver-evento-atual.js";
 import { ID_EVENTO_PADRAO, exigirEventoEditavel, temConteudo } from "../dominio/eventos/evento-padrao.js";
 import { registroDaEtapaVigente } from "../dominio/eventos/etapa.js";
@@ -51,6 +51,19 @@ function guardarTrocas(banco, trocas, agora, fuso) {
     observado: { ...estadoDaTroca(resolverEventoAtual(dadosDe(banco), agora, fuso)), em: new Date(agora).toISOString() },
     pendentes: pendentes.slice(-MAXIMO_TROCAS_PENDENTES),
   };
+  banco.revisaoOrigemEvento = incrementar(banco.revisaoOrigemEvento ?? 0);
+}
+
+/** Marcos temporais invalidam um retrato mesmo quando a origem retorna ao padrão entre leituras. */
+function revisaoDaOrigem(banco, agora, fuso) {
+  const dados = dadosDe(banco);
+  const marcos = dados.ocorrencias.flatMap((item) => [
+    instanteLocal(item.inicio, fuso), instanteLocal(item.fim, fuso), Date.parse(item.vigenteDesde),
+  ]);
+  if (dados.selecaoEvento) marcos.push(Date.parse(expiracaoSelecao(dados, fuso)));
+  const passado = marcos.filter((instante) => Number.isFinite(instante) && instante <= agora);
+  return JSON.stringify([banco.revisaoOrigemEvento ?? 0, fuso,
+    passado.reduce((ultimo, instante) => ultimo === null || instante > ultimo ? instante : ultimo, null)]);
 }
 
 /** A etapa trocada não sobrevive à saída do evento dela: ao voltar a ser o atual, vale a passagem de som. */
@@ -99,6 +112,10 @@ export function criarCalendarioJson(ler, alterar, relogio) {
 
   return Object.freeze({
     ler: () => ler((banco) => ({ ...dadosDe(banco), ...momento() })),
+    revisaoOrigem: () => ler((banco) => {
+      const { agora, fuso } = momento();
+      return revisaoDaOrigem(banco, agora, fuso);
+    }),
     /** Portas do adapter de eventos sobre o documento já aberto por ele. */
     eventoAtual(banco) {
       const { agora, fuso } = momento();
@@ -162,7 +179,9 @@ export function criarCalendarioJson(ler, alterar, relogio) {
           if (!pendente) return;
           alterar((banco) => {
             const selecao = marcada(banco);
-            if (selecao) banco.selecaoEvento = selecao;
+            if (selecao && JSON.stringify(banco.selecaoEvento) !== JSON.stringify(selecao)) {
+              banco.selecaoEvento = selecao;
+            }
           });
         },
       });

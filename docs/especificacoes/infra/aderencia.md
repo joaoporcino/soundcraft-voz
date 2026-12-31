@@ -2,7 +2,7 @@
 nome: "Verificação de aderência por mudança"
 resumo: "Relaciona critérios de aceite, código e cenários de teste e permite revisão consultiva com Jev em loopback."
 status: "em_construcao"
-ultima_alteracao: "2026-12-24"
+ultima_alteracao: "2026-12-30"
 links_referencia: ["../../arquitetura.md", "../../estado/README.md", "../interfaces/indice.md", "../integracoes/adapters/jev.md"]
 ---
 
@@ -94,6 +94,20 @@ Nas operações de nível de envio, a composição injeta a sessão de controle,
 
 `npm run aderencia:check -- [--base REV | --ci] [--todos] [--jev-local PORTA] [--json]` executa [verificar-aderencia.js](../../../scripts/verificar-aderencia.js). No modo local, usa o commit de `--base` ou `HEAD` e reúne alterações no índice, na árvore de trabalho e arquivos novos não ignorados. Cada caminho entra uma vez. A lista inclui ambos os caminhos de renomeações e o caminho anterior de exclusões. Os testes usam a árvore de trabalho. `--todos` seleciona todos os critérios registrados e preserva a base escolhida para detectar arquivos alterados. `--help` mostra as opções sem executar Git, testes ou rede.
 
+### Ordem da qualidade completa
+
+`npm run qualidade` executa, nesta ordem, a checagem rápida, o lint, a organização, a suíte Node e a aderência de todos os critérios. A primeira falha interrompe a sequência e seu código de saída é propagado. A suíte vem antes porque costuma acusar uma falha comum em menos tempo. As duas continuam obrigatórias. A suíte executa também os testes sem vínculo e a convivência dos testes de um arquivo. A aderência prova que cada cenário vinculado passa sozinho. Quando a suíte falha, a aderência fica sem executar e sem resumo no CI.
+
+### Execução isolada em paralelo
+
+Cada referência Node inicia um executor próprio, [executar-cenario.js](../../../scripts/executar-cenario.js), que roda somente o cenário nomeado em um processo de teste. O executor carrega apenas o diagnóstico de cenários.
+
+- **Faixas por arquivo:** as referências do mesmo arquivo formam uma faixa e rodam uma por vez, na ordem dos critérios. Faixas de arquivos diferentes rodam ao mesmo tempo, como na suíte. As faixas com mais referências começam antes.
+- **Concorrência:** o padrão é 4. `SOUNDCRAFT_ADERENCIA_CONCORRENCIA` aceita um inteiro de 1 a 8. Outro valor é erro operacional, com código 2, antes de iniciar testes. Com 1, as referências rodam em série na ordem dos critérios. A variável fica fora do ambiente dos cenários.
+- **Resultado:** a ordem do relatório, os estados, as lacunas e os códigos de saída independem da concorrência. O parecer do simulador é pedido depois de todos os cenários.
+- **Prazo:** cada executor tem 120 segundos. O vencimento encerra o executor e seus descendentes e registra `prazo_excedido`.
+- **Interrupção:** SIGINT, SIGTERM, SIGHUP, SIGQUIT no POSIX ou erro do verificador encerram todos os processos iniciados. A falha de um executor encerra os descendentes dele e a rodada continua. No POSIX, cada executor lidera um grupo de processos, encerrado por inteiro. O encerramento forçado do verificador por SIGKILL fica fora dessa garantia no POSIX. No Windows, cada processo Node encerra com ele os filhos diretos não destacados; o que um `cmd.exe` ou outro programa abrir pode sobrar. Um processo que o teste destaque por conta própria fica fora dessa garantia.
+
 ### Revisões por evento no CI
 
 O [workflow](../../../.github/workflows/ci.yml) executa a matriz completa por PR e por push na `main`. Uma atualização cancela a execução anterior da mesma PR. As execuções da `main` usam grupos próprios por execução. O GitHub exige a base atualizada e o check agregado antes do merge.
@@ -153,11 +167,11 @@ O JSON ocupa sozinho o stdout no modo `--json`. O diagnóstico usa arquivo e cen
 
 ### Reutilização de cenários
 
-A rodada informa sistema, versão do Node, revisão, duração total, referências selecionadas, pares distintos de arquivo e cenário, processos iniciados e resultados reutilizados. O padrão executa cada referência Node isoladamente. As provas delegadas ao pytest aparecem nas referências e nos pares, com zero processos Node para essas provas.
+A rodada informa sistema, versão do Node, revisão, duração total, referências selecionadas, pares distintos de arquivo e cenário, executores iniciados, resultados reutilizados e concorrência. O padrão executa cada referência Node isoladamente, inclusive as repetidas. As provas delegadas ao pytest aparecem nas referências e nos pares, com zero processos Node para essas provas.
 
 `--reutilizar-cenarios` é um modo experimental local. Dentro de uma rodada, ele reaproveita somente aprovações do mesmo par de arquivo e nome. Uma referência reutilizada continua no critério e traz `reutilizado: true`. Uma falha impede o reúso do par durante a rodada. A ordem, o diagnóstico e a seleção de critérios continuam visíveis. `--base` permite selecionar a alteração e repetir o cenário de interesse no modo isolado.
 
-Para medir, capture o relatório da execução padrão e o de `npm run --silent aderencia:check -- --todos --reutilizar-cenarios --json` na mesma árvore, revisão e ambiente. `SOUNDCRAFT_RELATORIO_ADERENCIA` grava o relatório em arquivo quando definido. A medição identifica o conteúdo rastreado e os arquivos novos do inventário. Compare os relatórios com `node scripts/comparar-rodadas-aderencia.js ISOLADA.json REUTILIZADA.json`. A comparação recusa árvore alterada, revisão ou escopo incompatível, resultado alterado, pendência ou resultado alternante do mesmo par na rodada isolada. Duração e marca de reúso são desconsideradas na comparação semântica. O CI usa a execução isolada até a comparação no Windows e no Linux e a revisão das instabilidades.
+Para medir, capture o relatório da execução padrão e o de `npm run --silent aderencia:check -- --todos --reutilizar-cenarios --json` na mesma árvore, revisão e ambiente. `SOUNDCRAFT_RELATORIO_ADERENCIA` grava o relatório em arquivo quando definido. A medição identifica o conteúdo rastreado e os arquivos novos do inventário. Compare os relatórios com `node scripts/comparar-rodadas-aderencia.js ISOLADA.json OUTRA.json`. A primeira rodada é isolada. A segunda pode ser reutilizada ou outra isolada, para comparar concorrências diferentes ou repetir a mesma. A comparação recusa árvore alterada, revisão ou escopo incompatível, resultado alterado, pendência ou resultado alternante do mesmo par em uma rodada isolada. Entre duas rodadas isoladas, exige também a mesma quantidade de executores iniciados. Duração, concorrência e marca de reúso são desconsideradas na comparação semântica. O CI usa a execução isolada até a comparação no Windows e no Linux e a revisão das instabilidades.
 
 ### Inventário comparativo de rastreabilidade
 
@@ -191,7 +205,7 @@ Código de saída 0 indica checagem local sem pendências, 1 indica lacuna de ev
     ] },
     { "nome": "estado", "tipo": "enum", "restricoes": "Obrigatório. ok ou pendencias, segundo as checagens locais." },
     { "nome": "erro_operacional", "tipo": "booleano", "restricoes": "Presente e verdadeiro quando há erro operacional do executor em um cenário. O comando retorna 2." },
-    { "nome": "medicao", "tipo": "objeto", "restricoes": "Inclui modo, sistema, versão do Node, SHA do checkout, duração em milissegundos, referências, pares únicos, processos Node iniciados e resultados reutilizados." },
+    { "nome": "medicao", "tipo": "objeto", "restricoes": "Inclui modo, sistema, versão do Node, SHA do checkout, duração em milissegundos, referências, pares únicos, executores Node iniciados, resultados reutilizados e concorrência usada." },
     { "nome": "criterios", "tipo": "lista de objetos", "restricoes": "Obrigatória. Critérios afetados, na ordem do estado do projeto.", "campos": [
       { "nome": "entrega", "tipo": "texto", "restricoes": "Obrigatório. ID da entrega no estado." },
       { "nome": "id", "tipo": "texto", "restricoes": "Obrigatório. ID do critério na entrega." },
@@ -225,6 +239,7 @@ A avaliação local confronta os pareceres de loopback com rótulos fictícios e
 - Detectar código alterado sem vínculo e cenário inexistente. Uma checagem bem-sucedida registra quais testes rodaram. Falha de chamada local não altera o resultado das checagens locais.
 - Em checkout limpo, detectar arquivos já commitados num push de vários commits e no merge de uma pull request. Exercitar criação de referência, commit raiz, renomeação, exclusão, histórico indisponível e checkout divergente com repositórios temporários.
 - Inventariar fontes JS e Python, scripts, testes, fixtures, artefatos e vistas separadamente. Demonstrar remoção do último critério, troca de vínculos com total constante, renomeação com referências corrigidas, referência órfã e alteração isolada de seção. Verificar quais lacunas ficam em diagnóstico e quais causam falha.
+- Executar cenários de arquivos diferentes ao mesmo tempo e os do mesmo arquivo um por vez, com o mesmo relatório da execução em série, salvo tempos e concorrência. Conferir cenário ausente, duplicado, pulado, pendente, com asserção, com prazo vencido, com saída do processo e que só passa acompanhado. Conferir que interrupção, prazo e falha do executor encerram os descendentes.
 - Recusar reposição de tolerância com tamanho constante e aceitar remoção e reordenação. Conferir parse sem execução da base.
 - Exercitar setter direto, chave literal, alias, quadro de protocolo, reexportação e comentário. Verificar `ESCRITA_MESA` nos dois sentidos e distinguir acesso dinâmico.
 - Verificar, com portas simuladas, comando de captura USB, falha de caminho, ordem de autorização do fader e recusa de voz antes de capturar.

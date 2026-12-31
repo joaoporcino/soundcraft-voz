@@ -24,5 +24,7 @@ process.on("message", (mensagem) => {
     parar = iniciarObservacao({ mesa, endereco });
   } catch { process.exit(1); }
 });
+// Ctrl+C chega a todo o console: quem observa decide quando encerrar.
+process.on("SIGINT", () => {});
 process.on("disconnect", () => { void encerrar(); });
 enviar({ tipo: "pronto" });

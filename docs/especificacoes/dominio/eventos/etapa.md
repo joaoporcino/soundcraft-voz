@@ -72,7 +72,7 @@ Devolve também `pessoas`: `{ pessoa: link, nome, papeis: [link], perfis: [link]
 
 ### Operações
 
-As três interfaces usam as operações do catálogo comum. A voz tem somente `evento_etapa_trocar`.
+As três interfaces usam as operações do catálogo comum. Na voz estão expostas `evento_etapa_trocar` e `evento_etapa_criar`; a criação exige evento identificado e foi exercitada em simulação com o banco JSON. Renomeação e exclusão ainda não estão expostas por voz. A etapa criada não pode ser referenciada por outra ação até que o laço preserve sua identidade com o evento, conforme o [contrato de paridade](../../harness-interpretacao.md#paridade-do-catálogo).
 
 | Operação | CLI | Resultado |
 | --- | --- | --- |

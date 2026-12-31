@@ -70,7 +70,10 @@ test("a CLI consulta a instalação, define e limpa o serviço de voz e recusa q
   const { servico } = (await rodar(consultar)).resposta;
   assert.deepEqual(servico.faltam, { escutar: ["modelo"], cadastrar: ["modelo", "limiarSim", "limiarNao"] });
   assert.equal(servico.credencialJev, "presente");
-  assert.deepEqual(servico.efetiva, { transcricao: servico.transcricao, interpretacao: servico.interpretacao });
+  assert.equal(servico.interpretacao.maximoAcoes, 4);
+  assert.deepEqual(servico.efetiva, {
+    transcricao: servico.transcricao, interpretacao: { adapter: "jev", confiancaMinima: 0.3, passo: 1 },
+  });
   assert.equal((await rodar(definir)).resposta.motivo, "conflito_revisao");
   const { configuracoes } = (await rodar(conjunto)).resposta;
   assert.deepEqual(configuracoes.servico, servico);

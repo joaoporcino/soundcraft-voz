@@ -14,12 +14,27 @@ function textoNaoVazio(valor, nome) {
   return valor;
 }
 
+export function validarConector(conector) {
+  objeto(conector, 'conector');
+  const campos = Object.keys(conector);
+  if (campos.length !== 2 || !Object.hasOwn(conector, 'tipo') || !Object.hasOwn(conector, 'genero')) {
+    throw new TypeError('conector deve conter somente tipo e genero');
+  }
+  const tipo = textoNaoVazio(conector.tipo, 'conector.tipo');
+  if (typeof conector.genero !== 'string') throw new TypeError('conector.genero deve ser texto');
+  if (!['macho', 'femea', 'desconhecido'].includes(conector.genero)) {
+    throw new RangeError('conector.genero inválido');
+  }
+  return { tipo, genero: conector.genero };
+}
+
 function validarPorta(porta) {
   objeto(porta, 'porta');
   return {
     codigo: textoNaoVazio(porta.codigo, 'codigo'),
     nome: textoNaoVazio(porta.nome, 'nome'),
     funcaoAudio: validarFuncaoAudio(porta.funcaoAudio),
+    ...(Object.hasOwn(porta, 'conector') ? { conector: validarConector(porta.conector) } : {}),
   };
 }
 

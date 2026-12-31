@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { gerarEntregas, gerarPendencias, gerarPlano, listarCodigoFonte, validarEstado } from '../../scripts/estado.js';
+import { diagnosticarPlanejamento, gerarEntregas, gerarPendencias, gerarPlano, listarCodigoFonte, validarEstado } from '../../scripts/estado.js';
 import { checkDocumentation } from '../../scripts/check-docs.js';
 
 const projeto = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -45,6 +45,32 @@ const ent = (e, id) => e.entregas.find((x) => x.id === id);
 const contem = (erros, trecho) => assert.ok(erros.some((x) => x.includes(trecho)), `esperava erro com "${trecho}", obtido: ${JSON.stringify(erros)}`);
 
 test('fixture mínima válida passa', () => assert.deepEqual(validar(), []));
+
+test('entrega nova exige marco ou justificativa de independência em qualquer andamento', () => {
+  for (const andamento of ['proximo', 'pausado', 'concluido', 'descartado']) {
+    const e = fixture();
+    const nova = { id: 'NOVA', titulo: 'Nova', area: 'infra', nivel: 'proposto', andamento, proximo_passo: 'Revisar' };
+    e.entregas.push(nova);
+    contem(validarEstado(e, opcoes), 'entrega sem marco exige justificativa de independência');
+    nova.justificativa_fora_marco = '  ';
+    contem(validarEstado(e, opcoes), 'entrega sem marco exige justificativa de independência');
+    nova.justificativa_fora_marco = 'Manutenção transversal ao projeto';
+    assert.deepEqual(validarEstado(e, opcoes), []);
+    delete nova.justificativa_fora_marco;
+    e.marcos[0].entregas.push('NOVA');
+    assert.deepEqual(validarEstado(e, opcoes), []);
+  }
+});
+
+test('legado sem marco continua visível e dependência não substitui destinação', () => {
+  const e = fixture();
+  e.entregas.push({ id: 'INFRA-LINT', titulo: 'Legado', area: 'infra', nivel: 'proposto', andamento: 'proximo', proximo_passo: 'Revisar' });
+  assert.deepEqual(validarEstado(e, opcoes), []);
+  assert.match(diagnosticarPlanejamento(e), /legadas sem marco e sem justificativa \(1\).*INFRA-LINT/);
+  e.entregas.push({ id: 'NOVA', titulo: 'Nova', area: 'infra', nivel: 'proposto', andamento: 'proximo', proximo_passo: 'Revisar' });
+  ent(e, 'BASE').depende_de = ['NOVA'];
+  contem(validarEstado(e, opcoes), 'entrega sem marco exige justificativa de independência');
+});
 
 test('planejamento exige próxima ação e justificativa para frente fora do menor marco aberto', () => {
   const e = fixture();
@@ -375,7 +401,7 @@ test('EAP gera nós por documento, agrega entregas únicas e confere somente o b
       testes: [{ arquivo: 'test/a.test.js', cenario: 'encontra o pendente' }],
     }],
   });
-  estado.entregas.push({ id: 'FORA', titulo: 'Descartada', area: 'infra', nivel: 'proposto', andamento: 'descartado', spec: [outro] });
+  estado.entregas.push({ id: 'FORA', titulo: 'Descartada', area: 'infra', nivel: 'proposto', andamento: 'descartado', spec: [outro], justificativa_fora_marco: 'Caso independente para testar a EAP' });
   await mkdir(path.dirname(path.join(raiz, outro)), { recursive: true });
   await writeFile(path.join(raiz, outro), '# Nível\n', 'utf8');
   await writeFile(path.join(raiz, pendente), '# Pendente\r\n', 'utf8');

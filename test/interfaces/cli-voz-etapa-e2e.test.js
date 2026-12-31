@@ -28,6 +28,9 @@ async function preparado(t) {
   c.banco.acesso.conceder({
     papel: "tocador", permissao: "gestao_evento_etapa_trocar", contexto: "ev-voz", escopo: { cadastro: "evento" },
   });
+  for (const permissao of ["ler_etapa_nome", "ler_etapa_evento"]) {
+    c.banco.acesso.conceder({ papel: "tocador", permissao, contexto: "ev-voz", escopo: { alcance: "qualquer" } });
+  }
   const atual = async () => (await consultar(c.documento, ["evento", "etapa", "atual"])).etapa?.id;
   const conteudo = () => readFile(c.documento, "utf8").then(JSON.parse)
     .then(({ cadastros, etapaAtual }) => ({ cadastros, etapaAtual }));
@@ -42,7 +45,7 @@ test("voz troca a etapa pelo nome e o perfil da etapa recusa quem ele não conce
     { frase: "troca para o coral", pessoa: "musico" });
   assert.equal(codigo, 0, JSON.stringify(resultado));
   assert.deepEqual(resultado.acoes.map(({ operacao, resultado: desfecho, referencias }) =>
-    [operacao, desfecho, referencias]), [["evento_etapa_trocar", "concluido", { id: "coral", evento: "ev-voz" }]]);
+    [operacao, desfecho, referencias]), [["evento_etapa_trocar", "concluido", {}]]);
   assert.equal(await c.atual(), "coral");
   // A voz não muda o perfil de etapa: a operação nem é oferecida.
   assert.doesNotMatch(JSON.stringify(corpos), /definir_perfil|passa a valer pelo perfil/);

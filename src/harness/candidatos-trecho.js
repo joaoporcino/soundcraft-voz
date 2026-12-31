@@ -39,3 +39,26 @@ export function gerarCandidatosTrecho(transcricao, {
   }
   return { valido: true, trechos: [...trechos] };
 }
+
+/**
+ * Conserva o recorte atual enquanto ele cabe numa pergunta. Para frases maiores, gera todos os trechos
+ * de até quatro palavras sem truncar. A soma dos bytes dos candidatos é um limite inferior do corpo
+ * que o Jev receberia; acima do limite da composição de voz, nenhuma paginação caberia no transporte.
+ */
+export function gerarCandidatosTrechoPaginados(transcricao) {
+  const normal = gerarCandidatosTrecho(transcricao);
+  if (normal.erro !== "limite") return normal;
+  const palavras = [...transcricao.matchAll(PALAVRA)];
+  const trechos = new Set();
+  let bytes = 0;
+  for (let inicio = 0; inicio < palavras.length; inicio += 1) {
+    for (let fim = inicio; fim < Math.min(palavras.length, inicio + MINIMO_PALAVRAS); fim += 1) {
+      const trecho = transcricao.slice(palavras[inicio].index, palavras[fim].index + palavras[fim][0].length);
+      if (trechos.has(trecho)) continue;
+      bytes += Buffer.byteLength(trecho, "utf8");
+      if (bytes > 65536) return { valido: false, erro: "limite" };
+      trechos.add(trecho);
+    }
+  }
+  return { valido: true, trechos: [...trechos] };
+}

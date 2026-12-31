@@ -56,6 +56,28 @@ async function comDescoberta(banco, entradasComputador, ...argumentos) {
 }
 const descoberta = (resposta) => ({ listar: async () => resposta });
 
+test("ENTRADA-ADMINISTRATIVA: CLI escolhe e revoga via com revisão e preserva a política na recusa", opcoes, async (t) => {
+  const c = preparar(t);
+  c.banco.pessoas.cadastrarPapel({ id: "administrador", codigo: "administrador", nome: "Administrador" });
+  const entrada = (...args) => c.cli(args, {}, "entrada-administrativa");
+  const inicial = (await entrada("consultar")).resultado;
+  assert.deepEqual([inicial.estado, inicial.papel, inicial.entradas], ["lido", null, []]);
+  const definir = (revisao) => entrada("definir", "--dispositivo", "Interface Fictícia", "--api", "Windows WASAPI",
+    "--via", "2", "--papel", "administrador", "--revisao", String(revisao));
+  const salvo = await definir(inicial.revisao);
+  assert.equal(salvo.resultado.estado, "alterada");
+  const documento = c.ler();
+  assert.equal((await definir(inicial.revisao)).resultado.motivo, "conflito_revisao");
+  assert.equal(c.ler(), documento);
+  const atual = (await entrada("consultar")).resultado;
+  assert.deepEqual([atual.papel, atual.entradas], ["administrador",
+    [{ dispositivo: "Interface Fictícia", api: "Windows WASAPI", via: 2 }]]);
+  const removido = await entrada("remover", "--dispositivo", "Interface Fictícia", "--api", "Windows WASAPI",
+    "--via", "2", "--revisao", String(atual.revisao));
+  assert.equal(removido.resultado.estado, "alterada");
+  assert.deepEqual((await entrada("consultar")).resultado.entradas, []);
+});
+
 test("USB-MESA-CADASTRO: CLI preserva o documento antigo, valida a mesa e compartilha a revisão", opcoes, async (t) => {
   const c = preparar(t);
   const antes = c.ler();

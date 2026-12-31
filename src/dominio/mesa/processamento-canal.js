@@ -41,10 +41,12 @@ export const PROCESSAMENTOS_CANAL = Object.freeze({
     'limiar-db': numero('Limiar, em dB.'),
     razao: numero('Razão n:1; informe n.'),
   }),
-  eq: processamento('eq_canal_mesa', 'eq', 'Ajusta o equalizador e o passa-altas de um canal de entrada.', {
+  eq: processamento('eq_canal_mesa', 'eq', 'Ajusta o equalizador, o corte de graves e o corte de agudos de um canal de entrada.', {
     bypass: booleano('true desliga o equalizador, false o liga.'),
-    'hpf-frequencia-hz': numero('Frequência do passa-altas, em Hz.'),
+    'hpf-frequencia-hz': numero('Frequência do passa-altas (corte de graves), em Hz; 20 o desliga.'),
     'hpf-inclinacao-db': numero('Inclinação do passa-altas, em dB por oitava.'),
+    'lpf-frequencia-hz': numero('Frequência do passa-baixas (corte de agudos), em Hz; 22050 o desliga.'),
+    'lpf-inclinacao-db': numero('Inclinação do passa-baixas, em dB por oitava.'),
     ...BANDAS,
   }),
 });

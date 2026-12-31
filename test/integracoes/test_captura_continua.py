@@ -6,6 +6,7 @@ import threading
 import time
 from array import array
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -307,6 +308,51 @@ def test_listagem_informa_taxas_aceitas_e_o_padrao_do_windows_sem_abrir_fluxo():
         ([48000], True), ([48000, 44100], None), ([], None),
     ]
     assert fonte.aberturas == []
+
+
+@pytest.mark.parametrize("resultado", [0, 1, -1])
+def test_asio_windows_inicializa_com_na_thread_da_consulta(monkeypatch, resultado):
+    chamadas = []
+    principal = threading.current_thread()
+
+    def iniciar(_reservado, modo):
+        chamadas.append(("iniciar", threading.current_thread(), modo))
+        return resultado
+
+    com = SimpleNamespace(CoInitializeEx=iniciar,
+                          CoUninitialize=lambda: chamadas.append(("liberar", threading.current_thread())))
+    monkeypatch.setattr(modulo, "sys", SimpleNamespace(platform="win32"))
+    monkeypatch.setattr(modulo.ctypes, "WinDLL", lambda nome: com, raising=False)
+    dispositivo = entrada(1, api="Asio")
+    fonte = FonteDeTaxas([dispositivo], {1: (48000,)})
+    taxas = modulo.consultar_taxas(fonte, dispositivo, 1)
+    thread = chamadas[0][1]
+    assert thread is not principal
+    assert chamadas[0] == ("iniciar", thread, 2)
+    if resultado < 0:
+        assert taxas is None and not fonte.consultas and len(chamadas) == 1
+    else:
+        assert taxas == [48000]
+        assert chamadas[1:] == [("liberar", thread)]
+
+
+def test_asio_libera_com_mesmo_se_consulta_de_formato_falhar(monkeypatch):
+    chamadas = []
+    com = SimpleNamespace(CoInitializeEx=lambda *_: 0, CoUninitialize=lambda: chamadas.append("liberou"))
+    monkeypatch.setattr(modulo, "sys", SimpleNamespace(platform="win32"))
+    monkeypatch.setattr(modulo.ctypes, "WinDLL", lambda _nome: com, raising=False)
+    fonte = SimpleNamespace(aceita=lambda *_: (_ for _ in ()).throw(RuntimeError("driver indisponível")))
+    assert modulo.consultar_taxas(fonte, entrada(1, api="ASIO"), 1) is None
+    assert chamadas == ["liberou"]
+
+
+@pytest.mark.parametrize("api", ["Windows WASAPI", None])
+def test_outra_api_no_windows_nao_inicializa_com(monkeypatch, api):
+    monkeypatch.setattr(modulo, "sys", SimpleNamespace(platform="win32"))
+    monkeypatch.setattr(modulo.ctypes, "WinDLL", lambda _nome: pytest.fail("COM não deve ser chamado"), raising=False)
+    dispositivo = entrada(1, api=api)
+    fonte = FonteDeTaxas([dispositivo], {1: (48000,)})
+    assert modulo.consultar_taxas(fonte, dispositivo, 1) == [48000]
 
 
 def test_driver_sem_resposta_nao_trava_a_listagem(monkeypatch):

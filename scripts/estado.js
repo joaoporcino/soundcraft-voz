@@ -19,6 +19,22 @@ const ID_ENTREGA = /^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*$/;
 const ID_MARCO = /^M\d+$/;
 const ID_PENDENCIA = /^PU-\d+$/;
 
+// Recorte histórico anterior à regra de destinação. Reduzir ao classificar; não ampliar.
+const ENTREGAS_SEM_MARCO_LEGADAS = new Set([
+  'SOUNDCRAFT-CONEXAO', 'SOUNDCRAFT-PONTOS-ENVIO', 'SOUNDCRAFT-MUTE-ENVIO-ADAPTER',
+  'SOUNDCRAFT-PAN', 'SOUNDCRAFT-PROCESSAMENTOS', 'SOUNDCRAFT-FX-PATCH-MATRIZ',
+  'MESA-SIMULADA', 'MESA-FADER-ENVIO-SIMULADO', 'MESA-PREPOS-SIMULADO', 'ACL-CAMPOS',
+  'PERSIST-PESSOAS', 'PERSIST-EQUIPES', 'PERSIST-EQUIPAMENTOS', 'CADASTRO-PESSOAS-EQUIPES',
+  'CADASTRO-EQUIPAMENTOS', 'CADASTRO-EVENTOS', 'DOMINIO-PESSOAS', 'DOMINIO-EQUIPAMENTOS',
+  'DOMINIO-EVENTOS', 'INTERFACE-WEB', 'HARNESS-PROPOSTA-MUTE', 'JEV-RETORNO-EXPERIMENTAL',
+  'INSTALADOR', 'INFRA-GOVERNANCA', 'INFRA-GOVERNANCA-P0', 'INFRA-GOVERNANCA-P1-SKILLS',
+  'INFRA-GOVERNANCA-P1-VALIDACAO', 'INFRA-GOVERNANCA-P2', 'INFRA-GOVERNANCA-P3', 'INFRA-CI',
+  'INFRA-DOCS-CHECK', 'INFRA-HOOK-METAS', 'INFRA-ESTADO', 'INFRA-EAP-DOCS', 'INFRA-ADERENCIA',
+  'INFRA-FRONTEIRAS', 'INFRA-ANCORAS', 'INFRA-SEGURANCA', 'INFRA-LINT', 'PILOTO-DIAG-PEDAL',
+  'PILOTO-CAPTURA-PEDAL', 'PILOTO-MUTE-FALA', 'ORGANIZACAO-APLICACAO', 'SOUNDCRAFT-CONTROLES',
+  'SOUNDCRAFT-CONTROLES-MESA', 'API-LOCAL', 'HOLYRICS-MODULO',
+]);
+
 const CAMPOS_RAIZ = ['formato', 'atualizado_em', 'limite_em_andamento', 'marcos', 'entregas', 'pendencias'];
 const CAMPOS_MARCO = ['id', 'titulo', 'objetivo', 'criterio_saida', 'andamento', 'entregas'];
 const CAMPOS_ENTREGA = ['id', 'titulo', 'area', 'nivel', 'andamento', 'depende_de', 'spec', 'codigo', 'testes', 'rastreabilidade', 'evidencias', 'limitacoes', 'bloqueio', 'criterio_promocao', 'proximo_passo', 'pendencias_usuario', 'dispensa_validacao_real', 'revisao_aderencia', 'justificativa_fora_marco'];
@@ -199,6 +215,9 @@ export function validarEstado(estado, { raiz = process.cwd(), existe, codigoFont
     enumeracao(e, 'area', AREAS, c);
     enumeracao(e, 'nivel', NIVEIS, c);
     enumeracao(e, 'andamento', ANDAMENTOS, c);
+    if (!marcoDaEntrega.has(e.id) && !texto(e.justificativa_fora_marco) && !ENTREGAS_SEM_MARCO_LEGADAS.has(e.id)) {
+      erro(`${c}.justificativa_fora_marco`, 'entrega sem marco exige justificativa de independência');
+    }
     if (e.andamento === 'em_andamento') {
       emAndamento++;
       textoObrig(e, 'proximo_passo', c);
@@ -418,6 +437,10 @@ export function diagnosticarPlanejamento(estado) {
   });
   const resumo = tabela(['Marco', 'Entregas', 'Implementadas', 'Concluídas', 'Liberadas', 'Com rastreabilidade', 'Bloqueadas', 'Critérios aceitos'], linhas);
   const itens = [resumo, 'Implementada indica nível simulado ou superior. As colunas se sobrepõem. O aceite exige revisão das evidências de cada critério.'];
+  const emMarco = new Set(estado.marcos.flatMap((m) => m.entregas ?? []));
+  const legado = estado.entregas.filter((e) => ENTREGAS_SEM_MARCO_LEGADAS.has(e.id)
+    && !emMarco.has(e.id) && !texto(e.justificativa_fora_marco));
+  if (legado.length) itens.push(`Entregas legadas sem marco e sem justificativa (${legado.length}) — ${legado.map((e) => e.id).join(', ')}.`);
   if (atual) {
     const abertas = new Set((estado.pendencias ?? []).filter((p) => p.estado === 'aberta').map((p) => p.id));
     const escopo = (atual.entregas ?? []).map((id) => mapa.get(id)).filter((e) => !['descartado', 'concluido'].includes(e.andamento));

@@ -17,14 +17,20 @@ Comandos completos e entendidos passam pelas validações e pela ACL do executor
 
 ## Loop de interpretação com Jev
 
-Jev é o provedor escolhido para este fluxo. O harness mantém o pedido original, a projeção autorizada do contexto e do catálogo, as ações planejadas e a posição atual. O Jev interpreta a linguagem do pedido, incluindo paráfrases, referências implícitas, negações, condições e a cobertura do plano. O harness coordena rodadas e verifica formato, referências e progresso. A interpretação de texto livre dispensa gramática local de frases e segmentação obrigatória. A política de envio segue a [gestão do contexto](#gestão-do-contexto-e-execução).
+**Decisão de 26/12/2026.** Na voz, o laço não tem teto de ações nem prazo global. O plano cresce até `fim`, dúvida, repetição sem progresso, falha ou cancelamento. Cada rodada recebe as ações planejadas e a posição atual. O preflight continua anterior ao primeiro efeito. O prazo de comunicação e os limites de tamanho do transporte são por chamada. O ensaio de texto conserva seu limite próprio.
+
+**Limite atual da implementação:** retirar o teto do laço não elimina os limites de entrada. No cadastro, trechos podem ser divididos em perguntas paginadas, conforme o [adapter Jev](integracoes/adapters/jev.md). A geração, a projeção e o transporte mantêm limite de bytes, inclusive 64 KiB por chamada. O tratamento de pedidos que ultrapassem esses limites ainda depende de segmentação que preserve contexto e validação integral; o pedido é recusado sem efeito, não truncado.
+
+Durante a execução, o harness separa o que foi feito, recusado, ficou sem confirmação ou não foi tentado. Em 27/12/2026, o usuário autorizou continuar automaticamente após recusa comprovadamente sem efeito quando não houver dependência técnica explícita; referências a ações anteriores são verificadas localmente e as dependentes de posições não concluídas ficam pendentes. Isso não demonstra independência semântica de condições implícitas. Falha de resultado desconhecido, cancelamento, mudança de contexto ou confirmação não obtida interrompem o restante. Não há reenvio. O resultado conserva as posições originais. No laço de som, apenas `negado` comprovadamente anterior ao efeito é elegível para continuação.
+
+Jev é o provedor escolhido para este fluxo. O harness mantém o pedido original, a projeção autorizada do contexto e do catálogo, as ações planejadas e a posição atual. O Jev interpreta a linguagem do pedido, incluindo paráfrases, referências implícitas, negações, condições e a cobertura do plano. O harness coordena rodadas e verifica formato, referências e progresso. A interpretação de texto livre dispensa gramática local de frases e segmentação obrigatória. Na voz, o plano pronto ainda é conferido com o que foi dito em [nível e mute](#nível-e-mute-por-voz), [processamentos](#processamentos-de-canal-por-voz) e [controles](#controles-por-voz). A política de envio segue a [gestão do contexto](#gestão-do-contexto-e-execução).
 
 O catálogo `harness.v1` é a projeção dos registros da aplicação expostos ao harness. Os candidatos a argumentos vêm de consultas autorizadas para a sessão. O adapter traduz os registros e candidatos para o provedor. A integração segue o [critério de aceite das interfaces](interfaces/indice.md#critério-de-aceite-da-integração-com-o-catálogo).
 
 1. **Escolher a próxima ação.** Para o pedido integral e o plano atual, o adapter apresenta os IDs disponíveis no catálogo mais `fim` e `duvida`. Cada ID representa uma operação da aplicação. `fim` indica que o plano já representa tudo o que foi pedido, com ordem, condições e negações respeitadas. `duvida` indica informação ausente, ambiguidade ou pedido que o catálogo e o contexto disponíveis não conseguem representar.
 2. **Resolver os argumentos.** Se Jev escolher uma operação, o adapter apresenta somente perguntas e candidatos aplicáveis àquela ação. A resposta é associada à posição atual e convertida em ação tipada. O harness acrescenta a ação ao plano após as verificações locais e volta à escolha. Uma operação pode ocupar várias posições. Um conjunto de fontes com os mesmos parâmetros pode ocupar uma única posição quando o contrato da operação aceitar múltiplos alvos.
-3. **Concluir ou descartar.** `fim` com plano preenchido encaminha a proposta inteira ao preflight. `fim` com plano vazio encerra sem ação. `duvida`, resposta inválida, perda de vigência, cancelamento, prazo vencido, limite esgotado ou repetição sem progresso encerram sem encaminhar as ações já reunidas. Os limites de rodadas, ações, prazo e custo vêm da configuração do fluxo. `fim` e `duvida` são resultados internos da interpretação, fora do catálogo de operações executáveis.
-4. **Executar a proposta validada.** Depois do preflight, o executor revalida permissões, alvos e revisões aplicáveis antes de cada efeito. Executa na ordem do plano. Recusa, cancelamento, falha ou entrega desconhecida interrompem a fila. Na mesa, entrega desconhecida exige nova leitura e não é reenviada automaticamente. Efeitos já observados permanecem registrados.
+3. **Concluir ou descartar.** `fim` com plano preenchido encaminha a proposta inteira ao preflight. `fim` com plano vazio encerra sem ação. `duvida`, resposta inválida, perda de vigência, cancelamento, prazo vencido, limite esgotado ou repetição sem progresso encerram sem encaminhar as ações já reunidas. Os limites dependem da composição do fluxo. `fim` e `duvida` são resultados internos da interpretação, fora do catálogo de operações executáveis.
+4. **Executar a proposta validada.** Depois do preflight, o executor revalida permissões, alvos e revisões aplicáveis antes de cada efeito. Executa na ordem do plano. Recusa, cancelamento, falha ou entrega desconhecida interrompem a execução. Na mesa, entrega desconhecida exige nova leitura e não é reenviada automaticamente. Efeitos já observados permanecem registrados.
 
 O encerramento do loop depende do julgamento semântico do Jev sobre o plano atual. A checagem local de progresso usa ações tipadas e as posições aceitas. Uma proposta idêntica a ação já planejada, sem evidência que permita distinguir nova ocorrência, encerra por dúvida. A verificação de argumentos e autorização pertence ao contrato da operação e continua obrigatória. No recorte de ajuste absoluto, obter a observação da mesa na sessão de controle antes do efeito.
 
@@ -38,15 +44,28 @@ Todo desfecho `duvida` do laço da mesa sai com `motivo`, um código deste conju
 | `alvo_indefinido` | Canal, saída, efeito, grupo ou fonte não identificados ou fora dos oferecidos, inclusive homônimo e nome de lista sem coincidência única. |
 | `valor_indefinido` | Ajuste sem quantidade e sem passo, valor não dito, incerto ou fora do domínio. |
 | `confianca_baixa` | Resposta abaixo da confiança mínima configurada. |
-| `pedido_ambiguo` | A conferência local do plano não bateu com o texto, ou o provedor repetiu uma ação. É também o motivo de uma dúvida sem causa declarada. |
+| `pedido_ambiguo` | A conferência local do plano não bateu com o texto, a frase tem negação ou condição, ou o provedor repetiu uma ação. É também o motivo de uma dúvida sem causa declarada. |
 | `rotulo_ambiguo` | Dois alvos visíveis com o mesmo rótulo. |
 | `tipo_do_pedido_indefinido` | Com cadastro ligado, não ficou claro se o pedido é de som ou de cadastro. |
+| `pergunta_nao_reconhecida` | A frase é uma [pergunta sobre a mesa](aplicacao/leitura-mesa-voz.md#pergunta-que-não-é-reconhecida) fora das formas aceitas; nada foi lido nem alterado. |
 
 O [cadastro por voz](#cadastros-por-voz) usa os mesmos códigos para a dúvida do intérprete e mantém os [motivos da guarda da frase](#guarda-da-frase-do-cadastro) dele.
 
+### Pergunta do canal
+
+Quem pede "aumenta a voz" com "Voz guia" e "Voz apoio" concedidos pode responder só qual delas, sem repetir o pedido. O [reconhecimento](../../src/harness/alvo-ambiguo.js) é local e ocorre depois da dúvida, quando o motivo é `alvo_indefinido`, `acao_indefinida` ou `confianca_baixa`: o intérprete usa os três diante de um canal ambíguo.
+
+O motivo sozinho não prova que só falta o canal. A prova usa a própria [conferência do nível](#nível-e-mute-por-voz): uma parte dos nomes do cadastro, dita uma única vez, passa a nomear cada canal possível, e a frase inteira precisa ser aceita como exatamente uma ação. Só viram opção os canais que passam nessa prova e têm a operação concedida naquele destino. A pergunta exige de duas a quatro opções.
+
+A escolha não vira plano. O pedido é interpretado de novo com a mesma frase e apenas o canal escolhido entre os oferecidos: o provedor recebe um subconjunto do que já recebeu. O plano dele é conferido como qualquer outro.
+
+**Continuam dúvida comum:** negação, condição, ressalva, conjunto, pergunta, valor indefinido, palavra desconhecida e plano diferente do dito.
+
+**Limites do recorte:** só canal, não a saída; só nível e mute, não controles, processamentos nem cadastro; só uma ação por pedido; "microfone 5" com um "Microfone 1" no cadastro não é perguntado, porque o número pode ser o nome; mais de quatro canais com a mesma parte do nome também não. Falta avaliar com o provedor se ele escolhe com confiança o único canal oferecido; se não, o pedido termina em dúvida.
+
 ### Ações do plano
 
-Cada ação do plano é `{ posicao, operacao_id, parametros }`. O laço confere `parametros` contra a declaração da operação no catálogo: nomes, obrigatoriedade, tipos, enum e limites. Uma referência precisa ser uma das opções oferecidas. A regra entre parâmetros, como a de `ajustar_nivel`, é injetada pela composição, e o preflight e o executor seguem com as próprias conferências. Operação sem parâmetros entra no plano sem rodada de argumentos. A repetição compara a operação e todos os parâmetros. O limite de ações é um parâmetro do laço.
+Cada ação do plano é `{ posicao, operacao_id, parametros }`. O laço confere `parametros` contra a declaração da operação no catálogo: nomes, obrigatoriedade, tipos, enum e limites. Uma referência precisa ser uma das opções oferecidas. A regra entre parâmetros, como a de `ajustar_nivel`, é injetada pela composição, e o preflight e o executor seguem com as próprias conferências. Operação sem parâmetros entra no plano sem rodada de argumentos. A repetição compara a operação e todos os parâmetros. O limite de ações é opcional no laço de texto e ausente no de voz.
 
 ### Primeiro cenário de avaliação
 
@@ -188,7 +207,9 @@ O preflight recebe pedido, catálogo, retrato e resposta comum para validação 
 
 O preflight aceita somente resposta `proposta`; exige os campos documentados do pedido, correlação dos IDs, versão `harness.v1`, retrato com `retrato_id` correspondente e lista de entidades. Para esta fila, uma origem `transcricao` exige `origem_voz` não nula e resolvida no retrato; texto digitado pode ter origem nula. Para esta fila, exige retrato e catálogo `completa_no_escopo`; versões parciais impedem provar cobertura e unicidade dentro do escopo. Valida o catálogo inteiro conforme seus campos estruturais documentados, IDs globais únicos e nomes de parâmetros únicos; exige operação e parâmetros conhecidos, todos os obrigatórios presentes, nenhum parâmetro adicional e tipo estrutural correspondente por ação. Tipos verificáveis são texto, número finito, inteiro, booleano, enum como escalar JSON, objeto, lista e referência local. No recorte experimental proposto para escalares, `null` só é aceito quando `nulo_permitido` for literalmente `true`: presença com `null` satisfaz obrigatoriedade e o valor nulo não é submetido a enum ou limites numéricos; a declaração das demais restrições ainda deve ser válida. Para referência, objeto e lista, `null` é recusado. Todo parâmetro `objeto` ou `lista` do catálogo exige `restricoes.schema` do [subconjunto fechado](#fonte-dos-schemas-de-parâmetros), ou o lote é recusado com `schema_catalogo_invalido`; o valor é conferido contra esse schema. A validação usa a cópia das ações que segue no plano. Valor de parâmetro com `origem: "trecho"` precisa ser um dos [trechos](#declaração-no-harness-e-candidatos-de-trecho) do texto do pedido, gerados com os limites padrão, ou o lote é recusado com `trecho_fora_do_pedido` (`limite_trechos` quando o texto excede o limite). Uma referência também pode ser `{tipo,acao}`, sobre o item de uma [ação anterior](#contexto-local-do-cadastro): posição própria resulta em `referencia_a_propria_acao`, posterior em `referencia_a_acao_posterior`, operação que não cria o tipo em `referencia_a_acao_incompativel`. Uma ação recusada derruba o lote inteiro, portanto nenhuma referência a ela sobrevive. A operação do catálogo pode trazer `cria`, texto não vazio. Referência não nula exige objeto fechado `{tipo,id,escopo}`, tipo esperado e correspondência única no retrato. O resultado válido inclui o plano estrutural e a tabela de resoluções, sem modificar entradas. A aceitação estrutural e semântica não concede autorização nem prova que uma operação concreta suporte valor nulo.
 
-Limite deliberado: nos parâmetros escalares, a função não confere membro de enum, unidade ou faixa numérica; a validação semântica faz essas verificações. O valor de catálogo `confirmacao: "exigida"` permanece apenas um dado estrutural histórico e não faz este preflight pedir aprovação; a decisão vigente é encaminhar pedidos completos ao executor sem confirmação adicional, mantendo ACL e revalidação nesse componente. Assim, aprovação estrutural não comprova validade semântica, autorização, consentimento vigente, capacidade, revisão ou segurança do despacho. A fila simulada continua exigindo sua autorização injetada por ação e não deve ser conectada a efeitos reais.
+Para a verificação da operação criadora, aplica-se também a única exceção direcional de [equipamento consultável](#contexto-local-do-cadastro), restrita a `equipamento_consultar`; fora dela a identidade dos tipos continua obrigatória.
+
+Limite deliberado: nos parâmetros escalares, a função não confere membro de enum, unidade ou faixa numérica; a validação semântica faz essas verificações. O valor de catálogo `confirmacao: "exigida"` permanece apenas um dado estrutural histórico e não faz este preflight pedir aprovação; a política local de confirmação administrativa é aplicada no executor de cadastro. Assim, aprovação estrutural não comprova validade semântica, autorização, consentimento vigente, capacidade, revisão ou segurança do despacho. A fila simulada continua exigindo sua autorização injetada por ação e não deve ser conectada a efeitos reais.
 
 ### Avaliação local de interpretação com frases rotuladas
 
@@ -275,9 +296,45 @@ As operações entram no [catálogo comum](#fonte-dos-schemas-de-parâmetros), c
 - Passo máximo, teto, cota e o passo dos pedidos sem quantidade (PU-28 e PU-29) não têm valor definido e não são aplicados. Sem `variacao` nem `valor` o pedido é recusado. Os limites atuais são a escala e a capacidade informada pela porta.
 - A CLI e o terminal compõem a [porta de nível e mute](integracoes/adapters/soundcraft-ui.md#porta-das-operações-de-nível-e-mute) só sobre a mesa simulada em loopback. Não há porta composta para a mesa física.
 
+### Bateria da conferência local
+
+A [bateria](../../src/harness/avaliar-conferencia.js) passa frases fictícias pelas conferências de nível, mute e processamento, com o plano certo e com cada erro possível dele, um por vez: ação a menos, canal trocado, a mais ou cruzado, retorno trocado, valor, sinal e chave. Frase que deve virar dúvida leva o plano tentador. O resultado lista os planos errados aceitos, que precisam ser zero, e as frases válidas recusadas, que precisam ser só as conhecidas.
+
+Toda frase em que se achar um erro entra nas [frases](../../test/fixtures/frases-conferencia.js) antes da correção. A bateria não mede o Jev, a transcrição, os cadastros nem os demais controles da mesa.
+
+### Nível e mute por voz
+
+Decisão do usuário em 30/12/2026: o plano de `ajustar_nivel`, `definir_mute` e `desfazer_ajuste` só segue quando é igual ao que foi dito. Aceita-se recusar algumas paráfrases para não aplicar um ajuste errado. O Jev continua montando o plano; a [análise local](../../src/harness/valores-nivel.js) apenas confere, antes de qualquer leitura ou escrita.
+
+**O que é conferido.** Todos os efeitos ditos precisam estar no plano, e nenhum outro. A ordem é conferida entre ações do mesmo canal e destino.
+
+| Campo | Regra |
+| --- | --- |
+| Canal | Dito por número ou nome. Nome que serve a dois canais é dúvida, salvo com o número junto ("computador canal 22"). Sem canal na oração, vale o da oração anterior ("o violão está alto, abaixa 5"); sem nenhum, só o único canal oferecido. |
+| Destino | O dito na oração; senão, o dito logo antes ("no retorno da Ana, aumenta 5 no violão") ou o único dito nas orações seguintes ("aumenta o violão e abaixa a voz no meu retorno"); senão, o próprio retorno. Depois de uma oração com outro destino, precisa ser dito de novo. Nome que é canal e destino vale como destino em "retorno da Ana", "para a Ana" e "no da Ana". Quem não tem retorno próprio precisa dizer o destino, salvo quando só há um oferecido. |
+| Sentido | Verbo conhecido, ou "mais" e "menos". "Tira 5" e "tira um pouco" diminuem, "tira o violão" e "deixa o violão sem som" silenciam; "tira o mute" e "deixa a voz com som" liberam. "Coloca a voz que está sem som" é queixa, e fica em dúvida. Sem verbo, "mais violão e menos voz" são dois ajustes. |
+| Quantidade | Exatamente o número dito. "Para 40" é valor final; "em 40" é valor final com "coloca" e variação com "aumenta". Sem número, só o passo configurado (PU-28). Em decibéis é dúvida: o nível é em pontos. |
+
+"Coloca a Ana em 55 e o violão em 48" tem duas orações com o mesmo verbo. "Aumenta o violão e a voz em 5" aplica 5 aos dois.
+
+**Vocabulário fechado.** Toda palavra das orações de nível e mute precisa ser conhecida: verbo, alvo cadastrado, quantidade ou ligação. A que sobra é dúvida, porque pode ser um canal, um destino, uma correção ou uma desistência ("no retorno da Maria", "quer dizer", "esquece"). A descrição do estado e o que vem depois de "porque" e "que" não pedem nada, mas a dúvida também vale quando citam alvo não reconhecido ou juntam outra oração. Num pedido misto, a ação de nível ou mute dita e ausente do plano também é dúvida.
+
+**Recusa por dúvida, sem efeito:**
+
+- nome solto que pode ser o chamamento de alguém ("Lucas, aumenta 5 no violão");
+- negação ("não aumenta o violão"), condição ("se a voz estiver baixa, aumenta") e ressalva ("menos no meu retorno", "aumenta o violão menos a voz");
+- conjunto ("silencia tudo", "todos menos a voz");
+- sujeito antes do verbo em mais de uma oração ("o violão abaixa 5 e a voz aumenta 3");
+- sentido sem verbo conhecido, canal não reconhecido ou dois números para o mesmo alvo;
+- `desfazer_ajuste` sem um pedido de desfazer na frase, ou desfazer dito e ausente do plano.
+
+Orações de processamento e de controle ficam com as conferências delas. **Limite:** as formas não foram avaliadas com fala real, e a frase transcrita errado para outro nome cadastrado continua passando.
+
+- `NIVEL-MUTE-CONFERIDO`: plano com canal, destino, sentido ou quantidade diferente do dito, ação a mais ou a menos, frase negada, condicional ou com ressalva resultam em `duvida`, sem leitura nem escrita na mesa simulada; o plano igual ao dito chega à mesa.
+
 ### Processamentos de canal por voz
 
-Pedido do usuário em 23/12/2026: a voz segue a CLI e o terminal. Os [processamentos de canal](aplicacao/executor-operacoes.md#processamentos-de-canal) `gate_canal_mesa`, `compressor_canal_mesa`, `deesser_canal_mesa` e `eq_canal_mesa` são os mesmos registros do catálogo comum, com a exposição `harness` declarada: mesmo ID, parâmetros, executor, permissão e regras de unidade, faixa e passo. `canal` é uma referência `modelo.canal`, `mesa` é preenchida localmente e não há `destino`. `processamentos_canal_mesa` é consulta e fica fora enquanto não houver resposta a quem falou. Master e barramentos ficam fora.
+Pedido do usuário em 23/12/2026: a voz segue a CLI e o terminal. Os [processamentos de canal](aplicacao/executor-operacoes.md#processamentos-de-canal) `gate_canal_mesa`, `compressor_canal_mesa`, `deesser_canal_mesa` e `eq_canal_mesa` são os mesmos registros do catálogo comum, com a exposição `harness` declarada: mesmo ID, parâmetros, executor, permissão e regras de unidade, faixa e passo. `canal` é uma referência `modelo.canal`, `mesa` é preenchida localmente e não há `destino`. `processamentos_canal_mesa` é consulta e fica fora do intérprete: a pergunta segue a [leitura da mesa por voz](aplicacao/leitura-mesa-voz.md). Master e barramentos ficam fora.
 
 **Ativação.** As operações só existem onde a composição recebe a porta de processamentos: sem ela, a projeção e a fila não mudam, assim como o retorno por texto. Hoje só o [pedido de voz pelo laço](aplicacao/casos/voz/executar-pedido-pelo-laco.md) a recebe, com a [montagem](../../src/composicao/processamentos.js) que só abre mesa em loopback.
 
@@ -288,10 +345,11 @@ Pedido do usuário em 23/12/2026: a voz segue a CLI e o terminal. Os [processame
 | Fala | Campo e valor |
 | --- | --- |
 | "limiar de menos 40 dB" | `limiar-db` = -40 |
-| "atenuação", "ganho" e "inclinação" com dB, ou "dB por oitava" | `atenuacao-db`, ganho e `hpf-inclinacao-db` |
+| "atenuação", "ganho" e "inclinação" com dB, ou "dB por oitava" | `atenuacao-db`, ganho e a inclinação do filtro citado; sem filtro citado, incerto |
 | "ataque", "retenção" ou "liberação" com ms ou segundos | `ataque-ms`, `retencao-ms`, `liberacao-ms` |
 | "razão 4 para 1" | `razao` = 4 |
-| "passa-altas em 100 hertz" | `hpf-frequencia-hz` = 100 |
+| "passa-altas em 100 hertz", "low cut em 100 hertz", "corta os graves em (ou abaixo de) 100 hertz" | `hpf-frequencia-hz` = 100 |
+| "passa-baixas em 8 quilohertz", "high cut em 8 quilohertz", "corta os agudos em (ou acima de) 8 quilohertz" | `lpf-frequencia-hz` = 8000 |
 | "400 hertz na banda 2", "Q 2 na banda 2" | `banda2-frequencia-hz`, `banda2-q` |
 | "corta 3 dB na banda 2", "reforça 3 dB na banda 2" | `banda2-ganho-db` = -3 ou 3, valor absoluto do ganho da banda |
 | "liga", "ativa" ou "deixa ... ligado"; "desliga", "desativa" ou "... desligado" | `bypass` falso; verdadeiro (no de-esser, `ativo` verdadeiro; falso) |
@@ -299,13 +357,35 @@ Pedido do usuário em 23/12/2026: a voz segue a CLI e o terminal. Os [processame
 | "tira", "desliga", "desativa" ou "remove o bypass", "sai do bypass", "sem bypass" | `bypass` falso (no de-esser, `ativo` verdadeiro) |
 | "joelho suave" ou "joelho duro"; "desliga", "tira" ou "sem joelho suave" | `joelho-suave` verdadeiro ou falso; falso |
 
-A polaridade de uma chave só vem de uma forma reconhecida. Fala com bypass, joelho ou estado ("desligado") fora dessas formas é incerta, assim como desligar o passa-altas ou uma banda, que não têm chave própria.
+A polaridade de uma chave só vem de uma forma reconhecida. Fala com bypass, joelho ou estado ("desligado") fora dessas formas é incerta, assim como desligar um filtro ou uma banda, que não têm chave própria. O filtro se desliga pelo extremo: passa-altas em 20 Hz e passa-baixas em 22050 Hz.
+
+#### Canal de cada processamento
+
+Com mais de um canal na fala, cada valor e cada chave do plano precisa estar no [canal do trecho que o pediu](../../src/harness/canais-por-trecho.js), e todo canal pedido precisa estar no plano. O canal é o dito no trecho; sem ele, o anterior; sem anterior, o seguinte.
+
+- "Desliga o compressor do violão e corta os graves da voz em 100 hertz" só aceita o compressor no violão e o corte na voz.
+- "Desliga o compressor do violão e da voz" exige os dois.
+- "O violão está alto, desliga o compressor" é do violão quando a fala não cita outro canal nem outro nome.
+- Dois canais com valores diferentes no mesmo trecho, como "limiar do gate do violão em menos 40 e do bumbo em menos 30", e "...do violão e na voz, desliga o compressor" são dúvida.
+- O trecho do ajuste só pode ter palavras conhecidas, também com um canal só. "Desliga o compressor menos no violão", "se o violão estiver alto" e "da entrada", sem dizer de qual canal, são dúvida. "Desliga o compressor da voz, o violão está bom" é dúvida; numa frase à parte, o comentário não soma o canal dele.
+- Canal dito e não concedido, ou nome que não está no cadastro ("o compressor da guitarra", "na guitarra, desliga...", "do violão e guitarra"), recusa o plano: o ajuste dele não passa para o outro canal.
+- Fora dos pedidos, só passam o canal sozinho, a descrição ("o violão está bom"), o agradecimento e o chamado antes de um pedido que diz o próprio canal ("Bia, desliga o compressor do violão"). "A voz também" soma a voz ao último pedido. "Faz o mesmo na voz" e "errei, voz" são dúvida.
+- O mesmo campo duas vezes no mesmo canal recusa o plano.
+
+#### Cortes de graves e de agudos
+
+A [leitura](../../src/harness/valores-corte.js) é fechada, como a de nível: cada filtro fica com o próprio canal e os próprios valores, e o plano precisa ser igual a isso. Toda palavra ao lado do filtro precisa ser conhecida.
+
+- O canal é o dito junto do filtro; sem ele, o dito antes ou, se não houver, o dito depois. "Corta os graves do violão e da voz" exige os dois canais, e "...do violão em 100 hertz e da voz em 200 hertz" dá a cada um o seu valor. "...em 100 hertz e na voz, desliga o compressor" não diz se a voz entra no corte, e é dúvida.
+- Pedido ao lado do corte sem ação correspondente no plano, como "...e silencia", recusa o plano inteiro.
+- "Liga o corte de graves em 100 hertz" vale, porque diz o valor. "Desliga", "remove", "cancela", "desfaz" ou "para o corte" é dúvida.
+- Também são dúvida: corte sem frequência nem inclinação, com decibéis ou com banda; sentido trocado ("graves acima de 100 hertz", "agudos até 8 quilohertz"); uma só frequência para os dois filtros; negação, condição, ressalva ("menos no violão"), conjunto, descrição ("está em 100 hertz") e pergunta que não comece como pedido ("pode cortar...?").
 
 O número precisa da unidade (dB, Hz ou kHz, ms ou segundos), salvo razão e Q. Sem palavra que indique o campo, só vale quando a unidade serve a um único campo dos processamentos citados.
 
 **Conferência local do plano**, antes de qualquer leitura ou escrita. Ela vale quando o plano tem um processamento ou a fala cita um processamento, um de seus valores ou o timbre (grave, médio ou agudo), mesmo para quem não tem a permissão. Resulta em `duvida`, sem escrita, se:
 
-- o timbre foi citado e nenhuma ação é um processamento;
+- o timbre foi citado e nenhuma ação é um processamento, ou sobra timbre além do corte pedido;
 - o processamento de uma ação não foi citado, ou um processamento citado ficou sem ação (assim "desliga o compressor" não vira mute);
 - o canal de uma ação não foi dito por número ou nome, ou um "canal N" dito ficou sem ação;
 - um valor dito ficou sem uso, sobrou número que não é a quantidade de um ajuste de nível do plano, ou um campo não veio de um valor dito;
@@ -313,11 +393,11 @@ O número precisa da unidade (dB, Hz ou kHz, ms ou segundos), salvo razão e Q. 
 
 **Efeito.** Cada ação passa por preflight, semântica e fila, com a porta de processamentos. Faixa, passo e revisão são conferidos pelo caso de uso na vez de cada ação: a recusa de uma ação posterior conserva as anteriores. Perda de confirmação é `resultado_desconhecido`, sem reenvio. Ação com os valores já na mesa retorna `sem_alteracao` e a fila segue; o pedido só retorna `sem_alteracao` se todas retornarem. `desfazer_ajuste` alcança o último ajuste do mesmo operador na sessão do laço; a fala "desfaz" não deve nomear o processamento.
 
-**Limites.** A associação entre dois valores do mesmo campo e dois canais é escolha do modelo, como nos demais argumentos. Nenhuma fala real, mesa física ou provedor foi avaliado.
+**Limites.** Nenhuma fala real, mesa física ou provedor foi avaliado.
 
 ### Controles por voz
 
-Pedido do usuário em 24/12/2026: os [controles de canal, envio, efeito e grupo de mute](aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute) ficam disponíveis também à voz. Os 16 ajustes são os mesmos registros do catálogo comum, com a exposição `harness`: mesmo ID, parâmetros, executor e permissão. `canal` é referência `modelo.canal`, `saida` é referência `modelo.saida_digital`, `efeito` vai de `fx-1` a `fx-4` e `mesa` é preenchida localmente. As consultas ficam fora enquanto não houver resposta a quem falou.
+Pedido do usuário em 24/12/2026: os [controles de canal, envio, efeito e grupo de mute](aplicacao/executor-operacoes.md#controles-de-canal-envio-efeito-e-grupo-de-mute) ficam disponíveis também à voz. Os 16 ajustes são os mesmos registros do catálogo comum, com a exposição `harness`: mesmo ID, parâmetros, executor e permissão. `canal` é referência `modelo.canal`, `saida` é referência `modelo.saida_digital`, `efeito` vai de `fx-1` a `fx-4` e `mesa` é preenchida localmente. As consultas ficam fora do intérprete e seguem a [leitura da mesa por voz](aplicacao/leitura-mesa-voz.md).
 
 **Ativação.** Como nos processamentos, e somente quando a porta composta também lê os controles. Hoje, o [pedido de voz pelo laço](aplicacao/casos/voz/executar-pedido-pelo-laco.md), na CLI com `retorno testar-voz --laco true`, em loopback.
 
@@ -500,7 +580,7 @@ A filtragem da projeção não substitui a revalidação: o executor avalia cada
 - `consultar` é chamada uma única vez por rodada e devolve `{ resposta, medicao? }`. Não há nova tentativa. Falha vira `falha`, e resposta que `validar` não aceita vira `resposta_invalida`.
 - O sucesso é `{ estado: "interpretado", resultado, uso }`, em que `resultado` é a tradução local: `operacao`, `fim`, `duvida` ou `argumentos`.
 - Cada chamada iniciada produz o mesmo [registro de uso](#registro-de-uso-e-custo), com `retrato_id` nulo, porque a projeção pela ACL não tem identificador de retrato. Falha ao registrar retorna `falha_registro`, sem resultado.
-- `prazoMs` vale por rodada. O prazo do pedido inteiro é o `signal` do chamador. Prazo, custo, máximo de ações e confiança não têm valor definido (PU-30).
+- `prazoMs` vale por rodada. O sinal do chamador permite cancelar. Na voz não há limite de ações nem de duração total. Custo e confiança seguem na PU-30.
 
 `criarEtapasInterpretacao(porta, { selecao, consentimentoId, pedidoId, contexto, signal? })` liga a porta ao [laço](#ações-do-plano). Devolve `dados` (`catalogo` e `opcoes`, os IDs opacos) e `etapas` (`escolher` e `resolver`). A `mesa` de `contexto.mapa` é acrescentada localmente aos argumentos e retirada do plano enviado. O preflight, a tradução dos IDs opacos e o executor continuam com o chamador. A composição do teste de voz compõe a porta no [pedido de voz pelo laço](aplicacao/casos/voz/executar-pedido-pelo-laco.md), somente com mesa e transporte simulados; nenhum argumento de CLI o seleciona.
 
@@ -536,11 +616,25 @@ Cada operação exposta declara `exposicao.harness` com `escopo: "cadastro"`, `e
 | Onda | Operações | Observações |
 | --- | --- | --- |
 | 1: o pedido do usuário | `pessoa_cadastrar`, `equipamento_cadastrar`, `vinculo_entrada_definir`, `evento_criar`, `evento_adicionar_participante`, `evento_adicionar_equipamento`, `evento_selecionar`, `evento_etapa_trocar` | `tipo` do equipamento é escolha entre os tipos do cadastro e a lista inicial (microfone, instrumento, fone, mesa). Porta e função de áudio são locais para microfone e instrumento. O [nome do evento](dominio/eventos/evento.md#nome-do-evento) é o trecho dito, e o `id` é derivado dele. |
-| 2: manutenção | `pessoa_atualizar`, `pessoa_inativar`, `pessoa_reativar`, `pessoa_associar_papel`, `pessoa_remover_papel`, `pessoa_associar_equipamento`, `pessoa_remover_equipamento`, `equipamento_atualizar`, `equipamento_atualizar_porta`, `equipamento_inativar`, `equipamento_reativar`, `vinculo_entrada_remover`, `vinculo_retorno_definir`, `vinculo_retorno_remover`, `papel_cadastrar`, `papel_atualizar`, `evento_atualizar`, `equipe_criar`, `equipe_atualizar`, `equipe_adicionar_integrante`, `equipe_remover_integrante`, `evento_remover_participante`, `evento_remover_equipamento`, `evento_etapa_criar`, `evento_etapa_renomear` | Mesmas regras da CLI, incluindo a proteção do papel administrador e do último administrador. |
-| 3: depois da PU-35 | `papel_excluir`, `equipe_excluir`, `evento_excluir`, `evento_etapa_excluir`, `acl_conceder`, `acl_revogar` | Exclusão não tem volta, e um erro de transcrição troca o alvo. A ACL exige administrador do evento e continua recusando o papel administrador. |
-| Quando houver canal de resposta | `*_consultar`, `*_listar`, `evento_atual`, `patch_mesa_consultar`, `conexao_mesa_consultar`, `vinculo_entrada_consultar`, `vinculo_retorno_consultar`, `acl_consultar`, consulta ao histórico | Sem resposta audível, a consulta não entrega nada a quem falou. Os candidatos das outras operações são consultados localmente, fora do catálogo. |
+| 2: manutenção | `pessoa_atualizar`, `pessoa_inativar`, `pessoa_reativar`, `pessoa_associar_papel`, `pessoa_remover_papel`, `pessoa_associar_equipamento`, `pessoa_remover_equipamento`, `equipamento_atualizar`, `equipamento_inativar`, `equipamento_reativar`, `vinculo_entrada_remover`, `vinculo_retorno_definir`, `vinculo_retorno_remover`, `papel_atualizar`, `evento_atualizar`, `equipe_criar`, `equipe_atualizar`, `equipe_adicionar_integrante`, `equipe_remover_integrante`, `evento_remover_participante`, `evento_remover_equipamento`, `evento_etapa_criar`, `evento_etapa_renomear` | Mesmas regras da CLI, incluindo a proteção do papel administrador e do último administrador. A edição de portas ainda não é exposta por voz; `papel_cadastrar` tem declaração, mas está bloqueado. |
+| 3: administração | `equipe_excluir`, `acl_conceder`, `acl_revogar` | Exigem confirmação individual e as concessões da ACL. Gestão de ACL por voz aceita somente o evento atual e o alcance `qualquer`. `papel_excluir` e `evento_excluir` estão declarados, mas bloqueados; `evento_etapa_excluir` ainda não é exposto. |
+| Consultas | Consultas e listagens básicas de pessoa, equipamento, evento, equipe e papel, e as [consultas de relações](#consultas-de-relações-por-voz) | Retornam somente os campos autorizados. Patch, conexão de rede, configurações, ACL, histórico e detalhe de uma etapa ficam na CLI e no terminal. As leituras da mesa seguem [contrato próprio](aplicacao/leitura-mesa-voz.md), fora do intérprete. |
 
 As operações de mesa da CLI ficam cobertas por `ajustar_nivel`, `definir_mute` e `desfazer_ajuste`. `nivel_envio` e `mute_contribuicoes_mesa`, hoje expostas, saem conforme as operações genéricas.
+
+A conexão externa de portas por voz está em implementação. O primeiro recorte, suas permissões de leitura, confirmação e conferência local de cada par estão descritos na [proposta da ação](aplicacao/casos/voz/executar-acao-cadastro.md#conexão-entre-portas-por-voz--proposta); a expansão de intervalos e o cadastro de amplificadores e medusas com múltiplas portas continuam pendentes.
+
+**Etapas por voz — contrato da próxima implementação.** `evento_etapa_criar`, `evento_etapa_renomear` e `evento_etapa_excluir` reutilizam as operações e regras de revisão da CLI. A etapa é identificada pelo par `(evento, etapa)`: nomes iguais em eventos diferentes não são intercambiáveis. O pedido identifica um evento, que a aplicação resolve entre candidatos autorizados. No recorte inicial, evento não informado resulta em dúvida ou recusa, inclusive quando existe evento atual: não é possível comprovar que uma referência omitida pelo intérprete não foi dita. Para renomear ou excluir, oferece somente etapas cujo nome e evento possam ser projetados conforme a ACL, identifica o evento no rótulo e mantém sua identidade no escopo local da referência. A aplicação confere o par escolhido antes do efeito; ambiguidade, referência de outro evento, ausência de acesso ou mudança do evento resulta em recusa sem escrita. O intérprete escolhe apenas candidatos apresentados e trechos da fala; identificadores novos, encarnação e revisão são resolvidos localmente. O preflight e o despacho verificam ACL, origem, identidade do evento e revisão novamente. A exclusão exige confirmação explícita da própria ação na via prevista; confirmação ausente, de outra via ou desatualizada não produz efeito. Conflito ou resultado desconhecido não é reenviado automaticamente. O escopo inicial não expõe leitura de etapas ou dados não autorizados ao intérprete nem à resposta.
+
+Para renomear, a identificação inicial é deliberadamente restrita: antes da primeira palavra `para` ou `como`, a frase deve mencionar `evento` seguido do nome completo do evento e `etapa` seguido do nome completo da etapa, em qualquer ordem. O delimitador é obrigatório. Os trechos têm de ser distintos; nomes normalizados iguais não são resolvidos automaticamente. O nome novo depois do delimitador não identifica a etapa anterior. Exemplo: “no evento Culto especial renomeie a etapa Ensaio para Louvor”; sem ambas as menções, não oferecer a etapa nem escrever. O filtro é local, usa apenas nomes autorizados e os componentes não são enviados como metadados ao intérprete.
+
+A fronteira após o nome também é explícita: o nome do evento termina antes de `renomeie` ou `renomear` ou imediatamente antes do delimitador; o nome da etapa termina antes de `do evento`, `no evento` ou imediatamente antes do delimitador. Não se interpreta um prefixo de nome como se fosse o nome completo. Nomes que contêm o primeiro delimitador ou não se encaixam nessa forma são recusados neste recorte.
+
+O novo nome deve coincidir integralmente com o trecho logo após o delimitador, até o fim da frase ou até uma vírgula ou ponto e vírgula que separe o próximo pedido. A comparação ignora diferenças de acentos, maiúsculas e sequência de espaços. A aplicação valida essa correspondência localmente antes do despacho; um trecho anterior, um prefixo do nome novo ou uma divisão ambígua é recusado. Para este recorte, comandos posteriores devem ser separados por vírgula ou ponto e vírgula; nomes com esses separadores não são aceitos por voz.
+
+**Estado observado:** o catálogo expõe `evento_etapa_trocar`; criar e renomear estão em implementação e ainda aguardam validação completa da revisão atual. Excluir ainda não está exposto. A etapa criada não é oferecida como referência a ações seguintes: o laço ainda não preserva o evento junto ao ID, e a reutilização poderia atuar em etapa homônima de outro evento. A implementação deve associar candidatos ao evento resolvido, obter revisão e encarnação sem fornecê-las ao intérprete e cobrir sucesso, homônimos em eventos distintos, recusa por ACL, confirmação ausente ou de outra via e conflito de revisão, verificando a ausência de escrita nas recusas.
+
+O recorte de criação foi exercitado no banco JSON. O banco SQLite experimental não compõe atualmente todas as portas exigidas pelo laço de cadastro, incluindo vínculos de entrada e retorno; a tentativa integrada parou antes do despacho. A revalidação dentro da transação SQLite também exige examinar a compatibilidade com leituras transacionais aninhadas antes de declarar suporte. Os logs locais preservam as primeiras tentativas; não há evidência de criação por voz nesse adapter.
 
 Ficam fora da voz, por proposta sujeita à PU-35:
 
@@ -548,7 +642,6 @@ Ficam fora da voz, por proposta sujeita à PU-35:
 | --- | --- |
 | Recuperação do administrador | É do instalador e não está no catálogo da CLI. Por voz seria autoconcessão. |
 | Concessões do papel administrador e permissões administrativas, de histórico e restauração | O catálogo já as recusa em qualquer interface. |
-| `conexao_mesa_salvar` | Endereço ditado desconecta a mesa e não há como conferir a grafia. |
 | Confirmação do patch observado | Exige revisar as diferenças na tela, na mesma sessão. |
 | Comandos do piloto: configuração, simulações, testes, comissionamento, sessões, transcrição de arquivo e troca de etapa simulada | Ferramentas de ensaio, com caminhos de arquivo e autorizações explícitas por invocação. |
 | Edição do levantamento (`instalacao registrar`, `porta`, `fonte` e `retorno`) e `ensaio`/`retorno escolher` | Levantamento por arquivo e cadastro provisório do piloto. O vínculo de entrada e os cadastros comuns cobrem o uso por voz. |
@@ -581,6 +674,8 @@ No `harness.v1`, o parâmetro projetado leva a origem em `restricoes.origem` (`r
 
 `gerarCandidatosTrecho(transcricao, { maximoPalavras?, maximoTrechos? })`, em `src/harness/candidatos-trecho.js`, devolve `{ valido: true, trechos }` com os trechos contíguos de até 6 palavras, sem repetição. Sem `maximoPalavras`, uma frase que excede o limite usa trechos de até 5 e depois de até 4 palavras; além disso, recusa. Palavra é o que há entre espaços, da primeira à última letra ou número; o que não tem letra nem número é ignorado. Cada trecho é o segmento original da transcrição entre a primeira e a última palavra, inclusive a pontuação interna. `maximoTrechos` vai até 254. Excedê-lo recusa com `limite`, sem truncar, e texto vazio ou opção inválida recusa com `entrada_invalida`. Pedidos de mais de 44 palavras distintas encurtam os trechos, e acima de 65 são recusados.
 
+O cadastro por voz e o preflight usam `gerarCandidatosTrechoPaginados`: primeiro tentam esse recorte; se ultrapassar as 254 opções, geram todos os trechos contíguos de até quatro palavras, sem truncar. A soma dos bytes dos trechos tem teto de 64 KiB, e a composição e o transporte aplicam seus próprios limites. O adapter separa as opções em páginas dentro da mesma chamada, sem aceitar escolhas contraditórias. A função limitada original continua disponível para seus consumidores anteriores.
+
 O [laço](#ações-do-plano) recebe os `trechos` junto com `catalogo` e `opcoes`. Valor de parâmetro `trecho` fora dessa lista, ou sem lista, resulta em `interpretacao_invalida`, e o plano não sai do laço.
 
 ### Contexto local do cadastro
@@ -592,7 +687,9 @@ O [laço](#ações-do-plano) recebe os `trechos` junto com `catalogo` e `opcoes`
 - A opção é `ambiguo` quando outro candidato do mesmo tipo casa com todas as palavras ditas dela. A marca é local, e o laço devolve `duvida` quando o provedor a escolhe.
 - `trechos` só é gerado se o catálogo tiver parâmetro de trecho. Acima do [limite](#declaração-no-harness-e-candidatos-de-trecho), o contexto é recusado com `limite`.
 
-No plano, a referência a um item citado é o ID opaco. A referência ao item criado por uma ação anterior é `{ "tipo": "modelo.pessoa", "acao": 1 }`, em que `acao` é a posição da ação. Ela vale somente para trás e quando a operação daquela posição declara `cria` com o mesmo tipo. `traduzirReferenciasCadastro` troca os IDs opacos por `{ tipo, id, escopo }` antes do preflight; a referência a ação segue como está. O ID do item criado não existe no planejamento: a composição o resolve na execução, a partir da posição, a implementar.
+No plano, a referência a um item citado é o ID opaco. A referência ao item criado por uma ação anterior é `{ "tipo": "modelo.pessoa", "acao": 1 }`, em que `acao` é a posição da ação. Ela vale somente para trás e quando a operação daquela posição declara `cria` com o mesmo tipo. Exceção estritamente unidirecional: um item criado como `modelo.equipamento` também é compatível com parâmetro `modelo.equipamento_consultavel` da operação `equipamento_consultar`; a direção inversa, outras operações e os demais tipos divergentes são recusados. O tipo na referência deve continuar igual ao tipo exigido pelo parâmetro. `traduzirReferenciasCadastro` troca os IDs opacos por `{ tipo, id, escopo }` antes do preflight; a referência a ação segue como está. O ID do item criado não existe no planejamento: a composição o resolve localmente na execução, a partir da posição.
+
+**Próxima versão (CADASTRO-APELIDOS-CONJUNTOS, a implementar):** a [resolução local](aplicacao/identificacao-cadastro.md#resolução-local) acrescenta apelidos e atributos do equipamento e substitui a inclusão por qualquer palavra e a marca `ambiguo` descritas acima. O rótulo continua só com palavras do pedido.
 
 ### Referências, ambiguidade e duplicidade
 
@@ -600,8 +697,8 @@ No plano, a referência a um item citado é o ID opaco. A referência ao item cr
 - "O microfone do João" é resolvido pelo rótulo local do equipamento com o nome de quem o usa no evento ou o tem como opção.
 - Depois da escolha, a conferência local verifica se outro candidato casa com as mesmas palavras ditas. Nesse caso o resultado é `duvida`, sem plano nem efeito. Referência implícita sem nome no pedido resulta em `duvida`.
 - Cadastrar um nome que, normalizado, já existe no mesmo tipo, ativo ou inativo, resulta em `nome_duplicado`, sem efeito. A regra é da voz. A CLI e o terminal continuam aceitando homônimos com IDs distintos.
-- Uma ação pode citar o que uma ação anterior do plano cria ("o microfone dela"). A [referência aponta para a posição da ação](#contexto-local-do-cadastro), entra nos candidatos das posições seguintes e é conferida pelo laço e pelo preflight. A execução segue a ordem. Se uma ação falhar, as anteriores permanecem e as posteriores não são tentadas.
-- O máximo de ações por pedido e o custo seguem a PU-30. O pedido de cadastro com vínculo pede ao menos três ações, mais que as duas do ensaio de texto.
+- Uma ação pode citar o que uma ação anterior do plano cria ("o microfone dela"). A [referência aponta para a posição da ação](#contexto-local-do-cadastro), entra nos candidatos das posições seguintes e é conferida pelo laço e pelo preflight. A execução segue a ordem. Se uma ação falhar, as anteriores permanecem e as posteriores ficam pendentes.
+- O custo segue a PU-30. O pedido de cadastro com vínculo pede ao menos três ações, mais que as duas do ensaio de texto.
 
 ### Cenário de referência: evento novo por voz
 
@@ -645,8 +742,8 @@ Continuam abertos: o operador não informado e a ativação sem operador (PU-37)
 O ator é a pessoa vinculada à entrada de áudio capturada. A composição o resolve por uma porta; hoje a origem é o vínculo de `canal_usb` da configuração do piloto. A identidade do terminal não participa.
 
 - Cada operação exposta é oferecida somente com `gestao_<id>` no escopo `{cadastro: <grupo>}`, pela ACL do evento atual, que sem evento definido é o evento padrão. Sem nenhuma, o pedido é `recusado` com `nada_concedido`, sem chamada ao Jev.
-- Os candidatos são consultados somente para os tipos que uma operação concedida referencia. Itens inativos e a própria mesa não entram.
-- O rótulo local do equipamento junta o nome dele e o nome de quem o tem como opção ou o usa no evento atual. Saem somente as palavras ditas.
+- Os candidatos são consultados somente para os tipos que uma operação concedida referencia e somente com autorização de leitura para `nome` e/ou `id`; sem esses campos não há consulta de candidatos. As variantes para reativação só listam itens inativos; o tipo específico de consulta de equipamento inclui a mesa ativa, que continua excluída do tipo usado por escrita.
+- Os rótulos contêm somente os campos `nome` e/ou `id` autorizados. A projeção inclui somente palavras ditas, sem atributos descritivos nem relações não autorizadas.
 - A concessão é conferida de novo antes de cada efeito, e a revisão do evento e da ACL precisa ser a interpretada.
 
 Casos de uso: [selecionar candidatos do cadastro](aplicacao/casos/voz/selecionar-candidatos-cadastro.md) e [listar candidatos](aplicacao/casos/voz/listar-candidatos-cadastro.md).
@@ -693,7 +790,13 @@ Alterar e inativar pessoa e equipamento, trocar ou remover o vínculo de entrada
 | `vinculo_retorno_definir` | equipamento, auxiliar e, no estéreo, o direito ("o fone verde está no auxiliar três"); mesa e revisão são locais | `equipamento_invalido`, `alteracao_invalida` |
 | `vinculo_retorno_remover` | equipamento; mesa e revisão são locais | `vinculo_nao_encontrado` |
 
-O ID não muda ao renomear. Inativar e remover exigem o verbo na frase. Reativar, editar portas, cadastrar ou editar papéis e equipes ficam fora deste recorte.
+O ID não muda ao renomear. Inativar e remover exigem o verbo na frase. Reativar e editar portas ficam fora deste recorte.
+
+#### Cadastro de papéis pela voz
+
+`papel_atualizar` recebe uma referência única ao papel citado e o nome ou código ditos; exige verbo explícito, ao menos uma alteração, concessão correspondente e conserva o ID. A alteração do perfil administrador também exige confirmação e permissão própria. `papel_cadastrar` e `papel_excluir` têm declaração no catálogo, mas sua execução por voz está bloqueada pela política de ACL descrita abaixo.
+
+`equipe_excluir` recebe referência única, exige verbo de exclusão, confirmação individual e a concessão correspondente. A exclusão que retira perfil de administrador de integrante requer também a permissão própria. `evento_excluir` tem declaração no catálogo, mas sua execução por voz está bloqueada pela política de ACL descrita abaixo. A confirmação não substitui qualquer dessas verificações.
 
 ### Vínculos por voz
 
@@ -717,6 +820,39 @@ O ID não muda ao renomear. Inativar e remover exigem o verbo na frase. Reativar
 
 ### Execução do cadastro por voz
 
+O cadastro de equipe, a alteração de equipe e a alteração do nome de evento usam os mesmos registros da CLI. A criação de equipe aceita nome e código opcional da frase, com ID derivado localmente. A equipe criada pode ser referenciada por posição no mesmo pedido. As alterações exigem alvo único e verbo explícito, preservam o ID e revalidam o acesso.
+
+Reativar pessoa ou equipamento usa o registro correspondente da CLI, com concessão própria e confirmação por ação. A seleção consulta candidatos inativos somente quando a respectiva operação foi autorizada, usando os tipos locais `modelo.pessoa_inativa` e `modelo.equipamento_inativo`. Uma referência deve distinguir um único cadastro e a frase deve conter verbo explícito de reativação. O executor revalida acesso e estado após a confirmação. A reativação de pessoa não altera seus papéis, mas volta a habilitar concessões preexistentes; a política específica desse efeito permanece em revisão.
+
+A voz pode solicitar alteração da conexão cadastrada da mesa com `conexao_mesa_salvar`: exige concessão própria, verbo explícito, mesa ativa identificada unicamente e endereço copiado literalmente da fala. O adapter `fork-fixado` e a revisão da conexão são preenchidos localmente. Antes de gravar exige confirmação individual da mesa, endereço, adapter e revisão. Após a confirmação revalida origem, evento, ACL e revisão; não estabelece conexão física nem ignora a restrição de loopback da escuta. Endereço ambíguo, alterado ou inválido é recusado sem gravação.
+
+As consultas e listagens de pessoas, equipes, papéis, equipamentos e eventos usam os registros e concessões da CLI. O item consultado deve ser identificado por referência autorizada e única; as listas de pessoas e equipamentos incluem somente ativos. A consulta de equipamento ainda não seleciona a mesa, e a de evento não seleciona o evento padrão. A saída limita-se a identificador, nome e, quando aplicável, código, tipo e situação, com a [concessão de leitura de cada campo](dominio/acesso/gestao-acesso.md#projeção-pura-de-campos-autorizados); não inclui integrantes, papéis, equipamentos, portas ou participantes vinculados, que têm [consultas próprias](#consultas-de-relações-por-voz). Referências internas dos alvos não aparecem na resposta nem no histórico dessas consultas. A consulta é local e não altera os itens consultados. O serviço pode atualizar o instante do último pedido e seu histórico de desfecho. Os dados retornados não são enviados ao intérprete nem incorporados ao histórico operacional. Cada consulta preserva sua revisão de leitura. Antes de divulgar, inclusive após a gravação do histórico ou ações posteriores do plano, a interface revalida origem, evento e concessão contra essa revisão; qualquer mudança ou perda de autorização suprime os dados. Falha não equivale a lista vazia.
+
+#### Consultas de relações por voz
+
+Pedido do usuário em 30/12/2026: levar à voz as consultas que faltam. São os mesmos registros da CLI, sem escrita e sem confirmação. A resposta sai na interface local, com a mesma [divulgação revalidada](#execução-do-cadastro-por-voz) das consultas básicas; não vai ao intérprete nem ao histórico.
+
+Cada consulta exige `gestao_<id>`, as leituras da tabela e a identificação do item principal: `ler_<tipo>_nome` ou `ler_<tipo>_id`; no equipamento, o nome exige também `ler_equipamento_modelo`. Sem elas, recusa com `campos_nao_autorizados` antes de consultar. Nome e ID de cada item relacionado saem somente com a concessão própria.
+
+| Operação | Quem preenche | Leituras exigidas | Resposta |
+| --- | --- | --- | --- |
+| `evento_atual` | nenhum parâmetro | `evento_padrao` | evento |
+| `evento_etapa_atual` | evento atual, local | `etapa_evento`, `evento_padrao` | evento e etapa |
+| `evento_etapa_listar` | evento dito; sem ele, o atual | `etapa_evento`, `evento_padrao` | evento e etapas, com a atual marcada |
+| `evento_ocorrencia_listar` | período local, de hoje a 30 dias; evento dito, opcional | `ocorrencia_inicio`, `ocorrencia_fim`, `evento_padrao` | período consultado e datas |
+| `vinculo_entrada_consultar` | mesa da instalação, local | `instalacao_mesa`, `vinculo_entrada_entrada`, `vinculo_entrada_canal` | equipamento, entrada e canais declarados |
+| `vinculo_retorno_consultar` | mesa da instalação, local | `instalacao_mesa`, `vinculo_retorno_auxiliares` | equipamento e auxiliares |
+| `conexao_portas_consultar` | equipamento dito, opcional | nome, ID, modelo e atividade do equipamento, `porta_codigo` e `porta_equipamento` | as duas pontas de cada conexão |
+| `pessoa`, `equipamento`, `evento`, `papel` e `equipe` com `_vinculos_consultar` | item dito | `evento_padrao` na ficha do evento | as relações autorizadas |
+
+A ficha divulga pessoas, equipamentos, papéis, equipes, eventos, etapas e datas ligados ao item. Uma seção sem a leitura do outro cadastro é omitida; sem nenhuma seção autorizada, a consulta é recusada. Entrada de áudio do computador, portas, conexão de rede, vínculos com a mesa e perfis e configurações por etapa não saem na ficha.
+
+A lista vazia só aparece quando a leitura foi autorizada e feita. O evento e o período consultados acompanham a resposta, para a pessoa perceber quando não era o que pediu. A resposta é escrita na tela; não há fala sintetizada.
+
+O recorte administrativo exposto exige confirmação local por ação antes do despacho, vinculada à posição, ao ator, ao alvo e aos parâmetros já resolvidos, conforme [executar ação](aplicacao/casos/voz/executar-acao-cadastro.md#confirmação-de-ação-administrativa-por-voz). A confirmação não concede acesso. A ausência de confirmação, a recusa ou a mudança de contexto impedem o efeito. A paridade administrativa é parcial: concessão e revogação de ACL estão expostas no escopo restrito descrito no contrato da ação; outras operações continuam fora da voz.
+
+Enquanto a política de concessões e escalada estiver pendente, o executor de voz recusa `papel_cadastrar`, `papel_excluir` e `evento_excluir` com `politica_acl_pendente`: excluir papel pode deixar concessões que seriam retomadas pelo mesmo ID, e excluir evento também remove regras ACL do contexto. Os registros continuam utilizáveis pelas interfaces administrativas existentes; a confirmação falada não concede permissão para esses efeitos indiretos.
+
 `retorno testar-voz --cadastro true` usa a mesma captura e transcrição do teste de voz e troca o ajuste pelo laço de cadastro. Um pedido é de ajuste ou de cadastro, não dos dois. No [residente](aplicacao/casos/voz/escutar-palavra-de-aviso.md#simulação-na-cli) com `--cadastro true`, uma [pergunta fechada anterior](aplicacao/casos/voz/rotear-pedido-por-tipo.md) escolhe o laço: `som`, `cadastro` ou `duvida`. Ela envia somente o texto do pedido, inclusive o negado, antes da conferência de permissão; a regra de não enviar candidatos de pedido negado continua valendo no laço de cadastro. O preflight confere o plano antes da primeira gravação, e cada ação executa por [executar ação de cadastro](aplicacao/casos/voz/executar-acao-cadastro.md), pela operação do catálogo comum, dentro de [executar cadastro por voz](aplicacao/casos/voz/executar-cadastro-voz.md).
 
 **Limites (PU-30), sem valor padrão.** A [configuração do serviço de voz](dominio/voz/configuracao-servico-voz.md) permite salvar os limites e compor as substituições do ambiente. A composição os recebe por configuração explícita; na CLI, pelo ambiente. Sem algum deles o pedido é `recusado` com `limites_de_voz_ausentes`, e fora da faixa com `limites_de_voz_invalidos`, antes da captura.
@@ -726,7 +862,6 @@ O ID não muda ao renomear. Inativar e remover exigem o verbo na frase. Reativar
 | `SOUNDCRAFT_VOZ_NOUL_SIM` | 0 a 1, maior que o limiar de não. |
 | `SOUNDCRAFT_VOZ_NOUL_NAO` | 0 a 1. |
 | `SOUNDCRAFT_VOZ_CONFIANCA_MINIMA` | 0 a 1 para as escolhas; 0 não recusa nenhuma. |
-| `SOUNDCRAFT_VOZ_MAXIMO_ACOES` | Inteiro a partir de 1. |
 
 Recorte atual dos parâmetros locais e fechados:
 
@@ -739,7 +874,7 @@ Recorte atual dos parâmetros locais e fechados:
 
 ### Retorno ao usuário
 
-A voz não tem canal de saída: não há fala sintetizada nem aviso no retorno. O pedido é a própria solicitação, sem confirmação adicional e sem estado de conversa pendente.
+A voz não tem fala sintetizada nem aviso no retorno de áudio. A CLI apresenta no terminal os dados de cada confirmação solicitada e recebe a resposta pela mesma via de captura.
 
 | Desfecho | Efeito | Registro |
 | --- | --- | --- |

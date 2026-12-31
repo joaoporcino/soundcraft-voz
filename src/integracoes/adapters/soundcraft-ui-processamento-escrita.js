@@ -318,6 +318,7 @@ const CAMPOS_DA_MESA = Object.freeze({
   },
   eq: {
     bypass: "eq.bypass", "hpf-frequencia-hz": "eq.hpf.freq", "hpf-inclinacao-db": "eq.hpf.slope",
+    "lpf-frequencia-hz": "eq.lpf.freq", "lpf-inclinacao-db": "eq.lpf.slope",
     ...Object.fromEntries([1, 2, 3, 4].flatMap(banda => [
       [`banda${banda}-frequencia-hz`, `eq.b${banda}.freq`], [`banda${banda}-q`, `eq.b${banda}.q`],
       [`banda${banda}-ganho-db`, `eq.b${banda}.gain`],

@@ -10,6 +10,47 @@ function criarPlano() {
   ]);
 }
 
+test("VOZ-FILA: negação sem efeito permite ações independentes e bloqueia referências pendentes", async () => {
+  const plano = criarPlanoAcoes([
+    { posicao: 1, operacao_id: "som.mute", parametros: {}, trecho: "um" },
+    { posicao: 2, operacao_id: "som.mute", parametros: {}, trecho: "dois" },
+    { posicao: 3, operacao_id: "som.mute", parametros: { alvo: { tipo: "modelo.item", acao: 1 } }, trecho: "três" },
+    { posicao: 4, operacao_id: "som.mute", parametros: { alvo: { tipo: "modelo.item", acao: 2 } }, trecho: "quatro" },
+  ]);
+  const autorizadas = [];
+  const despachadas = [];
+  const resultado = await executarFilaSimulada(plano, {
+    continuarNegados: true,
+    autorizarAcao: (acao) => { autorizadas.push(acao.posicao); return true; },
+    despachantes: { "som.mute": (acao) => {
+      despachadas.push(acao.posicao);
+      return acao.posicao === 1 ? { estado: "negado" } : { estado: "concluido", retorno: true };
+    } },
+  });
+  assert.deepEqual(autorizadas, [1, 2, 4]);
+  assert.deepEqual(despachadas, [1, 2, 4]);
+  assert.equal(resultado.estado, "recusado");
+  assert.deepEqual(resultado.parou_em, { posicao: 1, etapa: "despacho", erro: "negado" });
+  assert.deepEqual(resultado.pendentes, [{ posicao: 3, operacao_id: "som.mute", motivo: "dependencia_nao_concluida" }]);
+});
+
+test("VOZ-FILA: falha desconhecida ou revogação de contexto impede ações posteriores", async () => {
+  for (const tipo of ["resultado_desconhecido", "contexto"]) {
+    const chamadas = [];
+    const resultado = await executarFilaSimulada(criarPlano(), {
+      continuarNegados: true,
+      autorizarAcao: (acao) => tipo !== "contexto" || acao.posicao === 1,
+      despachantes: { "som.mute": (acao) => {
+        chamadas.push(acao.posicao);
+        return { estado: tipo === "contexto" ? "negado" : tipo };
+      } },
+    });
+    assert.deepEqual(chamadas, [1]);
+    assert.notEqual(resultado.estado, "concluido");
+    assert.deepEqual(resultado.pendentes, [{ posicao: 2, operacao_id: "som.mute" }]);
+  }
+});
+
 test("valida o lote e chama autorização e handlers sequencialmente", async () => {
   const ordem = [];
   const resultado = await executarFilaSimulada(criarPlano(), {

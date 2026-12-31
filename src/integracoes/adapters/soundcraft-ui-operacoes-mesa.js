@@ -58,11 +58,13 @@ function emitirNoAdapter(destino, campo, valor, escritas, { mixer, conexaoPronta
  * injetados pela composição (`escritas`): sem eles a porta não altera a mesa.
  */
 export function criarPortaOperacoesMesaSoundcraft({
-  endereco, escritas, prazoObservacaoMs = 3000, prazoConfirmacaoMs = 3000,
+  endereco, escritas, somenteLeitura = false, prazoObservacaoMs = 3000, prazoConfirmacaoMs = 3000,
   conexoes = criarConexoesSoundcraft(),
 }) {
   const nomes = ["nivelCanal", "nivelEnvio", "muteCanal", "muteEnvio"];
-  if (nomes.some(nome => typeof escritas?.[nome] !== "function")) throw new TypeError("escritas_invalidas");
+  if (somenteLeitura ? escritas !== undefined : nomes.some(nome => typeof escritas?.[nome] !== "function")) {
+    throw new TypeError("escritas_invalidas");
+  }
   const { conexao, soltar } = conexoes.usar(endereco);
   const { escritor, valores, topologia, conectada, aguardar } = conexao;
 
@@ -96,6 +98,7 @@ export function criarPortaOperacoesMesaSoundcraft({
     }
     return {
       suportado: true,
+      ...(somenteLeitura && { escrita: "capacidade_nao_confirmada" }),
       revisao: JSON.stringify([lida.geracao, destino.chaveNivel, lida.vinculos, lida.matriz, nivel, mute]),
       unidade: UNIDADE, minimo: 0, maximo: 100,
       nivel: Number((nivel * 100).toPrecision(15)),
@@ -120,6 +123,7 @@ export function criarPortaOperacoesMesaSoundcraft({
     && !retrato.topologia.vinculo_estereo && !retrato.topologia.modo_matriz;
 
   async function aplicar(destino, campo, pedido, revisao) {
+    if (somenteLeitura) return "conflito";
     // Sem `await` entre a comparação da revisão e a emissão.
     const atual = retratar(destino);
     if (atual.revisao !== revisao || !semVinculoNemMatriz(atual)) return "conflito";

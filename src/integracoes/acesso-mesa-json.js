@@ -9,6 +9,7 @@ import { normalizarRotasPatch } from "../dominio/mesa/patch-mesa.js";
 import { iniciaisPendentes } from "../dominio/acesso/acl-inicial.js";
 import { TODOS_OS_EVENTOS } from "../dominio/acesso/alcances.js";
 import { validarFiltro, validarRegra } from "../dominio/acesso/regras-acl.js";
+import { entradasAdministrativasValidas, mesmoDispositivo } from "../dominio/voz/vinculo-entrada-computador.js";
 import { buscar, catalogoEquipamentos, incrementar } from "./cadastros-json.js";
 
 export function regrasVigentes(acl) {
@@ -181,6 +182,65 @@ export function criarAcessoEMesaJson(ler, alterar) {
     revogar: (regra) => alterar(({ acl }) => alterarRegra(acl, "revogar", regra)),
     listar: (filtro) => ler(({ acl }) => regrasDoFiltro(acl, filtro)),
     listarComRevisao: (filtro) => ler(({ acl }) => ({ revisao: acl.revisao, regras: regrasDoFiltro(acl, filtro) })),
+    consultarPoliticaEntradaPadrao: () => ler(({ acl }) => ({
+      papel: acl.politicaEntradaPadrao ?? null, configurada: Object.hasOwn(acl, "politicaEntradaPadrao"), revisao: acl.revisao,
+      entradas: structuredClone(acl.entradasAdministrativas ?? []),
+    })),
+    definirEntradasAdministrativas: ({ entradas, revisao } = {}) => alterar(({ acl }) => {
+      if (!Number.isSafeInteger(revisao) || revisao < 0 || revisao !== acl.revisao) return recusado("conflito_revisao");
+      if (!entradasAdministrativasValidas(entradas)) return recusado("entradas_invalidas");
+      if (JSON.stringify(acl.entradasAdministrativas ?? []) === JSON.stringify(entradas)) return { estado: "inalterada", revisao };
+      acl.entradasAdministrativas = structuredClone(entradas);
+      acl.revisao = incrementar(acl.revisao);
+      return { estado: "alterada", revisao: acl.revisao };
+    }),
+    definirEntradaAdministrativa: ({ dispositivo, api, via, papel, revisao } = {}) => alterar((banco) => {
+      const { acl } = banco;
+      if (!Number.isSafeInteger(revisao) || revisao < 0 || revisao !== acl.revisao) return recusado("conflito_revisao");
+      if (typeof papel !== "string" || !papel.trim() || papel.trim() !== papel || !buscar(banco.papeis, papel)) return recusado("papel_invalido");
+      const entrada = { dispositivo, api, via };
+      if (!entradasAdministrativasValidas([entrada])) return recusado("entradas_invalidas");
+      const anteriores = acl.entradasAdministrativas ?? [];
+      const presente = anteriores.some((item) => item.via === via && mesmoDispositivo(item, entrada));
+      if (presente && acl.politicaEntradaPadrao === papel) return { estado: "inalterada", revisao };
+      acl.entradasAdministrativas = presente ? anteriores : [...anteriores, entrada];
+      acl.politicaEntradaPadrao = papel;
+      acl.revisao = incrementar(acl.revisao);
+      return { estado: "alterada", revisao: acl.revisao };
+    }),
+    removerEntradaAdministrativa: ({ dispositivo, api, via, revisao } = {}) => alterar(({ acl }) => {
+      if (!Number.isSafeInteger(revisao) || revisao < 0 || revisao !== acl.revisao) return recusado("conflito_revisao");
+      const entrada = { dispositivo, api, via };
+      if (!entradasAdministrativasValidas([entrada])) return recusado("entradas_invalidas");
+      const anteriores = acl.entradasAdministrativas ?? [];
+      const restantes = anteriores.filter((item) => item.via !== via || !mesmoDispositivo(item, entrada));
+      if (restantes.length === anteriores.length) return { estado: "inalterada", revisao };
+      acl.entradasAdministrativas = restantes;
+      acl.revisao = incrementar(acl.revisao);
+      return { estado: "alterada", revisao: acl.revisao };
+    }),
+    inicializarPoliticaEntradaPadrao: ({ papel } = {}) => alterar((banco) => {
+      const { acl } = banco;
+      if (Object.hasOwn(acl, "politicaEntradaPadrao")) return { estado: "inalterada", revisao: acl.revisao };
+      if (typeof papel !== "string" || !papel.trim() || papel.trim() !== papel || !buscar(banco.papeis, papel)) {
+        return recusado("papel_invalido");
+      }
+      acl.politicaEntradaPadrao = papel;
+      acl.revisao = incrementar(acl.revisao);
+      return { estado: "alterada", revisao: acl.revisao };
+    }),
+    definirPoliticaEntradaPadrao: ({ papel, revisao } = {}) => alterar((banco) => {
+      const { acl } = banco;
+      if (!Number.isSafeInteger(revisao) || revisao < 0 || revisao !== acl.revisao) return recusado("conflito_revisao");
+      if (papel !== null && (typeof papel !== "string" || !papel.trim() || papel.trim() !== papel
+        || !buscar(banco.papeis, papel))) return recusado("papel_invalido");
+      if (Object.hasOwn(acl, "politicaEntradaPadrao") && acl.politicaEntradaPadrao === papel) {
+        return { estado: "inalterada", revisao: acl.revisao };
+      }
+      acl.politicaEntradaPadrao = papel;
+      acl.revisao = incrementar(acl.revisao);
+      return { estado: "alterada", revisao: acl.revisao };
+    }),
     revisaoAtual: () => ler(({ acl }) => acl.revisao),
     estaAtualizada: (revisao) => ler(({ acl }) => acl.revisao === revisao),
   };

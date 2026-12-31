@@ -31,12 +31,15 @@ function documento() {
     selecaoEvento: { evento: "#evento", ocorrencia: "data-1", selecionadoEm: EM, ultimoPedidoEm: EM },
     sessaoServico: { iniciadaEm: EM },
     limiteInatividadeEventoSemData: { horas: 3, revisao: 1 },
-    palavraDeAviso: { texto: "mesa de som", revisao: 1 },
+    palavraDeAviso: { texto: "mesa de som", fim: "fim do pedido", revisao: 1 },
+    revisaoOrigemEvento: 1,
     etapaAtual: { evento: "#evento", etapa: "#etapa", desde: EM },
     trocasEvento: { observado: { origem: "manual", evento: "#evento", em: EM }, pendentes: [{ id: "troca-1",
       anterior: { origem: "manual", evento: "#evento" }, novo: { origem: "ocorrencia", evento: "#evento" },
       causa: "selecao", efetivo_em: EM, percebido_em: EM }] },
-    acl: { revisao: 1, regras: [{ papel: "#papel", permissao: "mute_envio_mesa", contexto: "#evento",
+    acl: { revisao: 1, politicaEntradaPadrao: "#papel",
+      entradasAdministrativas: [{ dispositivo: "Interface", api: "ASIO", via: 1 }],
+      regras: [{ papel: "#papel", permissao: "mute_envio_mesa", contexto: "#evento",
       escopo: { mesa: "#mesa", canal: "ch.0", saida: "aux.0" } }] },
     conexoesMesa: [{ mesa: "#mesa", endereco: "127.0.0.1", adapter: "fork-fixado", revisao: 1 }],
     patchesMesa: [{ mesa: "#mesa", revisao: 1, rotas: [{ tipo: "entrada", destino: 1, origem: 1 }] }],
@@ -189,4 +192,19 @@ test("o link usa a identidade e só recorre a cor, modelo e ID quando há homôn
   assert.deepEqual(["a", "b", "c", "d", "e"].map((id) => linkDoCadastro(retrato, "equipamento", id).rotulo),
     ["Mic (azul)", "Mic (preto, X)", "Mic · c", "Mic · d", "Baixo"]);
   assert.equal(linkDoCadastro(retrato, "equipamento", "c").ativo, false);
+});
+
+test('via aceita pontas neutras e recusa mistura com o formato legado ou conector inválido', () => {
+  const cadastro = (via, conector) => ({
+    formato: "soundcraft.cadastro_instalacao.v1", estado: "levantamento",
+    mesa: { id: "mesa", tipo: "mesa", marca: "m", modelo: "n", portas: [], saidasLogicas: [] },
+    equipamentos: [{ id: "medusa", nome: "Medusa", tipo: "medusa", vias: [via],
+      portas: [{ id: "a", ...(conector ? { conector } : {}) }, { id: "b" }] }],
+  });
+  const neutra = { numero: 1, extremidadeA: "a", extremidadeB: "b" };
+  const valido = campoInvalidoCadastroInstalacao(cadastro(neutra, { tipo: "XLR", genero: "macho" }));
+  assert.notEqual(valido, "equipamentos");
+  assert.equal(campoInvalidoCadastroInstalacao(cadastro({ ...neutra, pontoPalco: "a" })), "equipamentos");
+  assert.equal(campoInvalidoCadastroInstalacao(cadastro({ ...neutra, extremidadeB: "a" })), "equipamentos");
+  assert.equal(campoInvalidoCadastroInstalacao(cadastro(neutra, { tipo: "XLR" })), "equipamentos");
 });

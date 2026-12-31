@@ -5,6 +5,7 @@
 import { identificadorDoNome, mesmoNome } from "./identificador-cadastro.js";
 
 const recusado = (motivo) => ({ estado: "recusado", motivo });
+const politicaAclPendente = () => recusado("politica_acl_pendente");
 
 /** Nome novo: recusa homônimo, ativo ou inativo, e deriva o ID. */
 function itemNovo(tipo, parametros, { existentes }) {
@@ -24,9 +25,9 @@ function renomear(tipo, parametros, { existentes }) {
     ? recusado("nome_duplicado") : { parametros };
 }
 
-function atualizarEquipamento(parametros, portas) {
+function atualizarCadastro(tipo, parametros, portas) {
   if (Object.keys(parametros).length < 2) return recusado("alteracao_invalida");
-  return parametros.nome === undefined ? { parametros } : renomear("modelo.equipamento", parametros, portas);
+  return parametros.nome === undefined ? { parametros } : renomear(tipo, parametros, portas);
 }
 
 function removerVinculo({ equipamento }, { mesa, vinculosDe, revisaoVinculos }) {
@@ -91,6 +92,32 @@ function removerEquipamento(parametros, evento) {
 
 const vinculo = (parametros) => ({ parametros });
 
+function noEventoAtual(_ditos, { eventoAtual }) {
+  const evento = eventoAtual();
+  return evento === undefined ? recusado("sem_evento_atual") : { parametros: { evento } };
+}
+
+function daMesa(_ditos, { mesa }) {
+  const id = mesa();
+  return id === undefined ? recusado("mesa_nao_encontrada_ou_inativa") : { parametros: { mesa: id } };
+}
+
+/** A voz exige o evento dito e o alcance; não transforma silêncio em regra global. */
+function administrarAcl(ditos, portas) {
+  const { papel, permissao, alcance, evento } = ditos;
+  if (portas.podeLerCampo?.("papel", "id") !== true || portas.podeLerCampo?.("evento", "id") !== true) {
+    return recusado("campos_nao_autorizados");
+  }
+  if (!evento || evento !== portas.eventoAtual()) return recusado("evento_nao_e_o_atual");
+  if (alcance !== "qualquer") return recusado("escopo_invalido");
+  if (permissao === "atribuir_perfil_administrador" && portas.podeAtribuirAdministrador?.() !== true) {
+    return { ...recusado("acesso_negado"), permissao: "atribuir_perfil_administrador" };
+  }
+  const revisao = portas.revisaoAcl?.();
+  if (!Number.isSafeInteger(revisao) || revisao < 0) return recusado("revisao_invalida");
+  return { parametros: { papel, permissao, alcance, evento, revisao } };
+}
+
 function selecionarEvento({ id }, portas) {
   return portas.evento(id) ? { parametros: { id } } : recusado("evento_nao_encontrado");
 }
@@ -111,7 +138,72 @@ function trocarEtapa({ id }, { eventoAtual, etapas }) {
     ? { parametros: { evento: atual, id } } : recusado("etapa_nao_encontrada");
 }
 
+/** A etapa é criada somente no evento resolvido e com a revisão obtida localmente. */
+function criarEtapa({ evento, nome }, portas) {
+  if (evento === undefined) return recusado("evento_nao_informado");
+  const retrato = portas.eventoComRevisao(evento);
+  if (!retrato?.evento) return recusado("evento_nao_encontrado");
+  const { encarnacao, contador } = retrato.revisao ?? {};
+  if (!Number.isSafeInteger(encarnacao) || encarnacao < 1 || !Number.isSafeInteger(contador) || contador < 0) {
+    return recusado("revisao_invalida");
+  }
+  const novo = itemNovo("modelo.etapa_evento", { nome }, { existentes: () => portas.etapas(evento) });
+  return novo.estado ? novo : { parametros: { evento, ...novo.parametros, encarnacao, revisao: contador } };
+}
+
+function renomearEtapa({ evento, id, nome }, portas) {
+  if (evento === undefined) return recusado("evento_nao_informado");
+  const retrato = portas.eventoComRevisao(evento);
+  if (!retrato?.evento) return recusado("evento_nao_encontrado");
+  const { encarnacao, contador } = retrato.revisao ?? {};
+  if (!Number.isSafeInteger(encarnacao) || encarnacao < 1 || !Number.isSafeInteger(contador) || contador < 0) {
+    return recusado("revisao_invalida");
+  }
+  const etapas = portas.etapas(evento);
+  if (!etapas.some((etapa) => etapa.id === id)) return recusado("etapa_nao_encontrada");
+  const valido = renomear("modelo.etapa_em_evento", { id, nome }, { existentes: () => etapas });
+  return valido.estado ? valido : { parametros: { evento, id, nome, encarnacao, revisao: contador } };
+}
+
 export const PARAMETROS_LOCAIS = Object.freeze({
+  conexao_portas_conectar: (parametros) => ({ parametros: { ...parametros, sentido: "desconhecido" } }),
+  acl_conceder: administrarAcl,
+  acl_revogar: administrarAcl,
+  pessoa_consultar: (parametros) => ({ parametros }),
+  pessoa_listar: () => ({ parametros: { inativas: false } }),
+  equipe_consultar: (parametros) => ({ parametros }),
+  equipe_listar: () => ({ parametros: {} }),
+  papel_consultar: (parametros) => ({ parametros }),
+  papel_listar: () => ({ parametros: {} }),
+  equipamento_consultar: (parametros) => ({ parametros }),
+  equipamento_listar: () => ({ parametros: { inativos: false } }),
+  evento_consultar: (parametros) => ({ parametros }),
+  evento_listar: () => ({ parametros: {} }),
+  evento_atual: () => ({ parametros: {} }),
+  evento_etapa_atual: noEventoAtual,
+  // Sem evento dito vale o atual; a resposta traz o nome do evento consultado.
+  evento_etapa_listar: (ditos, portas) => (ditos.evento === undefined ? noEventoAtual(ditos, portas) : { parametros: ditos }),
+  evento_ocorrencia_listar: (ditos, { proximosDias }) => ({ parametros: { ...proximosDias(), ...ditos } }),
+  vinculo_entrada_consultar: daMesa,
+  vinculo_retorno_consultar: daMesa,
+  conexao_portas_consultar: vinculo,
+  pessoa_vinculos_consultar: vinculo,
+  equipamento_vinculos_consultar: vinculo,
+  evento_vinculos_consultar: vinculo,
+  papel_vinculos_consultar: vinculo,
+  equipe_vinculos_consultar: vinculo,
+  conexao_mesa_salvar({ mesa, endereco }, portas) {
+    if (!portas.mesaAtiva(mesa)) return recusado("mesa_nao_encontrada_ou_inativa");
+    const atual = portas.conexaoMesa(mesa);
+    return { parametros: { mesa, endereco, adapter: "fork-fixado", revisao: atual?.revisao ?? 0 } };
+  },
+  // O mesmo ID pode herdar concessões órfãs; falta política para o efeito sobre a ACL.
+  papel_cadastrar: politicaAclPendente,
+  papel_atualizar: (parametros, portas) => atualizarCadastro("modelo.papel", parametros, portas),
+  papel_excluir: politicaAclPendente,
+  equipe_excluir: (parametros) => ({ parametros }),
+  // Excluir o evento também remove regras ACL do contexto.
+  evento_excluir: politicaAclPendente,
   pessoa_cadastrar: (parametros, portas) => itemNovo("modelo.pessoa", parametros, portas),
   equipamento_cadastrar(parametros, portas) {
     const novo = itemNovo("modelo.equipamento", parametros, portas);
@@ -129,18 +221,23 @@ export const PARAMETROS_LOCAIS = Object.freeze({
   },
   pessoa_atualizar: (parametros, portas) => renomear("modelo.pessoa", parametros, portas),
   pessoa_inativar: (parametros) => ({ parametros }),
+  pessoa_reativar: (parametros) => ({ parametros }),
   pessoa_associar_papel: vinculo,
   pessoa_remover_papel: vinculo,
   pessoa_associar_equipamento: vinculo,
   pessoa_remover_equipamento: vinculo,
+  equipe_criar: (parametros, portas) => itemNovo("modelo.equipe", parametros, portas),
+  equipe_atualizar: (parametros, portas) => atualizarCadastro("modelo.equipe", parametros, portas),
   equipe_adicionar_integrante: vinculo,
   equipe_remover_integrante: vinculo,
-  equipamento_atualizar: atualizarEquipamento,
+  equipamento_atualizar: (parametros, portas) => atualizarCadastro("modelo.equipamento", parametros, portas),
   equipamento_inativar: (parametros) => ({ parametros }),
+  equipamento_reativar: (parametros) => ({ parametros }),
   vinculo_entrada_remover: removerVinculo,
   vinculo_retorno_definir: definirRetorno,
   vinculo_retorno_remover: removerRetorno,
   evento_criar: (parametros, portas) => itemNovo("modelo.evento", parametros, portas),
+  evento_atualizar: (parametros, portas) => renomear("modelo.evento", parametros, portas),
   evento_adicionar_participante: naEscala(adicionarParticipante),
   evento_remover_participante: naEscala(removerParticipante),
   evento_adicionar_equipamento: naEscala(adicionarEquipamento),
@@ -148,4 +245,9 @@ export const PARAMETROS_LOCAIS = Object.freeze({
   evento_selecionar: selecionarEvento,
   evento_encerrar: encerrarEvento,
   evento_etapa_trocar: trocarEtapa,
+  evento_etapa_criar: criarEtapa,
+  evento_etapa_renomear: renomearEtapa,
 });
+
+/** A mesma regra que recusa o despacho informa o bloqueio antes de qualquer ação do plano. */
+export const bloqueadaPorPoliticaAcl = (operacao) => PARAMETROS_LOCAIS[operacao] === politicaAclPendente;

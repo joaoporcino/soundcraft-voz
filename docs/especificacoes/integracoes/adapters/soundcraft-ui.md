@@ -360,7 +360,8 @@ Usa o par de [conexões compartilhadas](#conexões-compartilhadas) da mesa.
 | `liberacao-ms` | ms | 5 a 2000 no gate, 10 a 2000 no compressor | 0,1 |
 | `frequencia-hz` (de-esser) | Hz | 2000 a 15000 | 1 |
 | `hpf-frequencia-hz` | Hz | 20 a 1000 | 1 |
-| `hpf-inclinacao-db` | dB por oitava | 12, 24 ou 36 | — |
+| `hpf-inclinacao-db` e `lpf-inclinacao-db` | dB por oitava | 12, 24 ou 36 | — |
+| `lpf-frequencia-hz` | Hz | 1000 a 22050 | 1 |
 | `bandaN-frequencia-hz` | Hz | 20 a 22050 | 1 |
 | `bandaN-q` | Q | 0,05 a 15 | 0,01 |
 | `bandaN-ganho-db` | dB | -20 a 20 | 0,1 |
@@ -462,6 +463,8 @@ A solicitação tem `solicitacaoId`, `tentativaId`, `alvo` (`{ tipo: "modelo.env
 `criarPortaOperacoesMesaSoundcraft({ endereco, escritas, prazoObservacaoMs, prazoConfirmacaoMs })`, em `src/integracoes/adapters/soundcraft-ui-operacoes-mesa.js`, atende as [operações de mesa de nível e mute](../../aplicacao/executor-operacoes.md#operações-de-mesa-de-m2-pela-cli-simulado) nas entradas `canal-1` a `canal-24`, na `principal` e nos envios `aux-1` a `aux-10`. A composição (`src/composicao/mesa-operacoes.js`) só a abre em loopback, com o endereço cadastrado para a mesa; fora dele responde `mesa_fora_da_simulacao` sem abrir conexão.
 
 Usa o par de [conexões compartilhadas](#conexões-compartilhadas) da mesa, o mesmo da [porta de processamento](#porta-de-processamento-do-canal). As conexões abrem na primeira observação. A porta não importa adapters de escrita: a composição injeta em `escritas` os mapeamentos de fader de canal, fader de envio, mute de canal e mute de envio.
+
+Para `voz escutar`, a composição usa a variante `somenteLeitura: true` com o endereço da mesa cadastrada, sem `escritas`. A porta observa o mesmo alvo e informa `escrita: "capacidade_nao_confirmada"` quando consegue ler o estado. O executor recusa o ajuste antes do setter. Uma chamada direta de aplicação retorna `conflito` sem emissão. Esta variante não recebe a porta de processamentos nem reabre o destino após troca de conexão.
 
 - **Topologia observada.** Vínculo estéreo do canal e do AUX e modo matriz vêm da [fonte de topologia](../../../../src/integracoes/adapters/soundcraft-ui-topologia.js) sobre a conexão de leitura, e a conexão de escrita precisa concordar com eles. Na principal só o canal é exigido. Observação incompleta, inválida ou de outra geração, inclusive de nível ou mute, dá `topologia.estado = indisponivel`.
 - `observar(alvo)` devolve nível em `pontos` (0 a 100, fader linear vezes 100), mute, topologia e uma revisão opaca, que inclui geração, destino, vínculos, modo matriz, nível e mute.

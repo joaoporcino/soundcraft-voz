@@ -1,12 +1,13 @@
 /**
- * Composição do pedido de som por voz pelo laço, para o teste de voz e o residente. Somente mesa simulada em loopback: a
- * recusa acontece antes de abrir a captura e de chamar o provedor. O ator é a pessoa da entrada de áudio.
+ * A composição resolve o destino e entrega as portas ao laço. O ator é a pessoa da entrada de áudio.
  */
 import { criarLacoVozPiloto } from "./voz-piloto.js";
 import { lerConfigPiloto } from "../integracoes/configuracao-piloto.js";
 import { enderecoSimulado } from "./mesa-operacoes.js";
-import { criarComposicaoPortasMesa } from "./portas-mesa.js";
+import { criarPortasDaSimulacao } from "./portas-mesa.js";
+import { criarLeituraMesaVoz } from "./leitura-mesa-voz.js";
 import { limitesDeVozDoAmbiente } from "./voz-cadastro.js";
+import { duvida } from "../dominio/voz/motivo-de-duvida.js";
 import { motivoDosLimitesDeVoz } from "../dominio/voz/configuracao-servico-voz.js";
 
 const LIMITE_BYTES = 65536;
@@ -38,6 +39,7 @@ async function origemDaMesa(banco, arquivo, escolhida) {
   const { config, ...falha } = await lerConfigPiloto(arquivo);
   if (!config) return { falha };
   const { endereco } = config.mesa;
+  if (!enderecoSimulado(endereco)) return recusa("mesa_fora_da_simulacao");
   return { config, endereco };
 }
 
@@ -47,19 +49,18 @@ async function origemDaMesa(banco, arquivo, escolhida) {
  */
 export async function criarLacoVozMesa({
   arquivo, mesa: escolhida, banco, ambiente, limites = limitesDeVozDoAmbiente(ambiente), passo, registrarUso = () => {},
+  montarPortas = criarPortasDaSimulacao,
 } = {}) {
   if (!banco) return recusa("cadastros_indisponiveis");
   const motivo = motivoDosLimitesDeVoz(limites, false);
   if (motivo) return recusa(motivo);
   const { config, mesa: cadastrada, endereco, revisao, adapter, falha } = await origemDaMesa(banco, arquivo, escolhida);
   if (falha) return { falha };
-  if (!enderecoSimulado(endereco)) return recusa("mesa_fora_da_simulacao");
 
   const { mesa, falha: semMesa } = config ? mesaDoEndereco(banco, endereco) : { mesa: cadastrada };
   if (semMesa) return { falha: semMesa };
 
-  // A troca de etapa divide as portas e pode pedir outras mesas, sempre pela conexão cadastrada em loopback.
-  const conexoes = { consultarConexao: (id) => (id === mesa ? { endereco } : banco.conexaoMesa?.consultar(id)) };
+  const consultarConexao = (id) => (id === mesa ? { endereco } : banco.conexaoMesa?.consultar(id));
   const conferirConexao = config ? undefined : () => {
     try {
       const atual = banco.conexaoMesa.consultar(mesa);
@@ -78,21 +79,39 @@ export async function criarLacoVozMesa({
     emitiu = true;
     return true;
   }
-  const portas = criarComposicaoPortasMesa({ ...conexoes, conferirConexao: config ? undefined : antesDeEnviar });
+  const portas = montarPortas({
+    mesa, endereco, consultarConexao, conferirConexao, antesDeEnviar: config ? undefined : antesDeEnviar,
+  });
+  if (portas.falha) return portas;
   const { mesaOperacoes: operacoes, processamentos } = portas;
   const historico = new Map();
   const laco = criarLacoVozPiloto({
     banco, mesa: operacoes, processamentos, registrarUso, limiteBytes: LIMITE_BYTES,
-    maximoAcoes: limites.maximoAcoes, confiancaMinima: limites.confiancaMinima, passo, mesaId: mesa, historico,
+    confiancaMinima: limites.confiancaMinima, passo, mesaId: mesa, historico,
   });
+  const leitura = criarLeituraMesaVoz({ banco, portas, mesa, habilitada: enderecoSimulado(endereco) });
   return {
     config,
+    /** Pergunta que o laço de som já responde ou recusa sozinho, sem precisar da pergunta do tipo. */
+    respondePergunta: (pedido) => !["nenhuma", "nao_reconhecida"].includes(leitura.reconhecer(pedido).tipo),
     laco: Object.freeze({
       // O arquivo pode mudar durante a captura: o endereço interpretado tem de ser o conferido.
-      interpretar: (pedido, transporte) => (config ? pedido.config?.mesa.endereco === endereco : pedido.config === undefined)
-        ? laco.interpretar(pedido, transporte)
-        : { estado: "recusado", motivo: "configuracao_alterada" },
+      interpretar(pedido, transporte) {
+        if (config ? pedido.config?.mesa.endereco !== endereco : pedido.config !== undefined) return recusa("configuracao_alterada").falha;
+        // A pergunta é tratada antes do intérprete: reconhecida, só lê; não reconhecida, não vira ajuste.
+        const { tipo, motivo: razao, comando } = leitura.reconhecer(pedido);
+        pedido.medicao?.definirTipo(tipo === "nenhuma" ? "som" : "leitura");
+        if (tipo !== "nenhuma") pedido.medicao?.entrar("analise_local");
+        if (tipo === "nenhuma") return laco.interpretar(pedido, transporte);
+        if (tipo === "consulta") {
+          const { operacao, canal, destino } = comando.pergunta;
+          pedido.medicao?.propor([{ operacao, origem: "local", parametros: { canal, destino } }]);
+          return { estado: "comando", comando: { leitura: comando } };
+        }
+        return tipo === "nao_reconhecida" ? duvida("pergunta_nao_reconhecida") : { estado: tipo, motivo: razao };
+      },
       async executar(comando, sinal) {
+        if (comando.leitura) return leitura.executar(comando.leitura, sinal);
         escritaRecusada = emitiu = false;
         const resultado = await laco.executar(comando, sinal);
         return escritaRecusada && (!emitiu || resultado.estado !== "resultado_desconhecido")

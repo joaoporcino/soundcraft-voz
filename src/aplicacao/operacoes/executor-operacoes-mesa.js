@@ -1,3 +1,4 @@
+import { concessaoDaConsultaNivel, CONSULTAR_NIVEL } from '../../dominio/mesa/consulta-nivel.js';
 import {
   CONSULTAR_PROCESSAMENTOS, PROCESSAMENTOS_CANAL,
 } from '../../dominio/mesa/processamento-canal.js';
@@ -5,7 +6,7 @@ import {
   ALVOS_CONTROLE, CONSULTAS_CONTROLE, CONTROLES_MESA,
 } from '../../dominio/mesa/controle-mesa.js';
 import {
-  ajustarControle, ajustarProcessamento, consultarControles, consultarProcessamentos,
+  ajustarControle, ajustarProcessamento, consultarControles, consultarNivel, consultarProcessamentos,
 } from '../casos-de-uso/mesa/index.js';
 import { executarMuteEnvio } from './executar-mute-envio.js';
 import { executarFaderEnvioSimulado } from '../casos-de-uso/mesa/index.js';
@@ -34,7 +35,7 @@ function motivoEscopo(retrato, envio) {
   if (!topologia || topologia.estado !== 'resolvida') return retrato?.motivo ?? 'topologia_indisponivel';
   if (envio && topologia.modo_matriz) return 'aux_em_modo_matriz';
   if (topologia.vinculo_estereo) return 'vinculo_estereo';
-  return null;
+  return retrato.escrita ?? null;
 }
 
 function texto(valor) {
@@ -246,6 +247,14 @@ async function executarOperacaoControle(operacao, parametros, dependencias) {
   });
 }
 
+async function executarConsultaNivel(parametros, { ator, sinal, acesso, mesa }) {
+  const { mesa: id, canal, destino, ...resto } = parametros;
+  if (Object.keys(resto).length) return { estado: 'invalido' };
+  return consultarNivel({ alvo: { mesa: id, canal, destino }, sinal }, {
+    mesa, permite: (alvo) => acesso.permite({ ator, ...concessaoDaConsultaNivel(alvo) }),
+  });
+}
+
 async function executarGenerica(operacao, parametros, dependencias) {
   if (!parametrosGenericos(operacao, parametros)) return { estado: 'invalido' };
   if (operacao === DESFAZER_AJUSTE) {
@@ -289,6 +298,7 @@ export async function executarOperacaoMesa({
   if (porControle(operacao) || porConsulta(operacao)) {
     return executarOperacaoControle(operacao, parametros, dependencias);
   }
+  if (operacao === CONSULTAR_NIVEL) return executarConsultaNivel(parametros, dependencias);
   if (OPERACOES_GENERICAS.includes(operacao)) {
     return executarGenerica(operacao, parametros, dependencias);
   }

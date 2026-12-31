@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { executarPlanoDoLaco, interpretarPedidoPiloto } from "../../../../src/aplicacao/casos-de-uso/voz/index.js";
 import * as controles from "../../../../src/harness/valores-controle.js";
+import * as niveis from "../../../../src/harness/valores-nivel.js";
 import * as processamentos from "../../../../src/harness/valores-processamento.js";
 
 const pedido = {
@@ -13,7 +14,7 @@ const pedido = {
   },
 };
 const misto = "liga o solo do canal 3 e abre o gate do canal 3 com limiar de menos 40 dB";
-const mapa = { mesa: "mesa-1", canais: { c1: "canal-3" } };
+const mapa = { mesa: "mesa-1", canais: { c1: "canal-3" }, destinos: {} };
 const acoes = [
   { posicao: 1, operacao_id: "solo_canal_mesa", parametros: { canal: "c1", solo: true } },
   { posicao: 2, operacao_id: "gate_canal_mesa", parametros: { canal: "c1", "limiar-db": -40 } },
@@ -23,7 +24,7 @@ function portas({ catalogo = [], plano = acoes, erro, etapa } = {}) {
   const chamadas = [];
   return {
     chamadas,
-    harness: { ...controles, ...processamentos },
+    harness: { ...controles, ...niveis, ...processamentos },
     processamentos: {
       observarControles(pedido) {
         chamadas.push(pedido);

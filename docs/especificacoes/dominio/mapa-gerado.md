@@ -2,7 +2,7 @@
 nome: "Mapa gerado dos contratos"
 resumo: "Diagrama gerado dos contratos de domínio, componentes e persistência com referências declaradas."
 status: "em_construcao"
-ultima_alteracao: "2026-12-25"
+ultima_alteracao: "2026-12-30"
 links_referencia: ["formato.md"]
 ---
 # Mapa gerado dos contratos
@@ -37,6 +37,8 @@ flowchart LR
     n307de46997c145e4["modelo.compressor"]
     n2382a9e107c54d23["modelo.conexao_mesa"]
     n61d1ca640319ebf9["modelo.configuracao_salva_mesa"]
+    nb919efd8d7b4871d["modelo.conjunto_equipamentos"]
+    nbc1bbdbf82ab7fff["modelo.consentimento_gravacao"]
     n91b14b2df30c017b["modelo.de_esser"]
     n6e4e45723985a85f["modelo.entrada_audio_sistema"]
     nad1e925c2cbcf597["modelo.entrada_digital"]
@@ -86,6 +88,7 @@ flowchart LR
     ncd551194d3871f14["modelo.projecao_observacoes_mesa"]
     n94dc80f860d04fdf["modelo.referencia_preset_externo"]
     n6721dd1a63bab21f["modelo.registro_cadastro_voz"]
+    ndca8eb94bab7ca17["modelo.registro_comando_voz"]
     n3addb8434d6ff3a4["modelo.registro_operacional"]
     n93948b8d663e29ea["modelo.registro_troca_evento"]
     nee6f3401e0db7ad7["modelo.regra_acesso"]
@@ -144,6 +147,7 @@ flowchart LR
   n587bfde8e4903ac3 -. "entidade" .-> n3f4a94c555a401e6
   n61d1ca640319ebf9 -. "entidade" .-> n62e78c85b41f60a9
   n61d1ca640319ebf9 -. "entidade" .-> n7e0f9265a8f523f9
+  nb919efd8d7b4871d -. "entidade" .-> n3f4a94c555a401e6
   n91b14b2df30c017b -. "entidade" .-> n8f434f15e56a4898
   n6e4e45723985a85f -. "entidade" .-> n6a9166d572a9d52a
   n6e4e45723985a85f -. "entidade" .-> n3f4a94c555a401e6
@@ -300,6 +304,8 @@ flowchart LR
 | [modelo.conexao_portas](instalacao/conexao-portas.md) | implementado_json | extremidadeA: objeto de referencia a porta embutida<br>extremidadeA.equipamento: referencia a modelo.equipamento<br>extremidadeA.porta: identificador local<br>extremidadeB: objeto de referencia a porta embutida<br>extremidadeB.equipamento: referencia a modelo.equipamento<br>extremidadeB.porta: identificador local<br>sentidoSinal: A_para_B, B_para_A, bidirecional ou desconhecido |
 | [modelo.configuracao_salva_mesa](mesa/configuracao-salva.md) | proposto | mesa: referencia a modelo.equipamento_mesa<br>identificacaoNativa: identificador<br>nome: texto<br>tipoNativo: texto<br>escopo: descricao estruturada a definir<br>colecaoNativa: referencia a definir |
 | [modelo.confirmacao_operacao](../aplicacao/executor-operacoes.md) | substituido | confirmacaoId: texto<br>solicitacaoId: texto<br>ator: referencia confiavel<br>operacao: texto<br>alvo: referencia tipada ou nulo<br>parametros: objeto<br>revisoes: lista de objeto<br>estado: enum<br>expiraEm: data-hora ou nulo |
+| [modelo.conjunto_equipamentos](equipamentos/conjunto-equipamentos.md) | proposto | id: texto<br>nome: texto<br>itens: colecao de objetos<br>revisao: inteiro |
+| [modelo.consentimento_gravacao](../aplicacao/avaliacao-comandos-voz.md) | proposto | pessoa_id: referencia<br>modos: lista<br>registrado_em: texto<br>registrado_por: texto<br>revogado_em: texto |
 | [modelo.de_esser](mesa/processamentos/de-esser.md) | proposto | ativo: booleano<br>frequenciaHz: numero<br>thresholdDb: numero<br>ratio: numero ou infinito |
 | [modelo.entrada_audio_sistema](voz/entrada-audio.md) | proposto | identificador: identificador<br>nome: texto<br>tipo: texto<br>canais: colecao de referencias a modelo.canal_captura<br>equipamento: referencia a modelo.equipamento<br>provider: referencia a contrato de captura |
 | [modelo.entrada_digital](mesa/entrada-digital.md) | proposto | id: identificador<br>codigo: texto<br>nome: texto |
@@ -350,6 +356,7 @@ flowchart LR
 | [modelo.projecao_observacoes_mesa](../integracoes/porta-mesa.md) | proposto | geracao: identificador opaco local<br>alvo: referencia tipada mesa e canal<br>campo: texto<br>valor: booleano para mute ou numero finito para fader<br>recebidoEm: numero finito<br>situacao: texto |
 | [modelo.referencia_preset_externo](mesa/referencia-preset-externo.md) | proposto | id: identificador interno<br>preset: referencia a modelo.preset<br>mesa: referencia a modelo.equipamento_mesa<br>localizacao: tipo de localizacao<br>banco: texto<br>tipoExterno: texto<br>nomeExterno: texto<br>identificadorExterno: texto opaco<br>estadoObservacao: estado de observacao<br>observadoEm: instante |
 | [modelo.registro_cadastro_voz](analise/registro-operacional.md) | proposto | pedido_id: identificador<br>iniciado_em: texto<br>resultado: texto<br>motivo: texto<br>evento_id: referencia<br>pessoa_id: referencia<br>papeis: lista<br>canal_origem: inteiro<br>acoes: lista<br>ciclos: lista |
+| [modelo.registro_comando_voz](../aplicacao/avaliacao-comandos-voz.md) | proposto | pedido_id: identificador<br>iniciado_em: texto<br>evento_id: referencia<br>pessoa_id: referencia<br>canal_origem: inteiro<br>tipo_pedido: texto<br>etapa_final: texto<br>resultado: texto<br>motivo: texto<br>acoes: lista<br>tempos_ms: objeto<br>chamadas: lista<br>sinal: objeto<br>gravacao_id: identificador |
 | [modelo.registro_operacional](analise/registro-operacional.md) | proposto | pedido_id: identificador<br>iniciado_em: texto<br>origem: texto<br>evento_id: referencia<br>pessoa_id: referencia<br>papeis: lista<br>pedido_original_id: identificador<br>intencao: texto<br>alvo: objeto<br>anterior: numero<br>posterior: numero<br>unidade: texto<br>resultado: texto<br>motivo: texto<br>ciclos: lista |
 | [modelo.registro_troca_evento](analise/registro-operacional.md) | proposto | pedido_id: identificador<br>iniciado_em: texto<br>resultado: texto<br>causa: texto<br>origem_anterior: texto<br>evento_anterior: referencia<br>origem_nova: texto<br>evento_novo: referencia<br>efetivo_em: texto<br>percebido_em: texto |
 | [modelo.regra_acesso](acesso/regra-acesso.md) | proposto | papel: referencia a modelo.papel<br>permissao: referencia a modelo.permissao<br>contexto: referencia a modelo.evento ou todos-os-eventos<br>escopo: alcance ou alvo fixo |

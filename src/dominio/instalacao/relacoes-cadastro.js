@@ -180,6 +180,7 @@ export const EXCECOES_RELACAO = Object.freeze({
   "cadastros.trocasEvento.pendentes[].novo.evento": "histórico de trocas do evento atual",
   "cadastros.acl.regras[].contexto": "concessão de acesso, gerida na área de acessos",
   "cadastros.acl.regras[].papel": "concessão de acesso, gerida na área de acessos",
+  "cadastros.acl.politicaEntradaPadrao": "perfil da entrada administrativa, gerido na área de acessos",
   "cadastros.acl.regras[].escopo.mesa": "concessão de acesso, gerida na área de acessos",
   "cadastros.conexoesMesa[].mesa": "configuração de rede da própria mesa",
   "cadastros.patchesMesa[].mesa": "patch da própria mesa",

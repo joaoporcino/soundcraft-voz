@@ -2,7 +2,7 @@
 nome: "Estado da implementação: formato"
 resumo: "Contrato do arquivo estado.json, fonte única do estado das entregas, marcos e pendências do usuário; o plano e as pendências são gerados a partir dele."
 status: "em_construcao"
-ultima_alteracao: "2026-12-16"
+ultima_alteracao: "2026-12-30"
 links_referencia: ["estado.json", "../plano-de-execucao.md", "../suas-pendencias.md", "../../AGENTS.md"]
 ---
 # Estado da implementação: formato
@@ -116,6 +116,12 @@ Campos de lista vazios podem ser omitidos. Caminhos são relativos à raiz do re
 
 ## Planejamento e aceite de marcos
 
+### Destinação das entregas
+
+Toda nova entrega pertence a um marco ou declara em `justificativa_fora_marco` por que é independente. O vínculo a um marco é declarado em `marcos[].entregas`; uma dependência não substitui esse vínculo. A justificativa deve explicar a finalidade ou o motivo da independência, e sua pertinência depende de revisão humana. O verificador rejeita entrega sem marco e sem justificativa, em qualquer andamento. O trabalho em andamento fora do marco atual continua sujeito à regra própria de prioridade, mesmo quando a entrega pertence a outro marco.
+
+Os IDs anteriores à adoção desta regra e já sem marco nem justificativa estão enumerados em `ENTREGAS_SEM_MARCO_LEGADAS` no verificador. São pendências de classificação, não declarações de independência. Não acrescente IDs à lista; ao classificar um desses registros, remova seu ID da lista. Ela não dispensa as demais validações. Metas persistentes de outras conversas não são acessíveis ao verificador e seu vínculo requer conferência própria.
+
 `npm run planejamento` valida o estado e mostra um diagnóstico sem gravar arquivos. O plano separa entregas implementadas (nível ≥ `simulado`), concluídas, liberadas, com rastreabilidade e bloqueadas. Cada coluna conta entregas do marco sem as descartadas. O aceite conta critérios de saída. Nenhum desses indicadores substitui os demais. A tabela do marco atual mostra o próximo passo e as pendências abertas de cada entrega, na ordem planejada.
 
 - Registre cada critério com `id` único no marco e `descricao`. Texto simples continua válido como critério pendente. A lista opcional `exige` especifica os tipos mínimos de evidência do critério segundo o contrato.
@@ -132,6 +138,7 @@ Campos de lista vazios podem ser omitidos. Caminhos são relativos à raiz do re
 - `formato` igual a `soundcraft.estado.v1`; IDs únicos no padrão `MAIÚSCULAS-COM-HÍFEN` (`M` + número para marcos, `PU-` + número para pendências).
 - Valores de enumeração válidos; datas `AAAA-MM-DD` válidas.
 - Referências existentes: `depende_de`, `marcos[].entregas`, `pendencias_usuario`; sem ciclos em `depende_de`; cada entrega em no máximo um marco; marco `concluido` só com entregas `concluido` ou `descartado`.
+- Entrega fora de todos os marcos exige justificativa não vazia, exceto os IDs legados enumerados no verificador antes da adoção da regra.
 - Uma dependência no mesmo marco deve aparecer antes da entrega que depende dela. Entre marcos, o pré-requisito pertence ao marco de menor número.
 - A relação entre entrega e pendência do usuário vive só em `entregas[].pendencias_usuario`; o "Bloqueia" das pendências é derivado na geração.
 - Caminhos relativos à raiz, com `/`, sem `..`, `.` ou barra inicial.

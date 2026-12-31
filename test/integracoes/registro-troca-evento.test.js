@@ -12,6 +12,35 @@ import { TERMINAL } from "../fixtures/terminal.js";
 
 const resumo = (linha) => [linha.causa, linha.origem_anterior, linha.evento_anterior, linha.origem_nova, linha.evento_novo];
 
+test("CAL-ORIGEM: revisão muda ao atravessar uma ocorrência e retornar ao padrão sem observação", (t) => {
+  const c = prepararRegistroEvento(t);
+  c.ir("2099-01-01T10:00");
+  c.banco.calendario.criarOcorrencia({ id: "ensaio-agendado", evento: "culto",
+    inicio: "2099-01-02T18:00", fim: "2099-01-02T20:00" });
+  const antes = c.banco.calendario.revisaoOrigem();
+  c.ir("2099-01-01T11:00");
+  assert.equal(c.banco.calendario.revisaoOrigem(), antes);
+  c.ir("2099-01-02T21:00");
+  const depois = c.banco.calendario.revisaoOrigem();
+  assert.notEqual(depois, antes);
+  assert.equal(c.banco.calendario.ler().selecaoEvento, null);
+  c.banco.calendario.selecionar("ensaio");
+  c.banco.calendario.encerrar({});
+  assert.notEqual(c.banco.calendario.revisaoOrigem(), depois);
+});
+
+test("CAL-ORIGEM: renovar pedido da mesma seleção não invalida origem vigente", (t) => {
+  const c = prepararRegistroEvento(t);
+  c.ir("2099-01-01T10:00");
+  c.banco.calendario.selecionar("ensaio");
+  const antes = c.banco.calendario.revisaoOrigem();
+  c.ir("2099-01-01T10:01");
+  c.banco.calendario.iniciarPedido().confirmar();
+  assert.equal(c.banco.calendario.revisaoOrigem(), antes);
+  c.banco.calendario.selecionar("culto");
+  assert.notEqual(c.banco.calendario.revisaoOrigem(), antes);
+});
+
 test("CAL-10: cada causa de troca é registrada com os instantes efetivo e percebido", async (t) => {
   // Datas do futuro: a retenção usa o relógio do sistema e não expurga as linhas.
   const c = prepararRegistroEvento(t);

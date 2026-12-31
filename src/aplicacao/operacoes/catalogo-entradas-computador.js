@@ -46,7 +46,19 @@ export function criarCatalogoEntradasComputador() {
   const dispositivo = parametro("dispositivo", "texto", "Nome do dispositivo como aparece na listagem.");
   const api = parametro("api", "texto", "API de áudio do dispositivo, como ASIO, WASAPI ou MME.");
   const usb = "entrada-usb-mesa";
+  const administrativa = "entrada-administrativa";
+  const via = parametro("via", "inteiro", "Via do dispositivo.", { minimo: 1, maximo: 64 });
   return [
+    operacao("consultar", "Consulta as entradas administrativas de voz e seu perfil ACL.", [], ["lido"],
+      (_valores, { cadastros }) => cadastros?.acesso?.consultarPoliticaEntradaPadrao
+        ? { estado: "lido", ...cadastros.acesso.consultarPoliticaEntradaPadrao() } : { estado: "cadastros_indisponiveis" }, administrativa),
+    operacao("definir", "Seleciona uma entrada administrativa e seu perfil ACL para qualquer evento.",
+      [dispositivo, api, via, parametro("papel", "texto", "ID do perfil ACL para todas as entradas administrativas."), revisao],
+      ["alterada", "inalterada"], (valores, { cadastros }) => cadastros?.acesso?.definirEntradaAdministrativa
+        ? cadastros.acesso.definirEntradaAdministrativa(valores) : { estado: "cadastros_indisponiveis" }, administrativa),
+    operacao("remover", "Remove uma entrada administrativa de voz.", [dispositivo, api, via, revisao],
+      ["alterada", "inalterada"], (valores, { cadastros }) => cadastros?.acesso?.removerEntradaAdministrativa
+        ? cadastros.acesso.removerEntradaAdministrativa(valores) : { estado: "cadastros_indisponiveis" }, administrativa),
     operacao("consultar", "Consulta o USB da mesa e as origens de voz do evento atual.", [], ["lido"],
       (_valores, { cadastros: banco, entradasComputador: descoberta }) => banco?.entradasComputador
         ? consultarEntradaUsbMesa({ banco, eventoAtual: () => eventoEmUso(banco), descoberta })

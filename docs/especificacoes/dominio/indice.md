@@ -45,6 +45,7 @@ O [inventário de métodos](inventario-metodos.md) relaciona os contratos de ent
 ## Equipamentos e mesa
 
 - [Equipamento](equipamentos/equipamento.md) — contrato proposto e, em seção separada, tabela atual `equipment`.
+- [Conjunto de equipamentos](equipamentos/conjunto-equipamentos.md) — contrato a implementar.
 
 Modelo futuro em definição, ainda não implementado: [equipamento de entrada](equipamentos/equipamento-entrada.md), [equipamento de saída](equipamentos/equipamento-saida.md), [EquipamentoMesa](mesa/equipamento-mesa.md) e [equipamento conector](equipamentos/equipamento-conector.md). A porta embutida está descrita em [Equipamento](equipamentos/equipamento.md). Esses documentos não descrevem tabelas existentes nem estabelecem novos domínios. O modelo de mesa inclui [canal](mesa/canal.md), [entrada digital](mesa/entrada-digital.md), [saída digital](mesa/saida-digital.md), [envio](mesa/envio.md), [vínculo estéreo](mesa/vinculo-estereo.md) e [roteamento](mesa/roteamento-mesa.md); todos estão em construção.
 

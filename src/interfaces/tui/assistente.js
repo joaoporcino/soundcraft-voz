@@ -1,6 +1,6 @@
 import { createElement as h, useEffect, useRef, useState } from "react";
 import { Text, useApp, useInput, useWindowSize } from "ink";
-import { ContextoTela, Menu, Mensagem, mover, Quadro, Tela } from "./componentes.js";
+import { ContextoTela, Menu, Mensagem, mover, Quadro, Tela, useLayout } from "./componentes.js";
 import { ContextoOperacoes } from "./contexto.js";
 import { ContextoTema, criarTema } from "./tema.js";
 import { FormularioOperacao } from "./formulario.js";
@@ -10,8 +10,28 @@ import { limpar } from "./desfechos.js";
 
 const ROTULOS = {
   programas: "Programas", node: "Bibliotecas do Node", python: "Bibliotecas do Python",
-  modelo: "Modelo de transcrição", mesa: "Conexão da mesa", provedor: "Provedor", microfones: "Microfones",
+  modelo: "Modelo de transcrição", mesa: "Conexão da mesa", patch: "Patch da mesa", provedor: "Provedor", microfones: "Microfones",
 };
+
+export function RevisarPatch({ proposta, cancelar, concluir }) {
+  const { linhas, compacto } = useLayout();
+  const [pagina, setPagina] = useState(0);
+  const tamanho = Math.max(1, linhas - 12);
+  const paginas = Math.max(1, Math.ceil(proposta.mudancas.length / tamanho));
+  const visiveis = proposta.mudancas.slice(pagina * tamanho, (pagina + 1) * tamanho);
+  useInput((entrada, tecla) => {
+    if (tecla.escape) return cancelar();
+    if (entrada.toLowerCase() === "n" && pagina + 1 < paginas) return setPagina(pagina + 1);
+    if (entrada.toLowerCase() === "a" && pagina > 0) return setPagina(pagina - 1);
+    if (tecla.return && !compacto && pagina === paginas - 1) concluir();
+  });
+  return h(Tela, { teclas: "N/A: páginas · Enter: salvar após revisar · Esc: cancelar" },
+    h(Quadro, { titulo: "REVISÃO DO PATCH" },
+      h(Text, null, `Página ${pagina + 1}/${paginas} · ${proposta.destinosIndisponiveis} destinos desconhecidos preservados`),
+      ...(compacto ? [h(Text, { key: "pequeno" }, "Amplie o terminal para confirmar.")] : []),
+      ...visiveis.map(({ anterior, nova }, i) => h(Text, { key: i },
+        `${nova.tipo} ${nova.destino}: ${anterior ? anterior.origem ?? "desconectado" : "sem cadastro"} → ${nova.origem ?? "desconectado"}`))));
+}
 
 function Formulario({ ficha, servico, mesa, cancelar, concluir }) {
   const valores = mesa ? { endereco: mesa.conexao?.endereco } : valoresServico(servico);
@@ -27,6 +47,40 @@ function Formulario({ ficha, servico, mesa, cancelar, concluir }) {
   });
 }
 
+/** Descoberta e escolha ficam na tela; o passo revalida antes de gravar. */
+function EscolherEntradaAdministrativa({ proposta, cancelar, concluir }) {
+  const [fase, setFase] = useState("dispositivo");
+  const [cursor, setCursor] = useState(0);
+  const [escolha, setEscolha] = useState({});
+  const entradas = proposta.entradas;
+  const papeis = proposta.papeis;
+  const opcoes = fase === "dispositivo" ? entradas.map(({ nome, api, canais }, i) => ({
+    chave: String(i), rotulo: `${limpar(nome)} · ${limpar(api)} · ${canais} vias`,
+  })) : fase === "via" ? Array.from({ length: Math.min(escolha.entrada.canais, 64) }, (_, i) => ({
+    chave: String(i + 1), rotulo: `Via ${i + 1}`,
+  })) : fase === "papel" ? papeis.map(({ id, nome }) => ({ chave: id, rotulo: limpar(nome) })) : [];
+  useInput((_entrada, tecla) => {
+    if (tecla.escape) return cancelar();
+    if (fase !== "confirmar" && (tecla.upArrow || tecla.downArrow)) {
+      return setCursor(mover(cursor, tecla.upArrow ? -1 : 1, opcoes.length));
+    }
+    if (!tecla.return) return;
+    if (fase === "confirmar") return concluir({ dispositivo: escolha.entrada.nome, api: escolha.entrada.api,
+      via: escolha.via, papel: escolha.papel.id, revisao: proposta.revisao });
+    if (!opcoes[cursor]) return;
+    if (fase === "dispositivo") { setEscolha({ entrada: entradas[cursor] }); setFase("via"); }
+    else if (fase === "via") { setEscolha({ ...escolha, via: cursor + 1 }); setFase("papel"); }
+    else { setEscolha({ ...escolha, papel: papeis[cursor] }); setFase("confirmar"); }
+    setCursor(0);
+  });
+  return h(Tela, { teclas: fase === "confirmar" ? "Enter: confirmar · Esc: cancelar" : "↑/↓: escolher · Enter: continuar · Esc: cancelar" },
+    h(Quadro, { titulo: "ENTRADA ADMINISTRATIVA" },
+      fase === "confirmar" ? h(Text, null, `${limpar(escolha.entrada.nome)} · ${limpar(escolha.entrada.api)} · via ${escolha.via} · ${limpar(escolha.papel.nome)}`)
+        : h(Text, null, fase === "dispositivo" ? "Escolha o dispositivo:" : fase === "via" ? "Escolha a via:" : "Escolha o papel da ACL:"),
+      fase === "confirmar" ? h(Text, null, "Qualquer pessoa que use esta entrada poderá receber as permissões do papel.")
+        : h(Menu, { cursor, itens: opcoes })));
+}
+
 function Passos({ porta, instalador: { fichas, passos }, comando }) {
   const { exit } = useApp();
   const [lista, setLista] = useState([]);
@@ -34,6 +88,8 @@ function Passos({ porta, instalador: { fichas, passos }, comando }) {
   const [inicio, setInicio] = useState(0);
   const [selecao, setSelecao] = useState(0);
   const [formulario, setFormulario] = useState(false);
+  const [selecaoAudio, setSelecaoAudio] = useState(false);
+  const [revisaoPatch, setRevisaoPatch] = useState(false);
   const [aviso, setAviso] = useState();
   const [progresso, setProgresso] = useState();
   const [ocupado, setOcupado] = useState(true);
@@ -47,7 +103,7 @@ function Passos({ porta, instalador: { fichas, passos }, comando }) {
   const ficha = fichas.find(({ teste }) => teste === atual?.chave);
   const provedor = atual?.chave === "provedor";
   const credencial = provedor && (migrar || servico?.credencialJev === "ausente");
-  const escolherMesa = atual?.chave === "mesa" && conexoes.length > 1;
+  const escolherMesa = ["mesa", "patch"].includes(atual?.chave) && conexoes.length > 1;
   const oferecer = lista.length > 0 && !atual && !comando.existe();
 
   async function atualizar(chave, dados, mensagem) {
@@ -89,6 +145,10 @@ function Passos({ porta, instalador: { fichas, passos }, comando }) {
     if (credencial || (provedor && servico && atual.estado === "falta")
       || (atual.chave === "mesa" && mesa && !mesa.conexao)) return setFormulario(true);
     if (atual.chave === "mesa") return atualizar("mesa", mesa?.conexao);
+    if (atual.chave === "patch" && atual.proposta) return setRevisaoPatch(true);
+    if (atual.chave === "patch") return atualizar("patch", { mesa: mesa?.mesa });
+    if (atual.chave === "microfones" && atual.entradas?.length && atual.papeis?.length) return setSelecaoAudio(true);
+    if (atual.chave === "microfones" && atual.criarPapel) return atualizar("microfones", { criarPapel: true });
     if (atual.chave === "modelo" && atual.revisao !== undefined) {
       return atualizar("modelo", { trocarCaminhos: true, revisao: atual.revisao });
     }
@@ -104,6 +164,7 @@ function Passos({ porta, instalador: { fichas, passos }, comando }) {
     if (ocupado) return;
     if (entrada.toLowerCase() === "p") {
       if (!atual) return exit();
+      if (atual.chave === "patch") void passos.patch.cancelar?.();
       setInicio(cursor + 1);
       setAviso(undefined);
     } else if (escolherMesa && (tecla.upArrow || tecla.downArrow)) {
@@ -114,7 +175,18 @@ function Passos({ porta, instalador: { fichas, passos }, comando }) {
       if (lista.length) continuar();
       else atualizar();
     }
-  }, { isActive: !formulario });
+  }, { isActive: !formulario && !selecaoAudio && !revisaoPatch });
+
+  if (revisaoPatch) return h(RevisarPatch, {
+    proposta: atual,
+    cancelar: () => { setRevisaoPatch(false); void passos.patch.cancelar?.().then(() => atualizar()); },
+    concluir: () => { setRevisaoPatch(false); atualizar("patch", { mesa: mesa?.mesa, proposta: atual.proposta }); },
+  });
+
+  if (selecaoAudio) return h(EscolherEntradaAdministrativa, {
+    proposta: atual, cancelar: () => setSelecaoAudio(false),
+    concluir: (dados) => { setSelecaoAudio(false); atualizar("microfones", dados); },
+  });
 
   if (formulario && credencial) {
     return h(CredencialJev, { ativo: true, params: { migrar }, voltar: (dados) => {

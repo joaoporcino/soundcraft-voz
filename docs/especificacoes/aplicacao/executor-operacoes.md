@@ -31,6 +31,8 @@ Removido em 2026-12-23 por decisão do usuário (protótipo usado só por testes
 
 O ator vem do contexto confiável da composição, nunca dos argumentos. O [terminal local](../dominio/acesso/gestao-acesso.md#terminal-local-é-administrador) não passa pela ACL de perfis; o que segue vale para a pessoa que fala. A composição resolve o contexto da ACL como o último evento registrado e os papéis do operador como os papéis dele nesse evento. Cada invocação cria um acesso próprio: a primeira consulta fixa a revisão da ACL persistida e as seguintes só valem se ela não mudou; mudança no meio da operação nega o efeito. Sem operador, mesa ou ACL compostos, a operação é recusada sem efeito. A [fila do harness](../harness-interpretacao.md#fila-com-o-executor-de-operações) despacha os mesmos registros, com a mesma composição. Resultados e códigos de saída seguem a [especificação da CLI](../interfaces/cli/especificacao.md): `aplicado_simulado` conclui com 0; qualquer outro resultado conclui com 1.
 
+No evento padrão, a composição confiável também pode entregar um ator tipado de entrada de áudio. Sua presença não concede acesso: a fábrica da ACL precisa validar a via e a política configurada e revalidar o retrato para cada efeito. A origem não vem dos argumentos da operação nem do modelo; sem essas portas, o efeito é recusado.
+
 A CLI e o terminal compõem a [porta de nível e mute](../integracoes/adapters/soundcraft-ui.md#porta-das-operações-de-nível-e-mute) sobre a mesa simulada em loopback; a voz e o harness recebem a porta pela própria composição. O mute e o nível reais dependem de capacidade e escala da Ui24R (PU-01, PU-12). A corrida entre a última verificação de revisão e o efeito na mesa continua aberta. Código: [catálogo](../../../src/aplicacao/operacoes/catalogo-operacoes-mesa.js), [executor](../../../src/aplicacao/operacoes/executor-operacoes-mesa.js), [composição](../../../src/aplicacao/operacoes/acesso-operacoes-mesa.js) e [fábrica de acesso](../../../src/aplicacao/operacoes/acesso-local-persistido.js).
 
 Componente de aplicação que envolve operações expostas por CMD, API, MCP, interface gráfica, voz ou ferramentas de LLM. Ele coordena autorização e despacho; entidades e casos de uso preservam suas regras próprias. Os campos abaixo representam **dependências conceituais do componente**, não dados de uma entidade ou tabela SQLite.
@@ -39,6 +41,8 @@ Componente de aplicação que envolve operações expostas por CMD, API, MCP, in
 
 **Escopo por topologia observada.** Além da ACL, o alvo só é aceito quando a observação da mesa traz `topologia.estado = resolvida`. Sem topologia resolvida (`topologia_indisponivel`, ou o motivo que a porta informar, como `mesa_fora_da_simulacao` e `conexao_mesa_indisponivel`), com vínculo estéreo (`vinculo_estereo`) ou, em envio, com o AUX em modo matriz (`aux_em_modo_matriz`), a operação conclui com `escopo_negado` e código 1, sem aplicar. Na mesa simulada a topologia é injetada; a CLI e o terminal observam a mesa simulada pela [porta de nível e mute](../integracoes/adapters/soundcraft-ui.md#porta-das-operações-de-nível-e-mute), e a observação da mesa real depende de PU-10.
 
+Na escuta da mesa cadastrada, a observação com `escrita: "capacidade_nao_confirmada"` informa o estado do alvo, mas impede executar o ajuste. Depois de validar a topologia, o executor devolve `escopo_negado` com esse motivo sem chamar a aplicação de nível ou mute. A ausência do campo mantém o contrato das portas simuladas.
+
 ### Master fora das operações de envio
 
 Só a concessão de canal alcança a principal (master). `mute_envio_mesa` e `nivel_envio_mesa` com `saida: principal` retornam `{ estado: "negado", motivo: "master_fora_do_envio" }` antes de consultar a ACL ou a mesa, mesmo que exista concessão de envio sobre essa saída. A principal é operada por `mute_canal_mesa`, `nivel_canal_mesa` e `mute_contribuicoes_mesa`, que avaliam a permissão de canal por destino.
@@ -46,6 +50,8 @@ Só a concessão de canal alcança a principal (master). `mute_envio_mesa` e `ni
 ### Operações genéricas por destino
 
 `ajustar_nivel`, `definir_mute` e `desfazer_ajuste` seguem o [contrato de execução do harness](../harness-interpretacao.md#execução-das-operações-genéricas). O executor escolhe a permissão de envio para AUX e a de canal para `principal`.
+
+A consulta `consultar_nivel`, com permissões próprias e o mesmo alvo, está em [leitura da mesa por voz](leitura-mesa-voz.md#consulta-de-nível-e-mute).
 
 ### O que encerra o desfazer
 
@@ -61,7 +67,7 @@ O executor normaliza o pedido, autoriza a leitura e solicita ao caso a preparaç
 
 ### Processamentos de canal
 
-Gate, compressor, de-esser e equalizador com passa-altas de um **canal de entrada** são operações do catálogo comum, expostas na CLI, na [tela Mesa do terminal](../interfaces/tui/especificacao.md#tui-06-mesa) e, os quatro ajustes, no harness para a [voz](../harness-interpretacao.md#processamentos-de-canal-por-voz). A consulta não é exposta ao harness. Barramentos, master, passa-baixas e os demais canais ficam fora deste recorte.
+Gate, compressor, de-esser e equalizador, com passa-altas (corte de graves) e passa-baixas (corte de agudos), de um **canal de entrada** são operações do catálogo comum, expostas na CLI, na [tela Mesa do terminal](../interfaces/tui/especificacao.md#tui-06-mesa) e, os quatro ajustes, no harness para a [voz](../harness-interpretacao.md#processamentos-de-canal-por-voz). A consulta não é exposta ao harness. Barramentos, master e os demais canais ficam fora deste recorte.
 
 | Operação e permissão | Campos do pedido |
 | --- | --- |
@@ -69,7 +75,7 @@ Gate, compressor, de-esser e equalizador com passa-altas de um **canal de entrad
 | `gate_canal_mesa` | `bypass`, `limiar-db`, `ataque-ms`, `retencao-ms`, `liberacao-ms`, `atenuacao-db` |
 | `compressor_canal_mesa` | `bypass`, `joelho-suave`, `limiar-db`, `razao`, `ataque-ms`, `liberacao-ms`, `ganho-db` |
 | `deesser_canal_mesa` | `ativo`, `frequencia-hz`, `limiar-db`, `razao` |
-| `eq_canal_mesa` | `bypass`, `hpf-frequencia-hz`, `hpf-inclinacao-db` e, nas bandas 1 a 4, `bandaN-frequencia-hz`, `bandaN-q`, `bandaN-ganho-db` |
+| `eq_canal_mesa` | `bypass`, `hpf-frequencia-hz`, `hpf-inclinacao-db`, `lpf-frequencia-hz`, `lpf-inclinacao-db` e, nas bandas 1 a 4, `bandaN-frequencia-hz`, `bandaN-q`, `bandaN-ganho-db` |
 
 Todo pedido leva `mesa` e `canal` (`canal-1` a `canal-24`). O ajuste exige ao menos um campo de um único processamento, com valor absoluto na unidade do nome. Unidade, faixa e passo vêm do [adapter](../integracoes/adapters/soundcraft-ui.md#porta-de-processamento-do-canal), junto com a leitura. O passo é a resolução aceita pelo sistema, e não uma quantização medida na mesa.
 

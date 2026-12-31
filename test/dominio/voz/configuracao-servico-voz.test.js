@@ -8,7 +8,7 @@ test("o serviço de voz valida os caminhos, adapters e limites da configuração
   const vazio = servicoVozVazio();
   const parcial = alterarServicoVoz(vazio, { revisao: 0, limiarNao: 0.4, confiancaMinima: 0, passo: 100 });
   assert.deepEqual(descreverServicoVoz(parcial, "presente").faltam, {
-    escutar: ["python", "modelo", "maximoAcoes"], cadastrar: ["python", "modelo", "maximoAcoes", "limiarSim"],
+    escutar: ["python", "modelo"], cadastrar: ["python", "modelo", "limiarSim"],
   });
   for (const valores of [
     { python: "a\nb" }, { modelo: "x".repeat(4097) }, { python: " " }, { confiancaMinima: 1.1 },

@@ -43,7 +43,8 @@ export async function executarFilaSimulada(planoRecebido, dependencias) {
   }
   if (!ehObjeto(dependencias)) return { estado: "invalido", resultados, erro: "dependencias_invalidas" };
 
-  const { despachantes, autorizarAcao, signal } = dependencias;
+  const { despachantes, autorizarAcao, signal, continuarNegados = false } = dependencias;
+  if (typeof continuarNegados !== "boolean") return { estado: "invalido", resultados, erro: "dependencias_invalidas" };
   if (typeof autorizarAcao !== "function") {
     return { estado: "invalido", resultados, erro: "autorizador_ausente" };
   }
@@ -57,6 +58,19 @@ export async function executarFilaSimulada(planoRecebido, dependencias) {
     return { estado: "invalido", resultados, erro: "plano_invalido", detalhe: planoValidado.erro };
   }
   const acoes = planoValidado.plano.acoes;
+  const concluidas = new Set();
+  const pendentes = [];
+  let primeiraNegacao;
+  const dependenciasDe = (acao) => Object.values(acao.parametros).flatMap((valor) => (
+    valor && typeof valor === "object" && Number.isInteger(valor.acao) ? [valor.acao] : []
+  ));
+  const pendente = (acao, motivo) => ({ posicao: acao.posicao, operacao_id: acao.operacao_id, ...(motivo && { motivo }) });
+  const parar = (estado, indice, etapa, erro, tentada = false) => {
+    const resultado = resultadoParcial(estado, resultados, acoes[indice].posicao, etapa, erro);
+    if (!continuarNegados) return resultado;
+    const restantes = [...pendentes, ...acoes.slice(indice + (tentada ? 1 : 0)).map((acao) => pendente(acao))];
+    return restantes.length ? { ...resultado, pendentes: restantes } : resultado;
+  };
 
   // Captura um snapshot de dados próprios para não reler um mapa mutável após awaits.
   const handlersCapturados = new Map();
@@ -81,18 +95,22 @@ export async function executarFilaSimulada(planoRecebido, dependencias) {
 
   if (cancelada(signal)) return { estado: "cancelado", resultados };
 
-  for (const acao of acoes) {
-    if (cancelada(signal)) return resultadoParcial("cancelado", resultados, acao.posicao, "antes_da_autorizacao");
+  for (const [indice, acao] of acoes.entries()) {
+    if (cancelada(signal)) return parar("cancelado", indice, "antes_da_autorizacao");
+    if (continuarNegados && dependenciasDe(acao).some((posicao) => !concluidas.has(posicao))) {
+      pendentes.push(pendente(acao, "dependencia_nao_concluida"));
+      continue;
+    }
 
     let autorizada;
     try {
       autorizada = await autorizarAcao(structuredClone(acao), signal);
     } catch {
-      if (cancelada(signal)) return resultadoParcial("cancelado", resultados, acao.posicao, "autorizacao");
-      return resultadoParcial("falha", resultados, acao.posicao, "autorizacao", "autorizacao_lancou");
+      if (cancelada(signal)) return parar("cancelado", indice, "autorizacao");
+      return parar("falha", indice, "autorizacao", "autorizacao_lancou");
     }
-    if (cancelada(signal)) return resultadoParcial("cancelado", resultados, acao.posicao, "apos_autorizacao");
-    if (autorizada !== true) return resultadoParcial("recusado", resultados, acao.posicao, "autorizacao");
+    if (cancelada(signal)) return parar("cancelado", indice, "apos_autorizacao");
+    if (autorizada !== true) return parar("recusado", indice, "autorizacao");
 
     let retorno;
     try {
@@ -100,27 +118,33 @@ export async function executarFilaSimulada(planoRecebido, dependencias) {
     } catch {
       const estado = cancelada(signal) ? "cancelado" : "falha";
       const erro = estado === "cancelado" ? "retorno_desconhecido_ao_cancelar" : "despachante_lancou";
-      return resultadoParcial(estado, resultados, acao.posicao, "despacho", erro);
+      return parar(estado, indice, "despacho", erro, true);
     }
 
     let retornoCopiado;
     try {
       retornoCopiado = structuredClone(retorno);
     } catch {
-      return resultadoParcial("falha", resultados, acao.posicao, "registro_retorno", "retorno_nao_copiavel");
+      return parar("falha", indice, "registro_retorno", "retorno_nao_copiavel", true);
     }
     resultados.push({ posicao: acao.posicao, operacao_id: acao.operacao_id, resposta: retornoCopiado });
     if (!retornoHandlerValido(retornoCopiado)) {
-      return resultadoParcial("falha", resultados, acao.posicao, "despacho", "resposta_despachante_invalida");
+      return parar("falha", indice, "despacho", "resposta_despachante_invalida", true);
     }
     if (retornoCopiado.estado !== "concluido") {
+      if (continuarNegados && retornoCopiado.estado === "negado" && !cancelada(signal)) {
+        primeiraNegacao ??= { posicao: acao.posicao, etapa: "despacho", erro: "negado" };
+        continue;
+      }
       const estado = retornoCopiado.estado === "negado"
         ? "recusado"
         : retornoCopiado.estado === "cancelado" ? "cancelado" : "falha";
-      return resultadoParcial(estado, resultados, acao.posicao, "despacho", retornoCopiado.estado);
+      return parar(estado, indice, "despacho", retornoCopiado.estado, true);
     }
-    if (cancelada(signal)) return resultadoParcial("cancelado", resultados, acao.posicao, "apos_despacho");
+    concluidas.add(acao.posicao);
+    if (cancelada(signal)) return parar("cancelado", indice, "apos_despacho", undefined, true);
   }
 
-  return { estado: "concluido", resultados };
+  if (primeiraNegacao) return { estado: "recusado", resultados, parou_em: primeiraNegacao, ...(pendentes.length && { pendentes }) };
+  return { estado: "concluido", resultados, ...(pendentes.length && { pendentes }) };
 }
