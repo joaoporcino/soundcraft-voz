@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
@@ -21,7 +22,8 @@ const IMPORTS = [
 /** Repositório temporário com um critério por referência [arquivo, cenário], na ordem recebida. */
 function fixture(t, arquivos, referencias) {
   const raiz = mkdtempSync(join(tmpdir(), "soundcraft-faixas-"));
-  t.after(() => rmSync(raiz, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+  // No Node 22 do Windows, rmSync não repete quando a pasta é o diretório de um processo que ainda está saindo.
+  t.after(() => rm(raiz, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
   const escrever = (nome, conteudo) => {
     mkdirSync(dirname(join(raiz, nome)), { recursive: true });
     writeFileSync(join(raiz, nome), conteudo);
@@ -231,6 +233,14 @@ test("cenários do mesmo arquivo não se sobrepõem e arquivos diferentes rodam 
   const relatorio = await f.rodar({ concorrencia: 8 });
   assert.equal(relatorio.estado, "ok", JSON.stringify(relatorio.criterios));
   assert.deepEqual(relatorio.criterios.map(({ testes }) => testes[0].cenario), ["a1", "a2", "b1", "a3", "b2", "b3"]);
+});
+
+test("limpeza da fixture espera o processo que ainda ocupa a pasta", async (t) => {
+  const { raiz } = fixture(t, {}, []);
+  const processo = spawn(process.execPath, ["-e", "process.stdout.write('x'); setTimeout(() => {}, 700)"], {
+    cwd: raiz, stdio: ["ignore", "pipe", "ignore"],
+  });
+  await new Promise((resolve) => processo.stdout.once("data", resolve));
 });
 
 test("prazo do executor vira prazo_excedido e encerra os descendentes", { timeout: LIMITE_TRAVAMENTO_MS }, async (t) => {
