@@ -1,5 +1,5 @@
 import { criarPessoa } from "../pessoas/pessoa.js";
-import { validarConector } from "../equipamentos/porta-embutida.js";
+import { lerConectorGravado } from "../equipamentos/porta-embutida.js";
 import { cadastrosLocaisInvalidos } from "./cadastros-locais.js";
 import { SENTIDOS_SINAL } from "./conexao-portas.js";
 import { canalMesaValido, entradaFisicaValida } from "./vinculo-entrada.js";
@@ -29,7 +29,7 @@ function indexarEquipamentos(mesa, equipamentos) {
     if (!portas) return null;
     try {
       for (const porta of portas.values()) {
-        if (Object.hasOwn(porta, "conector")) validarConector(porta.conector);
+        if (Object.hasOwn(porta, "conector")) lerConectorGravado(porta.conector);
       }
     } catch { return null; }
     const vias = new Set();

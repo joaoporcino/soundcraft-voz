@@ -28,6 +28,11 @@ export function validarConector(conector) {
   return { tipo, genero: conector.genero };
 }
 
+/** Lê o conector gravado: no levantamento anterior era só o texto do tipo, sem o gênero. */
+export function lerConectorGravado(conector) {
+  return validarConector(typeof conector === 'string' ? { tipo: conector, genero: 'desconhecido' } : conector);
+}
+
 function validarPorta(porta) {
   objeto(porta, 'porta');
   return {

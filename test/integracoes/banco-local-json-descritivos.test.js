@@ -79,3 +79,32 @@ test('documento com nomes de evento repetidos é recusado na leitura', (t) => {
   editarDocumento(arquivo, (documento) => { documento.cadastros.eventos[1].nome = 'CULTO'; });
   assert.throws(() => abrirBancoJsonTeste(arquivo).eventos.listarEventos());
 });
+
+test('cadastro com conector do levantamento anterior abre, lista e grava sem perder o texto original', (t) => {
+  const { arquivo, banco } = preparar(t);
+  const conector = { tipo: 'XLR', genero: 'macho' };
+  banco.equipamentos.cadastrarEquipamento({ id: 'mic', tipo: 'microfone', nome: 'Voz', portas: [{ ...PORTA, conector }] });
+  editarDocumento(arquivo, (documento) => {
+    documento.mesa.portas[0].conector = 'combo_xlr_trs_6_35_mm';
+    documento.equipamentos.push({ id: 'medusa', nome: 'Medusa', tipo: 'multicabo',
+      vias: [{ numero: 1, pontoPalco: 'palco-01', pontoLadoMesa: 'lado-mesa-01' }],
+      portas: [{ id: 'palco-01', conector: 'xlr' }, { id: 'lado-mesa-01' }] });
+  });
+  const conectores = (id) => abrirBancoJsonTeste(arquivo).equipamentos.consultarEquipamento(id).portas.map((p) => p.conector);
+  assert.deepEqual(conectores('mic'), [conector]);
+  assert.deepEqual(conectores('mesa-topologia'), [{ tipo: 'combo_xlr_trs_6_35_mm', genero: 'desconhecido' }]);
+  assert.deepEqual(conectores('medusa'), [{ tipo: 'xlr', genero: 'desconhecido' }, undefined]);
+  assert.equal(abrirBancoJsonTeste(arquivo).equipamentos.listarEquipamentos().length, 3);
+
+  const { equipamentos } = abrirBancoJsonTeste(arquivo);
+  equipamentos.atualizarEquipamento('medusa', { nome: 'Medusa de palco' });
+  assert.equal(JSON.parse(readFileSync(arquivo, 'utf8')).equipamentos[1].portas[0].conector, 'xlr');
+  const antes = readFileSync(arquivo, 'utf8');
+  assert.throws(() => equipamentos.atualizarPorta('medusa', 'palco-01', { conector: 'xlr' }), TypeError);
+  assert.equal(readFileSync(arquivo, 'utf8'), antes);
+  equipamentos.atualizarPorta('medusa', 'palco-01', { conector });
+  assert.deepEqual(conectores('medusa'), [conector, undefined]);
+
+  editarDocumento(arquivo, (documento) => { documento.mesa.portas[0].conector = ' '; });
+  assert.throws(() => abrirBancoJsonTeste(arquivo).equipamentos.listarEquipamentos(), { message: 'cadastro_invalido: equipamentos' });
+});

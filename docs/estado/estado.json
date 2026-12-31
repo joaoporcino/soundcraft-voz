@@ -3862,7 +3862,8 @@
         "test/dominio/equipamentos/funcao-audio.test.js",
         "test/dominio/equipamentos/porta-embutida.test.js",
         "test/dominio/equipamentos/atributos-descritivos.test.js",
-        "test/dominio/instalacao/relacoes-cadastro.test.js"
+        "test/dominio/instalacao/relacoes-cadastro.test.js",
+        "test/integracoes/banco-local-json-descritivos.test.js"
       ],
       "evidencias": [
         {
@@ -3875,12 +3876,17 @@
           "tipo": "teste_local",
           "data": "2026-12-23",
           "descricao": "Atributos descritivos opcionais: valores válidos, recusa por campo e omissão de valor gravado inválido"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-31",
+          "descricao": "Conector gravado só como texto no levantamento anterior volta a abrir no banco JSON, sem converter o arquivo; cadastro e alteração seguem exigindo tipo e gênero"
         }
       ],
       "limitacoes": [
         "Compatibilidade e topologia entre portas não validadas",
         "Nome do evento e atributos descritivos de 23/12/2026 só têm teste local, sem CI; o adapter SQLite não os grava.",
-        "Conector e vias neutras: a persistência no banco JSON não tem teste automatizado; as provas cobrem só o domínio.",
+        "Vias neutras: a persistência no banco JSON não tem teste automatizado; as provas cobrem só o domínio.",
         "O adapter SQLite, não usado pela aplicação, descarta o campo conector sem recusar."
       ],
       "criterio_promocao": "ser consumido pela composição da aplicação (APP-COMPOSICAO) com banco em arquivo e aprovado no CI; descartar se nenhum marco o exigir",
@@ -3910,6 +3916,14 @@
             "src/dominio/equipamentos/porta-embutida.js"
           ],
           "testes": [
+            {
+              "arquivo": "test/dominio/equipamentos/porta-embutida.test.js",
+              "cenario": "conector gravado só como texto é lido com gênero desconhecido, e o cadastro continua exigindo os dois campos"
+            },
+            {
+              "arquivo": "test/integracoes/banco-local-json-descritivos.test.js",
+              "cenario": "cadastro com conector do levantamento anterior abre, lista e grava sem perder o texto original"
+            },
             {
               "arquivo": "test/dominio/equipamentos/porta-embutida.test.js",
               "cenario": "conector é opcional, e só tipo e gênero válidos são preservados"
