@@ -177,7 +177,7 @@ test("TUI-PAINEL-RECUSA: o início recusado diz o que falta, onde, e o menu abre
   assert.doesNotMatch(semMicrofone.tela(), /Abrir as configurações/);
   // O endereço da mesa simulada é um engano comum: a tela diz qual é e onde se troca.
   const simulada = await montar(t, { resultado: { estado: "recusado", motivo: "mesa_simulada_na_escuta" } });
-  await simulada.item(/só aceita a mesa real\.[\s\S]*Onde: Configurações da instalação\./, "Iniciar escuta");
+  await simulada.item(/só aceita a mesa real; com[\s\S]*Iniciar[\s\S]*Onde: Configurações da instalação\./, "Iniciar escuta");
   await simulada.item(/PAINEL DE ESCUTA/, "Abrir as configurações");
   assert.deepEqual(simulada.abertas, ["configuracao"]);
 });

@@ -392,7 +392,7 @@ async function rodarResidente({
   if (mesa.falha) return mesa.falha;
   if (ensaio && !await aceitaConexao(mesa.endereco)) {
     await mesa.encerrar();
-    return recusado("simulador_desligado");
+    return sinal?.aborted ? { estado: "cancelado" } : recusado("simulador_desligado");
   }
   if (sinal?.aborted) {
     await mesa.encerrar();
@@ -448,8 +448,9 @@ async function rodarResidente({
         transcrever: transcricao.transcrever,
         abrirHistorico: registro && (() => registro.iniciarGravacaoCadastro()),
         escuta: { perfil_audio: perfilAudio ?? "original", limiar: limiarDbfs ?? LIMIAR_PADRAO_DBFS,
-          filtro_detector: filtroDetector ?? "nenhum" },
-        marcarPedido: () => banco.calendario?.iniciarPedido(),
+          filtro_detector: filtroDetector ?? "nenhum", ...(ensaio && { ensaio }) },
+        // O pedido do ensaio não conta como uso do evento escolhido à mão.
+        marcarPedido: ensaio ? undefined : () => banco.calendario?.iniciarPedido(),
         novoId: randomUUID,
         agora: () => performance.now(),
         antesDeAbrir: real ? ({ vias, palavra }) => {

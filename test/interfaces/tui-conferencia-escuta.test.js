@@ -89,7 +89,7 @@ async function painel(t, respostas, { colunas = 80, linhas = 24, ativa = false }
     assert.match(tela(), padrao);
   };
   await esperar(20);
-  return { tela, ver, pedidos, abertas, iniciadas, item: (rotulo) => acionar({ stdin: app.stdin, tela }, rotulo) };
+  return { publicar: (retrato) => observar(retrato), tela, ver, pedidos, abertas, iniciadas, item: (rotulo) => acionar({ stdin: app.stdin, tela }, rotulo) };
 }
 const respostas = (conexoes, vinculos, mudancas) => ({
   instalacao_configuracoes_consultar: { estado: "lido", configuracoes: { conexoes, servico: servico(mudancas) } },
@@ -139,6 +139,21 @@ test("TUI-ESCUTA-CONFERENCIA: com tudo faltando, a tela ainda cabe no terminal p
       await c.item(rotulo).catch((erro) => { throw new Error(`${colunas}x${linhas}`, { cause: erro }); });
       assert.ok(c.tela().split("\n").length < linhas, `${colunas}x${linhas}\n${c.tela()}`);
     }
+  }
+});
+
+test("VOZ-ENSAIO: a recusa e o ensaio em curso ficam à vista nos terminais pequenos", async (t) => {
+  for (const [colunas, linhas] of [[80, 24], [60, 18], [40, 12]]) {
+    const c = await painel(t, respostas([SIMULADA], [MICROFONE]), { colunas, linhas });
+    await c.ver(/Iniciar ensaio/);
+    c.publicar({ estado: "escutando", ensaio: true, linhas: ["Escutando."] });
+    await c.ver(/Estado: escutando · ENSAIO, mesa\s+(│\s+│\s+)?simulada/);
+    c.publicar({ estado: "encerrado", ensaio: true, recusa: { semAbrir: true }, linhas: ["A escuta não começou: simulador."] });
+    await c.ver(/Estado: não começou/);
+    await c.ver(/A escuta não começou: simulador\./);
+    assert.doesNotMatch(c.tela(), /Tudo pronto|ENSAIO/, `${colunas}x${linhas}`);
+    c.publicar({ estado: "encerrado", recusa: {}, linhas: ["A escuta parou."] });
+    await c.ver(/Estado: encerrado/);
   }
 });
 

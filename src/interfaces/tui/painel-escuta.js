@@ -299,8 +299,8 @@ export function PainelEscuta({ ativo, voltar, abrir }) {
   // Caminho, título, aviso da rolagem e uma linha livre, além da moldura e do que está escrito acima e abaixo dos eventos.
   const livres = linhas - 4 - (moldura ? 2 : 0) - (retrato.gravacao ? 1 : 0) - cabecalho.length - frases
     - quebrar(teclas, colunas).length - (aviso ? quebrar(`AVISO: ${aviso}`, colunas).length : 0);
-  // Depois dos eventos, para o que falta ficar à vista; com tudo pronto, só quando não há eventos.
-  const daConferencia = conferencia.impede || !retrato.linhas.length ? conferencia.linhas.join("\n") : "";
+  // Depois dos eventos, só o que falta: o resto tiraria da tela pequena o motivo da recusa.
+  const daConferencia = (retrato.linhas.length ? conferencia.pendencias : conferencia.linhas).join("\n");
   const lido = useMemo(() => (daConferencia ? { ...retrato, linhas: [...retrato.linhas, ...daConferencia.split("\n")] } : retrato), [retrato, daConferencia]);
   const total = useMemo(() => janelaDeEventos(lido, undefined, { largura, cabem: MINIMO_DE_EVENTOS }).visiveis.length, [lido, largura]);
   const paraMenu = Math.max(3, livres - Math.min(MINIMO_DE_EVENTOS, total));

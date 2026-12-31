@@ -93,7 +93,7 @@ function chamadaFeita(chamada) {
 
 const numero = (valor) => Number.isFinite(valor);
 const ESCUTA = Object.freeze({
-  perfil_audio: texto, limiar: (valor) => valor === "automatico" || numero(valor), filtro_detector: texto,
+  perfil_audio: texto, limiar: (valor) => valor === "automatico" || numero(valor), filtro_detector: texto, ensaio: (valor) => valor === true,
 });
 
 /** O que o intérprete podia escolher, só em quantidade, e se o plano dele conferiu com a frase. */

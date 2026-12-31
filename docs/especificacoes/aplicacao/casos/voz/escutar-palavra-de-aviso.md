@@ -126,7 +126,7 @@ A via recusada na abertura produz `via_recusada` com o motivo, e a queda de uma 
 - **Simulador desligado:** antes de carregar a transcrição, a composição confere se a porta aceita conexão. Se não aceitar em 1 s, recusa com `simulador_desligado`. O programa não liga o simulador.
 - **Só pedidos de som:** com `--cadastro true`, recusa com `cadastro_no_ensaio`, porque o cadastro seria gravado de verdade.
 - **O que continua real:** o microfone, o envio do pedido ao intérprete, com custo, a ACL, a conferência da origem e as escolhas de registro e gravação.
-- **O que não muda:** o histórico marca o pedido com origem `simulacao`. O ensaio não abre nem encerra a sessão do calendário, como a simulação por arquivos, e não inicia a conferência do patch, que compararia o cadastro com o simulador.
+- **O que não muda:** o histórico marca o pedido com origem `simulacao`, e a medição leva `ensaio: true`, no `sinal` do pedido e em `escuta` no encerramento, para separar o ensaio do uso real. O pedido do ensaio não adia o vencimento do evento escolhido à mão. O ensaio não abre nem encerra a sessão do calendário, como a simulação por arquivos, e não avisa sobre o patch salvo, porque a conferência compararia o cadastro com o simulador.
 - **Aviso:** o evento `aviso` leva `ensaio: true`, e a forma legível começa com “ENSAIO na mesa simulada: nenhum som real muda.”.
 
 ## Etapas e gravação

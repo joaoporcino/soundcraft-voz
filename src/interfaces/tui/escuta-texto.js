@@ -76,7 +76,7 @@ const PARADAS = Object.freeze({
   prazo_excedido: "a transcrição demorou demais para abrir",
   falha_execucao: "o programa falhou", falha_encerramento: "não foi possível fechar tudo; feche o terminal antes de abrir de novo",
   conexao_mesa_indisponivel: "não há conexão cadastrada para a mesa",
-  mesa_simulada_na_escuta: "a mesa cadastrada é a simulada, neste computador, e a escuta só aceita a mesa real",
+  mesa_simulada_na_escuta: "a mesa cadastrada é a simulada, neste computador, e a escuta só aceita a mesa real; com ela, use Iniciar ensaio",
   simulador_desligado: "a mesa simulada não está ligada; em outro terminal, rode npm run mesa-simulada com a porta cadastrada",
   mesa_fora_da_simulacao: "o ensaio só usa a mesa simulada, em 127.0.0.1 com a porta",
   cadastro_no_ensaio: "o ensaio só aceita pedidos de som",

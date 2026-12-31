@@ -87,10 +87,11 @@ export function useConferencia({ parada, cadastro, nomes }) {
   const faltas = [...nasConfiguracoes, ...nosMicrofones];
   const pendente = (nome, resposta) => parada && Boolean(operacao(nome)) && !resposta;
   const procurando = pendente("entrada_computador_consultar", entradas) || pendente("entrada_administrativa_consultar", administrativas);
-  const linhas = [...(ensaio ?? []), ...(faltas.length ? [ensaio ? "Antes de ensaiar, resolva:" : "Antes de escutar, resolva:", ...faltas.map((falta) => `  ${falta}`)] : []),
+  const pendencias = parada && faltas.length ? [ensaio ? "Antes de ensaiar, resolva:" : "Antes de escutar, resolva:", ...faltas.map((falta) => `  ${falta}`)] : [];
+  const linhas = [...(ensaio ?? []), ...pendencias,
     ...(procurando ? ["Conferindo os microfones…"]
       : lida(entradas) && !verificado ? ["Os microfones não foram verificados; a escuta confere ao iniciar."]
         : completa && !faltas.length ? [`Tudo pronto para ${ensaio ? "ensaiar" : "escutar"}. A mesa só é testada ao iniciar.`] : [])];
-  return { linhas: parada ? linhas : [], impede: faltas.length > 0 || Boolean(ensaio), ensaio: Boolean(parada && ensaio),
+  return { linhas: parada ? linhas : [], pendencias, ensaio: Boolean(parada && ensaio),
     nasConfiguracoes: nasConfiguracoes.length > 0 || Boolean(ensaio), nosMicrofones: nosMicrofones.length > 0 };
 }

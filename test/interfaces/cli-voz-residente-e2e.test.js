@@ -863,7 +863,7 @@ const COFRE = { presente: () => true, ler: (nome) => nome === "jev" ? "chave-fic
 function escuta(t, c, { extras = [], ambiente = {}, segredos = COFRE, roteiro = [...AUMENTAR],
   aoInterpretar, aoAbrir, carga = { estado: "pronto" }, falharAbertura = [], comHistorico = false, frases = FRASES,
   json = true, criarBackend, aoEscutar, comando = "escutar", montarPortas = criarPortasDaSimulacao, limiteMs = 5000,
-  iniciarObservacaoPatch, tui } = {}) {
+  iniciarObservacaoPatch, tui, conferenciaPatch } = {}) {
   const controle = new AbortController();
   if (comHistorico) ambiente.SOUNDCRAFT_REGISTRO = c.arquivo("historico.jsonl");
   const linhas = [];
@@ -890,7 +890,7 @@ function escuta(t, c, { extras = [], ambiente = {}, segredos = COFRE, roteiro = 
     } })).estado === "cancelado" ? 0 : 1
     : (portas) => executarCli(["voz", comando, ...extras, ...(json ? ["--json"] : [])], portas);
   const execucao = executar({
-    terminal: TERMINAL, cadastros: c.banco, sinalAbortar: controle.signal,
+    terminal: TERMINAL, conferenciaPatch, cadastros: c.banco, sinalAbortar: controle.signal,
     ambiente,
     instalacao: { caminhoPadrao: c.arquivo("cadastro.json") }, segredos,
     stdout: { write(parte) {
@@ -1446,7 +1446,8 @@ test("VOZ-ENSAIO: o pedido falado muda só o retorno da pessoa no simulador, mar
   for (const tui of [undefined, { ensaio: true }]) {
     const c = await prepararEscuta(t);
     const patches = [];
-    const e = escuta(t, c, { tui, extras: ["--ensaio", "true"], montarPortas: null, comHistorico: true, limiteMs: 15_000,
+    const conferenciaPatch = { observar: () => { patches.push("terminal"); return () => {}; } };
+    const e = escuta(t, c, { tui, conferenciaPatch, extras: ["--ensaio", "true"], montarPortas: null, comHistorico: true, limiteMs: 15_000,
       iniciarObservacaoPatch: (opcoes) => { patches.push(opcoes); return () => async () => {}; } });
     await e.pronto();
     assert.equal(e.linhas()[0].ensaio, true);
@@ -1455,10 +1456,14 @@ test("VOZ-ENSAIO: o pedido falado muda só o retorno da pessoa no simulador, mar
     assert.equal(await e.execucao, 0);
     assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
     assert.equal(e.linhas().find(({ tipo }) => tipo === "pedido").estado, "aplicado_simulado");
-    assert.equal(e.linhas().some(({ tipo }) => tipo === "patch_mesa"), false);
+    assert.deepEqual(patches, []);
     assert.deepEqual([e.abertos.size, e.sessoes.size], [0, 0]);
     // O terminal guarda o histórico ao lado do banco; a CLI, onde o ambiente diz.
-    const historico = await desfechos(tui ? { arquivo: () => c.arquivo("cadastro.json.registro.jsonl") } : c);
+    const local = tui ? "cadastro.json.registro.jsonl" : "historico.jsonl";
+    const historico = await desfechos({ arquivo: () => c.arquivo(local) });
+    const linhas = (await readFile(c.arquivo(local), "utf8")).trim().split("\n").map((linha) => JSON.parse(linha));
+    assert.equal(linhas.find(({ tipo }) => tipo === "comando_voz").sinal.ensaio, true);
+    assert.equal(linhas.find(({ tipo }) => tipo === "sessao_voz").escuta.ensaio, true);
     assert.deepEqual(historico.map(({ pessoa_id, origem }) => [pessoa_id, origem]), [["bia", "simulacao"]]);
   }
 });
@@ -1481,6 +1486,18 @@ test("VOZ-ENSAIO: endereço de rede, simulador desligado e cadastro são recusad
   trocar(c.conexao);
   await c.simulador.close();
   await recusar(c, "simulador_desligado");
+});
+
+test("VOZ-ENSAIO: cancelar com o simulador desligado é cancelamento, não recusa", async (t) => {
+  const c = await prepararEscuta(t);
+  await c.simulador.close();
+  const e = escuta(t, c, { extras: ["--ensaio", "true"], montarPortas: ({ endereco }) => {
+    // A parada chega depois da montagem, com a consulta ao simulador em curso.
+    setImmediate(() => e.terminar());
+    return { mesaOperacoes: {}, processamentos: {}, endereco, encerrar: async () => {} };
+  } });
+  assert.equal(await e.execucao, 0);
+  assert.deepEqual(e.linhas(), [{ estado: "cancelado" }]);
 });
 
 test("VOZ-ENSAIO: a linha legível começa dizendo que é ensaio", async (t) => {

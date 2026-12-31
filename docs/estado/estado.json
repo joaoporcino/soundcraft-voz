@@ -18679,6 +18679,8 @@
           "testes": [
             { "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js", "cenario": "VOZ-ENSAIO: o pedido falado muda só o retorno da pessoa no simulador, marcado como simulação e sem sessão do calendário" },
             { "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js", "cenario": "VOZ-ENSAIO: endereço de rede, simulador desligado e cadastro são recusados antes de abrir o microfone" },
+            { "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js", "cenario": "VOZ-ENSAIO: cancelar com o simulador desligado é cancelamento, não recusa" },
+            { "arquivo": "test/interfaces/tui-conferencia-escuta.test.js", "cenario": "VOZ-ENSAIO: a recusa e o ensaio em curso ficam à vista nos terminais pequenos" },
             { "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js", "cenario": "VOZ-ENSAIO: a linha legível começa dizendo que é ensaio" },
             { "arquivo": "test/interfaces/tui-conferencia-escuta.test.js", "cenario": "VOZ-ENSAIO: a fronteira pede o ensaio à aplicação e o retrato o mostra até a próxima escuta" }
           ]
