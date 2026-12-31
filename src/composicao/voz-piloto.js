@@ -12,6 +12,7 @@ import {
 import {
   analisarPedidoProcessamento, conferirPlanoProcessamento,
 } from "../harness/valores-processamento.js";
+import { observarInterprete } from "../harness/observar-interpretacao.js";
 import { conferirPlanoNivel } from "../harness/valores-nivel.js";
 import { alvosAmbiguos, comApelido } from "../harness/alvo-ambiguo.js";
 import { preflightLoteProposto } from "../harness/preflight-lote-proposto.js";
@@ -64,12 +65,12 @@ export function criarLacoVozPiloto({
       conferirOrigem: pedido.conferirOrigem, conferirEntrada: pedido.conferirEntrada,
     });
     const porta = criarPortaInterpretacaoAcl({
-      provedores: { jev: criarAdapterJevInterpretacao({
+      provedores: { jev: observarInterprete(criarAdapterJevInterpretacao({
         passo, confiancaMinima,
         transportar: criarTransporteJev({
           fetchImpl, obterCredencial, endpoint: ENDPOINT, model: MODELO, maxBytes: limiteBytes,
         }),
-      }) },
+      }), pedido.medicao) },
       autorizarEnvio,
       revalidarContexto: acl.revalidar,
       async registrarUso(uso) {

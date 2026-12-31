@@ -25,7 +25,7 @@ import {
   contextoOperadorPiloto, criarCatalogoOperacoesPiloto, OBSERVAR_MESA_PILOTO,
 } from "../aplicacao/operacoes/catalogo-operacoes-piloto.js";
 import {
-  criarComposicaoTerminal, criarOperacoesComuns, criarRegistroDoAmbiente,
+  criarComposicaoTerminal, criarOperacoesComuns, criarPortasRegistroVoz, criarRegistroDoAmbiente,
 } from "../composicao/terminal.js";
 import { ehTerminalLocal } from "../aplicacao/casos-de-uso/acesso/index.js";
 
@@ -315,6 +315,7 @@ export async function executarCli(argv, {
   registro = criarRegistroDoAmbiente({
     ambiente, banco: cadastros, terminal,
   }),
+  portasRegistroVoz = criarPortasRegistroVoz({ ambiente, instalacao, banco: cadastros, terminal, registro }),
   fachada = fachadaPiloto,
   entrada = fachada === fachadaPiloto ? cli : criarCliCatalogo(fachada.listar("cli"), { programa: "soundcraft" }),
   sinalAbortar,
@@ -325,7 +326,7 @@ export async function executarCli(argv, {
     stderr,
     despachar(pedido, publicar) {
       const contexto = {
-        stdin, stderr, publicar, interativo: stdin?.isTTY === true && stdout?.isTTY === true && !argv.includes("--json"), forkProcess, workerPath, ambiente, fetchJev, instalacao, whisper, vozPiloto, vozResidente, criarSessaoControle, registro,
+        stdin, stderr, publicar, interativo: stdin?.isTTY === true && stdout?.isTTY === true && !argv.includes("--json"), forkProcess, workerPath, ambiente, fetchJev, instalacao, whisper, vozPiloto, vozResidente, criarSessaoControle, registro, ...portasRegistroVoz,
         segredos, descreverServicoVoz: (servico) => consultarServicoEfetivo({ servico, ambiente, segredos }).descricao,
         consultarCredencialJev: comporCredencialJev({ ambiente, segredos }).consultarCredencialJev,
         cadastros, terminal, entradasComputador, operador: operacoesMesa?.operador, mesaOperacoes: operacoesMesa?.mesa, fabricaAcesso: operacoesMesa?.fabricaAcesso,

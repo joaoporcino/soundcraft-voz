@@ -165,6 +165,22 @@ export function criarRepositorioRegistroJsonl({ caminho, agora = Date.now }) {
         ignoradas,
       };
     },
+    /** Todas as linhas dentro do prazo, sem trava nem expurgo; linha ilegível recusa, para não ser perdida na limpeza. */
+    async lerTudo() {
+      const { registros, final } = await ler();
+      if (final) throw new Error("escrita_anterior_incompleta");
+      return registros;
+    },
+    /** Apaga as linhas escolhidas e devolve quantas saíram. */
+    apagar: (escolher) => comTrava(async () => {
+      const { registros, final } = await ler();
+      if (final) throw new Error("escrita_anterior_incompleta");
+      const ficam = registros.filter((registro) => !escolher(registro));
+      if (ficam.length !== registros.length) await substituir(ficam);
+      return registros.length - ficam.length;
+    }),
+    /** Tamanho do arquivo em bytes; zero quando ele não existe. */
+    tamanho: async () => (await lstat(arquivo).catch((erro) => { if (erro.code !== "ENOENT") throw erro; }))?.size ?? 0,
     async consultar(filtros) {
       await iniciar();
       return comTrava(async () => {

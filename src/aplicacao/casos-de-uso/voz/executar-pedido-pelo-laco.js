@@ -8,7 +8,8 @@ import { comMotivoDeDuvida, duvida } from "../../../dominio/voz/motivo-de-duvida
 import { rotuloComparavel } from "../../../dominio/voz/rotulo-comparavel.js";
 import { canaisDoVinculo } from "../acesso/index.js";
 import { montarLoteDoLaco } from "./apoio/lote-do-laco.js";
-import { acoesPropostas } from "./apoio/medicao-do-pedido.js";
+import { conferirPlanoDoPedido, restoDosControles } from "./apoio/conferencia-do-plano.js";
+import { acoesPropostas, planoLocal } from "./apoio/medicao-do-pedido.js";
 
 const APLICADO = "aplicado_simulado";
 const SAIDA_CANAL = "principal";
@@ -95,16 +96,10 @@ async function comListasDaMesa(analise, { controle, catalogo, processamentos, me
   return resolvida.incerto ? null : resolvida;
 }
 
-/** Os processamentos leem só o que não é oração de controle. */
-const restoDosControles = (controle, texto) => (controle?.temControle ? controle.restante : texto);
-
 async function planejarPiloto(contexto, {
   candidatos, processamentos, texto, passo, dito, citado, planejar, harness, medicao, alvoEscolhido,
 }) {
-  const {
-    conferirPlanoControle, conferirPlanoNivel, conferirPlanoProcessamento,
-    ehAcaoDeControle, listaPendente, resolverListas, revelarNomes,
-  } = harness;
+  const { listaPendente, resolverListas } = harness;
   let controle = dito;
   const pendente = controle && listaPendente(controle);
   if (pendente) {
@@ -122,23 +117,14 @@ async function planejarPiloto(contexto, {
   const plano = await planejar(comValores);
   if (plano.estado !== "proposta") return plano;
   medicao?.propor(acoesPropostas(plano.acoes, contexto.mapa));
+  medicao?.guardar({ plano: planoLocal(plano.acoes, contexto.mapa) });
   medicao?.entrar("conferencia");
-  // Pelos IDs opacos do plano. O canal sem concessão entra com ID que nenhuma ação usa: dito, ele não pode sumir.
-  const opacos = new Map(Object.entries(contexto.mapa.canais).map(([id, local]) => [local, id]));
-  const canais = candidatos.canais.map((canal) => ({ ...canal, id: opacos.get(canal.id) ?? `sem-concessao:${canal.id}` }));
-  if (controle && !conferirPlanoControle({ analise: controle, acoes: plano.acoes, mapa: contexto.mapa })) {
-    return duvida("pedido_ambiguo");
-  }
-  const acoes = plano.acoes.filter((acao) => !ehAcaoDeControle(acao));
-  const divergencia = conferirPlanoNivel({
-    texto: restoDosControles(controle, texto), acoes, mapa: contexto.mapa, passo,
-    canais: alvoEscolhido ? harness.comApelido(candidatos.canais, alvoEscolhido) : candidatos.canais,
-    destinos: candidatos.destinos, proprio: candidatos.proprio,
-  });
-  if (divergencia) return duvida(divergencia);
-  if (!citado) return plano;
-  if (!conferirPlanoProcessamento({ analise: citado, acoes, canais })) return duvida("pedido_ambiguo");
-  return controle ? { ...plano, acoes: revelarNomes(controle, plano.acoes) } : plano;
+  const recusa = conferirPlanoDoPedido({
+    texto, acoes: plano.acoes, mapa: contexto.mapa, candidatos, passo, alvoEscolhido, controle, citado,
+  }, harness);
+  medicao?.conferir(recusa?.regra);
+  if (recusa) return duvida(recusa.motivo);
+  return citado && controle ? { ...plano, acoes: harness.revelarNomes(controle, plano.acoes) } : plano;
 }
 
 export async function interpretarPedidoPiloto({ config, pessoa, vinculo: entrada, texto, sinal, pedidoId, mesaId, autorizarJev, medicao,
@@ -187,6 +173,7 @@ export async function interpretarPedidoPiloto({ config, pessoa, vinculo: entrada
       medicao?.entrar("analise_local");
       const proprio = config && vinculo ? vinculo.aux_retorno : candidatos.proprio && Number(candidatos.proprio.slice(4));
       const dito = controles ? harness.analisarPedidoControle(texto, { canais: candidatos.canais, proprio }) : undefined;
+      medicao?.guardar({ alvos: candidatos, passo, controles, ...(alvoEscolhido && { alvo_escolhido: alvoEscolhido }) });
       const citado = processamentos && harness.analisarPedidoProcessamento(restoDosControles(dito, texto));
       const plano = await planejarPiloto(contexto, {
         candidatos, processamentos, texto, passo, dito, citado, planejar, harness, medicao, alvoEscolhido,

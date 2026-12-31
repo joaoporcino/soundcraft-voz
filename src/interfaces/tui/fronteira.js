@@ -4,6 +4,7 @@
  * `carregamentoDeTela` marca a consulta feita para montar a tela, que não conta como pedido (calendario.md).
  */
 import { linhaConferenciaPatch } from "./conferencia-patch-texto.js";
+import { linhaDaEtapa, linhaDaGravacao } from "./gravacao-texto.js";
 
 const textoSeguro = (valor) => String(valor ?? "").replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, " ");
 
@@ -13,6 +14,8 @@ function linhaVoz(evento) {
     return textoSeguro(`Via ${evento.via ?? "?"}: confirme ${evento.posicao} ${evento.operacao} ${parametros}. Diga confirmo ou cancelo.`);
   }
   if (evento.tipo === "patch_mesa") return textoSeguro(linhaConferenciaPatch(evento));
+  if (evento.tipo === "etapa") return textoSeguro(linhaDaEtapa(evento));
+  if (evento.tipo === "gravacao_encerrada") return textoSeguro(linhaDaGravacao(evento));
   if (evento.tipo === "pedido_entendido") return textoSeguro(`Pedido de ${evento.pessoa ?? "entrada"}: ${evento.pedido}`);
   if (evento.tipo === "pedido") {
     const acoes = (evento.acoes ?? []).map((a) => `${a.posicao}. ${a.operacao ?? a.operacao_id}: ${a.resultado ?? a.estado}${a.motivo ? ` (${a.motivo})` : ""}`);
@@ -31,13 +34,23 @@ export function criarFronteiraTui({ fachada, ator, contexto, observacaoInstalado
   let estadoVoz = "parado";
   let controle;
   let emCurso;
-  const retrato = () => ({ estado: estadoVoz, linhas: [...linhas] });
+  let acompanhar = true;
+  let gravacao;
+  const retrato = () => ({ estado: estadoVoz, linhas: [...linhas], ...(gravacao && { gravacao: linhaDaGravacao(gravacao) }) });
   function notificar() {
     for (const observar of observadores) {
       try { observar(retrato()); } catch { /* observador indisponível */ }
     }
   }
   function publicarVoz(evento) {
+    if (evento.tipo === "etapa" && !acompanhar) return true;
+    if (evento.tipo === "gravacao") {
+      // Repetida a cada minuto: atualiza o aviso fixo do painel, sem entrar na lista.
+      gravacao = evento;
+      notificar();
+      return true;
+    }
+    if (evento.tipo === "gravacao_encerrada") gravacao = undefined;
     let linha;
     try { linha = linhaVoz(evento); } catch { return false; }
     if (linha) linhas = [...linhas.slice(-199), linha];
@@ -84,7 +97,7 @@ export function criarFronteiraTui({ fachada, ator, contexto, observacaoInstalado
       return () => observadores.delete(observar);
     },
     iniciarVoz({ cadastro = false, encerramento = "automatico", "limiar-dbfs": limiarDbfs, "limiar-automatico": limiarAutomatico,
-      "perfil-audio": perfilAudio, "filtro-detector": filtroDetector } = {}) {
+      "perfil-audio": perfilAudio, "filtro-detector": filtroDetector, gravar, "gravar-minutos": gravarMinutos } = {}) {
       if (emCurso) return false;
       controle = new AbortController();
       linhas = [];
@@ -96,15 +109,18 @@ export function criarFronteiraTui({ fachada, ator, contexto, observacaoInstalado
           ...(limiarDbfs !== undefined && { "limiar-dbfs": limiarDbfs }),
           ...(limiarAutomatico !== undefined && { "limiar-automatico": limiarAutomatico }),
           ...(perfilAudio !== undefined && { "perfil-audio": perfilAudio }),
-          ...(filtroDetector !== undefined && { "filtro-detector": filtroDetector }) },
+          ...(filtroDetector !== undefined && { "filtro-detector": filtroDetector }),
+          ...(gravar !== undefined && { gravar }), ...(gravarMinutos !== undefined && { "gravar-minutos": gravarMinutos }) },
       }, { ...contexto, sinalAbortar, publicar: publicarVoz, apresentarConfirmacao, perguntarAlvo })).then((resposta) => {
         if (resposta.estado !== "executado") publicarVoz({ tipo: "recusado", motivo: resposta.estado });
         estadoVoz = resposta.estado === "executado" && resposta.resultado?.estado === "cancelado" ? "parado" : "encerrado";
       }, () => { publicarVoz({ tipo: "falha", motivo: "falha_execucao" }); estadoVoz = "encerrado"; })
-        .finally(() => { emCurso = undefined; controle = undefined; notificar(); });
+        .finally(() => { emCurso = undefined; controle = undefined; gravacao = undefined; notificar(); });
       return true;
     },
     pararVoz,
+    /** Só apresentação: as etapas deixam de entrar na lista do painel. */
+    acompanharVoz(ligado) { acompanhar = ligado; },
     iniciarObservacaoInstalador: (conexao) => observacaoInstalador?.iniciar(conexao) ?? { estado: "recusado", motivo: "observacao_indisponivel" },
     revisarPatchInstalador: () => observacaoInstalador?.revisar() ?? { estado: "recusado", motivo: "observacao_indisponivel" },
     confirmarPatchInstalador: (proposta) => observacaoInstalador?.confirmar(proposta) ?? { estado: "recusado", motivo: "observacao_indisponivel" },

@@ -15,6 +15,7 @@ import { CAMPOS_CONSULTA_VOZ } from "../aplicacao/operacoes/administracao-acl-lo
 import { filtrarCamposAutorizados } from "../aplicacao/operacoes/acesso-campos.js";
 import { ENDPOINT, MODELO } from "./escolha-comando-jev.js";
 import { conferirParesDePortas, montarContextoCadastro, traduzirReferenciasCadastro } from "../harness/contexto-cadastro.js";
+import { observarInterprete } from "../harness/observar-interpretacao.js";
 import { planejarRetornoTexto } from "../harness/planejar-retorno-texto.js";
 import { criarEtapasInterpretacao, criarPortaInterpretacaoAcl } from "../harness/porta-interpretacao-acl.js";
 import { preflightLoteProposto } from "../harness/preflight-lote-proposto.js";
@@ -397,12 +398,12 @@ export function criarLacoCadastroVoz({
 
       const ciclos = [];
       const porta = criarPortaInterpretacaoAcl({
-        provedores: { jev: criarAdapterJevInterpretacao({
+        provedores: { jev: observarInterprete(criarAdapterJevInterpretacao({
           limiaresNoul: limites.limiaresNoul, confiancaMinima: limites.confiancaMinima,
           transportar: criarTransporteJev({
             fetchImpl, obterCredencial, endpoint: ENDPOINT, model: MODELO, maxBytes: limiteBytes,
           }),
-        }) },
+        }), medicao) },
         autorizarEnvio: (envio) => autorizarJev === true && envio.pedidoId === pedidoId,
         revalidarContexto: permitir.acl.revalidar,
         async registrarUso(uso) {
@@ -436,9 +437,13 @@ export function criarLacoCadastroVoz({
         medicao?.propor(escolha.comando.acoes.map(({ operacao_id }) => ({ operacao: operacao_id, origem: "interprete" })));
         medicao?.entrar("conferencia");
       }
-      if (escolha.comando && !conferirParesDePortas(escolha.comando.acoes, contexto)) return duvida("referencia_ambigua", ciclos);
+      if (escolha.comando && !conferirParesDePortas(escolha.comando.acoes, contexto)) {
+        medicao?.conferir("cadastro");
+        return duvida("referencia_ambigua", ciclos);
+      }
       const motivoDaGuarda = escolha.comando && motivoDaDuvidaNoCadastro(texto, escolha.comando.acoes,
         rotulosCitados(contexto, escolha.comando.acoes), contexto.projecao.candidatos["modelo.evento"]);
+      if (escolha.comando) medicao?.conferir(motivoDaGuarda && "cadastro");
       if (motivoDaGuarda) return duvida(motivoDaGuarda, ciclos);
       if (escolha.comando) {
         const acoes = traduzirReferenciasCadastro(escolha.comando.acoes, contexto);

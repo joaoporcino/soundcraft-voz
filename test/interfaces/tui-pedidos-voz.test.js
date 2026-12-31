@@ -147,13 +147,12 @@ test("a busca filtra por pessoa e tipo", async (t) => {
   assert.doesNotMatch(c.tela(), /Cadastro por voz/);
 });
 
-test("sem histórico configurado a tela explica como ligar, sem marcar erro", async (t) => {
+test("COMANDO-VOZ-RESUMO: sem SOUNDCRAFT_REGISTRO a tela lê o arquivo ao lado do banco, sem criá-lo", async (t) => {
   const f = preparar(t, { historico: null });
   await f.semear();
-  const c = await abrirPedidos(t, f, /Nenhum histórico está ligado/);
-  assert.match(c.tela(), /SOUNDCRAFT_REGISTRO/);
+  const c = await abrirPedidos(t, f, /Nenhum pedido guardado neste evento\./);
   assert.doesNotMatch(c.tela(), /ERRO/);
-  assert.ok(!existsSync(f.arquivo));
+  assert.ok(!existsSync(f.arquivo) && !existsSync(f.banco + ".registro.jsonl"));
 });
 
 test("histórico vazio não cria o arquivo", async (t) => {

@@ -9,6 +9,7 @@ const PERSISTIDOS = new Set(["pessoa_cadastrada", "pessoa_atualizada", "pessoa_i
   "papel_cadastrado", "papel_atualizado", "papel_excluido", "papel_associado", "papel_removido",
   "vinculo_salvo", "vinculo_removido", "portas_conectadas", "portas_desconectadas",
   "ocorrencia_criada", "ocorrencia_alterada", "ocorrencia_removida", "evento_encerrado", "limite_salvo", "palavra_salva", "servico_salvo",
+  "escolhas_salvas", "consentimento_salvo", "revogado", "revisado",
   // Etapas, ACL e vínculo: repetir o que já vale responde `inalterada` ou `inalterado`.
   "alterada", "inalterada", "inalterado",
   // Vínculos em lote e papéis no evento.
@@ -136,6 +137,10 @@ export function classificar(resposta, { mutacao = false } = {}) {
       + `Remova ou altere os vínculos antes de excluí-lo.\n${etapas}` };
   }
   if (PERSISTIDOS.has(estado) && mutacao) return { tipo: "persistido", mensagem: "" };
+  if (estado === "revogado_em_parte" || estado === "limpo_em_parte") {
+    const restaram = resposta.restaram?.length;
+    return { tipo: "falha", mensagem: `Parte dos dados não pôde ser apagada${restaram ? `: ${restaram} gravações` : ""}. Tente de novo.` };
+  }
   if (NEGADOS.has(estado)) return { tipo: "recusado", mensagem: "Acesso negado pela aplicação." };
   if (estado === "invalido" && Array.isArray(resposta.erros)) {
     const campos = Object.fromEntries(resposta.erros.map(({ campo, codigo }) => [campo, ERROS_DE_CAMPO[codigo] ?? "Valor inválido."]));

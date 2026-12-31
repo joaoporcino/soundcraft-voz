@@ -48,6 +48,8 @@ function documento() {
     entradaUsbMesa: { mesa: "#mesa", dispositivo: "USB da mesa", api: "ASIO" },
     servicoVoz: { revisao: 1, transcricao: { adapter: "parakeet-local", python: "python", modelo: "modelo" },
       interpretacao: { adapter: "jev", confiancaMinima: 0.5, maximoAcoes: 3, limiarSim: 0.8, limiarNao: 0.2, passo: 5 } },
+    registroVoz: { escolhas: { resultado: true, frase: true, contexto: false, acompanhar: true, revisao: 1 },
+      consentimentos: [{ pessoa: "#pessoa", modos: ["texto"], registradoEm: EM, registradoPor: "terminal_local" }] },
   };
   return {
     formato: "soundcraft.cadastro_instalacao.v1", estado: "levantamento", revisaoVinculos: 1,
@@ -90,6 +92,7 @@ const AUSENTES_SEM_ID = {
   "cadastros.ocorrencias[].encerradaEm": "data e hora de encerramento",
   "cadastros.acl.inicializada": "marca de que as regras iniciais já foram gravadas",
   "cadastros.revisaoEventoPadrao": "contadores de revisão do evento padrão vazio",
+  "cadastros.registroVoz.consentimentos[].revogadoEm": "data da revogação, ausente no consentimento vigente",
   "cadastros.servicoVoz.interpretacao.python": "programa da transcrição, guardado na outra parte da configuração",
   "cadastros.servicoVoz.interpretacao.modelo": "pasta do modelo da transcrição, guardada na outra parte da configuração",
 };

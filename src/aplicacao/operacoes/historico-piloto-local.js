@@ -83,6 +83,11 @@ export function criarHistoricoPilotoLocal({ banco, terminal, obterRepositorio })
       return gravar;
     },
 
+    /** Porta da limpeza, conferida antes pelo catálogo; vale para todos os eventos. */
+    lerTudo: async () => obterRepositorio().lerTudo(),
+    apagar: async (escolher) => obterRepositorio().apagar(escolher),
+    tamanho: async () => obterRepositorio().tamanho(),
+
     /** Trocas do evento atual percebidas pelo despacho; não dependem de permissão de quem pediu. */
     async registrarTrocas() {
       if (!banco?.calendario) return;

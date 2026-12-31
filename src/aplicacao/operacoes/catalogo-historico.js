@@ -14,14 +14,26 @@ const PERIODO = [
   filtro("ate", "Fim inclusivo em ISO 8601 UTC."),
 ];
 
+/** A linha continua depois que a gravação saiu ou se ela não chegou ao disco; sem conseguir ler a pasta, não se afirma nada. */
+async function comGravacoesAusentes(resultado, armazem) {
+  if (!armazem || !resultado.registros?.some(({ gravacao_id: id }) => id !== undefined)) return resultado;
+  const registros = await Promise.all(resultado.registros.map(async (registro) => {
+    if (registro.gravacao_id === undefined) return registro;
+    const achada = await armazem.ler(registro.gravacao_id).catch(() => true);
+    return achada ? registro : { ...registro, gravacao: "ausente" };
+  }));
+  return { ...resultado, registros };
+}
+
 /** Leitura do registro de comandos: sem conteúdo do que foi dito e só do terminal local. */
 function leituraDeComandos({ id, descricao, parametros, caminho, metodo, tui }) {
   return {
     id, descricao, parametros, semEscritaLocal: true,
     exposicao: { cli: { caminho }, ...(tui && { tui: { validarParametros: true } }) },
     autorizar: (_solicitacao, contexto) => ehTerminalLocal(contexto?.terminal),
-    async executar(filtros, { registro, publicar }) {
-      const resultado = registro ? await registro[metodo](filtros) : { estado: "historico_desligado" };
+    async executar(filtros, { registro, registroVoz = registro, gravacoesVoz, publicar }) {
+      const lido = registroVoz ? await registroVoz[metodo](filtros) : { estado: "historico_desligado" };
+      const resultado = await comGravacoesAusentes(lido, gravacoesVoz?.armazem);
       publicar(resultado);
       return resultado.estado === "consultado" ? 0 : 1;
     },
@@ -51,10 +63,12 @@ export function criarCatalogoHistorico() {
     ],
     exposicao: { cli: { caminho: ["registro", "consultar"] }, tui: { validarParametros: true } },
     autorizar: (_solicitacao, contexto) => ehTerminalLocal(contexto?.terminal),
-    async executar({ "somente-leitura": somenteLeitura, ...filtros }, { registro, publicar }) {
+    async executar({ "somente-leitura": somenteLeitura, ...filtros }, { registro, registroVoz, publicar }) {
       const semRegistro = somenteLeitura ? "historico_desligado" : "falha_registro";
-      const resultado = registro
-        ? await registro.consultar({ ...filtros, somenteLeitura }) : { estado: semRegistro };
+      // Só a leitura da tela segue a escuta; `registro consultar` continua no arquivo do ambiente.
+      const fonte = registro ?? (somenteLeitura ? registroVoz : undefined);
+      const resultado = fonte
+        ? await fonte.consultar({ ...filtros, somenteLeitura }) : { estado: semRegistro };
       publicar(resultado);
       return resultado.estado === "consultado" ? 0 : 1;
     },

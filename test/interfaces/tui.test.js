@@ -60,6 +60,9 @@ const OPERACOES_TUI = ['pessoa_cadastrar', 'pessoa_consultar', 'pessoa_atualizar
   'entrada_administrativa_consultar', 'entrada_administrativa_definir', 'entrada_administrativa_remover', 'voz_escutar',
   'entrada_computador_listar', 'entrada_computador_consultar', 'entrada_computador_definir', 'entrada_computador_remover', 'entrada_usb_mesa_consultar',
   'entrada_usb_mesa_definir', 'entrada_usb_mesa_remover', 'historico_consultar_piloto', 'comandos_voz_resumir',
+  'registro_voz_consultar', 'registro_voz_definir', 'registro_voz_limpar', 'gravacao_voz_consentir', 'gravacao_voz_revogar',
+  'gravacao_voz_consentimentos', 'gravacao_voz_listar', 'gravacao_voz_mostrar', 'gravacao_voz_parar', 'gravacao_voz_revisar',
+  'gravacao_voz_avaliar', 'gravacao_voz_promover',
   'mute_contribuicoes_mesa', 'ajustar_nivel', 'definir_mute', 'consultar_nivel', 'desfazer_ajuste', 'mute_envio_mesa', 'nivel_envio_mesa',
   'mute_canal_mesa', 'nivel_canal_mesa', 'processamentos_canal_mesa', 'gate_canal_mesa', 'compressor_canal_mesa',
   'deesser_canal_mesa', 'eq_canal_mesa',
@@ -81,7 +84,8 @@ const CONSULTAS = ['papel_listar', 'papel_consultar', 'acl_permissoes', 'acl_con
   'equipe_vinculos_consultar',
   'instalacao_limite_evento_consultar', 'instalacao_topologia_consultar', 'instalacao_palavra_aviso_consultar',
   'instalacao_configuracoes_consultar', 'instalacao_servico_voz_consultar',
-  'entrada_computador_listar', 'entrada_computador_consultar', 'entrada_usb_mesa_consultar', 'historico_consultar_piloto', 'comandos_voz_resumir'];
+  'entrada_computador_listar', 'entrada_computador_consultar', 'entrada_usb_mesa_consultar', 'historico_consultar_piloto', 'comandos_voz_resumir',
+  'registro_voz_consultar', 'gravacao_voz_consentimentos', 'gravacao_voz_listar', 'gravacao_voz_mostrar'];
 const catalogo = new Map(criarFachadaPiloto().listar('tui').map((r) => [r.id, r]));
 
 const ANA = { id: 'ana', nome: 'Ana', ativa: true };

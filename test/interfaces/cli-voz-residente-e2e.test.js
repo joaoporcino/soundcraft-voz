@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { setTimeout as esperar } from "node:timers/promises";
 import { cadastrarPerfis, concederEnvios } from "../fixtures/perfis.js";
+import { criarArmazemGravacoes } from "../../src/integracoes/gravacoes-voz-locais.js";
 import { executarCli } from "../../src/interfaces/cli-leitura.js";
 import { criarPortasDaEscuta, criarPortasDaSimulacao } from "../../src/composicao/portas-mesa.js";
 import { criarBackendSounddevice } from "../../src/integracoes/adapters/captura-continua-sounddevice.js";
@@ -1936,4 +1937,154 @@ test("COMANDO-VOZ-COMPATIVEL: a consulta do histórico não muda, e a dos comand
   assert.notEqual(negada.codigo, 0);
   assert.match(negada.resposta, /^Operação negada\./);
   assert.equal(await historicoDe(c), antes);
+});
+
+/** Escuta com a pasta de gravações do teste e as escolhas dadas. */
+async function prepararGravacao(t, { escolhas = {}, consentem = {} } = {}) {
+  const c = await prepararEscuta(t);
+  if (Object.keys(escolhas).length) c.banco.registroVoz.definir({ revisao: 0, ...escolhas });
+  for (const [pessoa, modos] of Object.entries(consentem)) {
+    c.banco.registroVoz.consentir({ pessoa, modos, maiorDeIdade: true, registradoPor: "terminal_local" });
+  }
+  const armazem = criarArmazemGravacoes({ pasta: c.arquivo("gravacoes"), conferirPasta: () => undefined });
+  return { ...c, armazem, ambienteGravacao: { SOUNDCRAFT_GRAVACOES: c.arquivo("gravacoes") } };
+}
+const gravacoesDe = async (c) => (await c.armazem.listar()).gravacoes;
+const FALADO = "aumenta cinco no violão no meu retorno";
+
+test("GRAVACAO-TEXTO: frase e contexto de quem concordou vão para a gravação, e a linha do resultado só cita o ID", async (t) => {
+  const c = await prepararGravacao(t, { escolhas: { frase: true, contexto: true }, consentem: { bia: ["texto"] } });
+  const e = escuta(t, c, { comHistorico: true, ambiente: { ...c.ambienteGravacao } });
+  await e.pronto();
+  e.falar("usb", 1000);
+  assert.equal(await e.execucao, 0, JSON.stringify(e.linhas()));
+  assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
+  const [{ dados, audio }, ...outras] = await gravacoesDe(c);
+  assert.deepEqual([outras.length, audio, dados.modo, dados.situacao, dados.pessoa_id], [0, null, "texto", "completa", "bia"]);
+  const [pedido] = dados.pedidos;
+  assert.equal(pedido.frase.transcricao, FRASES[1000]);
+  assert.equal(pedido.frase.texto, FALADO);
+  assert.equal(pedido.desfecho.estado, "aplicado_simulado");
+  assert.equal(pedido.contexto.envios.length, 3);
+  assert.doesNotMatch(JSON.stringify(dados), /chave-ficticia|127\.0\.0\.1/);
+  const [linha] = await linhasDe(c, "comando_voz");
+  assert.equal(linha.gravacao_id, dados.gravacao_id);
+  assert.equal(linha.pedido_id, pedido.pedido_id);
+  assert.doesNotMatch(await historicoDe(c) + JSON.stringify(e.linhas()), /violão|aumenta cinco|mesa de som, /i);
+});
+
+test("COMANDO-VOZ-ETAPAS-JEV: a linha guarda envio, respostas e conferência sem a frase nem os nomes", async (t) => {
+  const { comando } = await comandar(t, AUMENTA, [operacao("ajustar_nivel"), ajuste(), operacao("fim")]);
+  assert.ok(comando.contexto.canais >= 1 && comando.contexto.destinos >= 1 && comando.contexto.operacoes >= 1, JSON.stringify(comando));
+  assert.equal(comando.chamadas.length, 3);
+  for (const chamada of comando.chamadas) {
+    assert.ok(chamada.bytes_enviados > 0 && chamada.instrucao && chamada.respostas.length, JSON.stringify(chamada));
+  }
+  assert.equal(comando.conferencia.resultado, "aceita");
+  assert.doesNotMatch(JSON.stringify(comando), /violão|retorno|Bia Fict|aumenta cinco/i);
+  const recusado = await comandar(t, "aumenta sete no violão no meu retorno", [operacao("ajustar_nivel"), ajuste(), operacao("fim")]);
+  assert.equal(recusado.comando.conferencia.resultado, "recusada");
+  assert.match(recusado.comando.conferencia.regra, /^[a-z_]+$/);
+  assert.deepEqual(recusado.simulador.comandos, []);
+});
+
+test("COMANDO-VOZ-MEMORIA: a linha da escuta guarda o pico de memória do programa", async (t) => {
+  const c = await comandar(t, AUMENTA, [operacao("ajustar_nivel"), ajuste(), operacao("fim")]);
+  const [sessao] = await linhasDe(c, "sessao_voz");
+  assert.ok(Number.isInteger(sessao.memoria_mb) && sessao.memoria_mb > 10 && sessao.memoria_mb < 10_000, String(sessao.memoria_mb));
+});
+
+test("GRAVACAO-DESLIGADA: sem escolha ou sem consentimento nada é criado, e o áudio sem quem gravar recusa antes do microfone", async (t) => {
+  for (const [escolhas, consentem] of [[{}, { bia: ["texto", "pedidos", "sessao"] }], [{ frase: true, contexto: true }, {}],
+    [{ frase: true }, { caio: ["texto"] }]]) {
+    const c = await prepararGravacao(t, { escolhas, consentem });
+    const e = escuta(t, c, { comHistorico: true, ambiente: { ...c.ambienteGravacao } });
+    await e.pronto();
+    e.falar("usb", 1000);
+    assert.equal(await e.execucao, 0);
+    assert.deepEqual(await gravacoesDe(c), []);
+    assert.equal((await linhasDe(c, "comando_voz"))[0].gravacao_id, undefined);
+    assert.equal(c.simulador.comandos.length, 1);
+  }
+  const c = await prepararGravacao(t, { consentem: { bia: ["texto"] } });
+  const e = escuta(t, c, { extras: ["--gravar", "pedidos"], ambiente: { ...c.ambienteGravacao } });
+  assert.equal(await e.execucao, 1);
+  assert.match(JSON.stringify(e.linhas()), /nenhuma_via_gravavel/);
+  assert.ok(!e.chamadas.some((chamada) => chamada[0] === "abrir"));
+});
+
+test("GRAVACAO-PEDIDOS: só o áudio do pedido de quem concordou vai para o disco", async (t) => {
+  const c = await prepararGravacao(t, { consentem: { bia: ["pedidos"] } });
+  const e = escuta(t, c, { extras: ["--gravar", "pedidos"], comHistorico: true, ambiente: { ...c.ambienteGravacao } });
+  await e.pronto();
+  // Nem a fala de quem não concordou nem a de quem concordou, sem a palavra, é pedido.
+  e.falar("mic", 2000);
+  e.falar("usb", 2000);
+  for (let i = 0; i < 500 && e.transcritos.length < 2; i += 1) await esperar(2);
+  e.falar("usb", 1000);
+  assert.equal(await e.execucao, 0, JSON.stringify(e.linhas()));
+  const [{ dados, audio, pasta }, ...outras] = await gravacoesDe(c);
+  assert.deepEqual([outras.length, dados.modo, dados.situacao, dados.pessoa_id, dados.taxa], [0, "pedidos", "completa", "bia", 16_000]);
+  assert.ok(audio.bytes > 44);
+  assert.equal(amplitudeDe((await readFile(join(pasta, "audio.wav"))).subarray(44)), 1000);
+  assert.ok(e.linhas().some(({ tipo, modo, vias }) => tipo === "gravacao" && modo === "pedidos" && vias.join() === "29"));
+  assert.ok(e.linhas().some(({ tipo, motivo }) => tipo === "gravacao_encerrada" && motivo === "escuta_encerrada"));
+});
+
+test("GRAVACAO-SESSAO: guarda tudo o que a via de quem concordou captou e onde cada pedido está", async (t) => {
+  const c = await prepararGravacao(t, { consentem: { bia: ["texto", "pedidos", "sessao"] } });
+  const e = escuta(t, c, { extras: ["--gravar", "sessao", "--gravar-minutos", "5"], limiteMs: 15_000,
+    frases: { 1000: FRASES[1000], 3000: "conversa sem a palavra" }, comHistorico: true, ambiente: { ...c.ambienteGravacao } });
+  await e.pronto();
+  e.falar("mic", 2000);
+  e.falar("usb", 3000);
+  for (let i = 0; i < 1000 && !(await gravacoesDe(c)).length; i += 1) await esperar(10);
+  e.falar("usb", 1000);
+  assert.equal(await e.execucao, 0, JSON.stringify(e.linhas()));
+  const [{ dados, pasta }, ...outras] = await gravacoesDe(c);
+  assert.deepEqual([outras.length, dados.modo, dados.situacao, dados.via], [0, "sessao", "completa", 29]);
+  const audio = (await readFile(join(pasta, "audio.wav"))).subarray(44);
+  assert.equal(amplitudeDe(audio), 3000);
+  const [pedido] = dados.pedidos;
+  const trecho = audio.subarray(Math.round(pedido.inicio_ms * 32 / 2) * 2, Math.round(pedido.fim_ms * 32 / 2) * 2);
+  assert.equal(amplitudeDe(trecho), 1000, JSON.stringify(pedido));
+});
+
+test("GRAVACAO-PEDIDOS: o pedido dito em partes guarda o áudio de todas elas", async (t) => {
+  const c = await prepararGravacao(t, { consentem: { bia: ["pedidos"] } });
+  const e = escuta(t, c, { extras: ["--gravar", "pedidos"], ambiente: { ...c.ambienteGravacao },
+    frases: { 1000: "Mesa de som, aumenta cinco", 3000: "no violão", 4000: "no meu retorno" } });
+  await e.pronto();
+  e.enviar("usb", Buffer.concat([fala(1000), fala(3000), fala(4000), pcm(900)]));
+  assert.equal(await e.execucao, 0, JSON.stringify(e.linhas()));
+  assert.equal(e.pedidos[0], FALADO);
+  const [{ pasta }, ...outras] = await gravacoesDe(c);
+  const audio = (await readFile(join(pasta, "audio.wav"))).subarray(44);
+  const amplitudes = new Set();
+  for (let i = 0; i + 1 < audio.length; i += 2) amplitudes.add(Math.abs(audio.readInt16LE(i)));
+  assert.deepEqual([outras.length, ...[1000, 3000, 4000].map((valor) => amplitudes.has(valor))], [0, true, true, true]);
+});
+
+test("GRAVACAO-NAO-ATRAPALHA: disco com erro não muda destino, valor nem resultado na mesa simulada", async (t) => {
+  const c = await prepararGravacao(t, { escolhas: { frase: true }, consentem: { bia: ["pedidos"] } });
+  const e = escuta(t, c, { extras: ["--gravar", "pedidos"], comHistorico: true, ambiente: { ...c.ambienteGravacao },
+    aoEscutar: async () => { await rm(c.arquivo("gravacoes"), { recursive: true, force: true }); await writeFile(c.arquivo("gravacoes"), "ocupado"); } });
+  await e.pronto();
+  for (let i = 0; i < 500 && !await readFile(c.arquivo("gravacoes")).then(() => true, () => false); i += 1) await esperar(2);
+  e.falar("usb", 1000);
+  assert.equal(await e.execucao, 0, JSON.stringify(e.linhas()));
+  assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
+  assert.equal(e.linhas().find(({ tipo }) => tipo === "pedido").estado, "aplicado_simulado");
+  assert.ok(e.linhas().some(({ tipo, motivo }) => tipo === "gravacao_encerrada" && motivo !== "escuta_encerrada"), JSON.stringify(e.linhas()));
+  assert.equal((await linhasDe(c, "comando_voz")).length, 1);
+});
+
+test("REGISTRO-ESCOLHAS: com o resultado desligado o pedido de som não deixa linha nem arquivo", async (t) => {
+  const c = await prepararGravacao(t, { escolhas: { resultado: false } });
+  const e = escuta(t, c, { comHistorico: true, ambiente: { ...c.ambienteGravacao } });
+  await e.pronto();
+  e.falar("usb", 1000);
+  assert.equal(await e.execucao, 0, JSON.stringify(e.linhas()));
+  assert.equal(c.simulador.comandos.length, 1);
+  assert.doesNotMatch(await readFile(c.arquivo("historico.jsonl"), "utf8").catch(() => ""), /comando_voz|sessao_voz|aplicado_simulado/);
 });

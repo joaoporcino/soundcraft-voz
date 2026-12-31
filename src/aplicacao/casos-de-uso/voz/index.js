@@ -13,6 +13,10 @@ export { consultarEntradasComputador } from "./consultar-entradas-computador.js"
 export { listarEntradasComputador } from "./listar-entradas-computador.js";
 export { resolverEntradaDaPessoa } from "./resolver-entrada-da-pessoa.js";
 export { escutarPalavraDeAviso } from "./escutar-palavra-de-aviso.js";
+export { criarGravadorDaEscuta } from "./gravar-escuta.js";
+export { limparRegistrosVoz, TIPOS_LIMPEZA } from "./limpar-registros-voz.js";
+export { avaliarGravacoes } from "./avaliar-gravacoes.js";
+export { conferirPlanoGuardado } from "./apoio/conferencia-do-plano.js";
 export { rotearPedidoPorTipo } from "./rotear-pedido-por-tipo.js";
 export { escolherComandoPessoa } from "./escolher-comando-pessoa.js";
 export { comPrazoDoRegistro } from "./apoio/prazo-do-registro.js";

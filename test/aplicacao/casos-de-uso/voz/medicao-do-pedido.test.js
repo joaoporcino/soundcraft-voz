@@ -86,3 +86,15 @@ test("COMANDO-VOZ-CONSULTA-NEGADA: a consulta que a pessoa não recebeu fica rec
     divulgado: { estado: "recusado", motivo: "consulta_nao_autorizada", acoes: [{ posicao: 1, operacao: "x", resultado: "concluido" }] } })),
   ["recusado", "autorizacao", ["recusada"]]);
 });
+
+test("COMANDO-VOZ-ETAPAS-JEV: sem resposta à pergunta do canal, a linha mantém a regra que recusou o plano", () => {
+  const linhaDepois = (retomada) => {
+    const medicao = medirPedido({ fala: FALA, escuta: {}, agora: () => performance.now() });
+    medicao.conferir("nivel");
+    medicao.suspender();
+    medicao.retomar(retomada);
+    return medicao.linha({ pedidoId: "p", data: "2026-12-30T12:00:00.000Z", vinculo: { pessoa: "ana" }, resultado: { estado: "duvida" } });
+  };
+  assert.deepEqual(linhaDepois({ refazer: false }).conferencia, { resultado: "recusada", regra: "nivel" });
+  assert.equal(linhaDepois({ refazer: true }).conferencia, undefined);
+});
