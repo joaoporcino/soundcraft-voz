@@ -99,7 +99,7 @@ async function comListasDaMesa(analise, { controle, catalogo, processamentos, me
 const restoDosControles = (controle, texto) => (controle?.temControle ? controle.restante : texto);
 
 async function planejarPiloto(contexto, {
-  candidatos, processamentos, texto, passo, dito, citado, planejar, harness, medicao,
+  candidatos, processamentos, texto, passo, dito, citado, planejar, harness, medicao, alvoEscolhido,
 }) {
   const {
     conferirPlanoControle, conferirPlanoNivel, conferirPlanoProcessamento,
@@ -123,16 +123,17 @@ async function planejarPiloto(contexto, {
   if (plano.estado !== "proposta") return plano;
   medicao?.propor(acoesPropostas(plano.acoes, contexto.mapa));
   medicao?.entrar("conferencia");
-  // Canais pelos mesmos IDs opacos do plano, inclusive os que a pessoa não alcança nos processamentos.
-  const locais = new Map(candidatos.canais.map((canal) => [canal.id, canal]));
-  const canais = Object.entries(contexto.mapa.canais).map(([id, local]) => ({ ...locais.get(local), id }));
+  // Pelos IDs opacos do plano. O canal sem concessão entra com ID que nenhuma ação usa: dito, ele não pode sumir.
+  const opacos = new Map(Object.entries(contexto.mapa.canais).map(([id, local]) => [local, id]));
+  const canais = candidatos.canais.map((canal) => ({ ...canal, id: opacos.get(canal.id) ?? `sem-concessao:${canal.id}` }));
   if (controle && !conferirPlanoControle({ analise: controle, acoes: plano.acoes, mapa: contexto.mapa })) {
     return duvida("pedido_ambiguo");
   }
   const acoes = plano.acoes.filter((acao) => !ehAcaoDeControle(acao));
   const divergencia = conferirPlanoNivel({
     texto: restoDosControles(controle, texto), acoes, mapa: contexto.mapa, passo,
-    canais: candidatos.canais, destinos: candidatos.destinos, proprio: candidatos.proprio,
+    canais: alvoEscolhido ? harness.comApelido(candidatos.canais, alvoEscolhido) : candidatos.canais,
+    destinos: candidatos.destinos, proprio: candidatos.proprio,
   });
   if (divergencia) return duvida(divergencia);
   if (!citado) return plano;
@@ -140,7 +141,8 @@ async function planejarPiloto(contexto, {
   return controle ? { ...plano, acoes: revelarNomes(controle, plano.acoes) } : plano;
 }
 
-export async function interpretarPedidoPiloto({ config, pessoa, vinculo: entrada, texto, sinal, pedidoId, mesaId, autorizarJev, medicao }, {
+export async function interpretarPedidoPiloto({ config, pessoa, vinculo: entrada, texto, sinal, pedidoId, mesaId, autorizarJev, medicao,
+  perguntarAlvo, alvoEscolhido }, {
   banco, processamentos, harness, montarContexto, passo,
 }) {
   const vinculo = config ? config.pessoas.find(({ id }) => id === pessoa) : undefined;
@@ -155,31 +157,45 @@ export async function interpretarPedidoPiloto({ config, pessoa, vinculo: entrada
     autorizarEnvio: (envio) => autorizarJev === true && envio.pedidoId === pedidoId,
   });
   let candidatos;
+  let alvos;
+  /** Sem o canal escolhido entre os concedidos, a escolha não vale mais. */
+  const conferirEscolhido = (contexto) => (contexto.valido && alvoEscolhido
+    && !Object.values(contexto.mapa.canais).includes(alvoEscolhido.id) ? { valido: false, erro: "nada_concedido" } : contexto);
+  // A resposta à pergunta do canal só restringe: o provedor recebe esse canal, e a ACL o projeta de novo.
+  const oferecidos = () => (alvoEscolhido
+    ? { ...candidatos, canais: candidatos.canais.filter(({ id }) => id === alvoEscolhido.id) } : candidatos);
   const escolha = await interpretarPedidoNoLaco({ texto, sinal }, {
     async projetar(pedido) {
       medicao?.entrar("autorizacao");
       if (config && vinculo) {
         candidatos = candidatosDoPiloto(config, vinculo, mesaId);
-        return projetar({ pedido, ...candidatos });
+        return conferirEscolhido(await projetar({ pedido, ...oferecidos() }));
       }
       const contexto = await projetar({
         pedido, mesa: mesaId,
         projetarAlvos(evento, proprios) {
           candidatos = candidatosDoCadastro(banco, mesaId, evento, proprios);
-          return candidatos;
+          return oferecidos();
         },
       });
       if (contexto.valido && !candidatos.proprio && /\bmeu\s+retorno\b/i.test(pedido)) {
         return { valido: false, erro: "retorno_nao_vinculado" };
       }
-      return contexto;
+      return conferirEscolhido(contexto);
     },
-    planejar(contexto) {
+    async planejar(contexto) {
       medicao?.entrar("analise_local");
       const proprio = config && vinculo ? vinculo.aux_retorno : candidatos.proprio && Number(candidatos.proprio.slice(4));
       const dito = controles ? harness.analisarPedidoControle(texto, { canais: candidatos.canais, proprio }) : undefined;
       const citado = processamentos && harness.analisarPedidoProcessamento(restoDosControles(dito, texto));
-      return planejarPiloto(contexto, { candidatos, processamentos, texto, passo, dito, citado, planejar, harness, medicao });
+      const plano = await planejarPiloto(contexto, {
+        candidatos, processamentos, texto, passo, dito, citado, planejar, harness, medicao, alvoEscolhido,
+      });
+      if (perguntarAlvo && !alvoEscolhido && plano.estado === "duvida" && !dito?.temControle) {
+        alvos = harness.alvosAmbiguos({ texto, motivo: plano.motivo, contexto, passo,
+          canais: candidatos.canais, destinos: candidatos.destinos, proprio: candidatos.proprio });
+      }
+      return plano;
     },
   });
   if (escolha.motivo === "retorno_nao_vinculado") {
@@ -189,7 +205,8 @@ export async function interpretarPedidoPiloto({ config, pessoa, vinculo: entrada
     };
   }
   if (!escolha.comando) {
-    return escolha.motivo === "nada_concedido" ? { ...escolha, ...pelaEtapa() } : escolha;
+    if (escolha.motivo === "nada_concedido") return { ...escolha, ...pelaEtapa() };
+    return alvos && escolha.estado === "duvida" ? { ...escolha, alvos } : escolha;
   }
   return { ...escolha, comando: {
     ...escolha.comando, pedidoId, consentimentoId, via: `usb-${via}`, operacoesMesa, acl, pelaEtapa,

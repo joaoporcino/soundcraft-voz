@@ -25,6 +25,7 @@ function linhaVoz(evento) {
 export function criarFronteiraTui({ fachada, ator, contexto, observacaoInstalador }) {
   const observadores = new Set();
   let apresentadorConfirmacao;
+  let apresentadorPergunta;
   let esperarRender;
   let linhas = [];
   let estadoVoz = "parado";
@@ -54,6 +55,11 @@ export function criarFronteiraTui({ fachada, ator, contexto, observacaoInstalado
       return resposta?.exibido === true && typeof resposta.vigente === "function" ? resposta : false;
     } catch { return false; }
   }
+  /** Só o painel aberto pergunta; sem ele o pedido termina em dúvida. */
+  async function perguntarAlvo(evento, { sinal }) {
+    if (!apresentadorPergunta || sinal.aborted) return undefined;
+    return apresentadorPergunta(evento, { sinal });
+  }
   async function pararVoz() {
     if (!emCurso) return;
     estadoVoz = "parando";
@@ -67,6 +73,10 @@ export function criarFronteiraTui({ fachada, ator, contexto, observacaoInstalado
     apresentarConfirmacaoVoz(apresentar) {
       apresentadorConfirmacao = apresentar;
       return () => { if (apresentadorConfirmacao === apresentar) apresentadorConfirmacao = undefined; };
+    },
+    apresentarPerguntaVoz(apresentar) {
+      apresentadorPergunta = apresentar;
+      return () => { if (apresentadorPergunta === apresentar) apresentadorPergunta = undefined; };
     },
     observarVoz(observar) {
       observadores.add(observar);
@@ -87,7 +97,7 @@ export function criarFronteiraTui({ fachada, ator, contexto, observacaoInstalado
           ...(limiarAutomatico !== undefined && { "limiar-automatico": limiarAutomatico }),
           ...(perfilAudio !== undefined && { "perfil-audio": perfilAudio }),
           ...(filtroDetector !== undefined && { "filtro-detector": filtroDetector }) },
-      }, { ...contexto, sinalAbortar, publicar: publicarVoz, apresentarConfirmacao })).then((resposta) => {
+      }, { ...contexto, sinalAbortar, publicar: publicarVoz, apresentarConfirmacao, perguntarAlvo })).then((resposta) => {
         if (resposta.estado !== "executado") publicarVoz({ tipo: "recusado", motivo: resposta.estado });
         estadoVoz = resposta.estado === "executado" && resposta.resultado?.estado === "cancelado" ? "parado" : "encerrado";
       }, () => { publicarVoz({ tipo: "falha", motivo: "falha_execucao" }); estadoVoz = "encerrado"; })

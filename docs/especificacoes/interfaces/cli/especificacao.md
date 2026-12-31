@@ -137,6 +137,8 @@ A consulta e a ficha mostram o cadastro e os valores efetivos. Confira Configura
 
 Na forma legível, cada pedido aparece como foi entendido antes de ir ao intérprete, só na tela; com `--json` o texto não sai. Com `--encerramento explicito`, diga a expressão de fim cadastrada para concluir, mesmo após pausas longas. A escuta automática é o padrão.
 
+Quando só falta saber de qual canal se fala, a forma legível [pergunta](../../aplicacao/casos/voz/escutar-palavra-de-aviso.md#pergunta-do-canal): “Pedido de PESSOA, via N. Qual Voz: 1 Voz guia, 2 Voz apoio? Digite o número e Enter; outra resposta desiste.”. A resposta vale para a pergunta aberta, uma vez, por até 20 s; o que foi digitado antes dela é descartado. Outra resposta, o prazo ou um novo pedido encerram a pergunta, e o pedido sai em dúvida. A pergunta só existe com entrada e saída em terminal interativo. Com `--json` ou redirecionamento, o pedido termina em dúvida, sem esperar, e nenhum evento traz as opções. `voz testar` e `voz residente simular` não perguntam.
+
 Quando uma ação administrativa exigir confirmação, a CLI apresenta posição, operação e parâmetros resolvidos e solicita “confirmo” ou “cancelo” pela mesma via do pedido. No modo JSON, o evento `confirmacao_solicitada` contém esses mesmos campos; a resposta é verificada localmente. A confirmação não concede acesso. A disponibilidade depende da implementação da operação e de sua autorização específica.
 
 A saída traz uma linha por aviso, via recusada na abertura, pedido, queda e resultado, em JSON por linha com `--json`. Ctrl+C termina com `cancelado`, contadores e código 0. Recusa ou falha retorna 1.

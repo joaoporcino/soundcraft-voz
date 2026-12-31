@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
@@ -7,11 +6,14 @@ import { criarTransporteJev } from "../src/integracoes/adapters/jev-transporte.j
 import { compararCI, git, listarAlterados } from "./comparar-revisoes-aderencia.js";
 import { ARQUIVO_ESTADO as ESTADO, inventariarRastreabilidade, lerEntregas } from "./inventario-rastreabilidade.js";
 import { secao as secaoMarkdown } from "./markdown.js";
-import { diagnosticarCenario, TIPOS_FALHA } from "./diagnostico-cenario.js";
+import { TIPOS_FALHA } from "./diagnostico-cenario.js";
+import { executarEmFaixas, lerConcorrencia } from "./execucao-cenarios.js";
 import { selecionarImpacto } from "./selecionar-impacto.js";
 
 const AJUDA = "Uso: node scripts/verificar-aderencia.js [--base REV | --ci] [--todos | --impacto] [--reutilizar-cenarios] [--jev-local PORTA] [--json] [--help]";
 const LIMITE_JEV = 65_536;
+const EXECUTOR = fileURLToPath(new URL("./executar-cenario.js", import.meta.url));
+const PRAZO_CENARIO_MS = 120_000;
 const DELEGADO_PYTHON = "delegado_python";
 const CRITERIOS_JEV = {
   aderente: "O código atende ao critério e os cenários fornecem evidência pertinente.",
@@ -35,25 +37,26 @@ function secao(raiz, referencia) {
   try { return secaoMarkdown(readFileSync(caminho, "utf8"), ancora); } catch { return null; }
 }
 
-function executarTeste(raiz, teste, medicao) {
+async function executarTeste(raiz, teste, { medicao, iniciar, prazoMs }) {
   const arquivo = arquivoDoProjeto(raiz, teste.arquivo);
   if (!arquivo) return { estado: "ausente", primeira_falha: { tipo: "ausente" } };
   if (teste.executor === "pytest") return { estado: DELEGADO_PYTHON };
   const ambiente = { ...process.env };
   for (const nome of Object.keys(ambiente)) {
     if (["NODE_TEST_CONTEXT", "TYPESAFE_API_KEY", "JEV_API_KEY", "GITHUB_STEP_SUMMARY",
-      "SOUNDCRAFT_RESUMO_ADERENCIA", "SOUNDCRAFT_RELATORIO_ADERENCIA"].includes(nome.toUpperCase())) delete ambiente[nome];
+      "SOUNDCRAFT_RESUMO_ADERENCIA", "SOUNDCRAFT_RELATORIO_ADERENCIA",
+      "SOUNDCRAFT_ADERENCIA_CONCORRENCIA"].includes(nome.toUpperCase())) delete ambiente[nome];
   }
   const inicio = performance.now();
-  const resultado = spawnSync(process.execPath, [fileURLToPath(import.meta.url), "--executar-cenario", arquivo, teste.cenario], {
-    cwd: raiz, env: ambiente, encoding: "utf8", timeout: 120_000, maxBuffer: 4 * 1024 * 1024,
+  const resultado = await iniciar([EXECUTOR, "--executar-cenario", arquivo, teste.cenario], {
+    cwd: raiz, env: ambiente, prazoMs, maxBuffer: 4 * 1024 * 1024,
   });
-  if (resultado.pid > 0) medicao.processos_iniciados += 1;
+  if (resultado.iniciado) medicao.processos_iniciados += 1;
   const metadados = { duracao_ms: Math.round(performance.now() - inicio), versao_node: process.version };
   const falhaOperacional = { ...metadados, estado: "falhou", primeira_falha: { tipo: "falha_processo" }, erro_operacional: true };
-  if (resultado.error?.code === "ETIMEDOUT") return { ...metadados, estado: "falhou", primeira_falha: { tipo: "prazo_excedido" } };
-  if (resultado.signal && !resultado.error) return { ...metadados, estado: "falhou", primeira_falha: { tipo: "cancelado" } };
-  if (resultado.error || resultado.status !== 0) return falhaOperacional;
+  if (resultado.causa === "prazo") return { ...metadados, estado: "falhou", primeira_falha: { tipo: "prazo_excedido" } };
+  if (resultado.sinal && !resultado.causa) return { ...metadados, estado: "falhou", primeira_falha: { tipo: "cancelado" } };
+  if (resultado.causa || resultado.status !== 0) return falhaOperacional;
   try {
     const { estado, primeira_falha: falha, ocorrencias } = JSON.parse(resultado.stdout);
     if (estado === "passou" && falha === undefined) return { estado, ...metadados };
@@ -122,6 +125,7 @@ async function revisar({ criterio, trecho, raiz, sha, porta }) {
 
 export async function verificar({
   raiz = process.cwd(), base, porta, todos = false, ambienteCI, reutilizar = false, medirArvore = false, impacto = false,
+  concorrencia = lerConcorrencia(), prazoCenarioMs = PRAZO_CENARIO_MS,
 } = {}) {
   const inicio = performance.now();
   raiz = realpathSync(raiz);
@@ -149,11 +153,12 @@ export async function verificar({
     pares_unicos: 0,
     processos_iniciados: 0,
     reutilizados: 0,
+    concorrencia,
   };
   const pares = new Set();
   const aprovados = new Map();
   const recusados = new Set();
-  function executarReferencia(teste) {
+  async function executarReferencia(teste, iniciar) {
     const chave = JSON.stringify([teste.arquivo, teste.cenario]);
     pares.add(chave);
     medicao.referencias += 1;
@@ -161,7 +166,7 @@ export async function verificar({
       medicao.reutilizados += 1;
       return { ...teste, ...aprovados.get(chave), reutilizado: true };
     }
-    const resultado = executarTeste(raiz, teste, medicao);
+    const resultado = await executarTeste(raiz, teste, { medicao, iniciar, prazoMs: prazoCenarioMs });
     if (reutilizar && teste.executor !== "pytest") {
       if (resultado.estado === "passou" && !recusados.has(chave)) aprovados.set(chave, resultado);
       if (resultado.estado !== "passou") {
@@ -190,6 +195,7 @@ export async function verificar({
     };
   }
   const orfa = inventario.lacunas.some(({ tipo }) => tipo === "referencia_orfa");
+  const verificados = [];
   const criterios = [];
   const semRastro = [];
   for (const entrega of entregas) {
@@ -204,25 +210,33 @@ export async function verificar({
       if (impacto && !selecionado) continue;
       if (!selecao && ![ESTADO, arquivoSecao, ...item.codigo, ...item.testes.map((t) => t.arquivo)].some((p) => alterados.has(p))) continue;
       if (selecionado) medicao.impacto.referencias += item.testes.length;
-      const trecho = secao(raiz, item.secao);
-      const testes = item.testes.map(executarReferencia);
-      for (const { arquivo, cenario, executor, estado } of testes) {
-        if (estado === "passou" || estado === DELEGADO_PYTHON) continue;
-        inventario.lacunas.push({
-          tipo: "cenario_sem_execucao_valida", arquivo, cenario, estado,
-          ...(executor === undefined ? {} : { executor }), entrega: entrega.id, criterio: item.id,
-        });
-      }
-      const criterio = {
-        entrega: entrega.id, id: item.id, secao: item.secao, codigo: item.codigo, testes,
-        estado: estadoDoCriterio(raiz, trecho, item.codigo, testes),
-      };
-      if (selecao && !selecionado && criterio.estado === "evidencia_insuficiente") {
-        medicao.impacto.falhas_omitidas.push({ entrega: entrega.id, id: item.id });
-      }
-      if (porta !== undefined) Object.assign(criterio, await revisar({ criterio, trecho, raiz, sha, porta }));
-      criterios.push(criterio);
+      verificados.push({ entrega, item, selecionado, trecho: secao(raiz, item.secao) });
     }
+  }
+  const resultados = await executarEmFaixas(verificados.flatMap(({ item }) => item.testes), {
+    concorrencia, executar: executarReferencia,
+    // Em série, uma faixa única preserva a ordem dos critérios. Em paralelo, um arquivo nunca concorre consigo.
+    faixa: ({ arquivo }) => concorrencia === 1 ? "" : (arquivoDoProjeto(raiz, arquivo) ?? arquivo).toLowerCase(),
+  });
+  let proximo = 0;
+  for (const { entrega, item, selecionado, trecho } of verificados) {
+    const testes = resultados.slice(proximo, proximo += item.testes.length);
+    for (const { arquivo, cenario, executor, estado } of testes) {
+      if (estado === "passou" || estado === DELEGADO_PYTHON) continue;
+      inventario.lacunas.push({
+        tipo: "cenario_sem_execucao_valida", arquivo, cenario, estado,
+        ...(executor === undefined ? {} : { executor }), entrega: entrega.id, criterio: item.id,
+      });
+    }
+    const criterio = {
+      entrega: entrega.id, id: item.id, secao: item.secao, codigo: item.codigo, testes,
+      estado: estadoDoCriterio(raiz, trecho, item.codigo, testes),
+    };
+    if (selecao && !selecionado && criterio.estado === "evidencia_insuficiente") {
+      medicao.impacto.falhas_omitidas.push({ entrega: entrega.id, id: item.id });
+    }
+    if (porta !== undefined) Object.assign(criterio, await revisar({ criterio, trecho, raiz, sha, porta }));
+    criterios.push(criterio);
   }
   const operacional = criterios.some(({ testes }) => testes.some((teste) => teste.erro_operacional));
   const pendencias = novasTolerancias || orfa || semRastro.length > 0 || criterios.some((c) => c.estado === "evidencia_insuficiente");
@@ -292,7 +306,8 @@ export async function principal(args = process.argv.slice(2)) {
       "Revisão testada " + relatorio.ci.testada, "Base " + (relatorio.base ?? "árvore vazia"),
       "Resultado **" + relatorio.estado + "**", "",
       "Referências " + relatorio.medicao.referencias + ", pares únicos " + relatorio.medicao.pares_unicos
-        + ", processos Node " + relatorio.medicao.processos_iniciados + ", duração " + relatorio.medicao.duracao_ms + " ms", "",
+        + ", processos Node " + relatorio.medicao.processos_iniciados
+        + ", concorrência " + relatorio.medicao.concorrencia + ", duração " + relatorio.medicao.duracao_ms + " ms", "",
       ...Object.entries(estados).map(([estado, itens]) => "- " + estado + ": " + itens.length),
       ...Object.entries(Object.groupBy(tipos, (tipo) => tipo)).map(([tipo, itens]) => "- " + tipo + ": " + itens.length),
       ...(relatorio.medicao.impacto ? [
@@ -314,7 +329,7 @@ export async function principal(args = process.argv.slice(2)) {
     console.log(`Aderência: ${relatorio.estado} (base ${relatorio.base ?? "árvore vazia"})`);
     const m = relatorio.medicao;
     if (m.impacto) console.log(resumoImpacto(m.impacto));
-    console.log(`Medição (${m.modo}, ${m.sistema}): ${m.referencias} referências, ${m.pares_unicos} pares únicos, ${m.processos_iniciados} processos Node, ${m.reutilizados} reúso(s), ${m.duracao_ms} ms`);
+    console.log(`Medição (${m.modo}, ${m.sistema}): ${m.referencias} referências, ${m.pares_unicos} pares únicos, ${m.processos_iniciados} processos Node, ${m.reutilizados} reúso(s), concorrência ${m.concorrencia}, ${m.duracao_ms} ms`);
     if (relatorio.ci) {
       const { evento, testada, ponta_pr, padrao } = relatorio.ci;
       const revisoes = [`testada ${testada}`, ponta_pr && `ponta do PR ${ponta_pr}`, padrao && `padrão ${padrao}`];
@@ -352,11 +367,7 @@ export async function principal(args = process.argv.slice(2)) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const [modo, arquivo, nome] = process.argv.slice(2);
-  const execucao = modo === "--executar-cenario"
-    ? diagnosticarCenario(arquivo, nome).then((resultado) => { process.stdout.write(JSON.stringify(resultado)); return 0; })
-    : principal();
-  execucao.then((codigo) => { process.exitCode = codigo; }).catch((erro) => {
+  principal().then((codigo) => { process.exitCode = codigo; }).catch((erro) => {
     console.error(`Erro de aderência: ${erro.message}`);
     process.exitCode = 2;
   });

@@ -226,6 +226,8 @@ test("músico, dirigente e canal sem concessão não recebem a operação nem le
   const bumbo = await c.dizer("desliga o compressor do bumbo", [...COMPRESSOR, ...FIM]);
   assert.equal(bumbo.resultado.estado, "duvida");
   assert.doesNotMatch(JSON.stringify(bumbo.corpos[0].state.canais), /bumbo/);
+  const comViolao = await c.dizer("desliga o compressor do bumbo e do violão", [...COMPRESSOR, ...FIM]);
+  assert.equal(comViolao.resultado.estado, "duvida");
   assert.deepEqual(c.chamadas, []);
   assert.deepEqual(await c.escritas(), []);
 });

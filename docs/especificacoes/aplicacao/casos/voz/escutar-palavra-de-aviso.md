@@ -2,7 +2,7 @@
 nome: "Escutar os microfones até a palavra de aviso"
 resumo: "Residente de voz que escuta as entradas vinculadas e entrega ao laço só o pedido dito depois da palavra de aviso, com a pessoa do vínculo como ator."
 status: "em_construcao"
-ultima_alteracao: "2026-12-25"
+ultima_alteracao: "2026-12-30"
 links_referencia: ["../../../dominio/voz/origem-voz.md", "resolver-entrada-da-pessoa.md", "executar-pedido-pelo-laco.md", "../../../integracoes/capturador-audio.md"]
 ---
 ## Situação atual
@@ -19,7 +19,7 @@ Escutar ao mesmo tempo as entradas com vínculo de pessoa ativa e tratar como pe
 
 ## Entrada
 
-`autorizarLocal` e `autorizarJev`, `maximoNaFila` (trechos), `esperaMaximaMs` e `origem` do histórico. Portas: `vinculos`, `descoberta`, `criarCapturador` (uma [captura](../../../integracoes/capturador-audio.md) por dispositivo), `criarDetector`, `declarado` (via e canal de outra fonte, ou `null` quando a pessoa está fora dela), `palavra`, `eventoAtual`, `transcrever`, `conferirConexao` (sem arquivo do piloto), `interpretar` e `executar` (o [laço](executar-pedido-pelo-laco.md), ou o [roteador por tipo](rotear-pedido-por-tipo.md)), `abrirHistorico`, `marcarPedido`, `novoId`, `agora`, `antesDeAbrir` (aviso com as vias disponíveis) `aoEvento` e, opcionais, `aoDescarte` e `aoPedido`.
+`autorizarLocal` e `autorizarJev`, `maximoNaFila` (trechos), `esperaMaximaMs` e `origem` do histórico. Portas: `vinculos`, `descoberta`, `criarCapturador` (uma [captura](../../../integracoes/capturador-audio.md) por dispositivo), `criarDetector`, `declarado` (via e canal de outra fonte, ou `null` quando a pessoa está fora dela), `palavra`, `eventoAtual`, `transcrever`, `conferirConexao` (sem arquivo do piloto), `interpretar` e `executar` (o [laço](executar-pedido-pelo-laco.md), ou o [roteador por tipo](rotear-pedido-por-tipo.md)), `abrirHistorico`, `marcarPedido`, `novoId`, `agora`, `antesDeAbrir` (aviso com as vias disponíveis) `aoEvento` e, opcionais, `aoDescarte`, `aoPedido` e `perguntarAlvo` ([pergunta do canal](#pergunta-do-canal)).
 
 ## Fluxo
 
@@ -44,6 +44,21 @@ Um pedido que muda a pessoa, o vínculo, o evento ou a palavra termina com o pr�
 No modo automático, o trecho que só tem a palavra de aviso abre a [espera do pedido](../../../dominio/voz/origem-voz.md#palavra-de-aviso) daquela via, publica `palavra_ouvida` sem a transcrição e não conta como `sem_palavra`. A posição de cada fala vem do detector, no áudio da via. Sem pedido dentro do prazo, conta `palavra_sem_pedido`. A espera cancelada por troca de origem ou de conexão conta `invalidado`.
 
 A montagem é de cada via e não ocupa a fila de transcrição: as outras vias seguem sendo transcritas. Os pedidos fechados vão ao intérprete um por vez, e a espera pela continuação não conta em `esperaMaximaMs`. O prazo usa a posição do áudio da via, sem relógio. A falha de uma parte pode ser conhecida antes de a anterior ser transcrita; ela fica anotada na via e descarta o pedido do mesmo modo. `ocioso` espera a fila e os pedidos fechados; a montagem só fecha com o avanço do áudio.
+
+### Pergunta do canal
+
+Quando a única dúvida do pedido é o canal, a escuta pergunta e aceita só a resposta, pelo teclado. As opções vêm do laço, na [pergunta do canal](../../../harness-interpretacao.md#pergunta-do-canal): de dois a quatro canais já concedidos à pessoa.
+
+1. A composição fornece `perguntarAlvo(evento, { sinal })`. O evento `canal_perguntado` traz pessoa, via, `pedido_id`, `dito` (a parte do nome que serve a vários canais) e `opcoes` (`numero` e `rotulo`). A porta devolve o número escolhido. `sinal` avisa que a pergunta acabou. Sem a porta, o pedido termina em dúvida, como antes.
+2. O pedido fica guardado, ainda sem desfecho, e a escuta continua: captura, fila, transcrição e pedidos das outras vias não esperam a resposta.
+3. Com um número válido, o pedido inteiro volta à fila dos pedidos fechados. São conferidos de novo o vínculo, a pessoa, o evento, a palavra, a conexão, a concessão, a frase contra o plano e, no executor, cada efeito. Origem alterada recusa com `origem_alterada`; conexão, com `conexao_alterada`; canal que deixou de ser concedido, com `nada_concedido`.
+4. A pergunta termina sem efeito, com a dúvida original como desfecho, em resposta inválida, falha da porta, 20 s de áudio da via sem resposta, origem ou conexão alterada, queda da entrada, encerramento da escuta, desafio de confirmação ou novo pedido de qualquer via, a partir da palavra de aviso.
+
+Há uma pergunta por vez, e cada pedido pergunta no máximo uma vez. Ela não é feita se outro pedido já espera a vez ou começou na mesma via. A resposta vale uma vez e só leva à primeira emissão: nada é repetido depois de execução ou de perda de confirmação.
+
+O pedido grava um só desfecho, depois da resposta ou do fim da pergunta. As opções e o que foi dito não vão ao histórico, ao registro de comandos nem ao evento do pedido. O ciclo `interpretacao` aparece duas vezes quando houve resposta, e o tempo de espera não entra em `tempos_ms`.
+
+A resposta falada fica fora. A [confirmação](#fluxo) reconhece só “confirmo”; reconhecer um número ou nome transcrito como escolha exigiria outro contrato.
 
 Cada trecho descartado é contado. Na primeira vez de cada motivo na execução, a porta `aoDescarte` recebe só o nome do motivo. Ela não recebe áudio, texto, duração, nível nem outra medida.
 
@@ -119,6 +134,7 @@ Com `--cadastro true`, desligado por padrão, o pedido também pode ser um [cada
 
 ## Critérios de aceite
 
+- `VOZ-RESPONDE-DUVIDA`: o pedido em que só o canal é ambíguo é perguntado, e a resposta pelo teclado ajusta só o canal escolhido, uma vez, com um desfecho. Resposta inválida, ausente ou tardia, falha da porta, novo pedido, troca de pessoa ou conexão, concessão revogada, queda e encerramento não têm efeito. A pergunta aberta não segura a transcrição.
 - `VOZ-LIMIAR-AUTOMATICO` separa a mesma fala com ruídos diferentes, recupera a via após um som contínuo, vale nos dois comandos e no painel e recusa o conflito com o valor fixo sem abrir captura.
 - `VOZ-TESTE-SINAL` mostra o ruído e a orientação de saturação sem gravar áudio.
 - `VOZ-ESCUTA-REAL` verifica a escuta pela CLI com backend, transcrição e intérprete simulados. O pedido após a palavra ajusta só o AUX da pessoa. Sem palavra, o intérprete fica sem chamada. Configuração, cofre, conexão e exclusividade são conferidos antes da captura. A queda preserva as demais vias e o cancelamento libera os recursos.

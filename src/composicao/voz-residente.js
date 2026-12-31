@@ -102,8 +102,9 @@ function portasDoLaco({ config, laco, prazoMs, autorizarJev, fetchImpl, obterCre
       const declarada = config.pessoas.find(({ id }) => id === pessoa);
       return declarada ? { via: declarada.canal_usb, canalMesa: declarada.canal_microfone } : null;
     },
-    interpretar({ pessoa, vinculo, texto, sinal, pedidoId, conferirOrigem, conferirEntrada, renovarOrigem, medicao }) {
-      const pedido = { pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId, conferirOrigem, conferirEntrada, renovarOrigem, medicao };
+    interpretar({ pessoa, vinculo, texto, sinal, pedidoId, conferirOrigem, conferirEntrada, renovarOrigem, medicao,
+      perguntarAlvo, alvoEscolhido }) {
+      const pedido = { perguntarAlvo, alvoEscolhido, pessoa, texto, autorizarJev, prazoMs, sinal, pedidoId, conferirOrigem, conferirEntrada, renovarOrigem, medicao };
       const transporte = { fetchImpl, obterCredencial };
       return laco.interpretar({ ...pedido, vinculo, config }, transporte);
     },
@@ -117,7 +118,8 @@ function comCadastro({ som, respondePergunta, cadastro, confiancaMinima }) {
     lacos: { som, cadastro },
     async escolherTipo(pedido, { fetchImpl, obterCredencial }) {
       const { texto, autorizarJev, prazoMs, sinal } = pedido;
-      if (respondePergunta(pedido)) return "som";
+      // Só o laço de som pergunta o canal: a resposta volta a ele.
+      if (pedido.alvoEscolhido || respondePergunta(pedido)) return "som";
       // Sem cadastro possível o texto não vai a mais uma pergunta: vale o laço de som, como sem a opção.
       if (!await cadastro.podeAtender(pedido)) return "som";
       if (autorizarJev !== true) throw new Error("provedor_nao_autorizado");
@@ -228,7 +230,7 @@ function lerCredencial(portas) {
 }
 
 export async function escutarMicrofones({ mesa: mesaId, cadastro, sinal, encerramento }, {
-  banco, ambiente, segredos, terminal, caminhoBanco, registro, aoEvento, apresentarConfirmacao, fetchImpl,
+  banco, ambiente, segredos, terminal, caminhoBanco, registro, aoEvento, apresentarConfirmacao, perguntarAlvo, fetchImpl,
   montarPortas = criarPortasDaEscuta,
   criarSessao = criarSessaoParakeet, criarBackend = criarBackendSounddevice,
 }) {
@@ -260,7 +262,7 @@ export async function escutarMicrofones({ mesa: mesaId, cadastro, sinal, encerra
       registro = criarComposicaoRegistroPiloto({ caminho: caminhoBanco + ".registro.jsonl", banco, terminal });
     }
     return await rodarResidente({
-      mesaId, cadastro, prazoMs: 5000, maximoNaFila: 8, encerramento, sinal, banco, registro, aoEvento, apresentarConfirmacao,
+      mesaId, cadastro, prazoMs: 5000, maximoNaFila: 8, encerramento, sinal, banco, registro, aoEvento, apresentarConfirmacao, perguntarAlvo,
       criarSessao, fetchImpl, credencial, origem: "cli",
       configuracao: { ...configuracao, pythonCaptura: ambiente.SOUNDCRAFT_PYTHON_CAPTURA?.trim() },
       criarBackend, montarPortas, limiarDbfs, perfilAudio, filtroDetector,
@@ -352,7 +354,7 @@ async function fecharRecursos(transcricao, mesa, encerrarSessao) {
 
 async function rodarResidente({
   encerramento,
-  arquivo, mesaId, cadastro, prazoMs, maximoNaFila, esperaMaximaMs, sinal, banco, registro, aoEvento, apresentarConfirmacao,
+  arquivo, mesaId, cadastro, prazoMs, maximoNaFila, esperaMaximaMs, sinal, banco, registro, aoEvento, apresentarConfirmacao, perguntarAlvo,
   criarSessao, fetchImpl, credencial, configuracao, backend, criarBackend, origem, montarPortas, limiarDbfs, perfilAudio, filtroDetector,
 }) {
   const { python, pythonCaptura, modelo, passo } = configuracao;
@@ -406,7 +408,7 @@ async function rodarResidente({
         ...portasDoLaco({
           config: mesa.config, laco, prazoMs, autorizarJev: true, fetchImpl, ...credencial,
         }),
-        apresentarConfirmacao,
+        apresentarConfirmacao, perguntarAlvo,
         transcrever: transcricao.transcrever,
         abrirHistorico: registro && (() => registro.iniciarGravacaoCadastro()),
         escuta: { perfil_audio: perfilAudio ?? "original", limiar: limiarDbfs ?? LIMIAR_PADRAO_DBFS,

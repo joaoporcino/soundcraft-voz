@@ -11,7 +11,7 @@ import { criarObservacaoInstalador } from "../composicao/instalador-observacao.j
 
 /** A mesma escuta da CLI, com eventos entregues diretamente ao terminal. */
 async function executarEscutaTui({ mesa, cadastro, encerramento }, {
-  publicar, apresentarConfirmacao, ambiente, fetchJev, sinalAbortar, registro, cadastros, vozResidente, segredos, terminal, instalacao, conferenciaPatch,
+  publicar, apresentarConfirmacao, perguntarAlvo, ambiente, fetchJev, sinalAbortar, registro, cadastros, vozResidente, segredos, terminal, instalacao, conferenciaPatch,
 }) {
   const { escutarMicrofones } = await import("../composicao/voz-residente.js");
   // A escuta usa a conferência que o terminal já mantém.
@@ -24,7 +24,7 @@ async function executarEscutaTui({ mesa, cadastro, encerramento }, {
   try {
     const resultado = await escutarMicrofones({ mesa, cadastro, encerramento, sinal: sinalAbortar }, {
       ...vozResidente, banco: cadastros, ambiente, fetchImpl: fetchJev, registro, segredos, terminal,
-      caminhoBanco: instalacao.caminhoPadrao, aoEvento, apresentarConfirmacao,
+      caminhoBanco: instalacao.caminhoPadrao, aoEvento, apresentarConfirmacao, perguntarAlvo,
     });
     desobservar?.();
     publicar(resultado);

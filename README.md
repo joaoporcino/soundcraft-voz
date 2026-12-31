@@ -21,7 +21,7 @@ Consulte `npm run planejamento` para identificar o marco atual, os aceites e as 
 
 - `npm run qualidade:rapida` verifica segredos, estado, documentação e mapa sem reescrever arquivos.
 - `npm run qualidade -- --impacto --base main` executa a checagem rápida, lint, organização e os cenários registrados selecionados pelo [impacto da mudança](docs/especificacoes/infra/aderencia.md#seleção-experimental-por-impacto). Use durante a edição. O fechamento exige a qualidade completa.
-- `npm run qualidade` inclui a checagem rápida, lint, aderência de todos os critérios e testes Node em sequência. Evite executar outra suíte ao mesmo tempo, pois há testes com prazo de supervisão.
+- `npm run qualidade` executa em sequência a checagem rápida, lint, organização, testes Node e aderência de todos os critérios. A aderência roda até 4 cenários por vez. Ajuste com `SOUNDCRAFT_ADERENCIA_CONCORRENCIA`, de 1 a 8, conforme a memória livre. Evite executar outra suíte ao mesmo tempo, pois há testes com prazo de supervisão.
 - Em ambiente virtual Python 3.12 ativado, rode `python -m pip install -r requirements-dev.txt` e `npm run qualidade:python`. O comando verifica o código com Ruff e executa os testes Python com entradas sintéticas. O relatório informa quais [cenários declarados](docs/especificacoes/infra/aderencia.md#cenários-por-linguagem) foram comprovados.
 - O [CI](.github/workflows/ci.yml) executa os dois fluxos em Linux e Windows, com instalação limpa e `npm audit --audit-level=high` no fluxo Node.
 

@@ -43,10 +43,12 @@ export function medirPedido({ fala, escuta, agora }) {
   let etapa = "escuta";
   let interpretou = false;
   let executou = false;
+  let suspensoEm;
+  let suspenso = 0;
 
   async function cronometrar(nome, trabalho) {
     const comeco = agora();
-    try { return await trabalho(); } finally { tempos[nome] = agora() - comeco; }
+    try { return await trabalho(); } finally { tempos[nome] = (tempos[nome] ?? 0) + agora() - comeco; }
   }
 
   function acoesDoPedido({ estado, acoes = [], pendentes = [] }, divulgado, incerto) {
@@ -89,6 +91,14 @@ export function medirPedido({ fala, escuta, agora }) {
       chamadas.push(semVazios({ provedor, modelo: aceito(modelo ?? revisao_selecao, identificadorTecnico), resultado: desfecho,
         duracao_ms, tokens_entrada, tokens_saida, custo: custo && moeda(custo.moeda) ? custo : undefined }));
     },
+    /** A espera pela resposta da pessoa não conta no tempo total. */
+    suspender() { suspensoEm = agora(); },
+    retomar() {
+      if (suspensoEm !== undefined) suspenso += agora() - suspensoEm;
+      suspensoEm = undefined;
+      // A proposta anterior à resposta não é a do pedido refeito.
+      propostas = [];
+    },
     interpretar: (trabalho) => cronometrar("interpretacao", trabalho),
     executar(trabalho) {
       executou = true;
@@ -111,7 +121,7 @@ export function medirPedido({ fala, escuta, agora }) {
         canal_origem: vinculo.pessoa === undefined ? vinculo.canalMesa : undefined,
         tipo_pedido: tipo, etapa_final: final, resultado: estado, ...motivoAceito(motivo),
         acoes: acoesDoPedido(resultado, divulgado, incerto), chamadas,
-        tempos_ms: { ...medidos, total: agora() - fala.chegou },
+        tempos_ms: { ...medidos, total: (suspensoEm ?? agora()) - fala.chegou - suspenso },
         sinal: semVazios({ nivel_dbfs: fala.nivel_dbfs, ruido_dbfs: fala.ruido_dbfs, saturado: fala.saturado, ...escuta }),
       };
     },

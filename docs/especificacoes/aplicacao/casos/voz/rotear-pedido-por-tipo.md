@@ -2,7 +2,7 @@
 nome: "Rotear o pedido de voz pelo tipo"
 resumo: "Escolhe entre o laço de som e o de cadastro com uma pergunta fechada, sem efeito na dúvida."
 status: "em_construcao"
-ultima_alteracao: "2026-12-24"
+ultima_alteracao: "2026-12-30"
 links_referencia: ["escutar-palavra-de-aviso.md", "executar-pedido-pelo-laco.md", "executar-cadastro-voz.md", "../../../integracoes/adapters/jev.md"]
 ---
 ## Situação atual
@@ -23,7 +23,7 @@ O pedido no formato do [laço](executar-pedido-pelo-laco.md) e o transporte do i
 
 ## Fluxo
 
-1. A porta `escolherTipo` confere no computador se o pedido pode virar cadastro: a pessoa tem alguma operação de cadastro concedida agora e a frase não tem negação. Também escolhe `som` sem perguntar quando o laço de som já responde a frase como [pergunta sobre a mesa](../../leitura-mesa-voz.md#reconhecimento-da-pergunta). Se o cadastro não puder atender, escolhe `som` sem perguntar, e o pedido segue como sem `--cadastro`. Se puder, faz a [pergunta do tipo](../../../integracoes/adapters/jev.md#pergunta-do-tipo-do-pedido), só com o texto depois da palavra de aviso.
+1. A porta `escolherTipo` confere no computador se o pedido pode virar cadastro: a pessoa tem alguma operação de cadastro concedida agora e a frase não tem negação. Também escolhe `som` sem perguntar quando o laço de som já responde a frase como [pergunta sobre a mesa](../../leitura-mesa-voz.md#reconhecimento-da-pergunta) e quando o pedido traz a resposta à [pergunta do canal](escutar-palavra-de-aviso.md#pergunta-do-canal), que só o laço de som faz. Se o cadastro não puder atender, escolhe `som` sem perguntar, e o pedido segue como sem `--cadastro`. Se puder, faz a [pergunta do tipo](../../../integracoes/adapters/jev.md#pergunta-do-tipo-do-pedido), só com o texto depois da palavra de aviso.
 2. Fora de `som` e `cadastro`, encerra em `duvida` (`tipo_do_pedido_indefinido`). Resposta inválida ou sem resposta encerra em `falha_provedor` (`tipo_do_pedido_sem_resposta`); cancelamento, em `cancelado`.
 3. Entrega o pedido somente ao laço escolhido. A recusa dele é o desfecho: o outro laço não é tentado.
 4. Na execução, devolve o comando ao mesmo laço. O desfecho que o cadastro já gravou é marcado com `desfechoGravado`, para o chamador não gravar outro.

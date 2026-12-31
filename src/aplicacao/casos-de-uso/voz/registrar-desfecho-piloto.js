@@ -10,6 +10,8 @@ export function iniciarCiclosDoPedido(pedidoId) {
       ciclos.push({ etapa, instante: new Date().toISOString(), resultado: estado, motivo, duracao_ms: agora - ultimo });
       ultimo = agora;
     },
+    /** A espera por uma resposta da pessoa não entra na duração da etapa seguinte. */
+    retomar() { ultimo = performance.now(); },
   };
 }
 

@@ -1436,6 +1436,7 @@
       "nivel": "simulado",
       "andamento": "pausado",
       "spec": [
+        "docs/especificacoes/harness-interpretacao.md",
         "docs/especificacoes/integracoes/adapters/soundcraft-ui.md",
         "docs/especificacoes/dominio/mesa/processamentos/equalizador.md",
         "docs/especificacoes/dominio/mesa/processamentos/gate.md",
@@ -1449,8 +1450,8 @@
         "docs/especificacoes/aplicacao/casos/mesa/ajustar-processamento.md"
       ],
       "limitacoes": [
+        "Por voz, dois canais com valores diferentes no mesmo trecho e o segundo processamento sem repetir o verbo são recusados, embora válidos",
         "Pedido com corte, nível e um terceiro trecho de canal desconhecido, como \"liga a guitarra\", aplica os dois primeiros sem avisar que o terceiro ficou de fora",
-        "Por voz, só os cortes de graves e de agudos são conferidos canal a canal. Em pedido com dois canais, gate, compressor, de-esser, banda ou chave do equalizador pode ser aceito no outro canal citado: \"desliga o compressor do violão e corta os graves da voz guia\" aceita um plano que desliga o da voz guia",
         "Escalas, passos e semânticas vêm das funções da interface web oficial no fork b644662; nenhuma foi conferida no firmware ou no áudio de uma mesa física",
         "Somente canais de entrada 1 a 24; saídas, master, demais canais, DigiTech e inversão de fase não têm operação",
         "Sem mapeamento confirmado: HPF e LPF das saídas, gain, level, amp e cab do DigiTech, gate do master, gate.enabled, dyn.gain, m.dyn.*.hold, AFS, eq.b5 e eq.easy. O modo prmod de gate e compressor não é lido nem considerado",
@@ -1468,7 +1469,8 @@
         "src/aplicacao/casos-de-uso/mesa/consultar-processamentos.js",
         "src/aplicacao/casos-de-uso/mesa/ajustar-processamento.js",
         "src/aplicacao/casos-de-uso/mesa/index.js",
-        "src/composicao/processamentos.js"
+        "src/composicao/processamentos.js",
+        "src/harness/canais-por-trecho.js"
       ],
       "testes": [
         "test/harness/valores-corte.test.js",
@@ -1476,7 +1478,8 @@
         "test/integracoes/adapters/soundcraft-ui-processamento-escrita.test.js",
         "test/interfaces/cli-mesa-processamentos-e2e.test.js",
         "test/integracoes/voz-processamentos-e2e.test.js",
-        "test/integracoes/portas-mesa-e2e.test.js"
+        "test/integracoes/portas-mesa-e2e.test.js",
+        "test/harness/canais-por-trecho.test.js"
       ],
       "rastreabilidade": [
         {
@@ -1755,6 +1758,31 @@
             {
               "arquivo": "test/integracoes/portas-mesa-e2e.test.js",
               "cenario": "queda durante cada tipo de emissão fica desconhecida sem reenvio"
+            }
+          ]
+        },
+        {
+          "id": "PROCESSAMENTO-NO-CANAL",
+          "secao": "docs/especificacoes/harness-interpretacao.md#canal-de-cada-processamento",
+          "codigo": [
+            "src/harness/canais-por-trecho.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/canais-por-trecho.test.js",
+              "cenario": "PROCESSAMENTO-NO-CANAL: canal dito que não está entre os concedidos, ou desconhecido, não cai no outro canal"
+            },
+            {
+              "arquivo": "test/harness/canais-por-trecho.test.js",
+              "cenario": "PROCESSAMENTO-NO-CANAL: cada ajuste passa só no canal do trecho que o pediu"
+            },
+            {
+              "arquivo": "test/harness/canais-por-trecho.test.js",
+              "cenario": "PROCESSAMENTO-NO-CANAL: lista de canais exige todos, e o mesmo campo repetido não esconde o que faltou"
+            },
+            {
+              "arquivo": "test/harness/canais-por-trecho.test.js",
+              "cenario": "PROCESSAMENTO-NO-CANAL: quando a fala não diz de quem é o canal, nenhum plano passa"
             }
           ]
         }
@@ -6071,18 +6099,22 @@
         "Mede estrutura da proposta, não a qualidade geral do modelo",
         "Os lotes são escritos à mão; nenhuma resposta de modelo foi medida",
         "Preflight e semântica aceitam homônimo escolhido, negação ignorada, valores trocados e encerramento prematuro",
-        "Não passa pelo loop, pela porta de interpretação nem pela fila; o catálogo atual não tem parâmetro enum"
+        "Não passa pelo loop, pela porta de interpretação nem pela fila; o catálogo atual não tem parâmetro enum",
+        "A bateria da conferência local usa frases escritas à mão e não cobre cadastros, perguntas nem os demais controles da mesa"
       ],
       "proximo_passo": "Definir limiares e o corpus real do piloto e ligar ao adapter Jev após a liberação da conta e da bateria (PU-04)",
       "codigo": [
         "src/harness/avaliar-interpretacao.js",
-        "src/harness/avaliar-lotes-propostos.js"
+        "src/harness/avaliar-lotes-propostos.js",
+        "src/harness/avaliar-conferencia.js"
       ],
       "testes": [
         "test/aplicacao/avaliar-interpretacao.test.js",
         "test/fixtures/interpretacao-rotulada.js",
         "test/harness/avaliar-lotes-propostos.test.js",
-        "test/fixtures/lotes-propostos-rotulados.js"
+        "test/fixtures/lotes-propostos-rotulados.js",
+        "test/harness/avaliar-conferencia.test.js",
+        "test/fixtures/frases-conferencia.js"
       ],
       "evidencias": [
         {
@@ -6174,6 +6206,31 @@
             {
               "arquivo": "test/harness/avaliar-lotes-propostos.test.js",
               "cenario": "cenário malformado ou repetido é recusado antes de chamar o provedor"
+            }
+          ]
+        },
+        {
+          "id": "BATERIA-CONFERENCIA",
+          "secao": "docs/especificacoes/harness-interpretacao.md#bateria-da-conferência-local",
+          "codigo": [
+            "src/harness/avaliar-conferencia.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/avaliar-conferencia.test.js",
+              "cenario": "BATERIA-CONFERENCIA: com um canal dito sem concessão, nenhum plano com processamento passa"
+            },
+            {
+              "arquivo": "test/harness/avaliar-conferencia.test.js",
+              "cenario": "BATERIA-CONFERENCIA: nenhum plano errado passa, e as frases válidas recusadas são só as conhecidas"
+            },
+            {
+              "arquivo": "test/harness/avaliar-conferencia.test.js",
+              "cenario": "BATERIA-CONFERENCIA: uma conferência que aceita ou recusa tudo é reprovada"
+            },
+            {
+              "arquivo": "test/harness/avaliar-conferencia.test.js",
+              "cenario": "BATERIA-CONFERENCIA: os erros gerados cobrem canal, retorno, valor, sinal, chave e ação, sem repetir o plano certo"
             }
           ]
         }
@@ -8168,6 +8225,27 @@
               "executor": "pytest"
             }
           ]
+        },
+        {
+          "id": "QUALIDADE-ORDEM-COMPLETA",
+          "secao": "docs/especificacoes/infra/aderencia.md#ordem-da-qualidade-completa",
+          "codigo": [
+            "scripts/qualidade.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/qualidade.test.js",
+              "cenario": "qualidade encaminha o modo CI somente à execução única e completa da aderência"
+            },
+            {
+              "arquivo": "test/scripts/qualidade.test.js",
+              "cenario": "qualidade interrompe a sequência e propaga o código de falha de aderência"
+            },
+            {
+              "arquivo": "test/scripts/qualidade.test.js",
+              "cenario": "qualidade recusa concorrência inválida da aderência antes de iniciar as verificações"
+            }
+          ]
         }
       ],
       "limitacoes": []
@@ -8728,13 +8806,16 @@
         "scripts/qualidade-python.py",
         "scripts/diagnostico-cenario.js",
         "scripts/selecionar-impacto.js",
-        "scripts/comparar-rodadas-aderencia.js"
+        "scripts/comparar-rodadas-aderencia.js",
+        "scripts/execucao-cenarios.js",
+        "scripts/executar-cenario.js"
       ],
       "testes": [
         "test/scripts/verificar-aderencia.test.js",
         "test/scripts/estado.test.js",
         "test/scripts/test_qualidade_python.py",
-        "test/scripts/comparar-rodadas-aderencia.test.js"
+        "test/scripts/comparar-rodadas-aderencia.test.js",
+        "test/scripts/execucao-cenarios.test.js"
       ],
       "rastreabilidade": [
         {
@@ -8936,6 +9017,61 @@
             {
               "arquivo": "test/scripts/comparar-rodadas-aderencia.test.js",
               "cenario": "par que falhou permanece isolado mesmo depois de uma aprovação"
+            },
+            {
+              "arquivo": "test/scripts/comparar-rodadas-aderencia.test.js",
+              "cenario": "comparação aceita duas rodadas isoladas com concorrências diferentes"
+            },
+            {
+              "arquivo": "test/scripts/comparar-rodadas-aderencia.test.js",
+              "cenario": "comparação de rodadas isoladas acusa a instabilidade vista só na segunda"
+            }
+          ]
+        },
+        {
+          "id": "EXECUCAO-PARALELA-ISOLADA",
+          "secao": "docs/especificacoes/infra/aderencia.md#execução-isolada-em-paralelo",
+          "codigo": [
+            "scripts/execucao-cenarios.js",
+            "scripts/executar-cenario.js",
+            "scripts/verificar-aderencia.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/execucao-cenarios.test.js",
+              "cenario": "concorrência da aderência usa 4 por padrão e recusa valor fora de 1 a 8"
+            },
+            {
+              "arquivo": "test/scripts/execucao-cenarios.test.js",
+              "cenario": "faixas respeitam o limite, a ordem interna e a ordem dos resultados"
+            },
+            {
+              "arquivo": "test/scripts/execucao-cenarios.test.js",
+              "cenario": "erro em uma faixa encerra os processos das outras e não inicia novos itens"
+            },
+            {
+              "arquivo": "test/scripts/execucao-cenarios.test.js",
+              "cenario": "processo do executor informa saída, código, excesso de volume e falha de lançamento"
+            },
+            {
+              "arquivo": "test/scripts/execucao-cenarios.test.js",
+              "cenario": "execução paralela classifica cada falha como a execução em série e mantém a ordem"
+            },
+            {
+              "arquivo": "test/scripts/execucao-cenarios.test.js",
+              "cenario": "cenários do mesmo arquivo não se sobrepõem e arquivos diferentes rodam juntos"
+            },
+            {
+              "arquivo": "test/scripts/execucao-cenarios.test.js",
+              "cenario": "prazo do executor vira prazo_excedido e encerra os descendentes"
+            },
+            {
+              "arquivo": "test/scripts/execucao-cenarios.test.js",
+              "cenario": "falha do executor em paralelo retorna 2, mantém os outros resultados e não deixa órfãos"
+            },
+            {
+              "arquivo": "test/scripts/execucao-cenarios.test.js",
+              "cenario": "interrupção do verificador encerra os cenários e seus descendentes"
             }
           ]
         }
@@ -9031,7 +9167,9 @@
         "O modo Jev aceita somente endpoint de simulação em loopback.",
         "A medição por impacto cobre os critérios registrados na aderência Node. A seleção ainda precisa de comparação com regressões críticas e resultados em Windows e Linux antes de mudar o fechamento local.",
         "O modo comparativo registra cobertura atual e mudanças de vínculos. A validade de execução só é conhecida para cenários selecionados na revisão candidata.",
-        "O reúso é experimental. A rodada isolada continua obrigatória. As comparações em Windows e Ubuntu cobrem as revisões e cenários exercitados e não excluem instabilidades futuras."
+        "O reúso é experimental. A rodada isolada continua obrigatória. As comparações em Windows e Ubuntu cobrem as revisões e cenários exercitados e não excluem instabilidades futuras.",
+        "Ganho e equivalência da execução em paralelo ainda não medidos no CI",
+        "Ctrl+C real no Windows e SIGKILL no POSIX não têm prova automática"
       ],
       "criterio_promocao": "Obter CI verde com os testes automatizados em Windows e Linux e verificar a seleção dos cenários com o commit avaliado.",
       "proximo_passo": "Comparar o recorte por impacto com a execução completa em Windows e Linux. Medir tempo até a primeira falha e duração, verificar regressões críticas e omissões antes de substituir a validação local. Manter a execução isolada do CI e o reúso experimental."
@@ -20262,6 +20400,152 @@
         }
       ],
       "criterio_promocao": "Para ci: execução verde em Windows e Linux com os cenários NIVEL-MUTE-CONFERIDO."
+    },
+    {
+      "id": "VOZ-RESPONDE-DUVIDA",
+      "titulo": "Resposta na tela quando falta só o canal",
+      "area": "voz",
+      "nivel": "simulado",
+      "andamento": "pausado",
+      "depende_de": [
+        "VOZ-CONFERE-NIVEL"
+      ],
+      "spec": [
+        "docs/especificacoes/harness-interpretacao.md",
+        "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md",
+        "docs/especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md"
+      ],
+      "limitacoes": [
+        "Só pergunta o canal, em pedido de nível ou mute com uma ação; saída, processamento e cadastro continuam em dúvida comum",
+        "A resposta é só pelo teclado",
+        "Falta conferir com o Jev real se ele aceita o único canal oferecido na segunda interpretação e o teclado num terminal real"
+      ],
+      "proximo_passo": "Conferir a pergunta numa escuta autorizada, com terminal e Jev reais, e medir quantas dúvidas ela resolve.",
+      "justificativa_fora_marco": "Pedido explícito do usuário em 30/12/2026: implementar em sequência as melhorias propostas, entre elas responder à dúvida na tela.",
+      "codigo": [
+        "src/harness/alvo-ambiguo.js",
+        "src/aplicacao/casos-de-uso/voz/apoio/pergunta-de-alvo.js"
+      ],
+      "testes": [
+        "test/harness/alvo-ambiguo.test.js",
+        "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+        "test/integracoes/voz-pergunta-canal-e2e.test.js",
+        "test/interfaces/voz-pergunta-canal.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "PERGUNTA-SO-O-CANAL",
+          "secao": "docs/especificacoes/harness-interpretacao.md#pergunta-do-canal",
+          "codigo": [
+            "src/harness/alvo-ambiguo.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/harness/alvo-ambiguo.test.js",
+              "cenario": "VOZ-RESPONDE-DUVIDA: só o canal ambíguo vira pergunta, com os nomes do cadastro"
+            },
+            {
+              "arquivo": "test/harness/alvo-ambiguo.test.js",
+              "cenario": "VOZ-RESPONDE-DUVIDA: qualquer outra dúvida na frase impede a pergunta"
+            },
+            {
+              "arquivo": "test/harness/alvo-ambiguo.test.js",
+              "cenario": "VOZ-RESPONDE-DUVIDA: as opções são só os canais concedidos para aquela operação"
+            },
+            {
+              "arquivo": "test/harness/alvo-ambiguo.test.js",
+              "cenario": "VOZ-RESPONDE-DUVIDA: o trecho dito passa a nomear só o canal escolhido"
+            }
+          ]
+        },
+        {
+          "id": "RESPONDE-DUVIDA-UMA-VEZ",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#pergunta-do-canal",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/apoio/pergunta-de-alvo.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "VOZ-RESPONDE-DUVIDA: a resposta refaz o pedido com o canal escolhido, uma vez e com um só desfecho"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "VOZ-RESPONDE-DUVIDA: resposta inválida, ausente ou com falha termina em dúvida, sem efeito"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "VOZ-RESPONDE-DUVIDA: o prazo vencido encerra a pergunta e a resposta tardia não vale"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "VOZ-RESPONDE-DUVIDA: um novo pedido, de qualquer via, encerra a pergunta e segue normalmente"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "VOZ-RESPONDE-DUVIDA: troca de pessoa ou de conexão entre a pergunta e a resposta recusa sem interpretar"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "VOZ-RESPONDE-DUVIDA: queda da entrada ou encerramento da escuta gravam a dúvida uma vez, sem efeito"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "VOZ-RESPONDE-DUVIDA: a pergunta aberta não segura a transcrição das vias"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "VOZ-RESPONDE-DUVIDA: sem a porta da pergunta o pedido termina em dúvida comum"
+            },
+            {
+              "arquivo": "test/interfaces/voz-pergunta-canal.test.js",
+              "cenario": "VOZ-RESPONDE-DUVIDA: o teclado da CLI responde só à pergunta aberta e uma vez"
+            },
+            {
+              "arquivo": "test/interfaces/voz-pergunta-canal.test.js",
+              "cenario": "VOZ-RESPONDE-DUVIDA: o painel mostra as opções e devolve o número teclado"
+            },
+            {
+              "arquivo": "test/interfaces/voz-pergunta-canal.test.js",
+              "cenario": "VOZ-RESPONDE-DUVIDA: pergunta encerrada, tela pequena ou painel fechado não respondem"
+            }
+          ]
+        },
+        {
+          "id": "RESPONDE-DUVIDA-CONFERE-DE-NOVO",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md#canal-escolhido-pela-pessoa",
+          "codigo": [
+            "src/harness/alvo-ambiguo.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/integracoes/voz-pergunta-canal-e2e.test.js",
+              "cenario": "VOZ-RESPONDE-DUVIDA: a opção escolhida ajusta só o canal dela na mesa simulada"
+            },
+            {
+              "arquivo": "test/integracoes/voz-pergunta-canal-e2e.test.js",
+              "cenario": "VOZ-RESPONDE-DUVIDA: a dúvida do intérprete sobre a operação também pergunta, e sem o pedido de pergunta não há opções"
+            },
+            {
+              "arquivo": "test/integracoes/voz-pergunta-canal-e2e.test.js",
+              "cenario": "VOZ-RESPONDE-DUVIDA: concessão revogada entre a pergunta e a resposta recusa sem provedor nem escrita"
+            },
+            {
+              "arquivo": "test/integracoes/voz-pergunta-canal-e2e.test.js",
+              "cenario": "VOZ-RESPONDE-DUVIDA: depois da resposta, plano diferente do dito é dúvida e não pergunta de novo"
+            }
+          ]
+        }
+      ],
+      "evidencias": [
+        {
+          "tipo": "teste_local",
+          "data": "2026-12-30",
+          "ref": "test/integracoes/voz-pergunta-canal-e2e.test.js",
+          "descricao": "Canal escolhido no teclado ajusta só ele na mesa simulada, com destino e valor ditos; concessão revogada e plano diferente do dito não escrevem."
+        }
+      ],
+      "criterio_promocao": "Para ci: execução verde em Windows e Linux com os cenários VOZ-RESPONDE-DUVIDA."
     },
     {
       "id": "VOZ-REGISTRO-COMANDOS",

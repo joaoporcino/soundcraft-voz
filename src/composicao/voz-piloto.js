@@ -13,6 +13,7 @@ import {
   analisarPedidoProcessamento, conferirPlanoProcessamento,
 } from "../harness/valores-processamento.js";
 import { conferirPlanoNivel } from "../harness/valores-nivel.js";
+import { alvosAmbiguos, comApelido } from "../harness/alvo-ambiguo.js";
 import { preflightLoteProposto } from "../harness/preflight-lote-proposto.js";
 import { criarAdapterJevInterpretacao } from "../integracoes/adapters/jev-interpretacao.js";
 import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
@@ -34,7 +35,7 @@ function prepararExecucaoSimulada({ config, nivelSimulado, autorizarAjuste }) {
 
 const harness = {
   analisarPedidoControle, conferirPlanoControle, ehAcaoDeControle, listaPendente, resolverListas, revelarNomes,
-  analisarPedidoProcessamento, conferirPlanoNivel, conferirPlanoProcessamento,
+  analisarPedidoProcessamento, conferirPlanoNivel, conferirPlanoProcessamento, alvosAmbiguos, comApelido,
 };
 
 /**

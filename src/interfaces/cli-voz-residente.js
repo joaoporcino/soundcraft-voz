@@ -1,4 +1,5 @@
 /** Entrada da CLI para o residente de voz. */
+import { createInterface } from "node:readline";
 import { AJUSTES_DETECTOR_DE_FALA, LIMIAR_AUTOMATICO } from "../dominio/voz/detector-de-fala.js";
 import { linhaConferenciaPatch } from "./tui/conferencia-patch-texto.js";
 
@@ -82,6 +83,10 @@ function linhaDeEscuta(evento) {
       .map(([chave, valor]) => `${chave}: ${typeof valor === "object" ? JSON.stringify(valor) : valor}`).join(", ");
     return texto(`Confirme a ação ${evento.posicao} (${evento.operacao}), ${parametros}. Diga “confirmo” ou “cancelo” na mesma via.`);
   }
+  if (tipo === "canal_perguntado") {
+    const opcoes = evento.opcoes.map(({ numero: opcao, rotulo }) => `${opcao} ${rotulo}`).join(", ");
+    return texto(`Pedido de ${pessoa ?? "entrada"}, via ${evento.via}. Qual ${evento.dito}: ${opcoes}? Digite o número e Enter; outra resposta desiste.`);
+  }
   if (tipo === "patch_mesa") return texto(linhaConferenciaPatch(evento));
   if (tipo === "descarte") return `Descartado: ${DESCARTES[motivo] ?? motivo}.`;
   if (tipo === "pedido_entendido") return `Pedido de ${texto(pessoa)}: “${texto(evento.pedido)}”.`;
@@ -141,9 +146,37 @@ export function anunciarConferencia(anunciar) {
   };
 }
 
+/**
+ * Resposta pelo teclado. A leitura fica aberta durante toda a escuta para descartar o que foi digitado antes da
+ * pergunta: o terminal guardaria a linha e a entregaria como resposta.
+ */
+export function criarRespostaPeloTeclado(entrada, mostrar) {
+  const linhas = createInterface({ input: entrada, terminal: false });
+  let responder;
+  linhas.on("line", (linha) => responder?.(/^\s*[1-9]\s*$/.test(linha) ? Number(linha) : undefined));
+  linhas.on("close", () => responder?.());
+  return Object.freeze({
+    perguntar(evento, { sinal }) {
+      if (linhas.closed || sinal.aborted) return Promise.resolve();
+      const { promise, resolve } = Promise.withResolvers();
+      const desta = (numero) => {
+        if (responder === desta) responder = undefined;
+        sinal.removeEventListener("abort", acabou);
+        resolve(numero);
+      };
+      const acabou = () => desta();
+      sinal.addEventListener("abort", acabou, { once: true });
+      responder = desta;
+      mostrar(evento);
+      return promise;
+    },
+    encerrar: () => linhas.close(),
+  });
+}
+
 export async function executarCliEscuta({ mesa, cadastro, encerramento, "limiar-dbfs": limiarDbfs, "limiar-automatico": limiarAutomatico,
   "perfil-audio": perfilAudio, "filtro-detector": filtroDetector }, {
-  publicar, ambiente, fetchJev, sinalAbortar, registro, cadastros, vozResidente, segredos, terminal, instalacao,
+  publicar, ambiente, fetchJev, sinalAbortar, registro, cadastros, vozResidente, segredos, terminal, instalacao, stdin, interativo,
 }) {
   if (limiarAutomatico && limiarDbfs !== undefined) {
     publicar(LIMIAR_CONFLITANTE);
@@ -165,16 +198,19 @@ export async function executarCliEscuta({ mesa, cadastro, encerramento, "limiar-
     banco: cadastros, terminal, iniciarFonte: vozResidente?.iniciarObservacaoPatch ?? iniciarObservacaoEmProcesso,
   });
   conferencia.observar(anunciarConferencia(anunciar));
+  // Sem terminal interativo ou com `--json` ninguém responde: o pedido termina em dúvida, sem pergunta.
+  const teclado = interativo ? criarRespostaPeloTeclado(stdin, anunciar) : undefined;
   try {
     const resultado = await escutarMicrofones({ mesa, cadastro, encerramento, sinal: sinalAbortar }, {
       ...vozResidente, banco: cadastros, ambiente: ambienteDaSessao(ambiente, { limiarDbfs, limiarAutomatico, perfilAudio, filtroDetector }),
-      fetchImpl: fetchJev, registro, aoEvento: anunciar, segredos, terminal, caminhoBanco: instalacao.caminhoPadrao,
+      fetchImpl: fetchJev, registro, aoEvento: anunciar, perguntarAlvo: teclado?.perguntar, segredos, terminal, caminhoBanco: instalacao.caminhoPadrao,
     });
     const fechamento = conferencia.encerrar();
     anunciar(resultado);
     await fechamento;
     return resultado.estado === "cancelado" ? 0 : 1;
   } finally {
+    teclado?.encerrar();
     await conferencia.encerrar();
   }
 }

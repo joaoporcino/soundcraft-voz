@@ -51,6 +51,18 @@ Todo desfecho `duvida` do laço da mesa sai com `motivo`, um código deste conju
 
 O [cadastro por voz](#cadastros-por-voz) usa os mesmos códigos para a dúvida do intérprete e mantém os [motivos da guarda da frase](#guarda-da-frase-do-cadastro) dele.
 
+### Pergunta do canal
+
+Quem pede "aumenta a voz" com "Voz guia" e "Voz apoio" concedidos pode responder só qual delas, sem repetir o pedido. O [reconhecimento](../../src/harness/alvo-ambiguo.js) é local e ocorre depois da dúvida, quando o motivo é `alvo_indefinido`, `acao_indefinida` ou `confianca_baixa`: o intérprete usa os três diante de um canal ambíguo.
+
+O motivo sozinho não prova que só falta o canal. A prova usa a própria [conferência do nível](#nível-e-mute-por-voz): uma parte dos nomes do cadastro, dita uma única vez, passa a nomear cada canal possível, e a frase inteira precisa ser aceita como exatamente uma ação. Só viram opção os canais que passam nessa prova e têm a operação concedida naquele destino. A pergunta exige de duas a quatro opções.
+
+A escolha não vira plano. O pedido é interpretado de novo com a mesma frase e apenas o canal escolhido entre os oferecidos: o provedor recebe um subconjunto do que já recebeu. O plano dele é conferido como qualquer outro.
+
+**Continuam dúvida comum:** negação, condição, ressalva, conjunto, pergunta, valor indefinido, palavra desconhecida e plano diferente do dito.
+
+**Limites do recorte:** só canal, não a saída; só nível e mute, não controles, processamentos nem cadastro; só uma ação por pedido; "microfone 5" com um "Microfone 1" no cadastro não é perguntado, porque o número pode ser o nome; mais de quatro canais com a mesma parte do nome também não. Falta avaliar com o provedor se ele escolhe com confiança o único canal oferecido; se não, o pedido termina em dúvida.
+
 ### Ações do plano
 
 Cada ação do plano é `{ posicao, operacao_id, parametros }`. O laço confere `parametros` contra a declaração da operação no catálogo: nomes, obrigatoriedade, tipos, enum e limites. Uma referência precisa ser uma das opções oferecidas. A regra entre parâmetros, como a de `ajustar_nivel`, é injetada pela composição, e o preflight e o executor seguem com as próprias conferências. Operação sem parâmetros entra no plano sem rodada de argumentos. A repetição compara a operação e todos os parâmetros. O limite de ações é opcional no laço de texto e ausente no de voz.
@@ -284,6 +296,12 @@ As operações entram no [catálogo comum](#fonte-dos-schemas-de-parâmetros), c
 - Passo máximo, teto, cota e o passo dos pedidos sem quantidade (PU-28 e PU-29) não têm valor definido e não são aplicados. Sem `variacao` nem `valor` o pedido é recusado. Os limites atuais são a escala e a capacidade informada pela porta.
 - A CLI e o terminal compõem a [porta de nível e mute](integracoes/adapters/soundcraft-ui.md#porta-das-operações-de-nível-e-mute) só sobre a mesa simulada em loopback. Não há porta composta para a mesa física.
 
+### Bateria da conferência local
+
+A [bateria](../../src/harness/avaliar-conferencia.js) passa frases fictícias pelas conferências de nível, mute e processamento, com o plano certo e com cada erro possível dele, um por vez: ação a menos, canal trocado, a mais ou cruzado, retorno trocado, valor, sinal e chave. Frase que deve virar dúvida leva o plano tentador. O resultado lista os planos errados aceitos, que precisam ser zero, e as frases válidas recusadas, que precisam ser só as conhecidas.
+
+Toda frase em que se achar um erro entra nas [frases](../../test/fixtures/frases-conferencia.js) antes da correção. A bateria não mede o Jev, a transcrição, os cadastros nem os demais controles da mesa.
+
 ### Nível e mute por voz
 
 Decisão do usuário em 30/12/2026: o plano de `ajustar_nivel`, `definir_mute` e `desfazer_ajuste` só segue quando é igual ao que foi dito. Aceita-se recusar algumas paráfrases para não aplicar um ajuste errado. O Jev continua montando o plano; a [análise local](../../src/harness/valores-nivel.js) apenas confere, antes de qualquer leitura ou escrita.
@@ -341,6 +359,19 @@ Pedido do usuário em 23/12/2026: a voz segue a CLI e o terminal. Os [processame
 
 A polaridade de uma chave só vem de uma forma reconhecida. Fala com bypass, joelho ou estado ("desligado") fora dessas formas é incerta, assim como desligar um filtro ou uma banda, que não têm chave própria. O filtro se desliga pelo extremo: passa-altas em 20 Hz e passa-baixas em 22050 Hz.
 
+#### Canal de cada processamento
+
+Com mais de um canal na fala, cada valor e cada chave do plano precisa estar no [canal do trecho que o pediu](../../src/harness/canais-por-trecho.js), e todo canal pedido precisa estar no plano. O canal é o dito no trecho; sem ele, o anterior; sem anterior, o seguinte.
+
+- "Desliga o compressor do violão e corta os graves da voz em 100 hertz" só aceita o compressor no violão e o corte na voz.
+- "Desliga o compressor do violão e da voz" exige os dois.
+- "O violão está alto, desliga o compressor" é do violão quando a fala não cita outro canal nem outro nome.
+- Dois canais com valores diferentes no mesmo trecho, como "limiar do gate do violão em menos 40 e do bumbo em menos 30", e "...do violão e na voz, desliga o compressor" são dúvida.
+- O trecho do ajuste só pode ter palavras conhecidas, também com um canal só. "Desliga o compressor menos no violão", "se o violão estiver alto" e "da entrada", sem dizer de qual canal, são dúvida. "Desliga o compressor da voz, o violão está bom" é dúvida; numa frase à parte, o comentário não soma o canal dele.
+- Canal dito e não concedido, ou nome que não está no cadastro ("o compressor da guitarra", "na guitarra, desliga...", "do violão e guitarra"), recusa o plano: o ajuste dele não passa para o outro canal.
+- Fora dos pedidos, só passam o canal sozinho, a descrição ("o violão está bom"), o agradecimento e o chamado antes de um pedido que diz o próprio canal ("Bia, desliga o compressor do violão"). "A voz também" soma a voz ao último pedido. "Faz o mesmo na voz" e "errei, voz" são dúvida.
+- O mesmo campo duas vezes no mesmo canal recusa o plano.
+
 #### Cortes de graves e de agudos
 
 A [leitura](../../src/harness/valores-corte.js) é fechada, como a de nível: cada filtro fica com o próprio canal e os próprios valores, e o plano precisa ser igual a isso. Toda palavra ao lado do filtro precisa ser conhecida.
@@ -362,7 +393,7 @@ O número precisa da unidade (dB, Hz ou kHz, ms ou segundos), salvo razão e Q. 
 
 **Efeito.** Cada ação passa por preflight, semântica e fila, com a porta de processamentos. Faixa, passo e revisão são conferidos pelo caso de uso na vez de cada ação: a recusa de uma ação posterior conserva as anteriores. Perda de confirmação é `resultado_desconhecido`, sem reenvio. Ação com os valores já na mesa retorna `sem_alteracao` e a fila segue; o pedido só retorna `sem_alteracao` se todas retornarem. `desfazer_ajuste` alcança o último ajuste do mesmo operador na sessão do laço; a fala "desfaz" não deve nomear o processamento.
 
-**Limites.** A associação entre dois valores do mesmo campo e dois canais é escolha do modelo, como nos demais argumentos. Nenhuma fala real, mesa física ou provedor foi avaliado.
+**Limites.** Nenhuma fala real, mesa física ou provedor foi avaliado.
 
 ### Controles por voz
 

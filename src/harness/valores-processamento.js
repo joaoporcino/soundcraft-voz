@@ -4,6 +4,7 @@
  * Contrato: docs/especificacoes/harness-interpretacao.md#processamentos-de-canal-por-voz
  */
 import { PROCESSAMENTOS_CANAL } from "../dominio/mesa/processamento-canal.js";
+import { canaisPorTrecho, citaDesconhecido } from "./canais-por-trecho.js";
 import { lerCortes } from "./valores-corte.js";
 
 const NUMERO = /^-?\d+(\.\d+)?$/;
@@ -114,10 +115,17 @@ const VERBOS = "corta|corte|reforc\\w+|realc\\w+|desliga|liga|abre|fecha|ajusta|
   + "no equalizador|no eq\\b";
 
 const VERBOS_DE_MUTE = "silenci\\w+|mut[ae]r?|desmut\\w+|liber\\w+";
-/** Cada filtro, e cada pedido ao lado dele, fica no próprio trecho. */
-const separarFiltros = (texto) => texto
-  .replace(/(?: ?,| e| com)+ (?=(?:(?:o|um|no|do) )?passa-(?:altas|baixas)\b)/g, " | ")
-  .replace(new RegExp(`(?: ?,| e)+ (?=(?:${VERBOS_DE_MUTE})\\b)`, "g"), " | ");
+const VERBOS_DE_NIVEL = "zer[ae]|levant[ae]|desc[ea]|sub[ai]|diminua|aumente|abaixe|baixe|mantem|mantenha";
+/** Cada filtro fica no próprio trecho. */
+const separarFiltros = (texto) => texto.replace(/(?: ?,| e| com)+ (?=(?:(?:o|um|no|do) )?passa-(?:altas|baixas)\b)/g, " | ");
+/**
+ * O pedido de nível ou mute também: o canal dele não é o do processamento ao lado. E, depois de um valor,
+ * "e compressor da voz" começa outro ajuste.
+ */
+const separarOutros = (texto) => texto
+  .replace(new RegExp(`(?: ?,| e)+ (?=(?:${VERBOS_DE_MUTE}|${VERBOS_DE_NIVEL}|(?:des)?(?:lig|ativ)ar|colocar|cortar)\\b)`, "g"), " | ")
+  .replace(new RegExp(`(?<=\\b(?:db|decibeis|hz|hertz|khz|quilohertz|ms|milissegundos|segundos|para (?:1|um)|suave|macio|duro))`
+    + `(?: ?,| e)+ (?=(?:(?:o|a|no|do) )?${ALVO} [dn][oae] )`, "g"), " | ");
 
 export function normalizarFala(texto) {
   return String(texto).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
@@ -387,7 +395,7 @@ export function analisarPedidoProcessamento(pedido) {
     .replace(/[;!?]|\.(?!\d)/g, " | ")
     .replace(new RegExp(`(,|\\be depois\\b|\\bdepois\\b|\\be\\b)(?= +(?:${VERBOS})\\b)`, "g"), " | ")
     .split("|").map(nomearCortes).join("|");
-  const palavras = converterNumeros(separar(FILTRO.test(cortado) ? separarFiltros(cortado) : cortado));
+  const palavras = converterNumeros(separar(separarOutros(FILTRO.test(cortado) ? separarFiltros(cortado) : cortado)));
   const texto = palavras.join(" ");
   const lidos = new Set();
   const usadas = new Set();
@@ -408,7 +416,7 @@ export function analisarPedidoProcessamento(pedido) {
   let anteriores = [];
   let filtroAnterior;
   const bandasDitas = [...new Set(bandas.values())];
-  for (const trecho of trechos) {
+  for (const [ordem, trecho] of trechos.entries()) {
     const proprios = citados(trecho.texto);
     // Trecho sem nome continua o processamento do anterior; o primeiro vale o pedido inteiro.
     const escopo = proprios.length ? proprios : anteriores.length ? anteriores : nomeados;
@@ -472,12 +480,12 @@ export function analisarPedidoProcessamento(pedido) {
         }
       }
       if (/^[hl]pf-frequencia-hz$/.test(achado.campo)) sinalUsado = true;
-      ditos.push({ ...achado, valor, trecho: trecho.texto });
+      ditos.push({ ...achado, valor, trecho: trecho.texto, ordem });
     }
     if ((CORTE.test(trecho.texto) || REFORCO.test(trecho.texto)) && !sinalUsado) incerto = true;
     const chaves = chavesDoTrecho(trecho.texto, escopo);
     incerto ||= chaves.incerto;
-    ditos.push(...chaves.ditos.map((dito) => ({ ...dito, trecho: trecho.texto })));
+    ditos.push(...chaves.ditos.map((dito) => ({ ...dito, trecho: trecho.texto, ordem })));
   }
 
   // Filtro citado sem valor próprio: "passa-altas e passa-baixas em 100 hertz" não diz a frequência de um deles.
@@ -489,7 +497,9 @@ export function analisarPedidoProcessamento(pedido) {
     ? [{ posicao, valor: Number(palavra) }] : []));
   return {
     palavras, canais, nomeados, incerto, soltos, pergunta: /\?/.test(pedido) && !/\b(?:pode|poderia|podia|consegue)\b/i.test(pedido),
-    ditos: [...unicos.values()].map((dito, indice) => ({ id: `v${indice + 1}`, ...dito })),
+    ditos: [...unicos.values()].map(({ ordem: _, ...dito }, indice) => ({ id: `v${indice + 1}`, ...dito })),
+    // Com as repetições: o mesmo valor pode ter sido pedido em dois canais.
+    porTrecho: ditos.map(({ ordem, campo, valor, processamentos }) => ({ ordem, campo, valor, processamentos })),
     soDeProcessamento: SO_DE_PROCESSAMENTO.test(texto),
   };
 }
@@ -513,7 +523,7 @@ function canaisPorNome(palavras, canais) {
 }
 
 /** Os trechos da fala com cada canal dito trocado por `@cN`; `ditos[N]` guarda os IDs possíveis. */
-function marcarCanais({ palavras }, canais, nomes) {
+function marcarCanais({ palavras, canais: numeros }, canais, nomes) {
   const porNumero = new Map(canais.map(({ id, numero }) => [numero, id]));
   const ditos = [];
   const marca = (ids) => `@c${ditos.push(new Set(ids)) - 1}`;
@@ -528,6 +538,9 @@ function marcarCanais({ palavras }, canais, nomes) {
   }
   let texto = saida.join(" ")
     .replace(/\bcanais (\d+(?:(?: ,| e)+ \d+)*)/g, (_, lista) => lista.match(/\d+/g).map((n) => marca([porNumero.get(Number(n))])).join(" e "))
+    // "Canal 3 e 5": o número sem unidade que a análise leu como canal.
+    .replace(/\bcanal (?:numero )?\d+(?:(?: ,| e)+ \d+(?= (?:[,|e]|com|em)(?: |$)|$))+/g, (lista) => (lista.match(/\d+/g).every((n) => numeros.includes(Number(n)))
+      ? lista.match(/\d+/g).map((n) => marca([porNumero.get(Number(n))])).join(" e ") : lista))
     .replace(/\bcanal (?:numero )?(\d+)\b/g, (_, numero) => marca([porNumero.get(Number(numero))]))
     .replace(/\bcanal (?=(?:d[oae] )?@c)/g, "");
   // "Canal 3 do violão" é um canal só: o que os dois nomes têm em comum.
@@ -539,12 +552,11 @@ function marcarCanais({ palavras }, canais, nomes) {
 }
 
 const CORTE_NO_PLANO = /^[hl]pf-/;
-const COMECA_PEDIDO = new RegExp(`^(?:(?:e|,) )*(?:${VERBOS}|${VERBOS_DE_MUTE})\\b`);
+const COMECA_PEDIDO = new RegExp(`^(?:(?:e|,) )*(?:${VERBOS}|${VERBOS_DE_MUTE}|${VERBOS_DE_NIVEL})\\b`);
 
 /** Os cortes do plano são exatamente os ditos: canal, filtro e valor de cada um. */
-function conferirCortes({ analise, acoes, canais, nomes, comOutros }) {
+function conferirCortes({ analise, acoes, marcados: { trechos, ditos }, comOutros }) {
   if (analise.pergunta) return false;
-  const { trechos, ditos } = marcarCanais(analise, canais, nomes);
   const cortes = lerCortes(trechos, { comecaPedido: (trecho) => COMECA_PEDIDO.test(trecho), comOutros });
   if (!cortes) return false;
   const pedidos = new Map();
@@ -562,6 +574,32 @@ function conferirCortes({ analise, acoes, canais, nomes, comOutros }) {
   return planejados.length === pedidos.size && planejados.every(([chave, valor]) => pedidos.get(chave) === valor);
 }
 
+/** Cada valor ou chave do plano fica no canal do trecho que o pediu. */
+function conferirCanais({ analise, acoes, marcados: { trechos, ditos } }) {
+  // "O compressor da guitarra", sem esse canal no cadastro, não pode cair no outro que foi dito.
+  if (analise.porTrecho.some(({ ordem }) => citaDesconhecido(trechos[ordem]))) return false;
+  const foraDoCorte = analise.porTrecho.filter(({ campo }) => !CORTE_NO_PLANO.test(campo));
+  if (!foraDoCorte.length) return true;
+  const porTrecho = canaisPorTrecho(trechos, {
+    comValor: new Set(analise.porTrecho.map(({ ordem }) => ordem)), comecaPedido: (trecho) => COMECA_PEDIDO.test(trecho),
+  });
+  const pedidos = [];
+  for (const { ordem, ...pedido } of foraDoCorte) {
+    if (!porTrecho[ordem]?.length) return false;
+    for (const marca of porTrecho[ordem]) {
+      const [canal, ...outros] = ditos[marca.slice(2)];
+      if (canal === undefined || outros.length) return false;
+      pedidos.push({ canal, ...pedido });
+    }
+  }
+  const planejados = acoes.flatMap(({ processamento, parametros: { canal, mesa: _, ...valores } }) => Object.entries(valores)
+    .filter(([campo]) => !CORTE_NO_PLANO.test(campo)).map(([campo, valor]) => ({ processamento, canal, campo, valor })));
+  const atende = (planejado, pedido) => planejado.canal === pedido.canal && planejado.campo === pedido.campo
+    && planejado.valor === pedido.valor && pedido.processamentos.includes(planejado.processamento);
+  return planejados.every((planejado) => pedidos.some((pedido) => atende(planejado, pedido)))
+    && pedidos.every((pedido) => planejados.some((planejado) => atende(planejado, pedido)));
+}
+
 /**
  * Confere o plano inteiro contra o que foi dito. `canais` são `{ id, rotulo, numero }` com os mesmos IDs
  * que as ações citam. Plano e fala sem processamento não são alterados.
@@ -577,8 +615,16 @@ export function conferirPlanoProcessamento({ analise, acoes, canais }) {
   // O corte dito já saiu das palavras: o timbre que sobra ao lado dele é outro pedido.
   const comCorte = analise.palavras.some((palavra) => Object.hasOwn(FILTROS, palavra));
   if (analise.incerto || (timbre && (comCorte || !doProcessamento.length))) return false;
+  // Campo repetido no mesmo canal esconderia o canal que ficou de fora.
+  const escritas = doProcessamento.flatMap(({ operacao_id, parametros: { canal, ...valores } }) =>
+    Object.keys(valores).filter((campo) => campo !== "mesa").map((campo) => `${operacao_id} ${canal} ${campo}`));
+  if (new Set(escritas).size !== escritas.length) return false;
+  const marcados = marcarCanais(analise, canais, nomes);
   if (comCorte && !conferirCortes({
-    analise, acoes: doProcessamento, canais, nomes, comOutros: acoes.length > doProcessamento.length,
+    analise, acoes: doProcessamento, marcados, comOutros: acoes.length > doProcessamento.length,
+  })) return false;
+  if (!conferirCanais({
+    analise, marcados, acoes: doProcessamento.map((acao) => ({ ...acao, processamento: porOperacao.get(acao.operacao_id) })),
   })) return false;
 
   const planejados = new Set(doProcessamento.map(({ operacao_id }) => porOperacao.get(operacao_id)));

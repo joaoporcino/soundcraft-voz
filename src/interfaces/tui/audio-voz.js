@@ -271,12 +271,52 @@ const ServicoVoz = (props) => h(DetalheAcoes, {
   }),
 });
 
+const LINHAS_FORA_DA_PERGUNTA = 12;
+/** Número e espaço ao lado do rótulo, com folga; `largura` já desconta a moldura. */
+const MARGEM_DA_OPCAO = 4;
+
+/** Pergunta do canal que faltou no pedido, respondida por um dígito enquanto o painel estiver visível. */
+function usePerguntaDoCanal(porta, ativo) {
+  const { linhas, largura, compacto } = useLayout();
+  const [pergunta, setPergunta] = useState();
+  const pendente = useRef();
+  const cabe = useRef();
+  // O que distingue nomes repetidos fica no fim do rótulo: cortado, ele não serve de opção.
+  cabe.current = (opcoes) => ativo && !compacto && opcoes.length + 2 <= linhas - LINHAS_FORA_DA_PERGUNTA
+    && opcoes.every(({ rotulo }) => rotulo.length + MARGEM_DA_OPCAO <= largura);
+  const responder = (numero) => {
+    const atual = pendente.current;
+    pendente.current = undefined;
+    setPergunta(undefined);
+    atual?.resolver(numero);
+  };
+  const responderAtual = useRef();
+  responderAtual.current = responder;
+  useEffect(() => {
+    if (!ativo) return undefined;
+    const remover = porta.apresentarPerguntaVoz?.((evento, { sinal }) => {
+      if (pendente.current || sinal.aborted || !cabe.current(evento.opcoes)) return Promise.resolve();
+      return new Promise((resolver) => {
+        const item = { evento, resolver };
+        pendente.current = item;
+        sinal.addEventListener("abort", () => { if (pendente.current === item) responderAtual.current(); }, { once: true });
+        setPergunta(item);
+      });
+    });
+    return () => { remover?.(); responderAtual.current(); };
+  }, [porta, ativo]);
+  // Terminal reduzido esconde as opções: ninguém responde ao que não vê.
+  useEffect(() => { if (pergunta && !cabe.current(pergunta.evento.opcoes)) responderAtual.current(); }, [pergunta, linhas, largura, compacto]);
+  return { evento: pergunta?.evento, responder };
+}
+
 /** Os eventos ficam em memória somente durante a sessão da TUI. */
 export function PainelEscuta({ ativo, voltar }) {
   const { porta } = useOperacoes();
   const { linhas, largura, compacto } = useLayout();
   const [retrato, setRetrato] = useState({ estado: "parado", linhas: [] });
   const [desafio, setDesafio] = useState();
+  const { evento: pergunta, responder } = usePerguntaDoCanal(porta, ativo);
   const [limiarDbfs, setLimiarDbfs] = useState();
   const [perfilAudio, setPerfilAudio] = useState();
   const [filtroDetector, setFiltroDetector] = useState();
@@ -346,6 +386,7 @@ export function PainelEscuta({ ativo, voltar }) {
   const iniciar = (opcoes) => porta.iniciarVoz({ ...opcoes, ...ajustes });
   useInput((entrada, tecla) => {
     if (tecla.escape) return voltar();
+    if (pergunta && /^\d$/.test(entrada)) return responder(Number(entrada));
     if (entrada === "s") iniciar({ cadastro: false });
     if (entrada === "c") iniciar({ cadastro: true });
     if (entrada === "d") iniciar({ cadastro: false, encerramento: "explicito" });
@@ -355,17 +396,22 @@ export function PainelEscuta({ ativo, voltar }) {
     if (entrada === "g") setFiltroDetector((atual) => proximoFiltroDetectorSessao(atual));
     if (entrada === "p") void porta.pararVoz();
   }, { isActive: ativo });
-  const visiveis = desafio ? [] : retrato.linhas.slice(-Math.max(1, linhas - 16));
+  const emFoco = Boolean(desafio || pergunta);
+  const visiveis = emFoco ? [] : retrato.linhas.slice(-Math.max(1, linhas - 16));
   return h(Tela, { teclas: "s/c: som/som e cadastros · d/e: idem com fim explícito · l: limiar · f: perfil · g: filtro · p: parar · Esc: voltar" },
     h(Quadro, { titulo: "PAINEL DE ESCUTA" },
       h(Text, null, `Estado: ${retrato.estado}`),
       h(Text, null, "Iniciar autoriza captura local e envio do pedido ao intérprete."),
-      ...(desafio ? [] : [
+      ...(emFoco ? [] : [
         h(Text, { key: "limiar" }, `Limiar na próxima escuta: ${rotuloLimiar(limiarDbfs)} · limiar menor capta mais ruído.`),
         h(Text, { key: "perfil" }, `Perfil na próxima escuta: ${rotuloPerfil(perfilAudio)} · não altera o sinal da mesa.`),
         h(Text, { key: "filtro" }, `Filtro do detector na próxima escuta: ${filtroDetector ?? "ambiente/padrão"} · experimental; atua só na detecção e pode alterar a sensibilidade da fala.`),
       ]),
-      ...(desafio ? [h(Text, { key: "confirmar" }, "Confirme pela mesma entrada: diga confirmo ou cancelo."),
+      ...(pergunta ? [
+        h(Text, { key: "pergunta", wrap: "truncate-end" }, limpar(`Qual ${pergunta.dito}? Pedido de ${pergunta.pessoa ?? "entrada"}, via ${pergunta.via}.`)),
+        ...pergunta.opcoes.map(({ numero, rotulo }) => h(Text, { key: `opcao-${numero}`, wrap: "truncate-end" }, limpar(`${numero} ${rotulo}`))),
+        h(Text, { key: "responder" }, "Tecle o número. Outro número desiste, sem efeito."),
+      ] : desafio ? [h(Text, { key: "confirmar" }, "Confirme pela mesma entrada: diga confirmo ou cancelo."),
         ...desafio.partes.map((parte, i) => h(Text, { key: `desafio-${i}`, wrap: "truncate-end" }, parte))] : []),
       ...visiveis.map((linha, i) => h(Text, { key: i, wrap: "truncate-end" }, limpar(linha)))));
 }
