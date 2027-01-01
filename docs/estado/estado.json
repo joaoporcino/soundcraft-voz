@@ -12353,6 +12353,7 @@
       ],
       "codigo": [
         "src/interfaces/tui/conferencia-escuta.js",
+        "src/interfaces/tui/primeiro-uso.js",
         "src/interfaces/tui/lotes.js",
         "src/interfaces/tui/mesa-nomes.js",
         "src/composicao/terminal.js",
@@ -12386,6 +12387,7 @@
         "src/interfaces/tui/escuta-texto.js"
       ],
       "testes": [
+        "test/interfaces/tui-primeiro-uso.test.js",
         "test/interfaces/tui-conferencia-escuta.test.js",
         "test/interfaces/tui.test.js",
         "test/interfaces/tui-executavel-e2e.test.js",
@@ -12608,10 +12610,18 @@
           "codigo": [
             "src/interfaces/tui/conferencia-escuta.js",
             "src/interfaces/tui/inicio.js",
+            "src/interfaces/tui/primeiro-uso.js",
             "src/interfaces/tui/aplicativo.js",
             "src/interfaces/tui/componentes.js"
           ],
           "testes": [
+            { "arquivo": "test/interfaces/tui-primeiro-uso.test.js", "cenario": "TUI-PRIMEIRO-USO: cada passo diz o que falta e abre a tela que resolve" },
+            { "arquivo": "test/interfaces/tui-primeiro-uso.test.js", "cenario": "TUI-PRIMEIRO-USO: o que não foi lido não aparece como pronto nem como falta" },
+            { "arquivo": "test/interfaces/tui-primeiro-uso.test.js", "cenario": "TUI-PRIMEIRO-USO: o início avisa que há passos por fazer só com o que já leu" },
+            { "arquivo": "test/interfaces/tui-primeiro-uso.test.js", "cenario": "TUI-PRIMEIRO-USO: o foco vai ao primeiro passo que falta, Enter abre a tela e a volta confere de novo" },
+            { "arquivo": "test/interfaces/tui-primeiro-uso.test.js", "cenario": "TUI-PRIMEIRO-USO: com tudo pronto o foco vai a experimentar, e a tela cabe nos tamanhos aceitos" },
+            { "arquivo": "test/interfaces/tui-primeiro-uso.test.js", "cenario": "TUI-PRIMEIRO-USO: consulta que falha ou é negada não conta como pronta" },
+            { "arquivo": "test/interfaces/tui-primeiro-uso.test.js", "cenario": "TUI-PRIMEIRO-USO: com as operações reais, a pessoa e o perfil gravados mudam os passos" },
             { "arquivo": "test/interfaces/tui.test.js", "cenario": "a tela inicial diz se a mesa tem endereço e se é a simulada, sem abrir conexão" },
             {
               "arquivo": "test/interfaces/tui.test.js",

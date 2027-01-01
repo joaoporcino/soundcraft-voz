@@ -7,6 +7,7 @@ import { situacaoConferenciaPatch } from "./conferencia-patch-texto.js";
 import { situacaoEventoAtual } from "./calendario.js";
 import { operacoesDaMesa } from "./mesa.js";
 import { classificar, limpar } from "./desfechos.js";
+import { haPassosPorFazer } from "./primeiro-uso.js";
 import { useTema } from "./tema.js";
 
 const CADASTROS = "CADASTROS";
@@ -86,6 +87,9 @@ export function TelaInicio({ ativo, aviso: recebido, abrir }) {
       const rotulo = area.chave === "servico-voz-escuta" && EM_CURSO.has(voz?.estado) ? "Acompanhar ou parar a escuta" : area.rotulo;
       return { ...area, numero: i + 1, motivo, rotulo: motivo ? `${rotulo} (indisponível)` : rotulo };
     }),
+    { chave: "primeiro-uso", grupo: "TERMINAL", descricao: "O que a voz precisa, na ordem, com o que já está pronto.",
+      rotulo: haPassosPorFazer({ configuracoes: configuracoes?.configuracoes, pessoas: resposta?.pessoas })
+        ? "Primeiro uso: há passos por fazer" : "Primeiro uso" },
     { chave: "sair", rotulo: "Sair", grupo: "TERMINAL", descricao: "Encerra o terminal." },
   ];
 
@@ -111,7 +115,8 @@ export function TelaInicio({ ativo, aviso: recebido, abrir }) {
       setCursor(posicao);
       return acionar(posicao);
     }
-    if (tecla.return) acionar(cursor);
+    if (tecla.return) return itens[cursor].chave === "primeiro-uso" ? abrir("primeiro-uso") : acionar(cursor);
+    return undefined;
   }, { isActive: ativo });
 
   const cadastros = situacaoCadastros(resposta);
