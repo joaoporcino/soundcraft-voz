@@ -89,7 +89,7 @@ function argumentos(operacao, escolhas, passo) {
     parametros: { destino, canal, variacao: direcao === "aumentar" ? pontos : -pontos } } : SEM_VALOR;
 }
 
-function lerMedicao(resposta) {
+export function lerMedicao(resposta) {
   return {
     modelo: resposta?.model,
     tokens_entrada: resposta?.usage?.input_tokens,

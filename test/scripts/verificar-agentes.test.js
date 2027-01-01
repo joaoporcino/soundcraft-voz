@@ -111,6 +111,43 @@ test('configuração de compactação aceita percentual e recusa outros campos o
   }
 });
 
+const claude = {
+  regras: 'CLAUDE.md', copia: '.claude/skills/revisar/SKILL.md', agente: '.claude/agents/revisor.md', hooks: '.claude/settings.json',
+};
+const perfilClaude = '---\nname: revisor\ndescription: "Revisa o diff"\ntools: Read, Grep, Glob\n---\n\nLeia [o roteiro](../../.codex/agents/revisor.toml).\n';
+function comClaude(f) {
+  f.alterarEstado(([e]) => e.codigo.push(...Object.values(claude)));
+  f.escrever(claude.regras, '# Claude Code\n\n@AGENTS.md\n');
+  f.escrever(claude.copia, f.ler(skill));
+  f.escrever(claude.agente, perfilClaude);
+  const cfg = config();
+  delete cfg.hooks.UserPromptSubmit[0].hooks[0].commandWindows;
+  delete cfg.description;
+  f.escrever(claude.hooks, cfg);
+  return f;
+}
+
+test('configuração do Claude Code é conferida com as mesmas regras e exige cópia fiel e revisor em leitura', t => {
+  const regras = mudar => {
+    const f = comClaude(fixture(t));
+    mudar(f);
+    return verificarAgentes(f.raiz).map(({ arquivo, regra }) => arquivo + ' ' + regra);
+  };
+  assert.deepEqual(regras(() => {}), []);
+  for (const [mudar, esperado] of [
+    [f => f.escrever(claude.regras, '# Claude Code\n'), 'CLAUDE.md claude-importacao'],
+    [f => f.escrever(claude.copia, ficha + 'Passo a mais.\n'), claude.copia + ' claude-copia'],
+    [f => f.remover(claude.copia), claude.copia + ' claude-copia'],
+    [f => f.escrever('.claude/skills/orfa/SKILL.md', ficha), '.claude/skills/orfa/SKILL.md claude-copia'],
+    [f => f.escrever(claude.agente, perfilClaude.replace('Glob', 'Glob, Bash')), claude.agente + ' claude-agente'],
+    [f => f.escrever(claude.agente, perfilClaude.replace('name: revisor', 'name: outro')), claude.agente + ' claude-agente'],
+    [f => f.escrever(claude.agente, perfilClaude.replace(/^tools.*\n/m, '')), claude.agente + ' claude-agente'],
+    [f => f.escrever(claude.hooks, config()), claude.hooks + ' hook-comando'],
+    [f => f.escrever(claude.hooks, { permissions: { allow: ['Bash'] }, hooks: {} }), claude.hooks + ' hook-formato'],
+    [f => f.escrever('.claude/rules/nova.md', '# Nova\n'), '.claude/rules/nova.md configuracao-escopo'],
+  ]) assert.ok(regras(mudar).includes(esperado), esperado);
+});
+
 const violacoes = [
   ['raiz-ausente', f => f.remover('AGENTS.md')],
   ['instrucao-cabecalho', f => f.escrever('AGENTS.md', '# Regras\n')],

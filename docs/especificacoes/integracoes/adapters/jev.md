@@ -335,7 +335,7 @@ Os candidatos vão somente como opções, não no `state`. Controle sem pergunta
 
 ### Pergunta do tipo do pedido
 
-Para o [roteamento do residente](../../aplicacao/casos/voz/rotear-pedido-por-tipo.md), implementada em `src/integracoes/adapters/jev-tipo-pedido.js`. Uma chamada com uma pergunta Choice, `tipo`, com as opções `som`, `cadastro` e `duvida`. O `state` leva somente `pedido`, o texto depois da palavra de aviso: nada de nomes cadastrados, candidatos, IDs ou endereço. `confidence` abaixo de `SOUNDCRAFT_VOZ_CONFIANCA_MINIMA` ou ausente vira `duvida`. Resposta fora das opções é recusada pelo transporte. A chamada usa o mesmo prazo e limite de bytes das demais.
+Para o [roteamento do residente](../../aplicacao/casos/voz/rotear-pedido-por-tipo.md), implementada em `src/integracoes/adapters/jev-tipo-pedido.js`. Uma chamada com uma pergunta Choice, `tipo`, com as opções `som`, `cadastro` e `duvida`. O `state` leva somente `pedido`, o texto depois da palavra de aviso: nada de nomes cadastrados, candidatos, IDs ou endereço. `confidence` abaixo de `SOUNDCRAFT_VOZ_CONFIANCA_MINIMA` ou ausente vira `duvida`. Resposta fora das opções é recusada pelo transporte. A chamada usa o mesmo prazo e limite de bytes das demais. Os tokens informados pelo provedor entram na medição do pedido, como nas outras chamadas.
 
 ### Perguntas dos cadastros por voz
 

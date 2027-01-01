@@ -144,12 +144,15 @@ function comCadastro({ som, respondePergunta, cadastro, confiancaMinima }) {
       });
       const prazo = AbortSignal.timeout(prazoMs);
       const inicio = performance.now();
+      let medida;
       const anotar = (desfecho) => pedido.medicao?.chamada({
-        provedor: "jev", modelo: MODELO, desfecho, duracao_ms: performance.now() - inicio,
+        provedor: "jev", modelo: medida?.modelo ?? MODELO, desfecho, duracao_ms: performance.now() - inicio,
+        tokens_entrada: medida?.tokens_entrada, tokens_saida: medida?.tokens_saida,
       });
       try {
         const tipo = await consultarTipoDePedidoJev({ texto }, {
           transportar, confiancaMinima, signal: sinal ? AbortSignal.any([sinal, prazo]) : prazo,
+          aoMedir(valores) { medida = valores; },
         });
         anotar("interpretado");
         return tipo;

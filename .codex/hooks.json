@@ -1,6 +1,20 @@
 {
   "description": "Orientar revisão de metas no projeto Soundcraft; verificações heurísticas e consultivas.",
   "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "compact|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/retomada-hook.mjs\"",
+            "commandWindows": "powershell -NoProfile -Command \"$p = Join-Path (git rev-parse --show-toplevel) 'scripts/retomada-hook.mjs'; node $p\"",
+            "timeout": 10,
+            "statusMessage": "Lendo o ponto de retomada"
+          }
+        ]
+      }
+    ],
     "UserPromptSubmit": [
       {
         "hooks": [

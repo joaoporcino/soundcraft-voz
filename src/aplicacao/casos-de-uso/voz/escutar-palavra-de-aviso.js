@@ -12,7 +12,7 @@ import {
 import { acrescentarFalas } from "./gravar-escuta.js";
 import { diverge, resolverEntradaDaPessoa } from "./resolver-entrada-da-pessoa.js";
 import { medirPedido, somarFalas } from "./apoio/medicao-do-pedido.js";
-import { criarPerguntaDeAlvo } from "./apoio/pergunta-de-alvo.js";
+import { ESPERA_DA_ESCOLHA_MS, criarPerguntaDeAlvo } from "./apoio/pergunta-de-alvo.js";
 import { comPrazoDoRegistro } from "./apoio/prazo-do-registro.js";
 import { iniciarCiclosDoPedido, registrarDesfechoPiloto } from "./registrar-desfecho-piloto.js";
 import { prepararDivulgacaoConsulta } from "./executar-cadastro-voz.js";
@@ -28,6 +28,8 @@ const assinaturaDe = (vinculo) => JSON.stringify(camposVinculoComputador(vinculo
 const entradaSelecionada = (politica, vinculo) => politica?.habilitada === true && typeof politica.revisao === "string"
   && politica.revisao.length > 0 && entradasAdministrativasValidas(politica.entradas)
   && politica.entradas.some((entrada) => entrada.via === vinculo.via && mesmoDispositivo(entrada, vinculo));
+/** Tempo para responder ao desafio, no áudio da via, como na pergunta do canal. */
+const ESPERA_DA_CONFIRMACAO_MS = ESPERA_DA_ESCOLHA_MS;
 /** A fala começou no prazo contado do fim da anterior, na posição do áudio da via. */
 const noPrazo = (fimMs, prazoMs, inicioMs) => inicioMs - fimMs <= prazoMs;
 
@@ -218,7 +220,8 @@ export function escutarPalavraDeAviso(
     const parametros = structuredClone(dados.parametros);
     const { pessoa, via: numero } = retrato(via).vinculo;
     const { promise, resolve } = Promise.withResolvers();
-    const pendente = { via, chave: origemDoPedido.chave, desdeMs: apresentarConfirmacao ? Infinity : via.posicaoMs, resolver: resolve };
+    const pendente = { via, chave: origemDoPedido.chave, desdeMs: apresentarConfirmacao ? Infinity : via.posicaoMs,
+      prazoDesdeMs: via.posicaoMs, resolver: resolve };
     confirmacao = pendente;
     const evento = { tipo: "confirmacao_solicitada", pessoa, via: numero, pedido_id: pedidoId,
       posicao: dados.posicao, operacao: dados.operacao, parametros };
@@ -229,6 +232,7 @@ export function escutarPalavraDeAviso(
           || !vigente(origemDoPedido) || conexaoCaiu()) return concluirConfirmacao(false);
         pendente.apresentacaoVigente = exibido === true ? () => true : exibido.vigente;
         pendente.desdeMs = via.posicaoMs;
+        pendente.prazoDesdeMs = via.posicaoMs;
         iniciarConsumoConfirmacao();
       }, () => { if (confirmacao === pendente) concluirConfirmacao(false); });
       iniciarConsumoConfirmacao();
@@ -286,7 +290,8 @@ export function escutarPalavraDeAviso(
 
   function conferir(via) {
     if (via.caida || controle.signal.aborted) return;
-    if (confirmacao?.via === via && (!vigente({ via, chave: confirmacao.chave }) || conexaoCaiu())) {
+    if (confirmacao?.via === via && (!vigente({ via, chave: confirmacao.chave }) || conexaoCaiu()
+      || !podeChegar(via, confirmacao.prazoDesdeMs, ESPERA_DA_CONFIRMACAO_MS))) {
       concluirConfirmacao(false);
     }
     pergunta.conferir(via);

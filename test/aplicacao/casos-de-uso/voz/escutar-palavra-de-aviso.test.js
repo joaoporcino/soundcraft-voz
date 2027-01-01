@@ -198,6 +198,32 @@ test("VOZ-CONFIRMACAO: apresentação assíncrona exige painel ainda visível ao
   }
 });
 
+test("VOZ-CONFIRMACAO: sem resposta em 20 s de áudio a ação é negada e os outros pedidos seguem", async (t) => {
+  for (const portas of [{}, { apresentarConfirmacao: async () => true }, { apresentarConfirmacao: () => new Promise(() => {}) }]) {
+    const efeitos = [];
+    const c = await escutando(t, { portas: {
+      ...portas,
+      async executar({ pessoa }, _sinal, _pedidoId, confirmar) {
+        if (pessoa !== "bia") { efeitos.push(pessoa); return { estado: "concluido" }; }
+        if (await confirmar({ posicao: 1, operacao: "equipe_excluir", parametros: { id: "coral" } })) efeitos.push("coral");
+        return { estado: "recusado" };
+      },
+    } });
+    c.falar("d1", { 1: Buffer.concat([dito(1000), pcm(900)]) });
+    for (let i = 0; i < 500 && !c.estado.interpretados.length; i += 1) await esperar(2);
+    await esperar(20);
+    c.falar("d1", { 2: Buffer.concat([dito(1000), pcm(900)]) });
+    await esperar(50);
+    assert.deepEqual(efeitos, []);
+    c.falar("d1", { 1: pcm(21_000) });
+    await c.residente.ocioso();
+    assert.deepEqual(efeitos, ["caio"]);
+    c.falar("d1", { 1: dito(9000) });
+    await c.residente.ocioso();
+    assert.deepEqual(efeitos, ["caio"]);
+  }
+});
+
 test("VOZ-CONFIRMACAO: uma resposta anterior ao desafio não autoriza nem vira pedido", async (t) => {
   let liberar;
   let entrou;

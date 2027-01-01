@@ -7816,7 +7816,13 @@
         ".agents/skills/modelar-metas/SKILL.md",
         ".agents/skills/projetar-solucao/SKILL.md",
         ".agents/skills/revisar-planejamento/SKILL.md",
-        ".agents/skills/verificar-entrega/SKILL.md"
+        ".agents/skills/verificar-entrega/SKILL.md",
+        ".claude/skills/especificar-contrato/SKILL.md",
+        ".claude/skills/implementar-entrega/SKILL.md",
+        ".claude/skills/modelar-metas/SKILL.md",
+        ".claude/skills/projetar-solucao/SKILL.md",
+        ".claude/skills/revisar-planejamento/SKILL.md",
+        ".claude/skills/verificar-entrega/SKILL.md"
       ],
       "evidencias": [
         {
@@ -7848,12 +7854,14 @@
         "docs/estado/governanca-agentes.md"
       ],
       "criterio_promocao": "Conferir o resultado no CI em Windows e Linux na mesma revisão, com os diagnósticos da árvore válida e da alteração inválida controlada.",
-      "proximo_passo": "Após validar a matriz e revisar falsos alertas, exigir a saída estrita na qualidade rápida e verificar uma PR de teste.",
+      "proximo_passo": "Conferir no CI em Windows e Linux a saída estrita da qualidade rápida e o bloqueio de uma PR com referência quebrada.",
       "codigo": [
-        "scripts/verificar-agentes.js"
+        "scripts/verificar-agentes.js",
+        "scripts/sincronizar-skills.js"
       ],
       "testes": [
-        "test/scripts/verificar-agentes.test.js"
+        "test/scripts/verificar-agentes.test.js",
+        "test/scripts/harness-agentes.test.js"
       ],
       "rastreabilidade": [
         {
@@ -7890,6 +7898,24 @@
             {
               "arquivo": "test/scripts/verificar-agentes.test.js",
               "cenario": "modo diagnóstico mantém achados visíveis e preserva erro operacional"
+            },
+            {
+              "arquivo": "test/scripts/verificar-agentes.test.js",
+              "cenario": "configuração do Claude Code é conferida com as mesmas regras e exige cópia fiel e revisor em leitura"
+            }
+          ]
+        },
+        {
+          "id": "COPIA-DAS-SKILLS",
+          "secao": "docs/especificacoes/infra/governanca-agentes.md#configuração-do-claude-code",
+          "codigo": [
+            "scripts/sincronizar-skills.js",
+            "scripts/verificar-agentes.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/harness-agentes.test.js",
+              "cenario": "sincronização refaz a cópia das skills e preserva a que não tem fonte"
             }
           ]
         }
@@ -7912,10 +7938,16 @@
           "data": "2026-12-16",
           "descricao": "A primeira suíte Node em Windows/Node 24.21.0 falhou no cenário preexistente validar-config após 20,8 s. Reteste isolado passou; a etapa Node repetida em sequência teve 909 aprovações, zero falhas e um pulo. A causa da instabilidade não foi isolada.",
           "ref": "test/interfaces/cli-catalogo.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2027-01-01",
+          "descricao": "A verificação estrutural cobre CLAUDE.md, as cópias das skills, os revisores e os hooks do Claude Code, e a qualidade rápida exige saída sem violações.",
+          "ref": "test/scripts/verificar-agentes.test.js"
         }
       ],
       "limitacoes": [
-        "A qualidade rápida propaga erros operacionais e registra violações em modo diagnóstico. Falta confirmar os diagnósticos no job Node Linux e testar o bloqueio de uma PR com referência quebrada."
+        "Falta confirmar no CI a saída estrita e testar o bloqueio de uma PR com referência quebrada."
       ]
     },
     {
@@ -7949,7 +7981,10 @@
         "src/harness/AGENTS.md",
         "src/integracoes/AGENTS.md",
         "src/interfaces/AGENTS.md",
-        "test/AGENTS.md"
+        "test/AGENTS.md",
+        ".claude/agents/revisor-arquitetura.md",
+        ".claude/agents/revisor-qualidade.md",
+        "CLAUDE.md"
       ],
       "testes": [
         "test/scripts/verificar-agentes.test.js",
@@ -8363,12 +8398,36 @@
         "scripts/goal-review-hook.mjs",
         "scripts/contexto-hook.mjs",
         ".codex/config.toml",
-        ".codex/hooks.json"
+        ".codex/hooks.json",
+        ".claude/settings.json",
+        "scripts/retomada-hook.mjs"
       ],
       "testes": [
         "test/goal-review-hook.test.js",
         "test/contexto-hook.test.js",
-        "test/scripts/verificar-agentes.test.js"
+        "test/scripts/verificar-agentes.test.js",
+        "test/scripts/harness-agentes.test.js"
+      ],
+      "rastreabilidade": [
+        {
+          "id": "PONTO-DE-RETOMADA",
+          "secao": "docs/especificacoes/infra/governanca-agentes.md#ponto-de-retomada",
+          "codigo": [
+            "scripts/retomada-hook.mjs",
+            ".claude/settings.json",
+            ".codex/hooks.json"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/harness-agentes.test.js",
+              "cenario": "ponto de retomada resume branch, commit e entregas em andamento dentro do limite"
+            },
+            {
+              "arquivo": "test/scripts/harness-agentes.test.js",
+              "cenario": "ponto de retomada fora de um repositório termina sem erro nem saída"
+            }
+          ]
+        }
       ],
       "evidencias": [
         {
@@ -8382,6 +8441,12 @@
           "data": "2026-12-29",
           "descricao": "Os testes focados dos hooks de contexto e metas e da validação estrutural passaram antes da correção do aviso para comandos compostos: 55 testes, incluindo privacidade, entrada inválida e confirmação de término apenas com código de saída. Depois da correção, 51 testes focados de hooks e validação estrutural passaram em Windows; a qualidade completa da árvore de aplicação também passou, sem constituir CI desta entrega isolada.",
           "ref": "test/contexto-hook.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2027-01-01",
+          "descricao": "O ponto de retomada resumiu branch, último commit e entregas em andamento em repositório temporário e no projeto. A execução pelo cliente depois de uma compactação real não foi observada.",
+          "ref": "test/scripts/harness-agentes.test.js"
         }
       ],
       "limitacoes": [
@@ -8397,7 +8462,8 @@
       "spec": [
         "docs/estado/README.md",
         "README.md",
-        "docs/especificacoes/infra/aderencia.md"
+        "docs/especificacoes/infra/aderencia.md",
+        "docs/especificacoes/infra/governanca-agentes.md"
       ],
       "codigo": [
         "scripts/estado.js",
@@ -8412,7 +8478,8 @@
         "test/scripts/estado.test.js",
         "test/scripts/verificar-evidencia-ci.test.js",
         "test/scripts/hooks-qualidade.test.js",
-        "test/scripts/qualidade.test.js"
+        "test/scripts/qualidade.test.js",
+        "test/scripts/harness-agentes.test.js"
       ],
       "evidencias": [
         {
@@ -8514,6 +8581,12 @@
           "data": "2027-01-01",
           "descricao": "O pre-push procura segredos nos commits do envio, e a qualidade rápida exige agentes:check sem violações.",
           "ref": "test/scripts/hooks-qualidade.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2027-01-01",
+          "descricao": "A consulta de uma entrega devolveu o recorte sem evidências nem cenários e recusou ID desconhecido.",
+          "ref": "test/scripts/harness-agentes.test.js"
         }
       ],
       "criterio_promocao": "Confirmar no CI Windows e Linux o aceite de marcos, os vínculos de pendências, as vistas geradas e os hooks com repositórios temporários.",
@@ -8738,6 +8811,19 @@
             {
               "arquivo": "test/scripts/qualidade.test.js",
               "cenario": "qualidade encaminha o modo CI somente à execução única e completa da aderência"
+            }
+          ]
+        },
+        {
+          "id": "CONSULTA-DE-ENTREGA",
+          "secao": "docs/especificacoes/infra/governanca-agentes.md#consulta-de-uma-entrega",
+          "codigo": [
+            "scripts/estado.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/harness-agentes.test.js",
+              "cenario": "recorte da entrega resume provas, inclui pendências abertas e recusa ID desconhecido com sugestão"
             }
           ]
         }
@@ -18253,6 +18339,12 @@
           "data": "2026-12-25",
           "ref": "test/interfaces/cli-voz-residente-e2e.test.js",
           "descricao": "VOZ-ESCUTA-PEDIDO no Windows com captura, transcrição e Jev simulados. O cenário falhou com o texto no --json e com o texto mostrado antes de o pedido fechar, e passou após a restauração."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2027-01-01",
+          "descricao": "Uma confirmação sem resposta é negada depois de 20 s de áudio da via e libera os outros pedidos, e os tokens da pergunta do tipo entram na medição. Prova com áudio sintético e portas simuladas.",
+          "ref": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js"
         }
       ],
       "limitacoes": [
@@ -18309,7 +18401,8 @@
         "test/integracoes/servico-voz-json.test.js",
         "test/composicao/configuracao-servico-voz.test.js",
         "test/interfaces/cli-servico-voz.test.js",
-        "test/interfaces/tui-instalacao.test.js"
+        "test/interfaces/tui-instalacao.test.js",
+        "test/integracoes/adapters/jev-tipo-pedido.test.js"
       ],
       "rastreabilidade": [
         {
@@ -18554,6 +18647,10 @@
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
               "cenario": "PALAVRA-TIPO-DE-PEDIDO: dúvida, confiança baixa e resposta fora das opções não gravam nem enviam"
+            },
+            {
+              "arquivo": "test/integracoes/adapters/jev-tipo-pedido.test.js",
+              "cenario": "pergunta do tipo informa modelo e tokens e mantém a dúvida abaixo da confiança"
             }
           ]
         },
@@ -18960,6 +19057,27 @@
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
               "cenario": "VOZ-ESCUTA-PEDIDO: o pedido entendido aparece só na saída legível, sem controles, e nunca no que foi descartado"
+            }
+          ]
+        },
+        {
+          "id": "CONFIRMACAO-COM-PRAZO",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#fluxo",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "VOZ-CONFIRMACAO: sem resposta em 20 s de áudio a ação é negada e os outros pedidos seguem"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "VOZ-CONFIRMACAO: fala da mesma via aprova uma ação, sem interromper a transcrição"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "VOZ-CONFIRMACAO: apresentação assíncrona exige painel ainda visível ao confirmar"
             }
           ]
         }

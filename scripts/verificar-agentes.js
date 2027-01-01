@@ -9,7 +9,12 @@ import { ancoras, linhasForaDeCodigo, linksMarkdown, titulos } from './markdown.
 const INSTRUCAO = /(?:^|\/)AGENTS(?:\.override)?\.md$/;
 const SKILL = /^\.agents\/skills\/([^/]+)\/SKILL\.md$/;
 const AGENTE = /^\.codex\/agents\/([^/]+)\.toml$/;
-const OPERACIONAL = /^(?:\.agents\/skills\/|\.codex\/|\.githooks\/)/;
+const COPIA = /^\.claude\/skills\//;
+const AGENTE_CLAUDE = /^\.claude\/agents\/([^/]+)\.md$/;
+const HOOKS_CLAUDE = '.claude/settings.json';
+const CLAUDE = 'CLAUDE.md';
+const SO_LEITURA = new Set(['Read', 'Grep', 'Glob']);
+const OPERACIONAL = /^(?:\.agents\/skills\/|\.codex\/|\.githooks\/|\.claude\/|CLAUDE\.md$)/;
 const HOOKS = '.codex/hooks.json';
 const ESTADO = 'docs/estado/estado.json';
 const EVENTOS = new Set([
@@ -129,7 +134,30 @@ function lerAgente(conteudo, erro) {
   return { nome: campos.get('name'), corpo, deslocamento };
 }
 
-function verificarHooks(config, inventario, donos, ler, erro) {
+/** Perfil do Claude Code: a lista de ferramentas é a garantia de leitura, porque a sessão pode ignorar o modo de permissão. */
+function conferirAgenteClaude(conteudo, nome, erro) {
+  const frontmatter = /^---\nname: ([^\n]+)\ndescription: "[^"\n]+"\ntools: ([^\n]+)\n---\n/.exec(conteudo);
+  if (!frontmatter || !texto(conteudo.slice(frontmatter[0].length))) {
+    erro('claude-agente', 'Use name, description entre aspas e tools, nessa ordem, e um corpo com o roteiro.', 1);
+    return;
+  }
+  if (frontmatter[1] !== nome) erro('claude-agente', 'Alinhe name ao nome do arquivo.', 2);
+  if (!frontmatter[2].split(',').every(f => SO_LEITURA.has(f.trim()))) erro('claude-agente', 'Mantenha o revisor em leitura: use somente Read, Grep e Glob.', 4);
+}
+
+function conferirCopias(inventario, ler, em) {
+  if (!inventario.has(CLAUDE)) return;
+  const fontes = new Set([...inventario].filter(p => p.startsWith('.agents/skills/')).map(p => p.slice('.agents/'.length)));
+  const copias = new Set([...inventario].filter(p => COPIA.test(p)).map(p => p.slice('.claude/'.length)));
+  for (const arquivo of new Set([...fontes, ...copias])) {
+    if (!fontes.has(arquivo) || !copias.has(arquivo) || ler('.agents/' + arquivo) !== ler('.claude/' + arquivo)) {
+      em('.claude/' + arquivo)('claude-copia', 'Altere a fonte em .agents/skills e rode npm run agentes:sincronizar.');
+    }
+  }
+}
+
+function verificarHooks(config, inventario, donos, ler, erro, manifesto = HOOKS) {
+  const claude = manifesto === HOOKS_CLAUDE;
   if (!chaves(config, ['description', 'hooks']) || !objeto(config.hooks) || !Object.keys(config.hooks).length
     || (config.description !== undefined && !texto(config.description))) {
     erro('hook-formato', 'Declare hooks por evento e description opcional.');
@@ -138,7 +166,7 @@ function verificarHooks(config, inventario, donos, ler, erro) {
   const registros = new Set();
   for (const [evento, grupos] of Object.entries(config.hooks)) {
     if (!EVENTOS.has(evento) || !Array.isArray(grupos) || !grupos.length) {
-      erro('hook-evento', 'Use um evento Codex reconhecido com pelo menos um grupo.');
+      erro('hook-evento', 'Use um evento reconhecido com pelo menos um grupo.');
       continue;
     }
     for (const grupo of grupos) {
@@ -162,13 +190,14 @@ function verificarHooks(config, inventario, donos, ler, erro) {
         }
         const unix = texto(hook.command) && UNIX.exec(hook.command)?.[1];
         const windows = texto(hook.commandWindows) && WINDOWS.exec(hook.commandWindows)?.[1];
-        if (!unix || unix !== windows || !/^scripts\/(?:[\w-]+\/)*[\w-]+\.m?js$/.test(unix)) {
-          erro('hook-comando', 'Use as duas formas portáveis do projeto para o mesmo script Node sob scripts/.');
+        if (!unix || (claude ? hook.commandWindows !== undefined : unix !== windows) || !/^scripts\/(?:[\w-]+\/)*[\w-]+\.m?js$/.test(unix)) {
+          erro('hook-comando', claude ? 'Use a forma portável do projeto, sem commandWindows, para um script Node sob scripts/.'
+            : 'Use as duas formas portáveis do projeto para o mesmo script Node sob scripts/.');
           continue;
         }
         if (!inventario.has(unix)) erro('hook-destino', 'Inclua o script referenciado no inventário Git.');
-        else if (donos.get(unix)?.size !== 1 || donos.get(HOOKS)?.size !== 1
-          || [...donos.get(unix)][0] !== [...donos.get(HOOKS)][0]) {
+        else if (donos.get(unix)?.size !== 1 || donos.get(manifesto)?.size !== 1
+          || [...donos.get(unix)][0] !== [...donos.get(manifesto)][0]) {
           erro('hook-vinculo', 'Vincule o script e a configuração à mesma entrega.');
         }
         if (inventario.has(unix)) ler(unix);
@@ -294,7 +323,15 @@ export function verificarAgentes(raiz = process.cwd()) {
         referencias[tipo].add(nome);
       }
       if (corpo) textos.push({ ...contexto, corpo, deslocamento });
-    } else if (arquivo === HOOKS) verificarHooks(lerJson(ler, arquivo), inventario, donos, ler, erro);
+    } else if (arquivo === HOOKS || arquivo === HOOKS_CLAUDE) {
+      verificarHooks(lerJson(ler, arquivo), inventario, donos, ler, erro, arquivo);
+    } else if (arquivo === CLAUDE) {
+      if (!/^@AGENTS\.md$/m.test(conteudo)) erro('claude-importacao', 'Importe as regras com uma linha @AGENTS.md.');
+      textos.push({ ...contexto, corpo: conteudo });
+    } else if (AGENTE_CLAUDE.test(arquivo)) {
+      conferirAgenteClaude(conteudo, AGENTE_CLAUDE.exec(arquivo)[1], erro);
+      textos.push({ ...contexto, corpo: conteudo });
+    } else if (COPIA.test(arquivo)) continue;
     else if (arquivo === '.codex/config.toml') {
       if (!/^\s*model_post_turn_compact_threshold_percent\s*=\s*(?:100|[1-9]?\d)\s*$/.test(conteudo)) {
         erro('configuracao-codex', 'Use apenas model_post_turn_compact_threshold_percent com inteiro de 0 a 100.');
@@ -303,10 +340,11 @@ export function verificarAgentes(raiz = process.cwd()) {
     else if (/^\.githooks\/(?:pre-commit|pre-push)$/.test(arquivo)) {
       if (!conteudo.startsWith('#!/bin/sh\n')) erro('hook-git', 'Use a entrada portátil com shebang /bin/sh.');
       textos.push({ ...contexto, corpo: conteudo });
-    } else if (arquivo.startsWith('.codex/') || arquivo.endsWith('/SKILL.md')) {
+    } else if (arquivo.startsWith('.codex/') || arquivo.startsWith('.claude/') || arquivo.endsWith('/SKILL.md')) {
       erro('configuracao-escopo', 'Defina o contrato e a verificação deste tipo antes de adotá-lo no projeto.');
     } else if (arquivo.endsWith('.md')) textos.push({ ...contexto, corpo: conteudo });
   }
+  conferirCopias(inventario, ler, em);
   for (const pasta of diretorios) {
     if (/^\.agents\/skills\/[^/]+$/.test(pasta) && !inventario.has(pasta + '/SKILL.md')) {
       em(pasta)('skill-arquivo', 'Inclua SKILL.md na pasta da skill.');
