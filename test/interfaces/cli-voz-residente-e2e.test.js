@@ -863,7 +863,7 @@ const COFRE = { presente: () => true, ler: (nome) => nome === "jev" ? "chave-fic
 function escuta(t, c, { extras = [], ambiente = {}, segredos = COFRE, roteiro = [...AUMENTAR],
   aoInterpretar, aoAbrir, carga = { estado: "pronto" }, falharAbertura = [], comHistorico = false, frases = FRASES,
   json = true, criarBackend, aoEscutar, comando = "escutar", montarPortas = criarPortasDaSimulacao, limiteMs = 5000,
-  iniciarObservacaoPatch, tui } = {}) {
+  iniciarObservacaoPatch, tui, conferenciaPatch } = {}) {
   const controle = new AbortController();
   if (comHistorico) ambiente.SOUNDCRAFT_REGISTRO = c.arquivo("historico.jsonl");
   const linhas = [];
@@ -890,7 +890,7 @@ function escuta(t, c, { extras = [], ambiente = {}, segredos = COFRE, roteiro = 
     } })).estado === "cancelado" ? 0 : 1
     : (portas) => executarCli(["voz", comando, ...extras, ...(json ? ["--json"] : [])], portas);
   const execucao = executar({
-    terminal: TERMINAL, cadastros: c.banco, sinalAbortar: controle.signal,
+    terminal: TERMINAL, conferenciaPatch, cadastros: c.banco, sinalAbortar: controle.signal,
     ambiente,
     instalacao: { caminhoPadrao: c.arquivo("cadastro.json") }, segredos,
     stdout: { write(parte) {
@@ -1440,6 +1440,71 @@ test("VOZ-ESCUTA-REAL: sem mesa, com duas ou em loopback recusa antes da captura
   assert.ok(e.linhas()[0].includes("192.168.0.10"));
   assert.match(e.linhas()[0], /Palavra de aviso.*mesa de som.*Só o texto/);
   assert.deepEqual([e.abertos.size, e.sessoes.size, (await documento(c)).cadastros.sessaoServico], [0, 0, null]);
+});
+
+test("VOZ-ENSAIO: o pedido falado muda só o retorno da pessoa no simulador, marcado como simulação e sem sessão do calendário", async (t) => {
+  for (const tui of [undefined, { ensaio: true }]) {
+    const c = await prepararEscuta(t);
+    const patches = [];
+    const conferenciaPatch = { observar: () => { patches.push("terminal"); return () => {}; } };
+    const e = escuta(t, c, { tui, conferenciaPatch, extras: ["--ensaio", "true"], montarPortas: null, comHistorico: true, limiteMs: 15_000,
+      iniciarObservacaoPatch: (opcoes) => { patches.push(opcoes); return () => async () => {}; } });
+    await e.pronto();
+    assert.equal(e.linhas()[0].ensaio, true);
+    assert.equal((await documento(c)).cadastros.sessaoServico ?? null, null);
+    e.falar("usb", 1000);
+    assert.equal(await e.execucao, 0);
+    assert.deepEqual(c.simulador.comandos, [`3:::SETD^${NIVEL_BIA}^0.55`]);
+    assert.equal(e.linhas().find(({ tipo }) => tipo === "pedido").estado, "aplicado_simulado");
+    assert.deepEqual(patches, []);
+    assert.deepEqual([e.abertos.size, e.sessoes.size], [0, 0]);
+    // O terminal guarda o histórico ao lado do banco; a CLI, onde o ambiente diz.
+    const local = tui ? "cadastro.json.registro.jsonl" : "historico.jsonl";
+    const historico = await desfechos({ arquivo: () => c.arquivo(local) });
+    const linhas = (await readFile(c.arquivo(local), "utf8")).trim().split("\n").map((linha) => JSON.parse(linha));
+    assert.equal(linhas.find(({ tipo }) => tipo === "comando_voz").sinal.ensaio, true);
+    assert.equal(linhas.find(({ tipo }) => tipo === "sessao_voz").escuta.ensaio, true);
+    assert.deepEqual(historico.map(({ pessoa_id, origem }) => [pessoa_id, origem]), [["bia", "simulacao"]]);
+  }
+});
+
+test("VOZ-ENSAIO: endereço de rede, simulador desligado e cadastro são recusados antes de abrir o microfone", async (t) => {
+  const recusar = async (c, motivo, extras = []) => {
+    const e = escuta(t, c, { extras: ["--ensaio", "true", ...extras], montarPortas: null });
+    assert.equal(await e.execucao, 1);
+    assert.deepEqual(e.linhas(), [{ estado: "recusado", motivo }]);
+    assert.deepEqual([e.chamadas, e.pedidos, c.simulador.comandos], [[], [], []]);
+  };
+  const c = await prepararEscuta(t);
+  await recusar(c, "cadastro_no_ensaio", ["--cadastro", "true"]);
+  const trocar = (endereco) => c.banco.conexaoMesa.salvar({ mesa: MESA, endereco, adapter: "fork-fixado",
+    revisao: c.banco.conexaoMesa.consultar(MESA).revisao });
+  for (const endereco of ["192.0.2.10", "192.0.2.10:8080", "127.0.0.1", "localhost:8080"]) {
+    trocar(endereco);
+    await recusar(c, "mesa_fora_da_simulacao");
+  }
+  trocar(c.conexao);
+  await c.simulador.close();
+  await recusar(c, "simulador_desligado");
+});
+
+test("VOZ-ENSAIO: cancelar com o simulador desligado é cancelamento, não recusa", async (t) => {
+  const c = await prepararEscuta(t);
+  await c.simulador.close();
+  const e = escuta(t, c, { extras: ["--ensaio", "true"], montarPortas: ({ endereco }) => {
+    // A parada chega depois da montagem, com a consulta ao simulador em curso.
+    setImmediate(() => e.terminar());
+    return { mesaOperacoes: {}, processamentos: {}, endereco, encerrar: async () => {} };
+  } });
+  assert.equal(await e.execucao, 0);
+  assert.deepEqual(e.linhas(), [{ estado: "cancelado" }]);
+});
+
+test("VOZ-ENSAIO: a linha legível começa dizendo que é ensaio", async (t) => {
+  const c = await prepararEscuta(t);
+  const e = escuta(t, c, { extras: ["--ensaio", "true"], montarPortas: null, json: false, aoAbrir: (parar) => parar() });
+  assert.equal(await e.execucao, 0);
+  assert.match(e.linhas()[0], /^ENSAIO na mesa simulada: nenhum som real muda\. Escuta de/);
 });
 
 function redirecionarMesa(t, c, aoConectar) {

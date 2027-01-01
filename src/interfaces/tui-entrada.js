@@ -10,7 +10,7 @@ import { ambienteDaSessao, anunciarConferencia, LIMIAR_CONFLITANTE } from "./cli
 import { criarObservacaoInstalador } from "../composicao/instalador-observacao.js";
 
 /** A mesma escuta da CLI, com eventos entregues diretamente ao terminal. */
-export async function executarEscutaTui({ mesa, cadastro, encerramento, gravar, "gravar-minutos": gravarMinutos, "limiar-dbfs": limiarDbfs,
+export async function executarEscutaTui({ mesa, cadastro, ensaio, encerramento, gravar, "gravar-minutos": gravarMinutos, "limiar-dbfs": limiarDbfs,
   "limiar-automatico": limiarAutomatico, "perfil-audio": perfilAudio, "filtro-detector": filtroDetector }, {
   publicar, apresentarConfirmacao, perguntarAlvo, ambiente, fetchJev, sinalAbortar, registro, cadastros, vozResidente, segredos, terminal, instalacao, conferenciaPatch,
 }) {
@@ -23,11 +23,11 @@ export async function executarEscutaTui({ mesa, cadastro, encerramento, gravar, 
   let desobservar;
   const aoEvento = (evento) => {
     const recebido = publicar(evento);
-    if (evento.tipo === "escutando") desobservar ??= conferenciaPatch?.observar(anunciarConferencia(publicar));
+    if (evento.tipo === "escutando" && !ensaio) desobservar ??= conferenciaPatch?.observar(anunciarConferencia(publicar));
     return recebido;
   };
   try {
-    const resultado = await escutarMicrofones({ mesa, cadastro, encerramento, gravar, gravarMinutos, sinal: sinalAbortar }, {
+    const resultado = await escutarMicrofones({ mesa, cadastro, ensaio, encerramento, gravar, gravarMinutos, sinal: sinalAbortar }, {
       ...vozResidente, banco: cadastros, ambiente: ambienteDaSessao(ambiente, { limiarDbfs, limiarAutomatico, perfilAudio, filtroDetector }), fetchImpl: fetchJev, registro, segredos, terminal,
       caminhoBanco: instalacao.caminhoPadrao, aoEvento, aoEtapa: publicar, apresentarConfirmacao, perguntarAlvo,
     });

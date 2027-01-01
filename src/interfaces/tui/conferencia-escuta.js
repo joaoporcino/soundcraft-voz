@@ -3,7 +3,20 @@ import { useConsulta, useOperacoes } from "./contexto.js";
 import { limpar } from "./desfechos.js";
 import { emPalavras, nomeDoCampo, VIAS } from "./escuta-texto.js";
 
-const MESA_SIMULADA = "A mesa cadastrada é a simulada, neste computador; a escuta só aceita a mesa real.";
+const PORTA_DO_SIMULADOR = "8080";
+
+/** A mesa que a escuta usaria, quando é a deste computador: só serve ao ensaio. */
+function mesaDoEnsaio(conexoes = []) {
+  const comEndereco = conexoes.filter(({ conexao }) => conexao);
+  return comEndereco.length === 1 && comEndereco[0].simulada ? comEndereco[0] : undefined;
+}
+const portaDoEnsaio = ({ conexao }) => /^127\.0\.0\.1:(\d+)$/.exec(conexao.endereco)?.[1];
+
+function linhasDoEnsaio(porta) {
+  return ["Mesa simulada, neste computador: é um ensaio, e nenhum som real muda.",
+    ...(porta ? [`  Ligue o simulador em outro terminal: npm run mesa-simulada${porta === PORTA_DO_SIMULADOR ? "" : ` -- --porta ${porta}`}`] : []),
+    "  Para a mesa real, troque o endereço em Configurações da instalação."];
+}
 
 /** A linha da mesa na tela inicial: só o cadastro, sem afirmar conexão. */
 export function situacaoDaMesa(conexoes) {
@@ -23,7 +36,8 @@ function faltasDaMesa(conexoes) {
   if (!conexoes.length) return ["Nenhuma mesa cadastrada."];
   if (!comEndereco.length) return ["Falta o endereço da mesa."];
   if (comEndereco.length > 1) return ["Há mais de uma mesa com endereço; deixe só a que será usada."];
-  return comEndereco[0].simulada ? [MESA_SIMULADA] : [];
+  return comEndereco[0].simulada && !portaDoEnsaio(comEndereco[0])
+    ? ["O ensaio pede o endereço 127.0.0.1 com a porta do simulador, como 127.0.0.1:8080."] : [];
 }
 
 function faltasDoServico({ faltam, invalidos = [], credencialJev }, cadastro) {
@@ -50,10 +64,12 @@ function conferirMicrofones({ vinculos, entradaUsbMesa }, administrativas, nomes
 
 /** `lidas` são as respostas que chegaram; a que falta ou falhou não vira impedimento. */
 export function conferirEscuta({ configuracoes, entradas, administrativas, cadastro = false, nomes = new Map() }) {
+  const ensaio = mesaDoEnsaio(configuracoes?.conexoes);
   const nasConfiguracoes = configuracoes
-    ? [...faltasDaMesa(configuracoes.conexoes), ...faltasDoServico(configuracoes.servico, cadastro)] : [];
+    ? [...faltasDaMesa(configuracoes.conexoes), ...faltasDoServico(configuracoes.servico, cadastro && !ensaio)] : [];
   const { faltas: nosMicrofones, verificado } = entradas ? conferirMicrofones(entradas, administrativas, nomes) : { faltas: [], verificado: false };
-  return { nasConfiguracoes, nosMicrofones, verificado, completa: Boolean(configuracoes) && verificado };
+  return { nasConfiguracoes, nosMicrofones, verificado, completa: Boolean(configuracoes) && verificado,
+    ...(ensaio && { ensaio: linhasDoEnsaio(portaDoEnsaio(ensaio)) }) };
 }
 
 const lida = (resposta) => (resposta?.estado === "lido" ? resposta : undefined);
@@ -65,16 +81,17 @@ export function useConferencia({ parada, cadastro, nomes }) {
   const configuracoes = useConsulta(id("instalacao_configuracoes_consultar"), {}).resposta;
   const entradas = useConsulta(id("entrada_computador_consultar"), {}).resposta;
   const administrativas = useConsulta(id("entrada_administrativa_consultar"), {}).resposta;
-  const { nasConfiguracoes, nosMicrofones, verificado, completa } = conferirEscuta({
+  const { nasConfiguracoes, nosMicrofones, verificado, completa, ensaio } = conferirEscuta({
     configuracoes: lida(configuracoes)?.configuracoes, entradas: lida(entradas), administrativas: lida(administrativas), cadastro, nomes,
   });
   const faltas = [...nasConfiguracoes, ...nosMicrofones];
   const pendente = (nome, resposta) => parada && Boolean(operacao(nome)) && !resposta;
   const procurando = pendente("entrada_computador_consultar", entradas) || pendente("entrada_administrativa_consultar", administrativas);
-  const linhas = [...(faltas.length ? ["Antes de escutar, resolva:", ...faltas.map((falta) => `  ${falta}`)] : []),
+  const pendencias = parada && faltas.length ? [ensaio ? "Antes de ensaiar, resolva:" : "Antes de escutar, resolva:", ...faltas.map((falta) => `  ${falta}`)] : [];
+  const linhas = [...(ensaio ?? []), ...pendencias,
     ...(procurando ? ["Conferindo os microfones…"]
       : lida(entradas) && !verificado ? ["Os microfones não foram verificados; a escuta confere ao iniciar."]
-        : completa && !faltas.length ? ["Tudo pronto para escutar. A mesa só é testada ao iniciar."] : [])];
-  return { linhas: parada ? linhas : [], impede: faltas.length > 0,
-    nasConfiguracoes: nasConfiguracoes.length > 0, nosMicrofones: nosMicrofones.length > 0 };
+        : completa && !faltas.length ? [`Tudo pronto para ${ensaio ? "ensaiar" : "escutar"}. A mesa só é testada ao iniciar.`] : [])];
+  return { linhas: parada ? linhas : [], pendencias, ensaio: Boolean(parada && ensaio),
+    nasConfiguracoes: nasConfiguracoes.length > 0 || Boolean(ensaio), nosMicrofones: nosMicrofones.length > 0 };
 }

@@ -19,7 +19,8 @@ import { consultarTipoDePedidoJev } from "../integracoes/adapters/jev-tipo-pedid
 import { criarTransporteJev } from "../integracoes/adapters/jev-transporte.js";
 import { montarLacoCadastroVoz, limitesDeVozDoAmbiente } from "./voz-cadastro.js";
 import { criarLacoVozMesa } from "./voz-mesa.js";
-import { criarPortasDaEscuta } from "./portas-mesa.js";
+import { criarPortasDaEscuta, criarPortasDaSimulacao } from "./portas-mesa.js";
+import { aceitaConexao } from "../integracoes/adapters/soundcraft-ui-alcance.js";
 import { escolhasPadrao, motivoDoAudio } from "../dominio/analise/escolhas-registro-voz.js";
 import { montarGravador } from "./gravacoes-voz.js";
 
@@ -244,13 +245,15 @@ function lerCredencial(portas) {
   }
 }
 
-export async function escutarMicrofones({ mesa: mesaId, cadastro, sinal, encerramento, gravar, gravarMinutos: minutos }, {
+export async function escutarMicrofones({ mesa: mesaId, cadastro, ensaio = false, sinal, encerramento, gravar, gravarMinutos: minutos }, {
   banco, ambiente, segredos, terminal, caminhoBanco, registro, aoEvento, aoEtapa, apresentarConfirmacao, perguntarAlvo, fetchImpl, armazem,
-  montarPortas = criarPortasDaEscuta,
+  montarPortas = ensaio ? criarPortasDaSimulacao : criarPortasDaEscuta,
   criarSessao = criarSessaoParakeet, criarBackend = criarBackendSounddevice,
 }) {
   const { perfilAudio, limiarDbfs, filtroDetector, falha } = ajustesDeAudio(ambiente);
   if (falha) return falha;
+  // O cadastro seria gravado de verdade: no ensaio só a mesa é simulada.
+  if (ensaio && cadastro) return recusado("cadastro_no_ensaio");
   if (!banco?.servicoVoz) return recusado("cadastros_indisponiveis");
   const motivoDaGravacao = motivoDoAudio({ modo: gravar, minutos });
   if (motivoDaGravacao) return recusado(motivoDaGravacao);
@@ -286,7 +289,7 @@ export async function escutarMicrofones({ mesa: mesaId, cadastro, sinal, encerra
       aoEtapa, guardarResultado: escolhas?.resultado,
       gravador: montarGravador({ banco, ambiente, escolhas: escolhas ?? escolhasPadrao(), gravar, minutos, aoEvento, armazem }),
       mesaId, cadastro, prazoMs: 5000, maximoNaFila: 8, encerramento, sinal, banco, registro, aoEvento, apresentarConfirmacao, perguntarAlvo,
-      criarSessao, fetchImpl, credencial, origem: "cli",
+      criarSessao, fetchImpl, credencial, origem: "cli", ensaio,
       configuracao: { ...configuracao, pythonCaptura: ambiente.SOUNDCRAFT_PYTHON_CAPTURA?.trim() },
       criarBackend, montarPortas, limiarDbfs, perfilAudio, filtroDetector,
     });
@@ -382,11 +385,15 @@ async function fecharRecursos(transcricao, mesa, encerrarSessao) {
 async function rodarResidente({
   encerramento, aoEtapa, gravador, guardarResultado,
   arquivo, mesaId, cadastro, prazoMs, maximoNaFila, esperaMaximaMs, sinal, banco, registro, aoEvento, apresentarConfirmacao, perguntarAlvo,
-  criarSessao, fetchImpl, credencial, configuracao, backend, criarBackend, origem, montarPortas, limiarDbfs, perfilAudio, filtroDetector,
+  criarSessao, fetchImpl, credencial, configuracao, backend, criarBackend, origem, ensaio = false, montarPortas, limiarDbfs, perfilAudio, filtroDetector,
 }) {
   const { python, pythonCaptura, modelo, passo } = configuracao;
   const mesa = await criarLacoVozMesa({ arquivo, mesa: mesaId, banco, limites: configuracao, passo, montarPortas });
   if (mesa.falha) return mesa.falha;
+  if (ensaio && !await aceitaConexao(mesa.endereco)) {
+    await mesa.encerrar();
+    return sinal?.aborted ? { estado: "cancelado" } : recusado("simulador_desligado");
+  }
   if (sinal?.aborted) {
     await mesa.encerrar();
     return { estado: "cancelado" };
@@ -420,7 +427,7 @@ async function rodarResidente({
     const real = origem === "cli";
     backend ??= criarBackend({ python: pythonCaptura || python, asio: true });
     residente = escutarPalavraDeAviso(
-      { autorizarLocal: true, autorizarJev: true, maximoNaFila, esperaMaximaMs, origem, encerramento, guardarResultado },
+      { autorizarLocal: true, autorizarJev: true, maximoNaFila, esperaMaximaMs, origem: ensaio ? "simulacao" : origem, encerramento, guardarResultado },
       {
         aoEtapa, gravador, memoriaMb: memoria.mb,
         vinculos: { consultar: () => lerOrigens(banco, () => eventoEmUso(banco)) },
@@ -441,14 +448,15 @@ async function rodarResidente({
         transcrever: transcricao.transcrever,
         abrirHistorico: registro && (() => registro.iniciarGravacaoCadastro()),
         escuta: { perfil_audio: perfilAudio ?? "original", limiar: limiarDbfs ?? LIMIAR_PADRAO_DBFS,
-          filtro_detector: filtroDetector ?? "nenhum" },
-        marcarPedido: () => banco.calendario?.iniciarPedido(),
+          filtro_detector: filtroDetector ?? "nenhum", ...(ensaio && { ensaio }) },
+        // O pedido do ensaio não conta como uso do evento escolhido à mão.
+        marcarPedido: ensaio ? undefined : () => banco.calendario?.iniciarPedido(),
         novoId: randomUUID,
         agora: () => performance.now(),
         antesDeAbrir: real ? ({ vias, palavra }) => {
           palavraAnunciada = palavra;
           aoEvento?.({
-            tipo: "aviso", vias, palavra, endereco: mesa.endereco,
+            tipo: "aviso", vias, palavra, endereco: mesa.endereco, ...(ensaio && { ensaio }),
             envio: "Só o texto depois da palavra de aviso vai ao intérprete.",
           });
         } : undefined,
@@ -468,7 +476,7 @@ async function rodarResidente({
             })) }) }) : aoEvento,
       },
     );
-    if (real) {
+    if (real && !ensaio) {
       banco.calendario.iniciarSessaoServico();
       encerrarSessao = () => banco.calendario.encerrarSessaoServico({ escutou });
     }

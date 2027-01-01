@@ -1596,6 +1596,18 @@ test('TUI-ACESSO-LOTE: a retirada em lote deixa as especiais e a fora do catálo
   assert.equal(fronteira.escritas().length, 2);
 });
 
+test('VOZ-ENSAIO: a tela inicial mostra o ensaio em curso e o início que não aconteceu', async (t) => {
+  const fronteira = fronteiraSimulada();
+  let observar;
+  fronteira.observarVoz = (funcao) => { observar = funcao; return () => {}; };
+  const c = await abrir(t, fronteira);
+  observar({ estado: 'escutando', ensaio: true, linhas: [] });
+  await c.ver(/escutando · ensaio/);
+  observar({ estado: 'encerrado', ensaio: true, recusa: { semAbrir: true }, linhas: [] });
+  await c.ver(/não começou(?! · ensaio)/);
+  assert.doesNotMatch(c.tela(), /· ensaio/);
+});
+
 test('a tela inicial diz se a mesa tem endereço e se é a simulada, sem abrir conexão', async (t) => {
   const mesa = (id, endereco, simulada) => ({ mesa: id, nome: id, rotulo: id,
     conexao: endereco ? { endereco } : null, ...(endereco && { simulada }) });

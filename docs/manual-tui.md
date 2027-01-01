@@ -100,7 +100,19 @@ Com a escuta ligada, o menu passa a ter **Mostrar etapas**, **Parar gravação**
 
 Antes de iniciar, o painel confere os cadastros e mostra o que falta: endereço da mesa, serviço de voz, chave do Jev ou microfone. O menu ganha **Abrir as configurações** ou **Escolher o microfone**. A conexão com a mesa e o som do microfone só são testados quando a escuta começa.
 
-Se a escuta não começar, o painel diz o motivo, o que falta preencher e onde. Quando a correção é nas configurações, o menu ganha **Abrir as configurações**.
+### Ensaiar com a mesa simulada
+
+Para treinar os pedidos sem a mesa física, cadastre em **Configurações da instalação** o endereço `127.0.0.1:8080` e ligue o simulador em outro terminal:
+
+```powershell
+npm run mesa-simulada
+```
+
+O painel passa a mostrar **Iniciar ensaio**. Os pedidos mudam só o simulador, e a tela diz `ENSAIO, mesa simulada` o tempo todo. O microfone é o de verdade, e o pedido vai ao Jev, que é pago. O ensaio só aceita pedidos de som. Para voltar à mesa real, troque o endereço.
+
+### Quando a escuta não começa
+
+Se a escuta não começar, o estado fica **não começou**, e o painel diz o motivo, o que falta preencher e onde. Quando a correção é nas configurações, o menu ganha **Abrir as configurações**.
 
 Com as etapas ligadas, cada pedido mostra: escuta, transcrição, análise local, envio ao Jev, resposta, conferência e execução, com o tempo de cada uma.
 
@@ -137,7 +149,8 @@ A gravação foi testada só com áudio sintético. Confirme o consentimento, o 
 | Configuração de voz incompleta | veja o que falta em Áudio e voz → Serviço de voz |
 | Credencial do Jev ausente | guarde a chave em Configurações da instalação |
 | Dispositivo ausente | conecte o microfone e tecle `r` em Áudio e voz |
-| A mesa cadastrada é a simulada | troque o endereço em Configurações da instalação; a escuta só aceita a mesa real |
+| A mesa cadastrada é a simulada | use **Iniciar ensaio**, ou troque o endereço em Configurações da instalação para escutar na mesa real |
+| A mesa simulada não está ligada | rode `npm run mesa-simulada` em outro terminal, com a porta cadastrada |
 | Escuta já iniciada | feche a escuta aberta em outro terminal |
 | Ajuste recusado por estar fora da simulação | esperado na mesa real: por enquanto ela só é consultada |
 | Resultado desconhecido | confira na mesa antes de repetir; nada é reenviado |
