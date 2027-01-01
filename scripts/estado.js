@@ -589,6 +589,20 @@ export const ARQUIVOS_GERADOS = [
   { arquivo: 'docs/suas-pendencias.md', gerar: gerarPendencias },
 ];
 
+/** Recorte de uma entrega para consulta. Sem `completo`, evidências e cenários viram contagem. */
+export function recortarEntrega(estado, id, { completo = false } = {}) {
+  const entrega = estado.entregas.find((e) => e.id === id);
+  if (!entrega) return null;
+  const { rastreabilidade = [], evidencias = [], ...resto } = entrega;
+  const marcos = estado.marcos.filter((m) => m.entregas?.includes(id)).map((m) => m.id);
+  const pendencias = (estado.pendencias ?? []).filter((p) => p.estado === 'aberta' && entrega.pendencias_usuario?.includes(p.id));
+  return {
+    ...resto, marcos, pendencias_abertas: pendencias,
+    rastreabilidade: completo ? rastreabilidade : rastreabilidade.map((c) => ({ id: c.id, secao: c.secao, cenarios: c.testes.length })),
+    evidencias: completo ? evidencias : { total: evidencias.length, ultima: evidencias.at(-1)?.data },
+  };
+}
+
 export function executar(argv, raiz) {
   const saida = [];
   const erros = [];
@@ -598,6 +612,15 @@ export function executar(argv, raiz) {
   }
   const invalidos = validarEstado(estado, { raiz });
   if (invalidos.length) return { codigo: 1, saida, erros: invalidos };
+  const consulta = argv.indexOf('--entrega');
+  if (consulta >= 0) {
+    const id = argv[consulta + 1];
+    if (!id || id.startsWith('--')) return { codigo: 1, saida, erros: ['Falta valor para --entrega'] };
+    const recorte = recortarEntrega(estado, id, { completo: argv.includes('--completo') });
+    if (recorte) return { codigo: 0, saida: [JSON.stringify(recorte, null, 1)], erros };
+    const parecidas = estado.entregas.map((e) => e.id).filter((e) => e.includes(id.toUpperCase()));
+    return { codigo: 1, saida, erros: [`Entrega não encontrada: ${id}.${parecidas.length ? ` Parecidas: ${parecidas.join(', ')}` : ''}`] };
+  }
   if (argv.includes('--planejamento')) return { codigo: 0, saida: [diagnosticarPlanejamento(estado)], erros };
 
   const arquivoReadme = 'docs/README.md';

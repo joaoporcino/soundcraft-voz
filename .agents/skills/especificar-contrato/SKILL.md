@@ -5,7 +5,7 @@ description: "Crie ou evolua um contrato de dados, operação ou integração do
 
 # Especificar um contrato
 
-Consulte [regras](../../../AGENTS.md), [estado](../../../docs/estado/estado.json) e [pilares](../../../docs/arquitetura.md#quatro-pilares-do-desenvolvimento), o [modelo](../../../docs/especificacoes/modelo.md), o [formato versionado](../../../docs/especificacoes/dominio/formato.md) e as especificações dos consumidores.
+Consulte [regras](../../../AGENTS.md), [estado](../../../docs/estado/estado.json) da entrega, com `npm run --silent estado -- --entrega ID`, e [pilares](../../../docs/arquitetura.md#quatro-pilares-do-desenvolvimento), o [modelo](../../../docs/especificacoes/modelo.md), o [formato versionado](../../../docs/especificacoes/dominio/formato.md) e as especificações dos consumidores.
 
 1. Identifique propósito, entrega, vocabulário e pontos de entrada. Declare tipos, campos obrigatórios, identificadores, invariantes e proveniência. Para operações, cubra permissões, pré-condições, efeitos, erros e recuperação.
 2. Compare consumidores e dados existentes. Registre o tratamento de versão anterior e mudança incompatível. Explicite diferenças entre valores ausentes, inválidos e desconhecidos quando afetarem decisões.

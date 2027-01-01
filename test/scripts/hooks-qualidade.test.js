@@ -28,6 +28,9 @@ async function repoTemporario(t) {
     await chmod(path.join(hookDir, name), 0o755);
   }
   await copyFile(path.join(hooks, 'insumos-qualidade.sh'), path.join(hookDir, 'insumos-qualidade.sh'));
+  await mkdir(path.join(dir, 'scripts'));
+  await copyFile(path.join(raiz, 'scripts', 'verificar-segredos.js'), path.join(dir, 'scripts', 'verificar-segredos.js'));
+  await writeFile(path.join(dir, 'package.json'), '{"type":"module"}\n');
   const iniciado = executar('git', ['init', '-q', dir]);
   assert.equal(iniciado.status, 0, iniciado.stderr);
   const git = (args, options = {}) => executar('git', ['-C', dir, ...args], options);
@@ -35,7 +38,7 @@ async function repoTemporario(t) {
     const configurado = git(['config', '--local', key, value]);
     assert.equal(configurado.status, 0, configurado.stderr);
   }
-  const preparouHooks = git(['add', '.githooks']);
+  const preparouHooks = git(['add', '.githooks', 'scripts', 'package.json']);
   assert.equal(preparouHooks.status, 0, preparouHooks.stderr);
   const fakeNpm = path.join(fakeBin, 'npm');
   await writeFile(fakeNpm, '#!/bin/sh\nprintf "%s\\n" "$*" >> "$HOOK_LOG"\nexit "${HOOK_NPM_EXIT:-0}"\n', 'utf8');
@@ -105,18 +108,27 @@ test('pre-commit exige que uma vista nova faça parte do commit', async (t) => {
   await assert.rejects(readFile(repo.env.HOOK_LOG, 'utf8'), { code: 'ENOENT' });
 });
 
-test('pre-push valida HEAD limpo e propaga falha do comando', async (t) => {
+test('pre-push bloqueia segredo nos commits do envio, mesmo apagado depois, e libera envio limpo', async (t) => {
   const repo = await repoTemporario(t);
-  await writeFile(path.join(repo.dir, 'file.txt'), 'commit\n');
-  assert.equal(repo.git(['add', 'file.txt']).status, 0);
   assert.equal(repo.git(['commit', '-m', 'base'], { env: repo.env }).status, 0);
   const bare = remotoTemporario(repo);
-  repo.env.HOOK_NPM_EXIT = '23';
-  const result = repo.git(['push', 'origin', 'HEAD'], { env: repo.env });
-  assert.notEqual(result.status, 0);
-  assert.match(await readFile(repo.env.HOOK_LOG, 'utf8'), /run qualidade(?:\r?\n|$)/);
   const branch = repo.git(['branch', '--show-current']).stdout.trim();
-  assert.notEqual(executar('git', ['--git-dir', bare, 'rev-parse', '--verify', `refs/heads/${branch}`]).status, 0);
+  const remoto = () => executar('git', ['--git-dir', bare, 'rev-parse', '--verify', `refs/heads/${branch}`]);
+  const limpo = repo.git(['push', 'origin', 'HEAD'], { env: repo.env });
+  assert.equal(limpo.status, 0, limpo.stderr);
+  const publicado = remoto().stdout.trim();
+  const chave = `${'ghp'}_${'a'.repeat(36)}`;
+  for (const conteudo of [chave, 'sem chave']) {
+    await writeFile(path.join(repo.dir, 'file.txt'), conteudo + '\n');
+    assert.equal(repo.git(['add', 'file.txt']).status, 0);
+    assert.equal(repo.git(['commit', '-m', 'mudança'], { env: repo.env }).status, 0);
+  }
+  const push = repo.git(['push', 'origin', 'HEAD'], { env: repo.env });
+  assert.notEqual(push.status, 0);
+  assert.match(push.stderr, /Possível segredo \(github\) em file\.txt:1/);
+  assert.doesNotMatch(push.stderr, new RegExp(chave));
+  assert.equal(remoto().stdout.trim(), publicado);
+  assert.doesNotMatch(await readFile(repo.env.HOOK_LOG, 'utf8'), /run qualidade(?:\r?\n|$)/);
 });
 
 test('pre-push aceita tag anotada no HEAD', async (t) => {
@@ -128,7 +140,6 @@ test('pre-push aceita tag anotada no HEAD', async (t) => {
   assert.equal(repo.git(['tag', '-a', 'v1', '-m', 'tag anotada']).status, 0);
   const result = repo.git(['push', 'origin', 'refs/tags/v1'], { env: repo.env });
   assert.equal(result.status, 0, result.stderr);
-  assert.match(await readFile(repo.env.HOOK_LOG, 'utf8'), /run qualidade(?:\r?\n|$)/);
 });
 
 test('pre-push ignora operação que contém apenas exclusões', async (t) => {
@@ -146,7 +157,7 @@ test('pre-push ignora operação que contém apenas exclusões', async (t) => {
   await assert.rejects(readFile(repo.env.HOOK_LOG, 'utf8'), { code: 'ENOENT' });
 });
 
-test('hooks consideram configurações de agentes fora do índice', async (t) => {
+test('pre-commit considera configurações de agentes fora do índice', async (t) => {
   const repo = await repoTemporario(t);
   assert.equal(repo.git(['commit', '-m', 'base'], { env: repo.env }).status, 0);
   await mkdir(path.join(repo.dir, '.agents'));
@@ -156,21 +167,11 @@ test('hooks consideram configurações de agentes fora do índice', async (t) =>
   const commit = repo.git(['commit', '-m', 'índice inconsistente'], { env: repo.env });
   assert.notEqual(commit.status, 0);
   assert.match(commit.stderr, /staged e unstaged/);
-  assert.equal(repo.git(['restore', '--staged', 'file.txt']).status, 0);
-  await rm(path.join(repo.dir, '.agents'), { recursive: true });
-  await mkdir(path.join(repo.dir, '.codex'));
-  await writeFile(path.join(repo.dir, '.codex', 'hooks.json'), '{}\n');
-  remotoTemporario(repo);
-  const push = repo.git(['push', 'origin', 'HEAD'], { env: repo.env });
-  assert.notEqual(push.status, 0);
-  assert.match(push.stderr, /alterações locais/);
-  assert.doesNotMatch(await readFile(repo.env.HOOK_LOG, 'utf8'), /run qualidade(?:\r?\n|$)/);
 });
 
-test('hooks recusam configurações novas de Node e Python fora do índice', async (t) => {
+test('pre-commit recusa configurações novas de Node e Python fora do índice', async (t) => {
   const repo = await repoTemporario(t);
   assert.equal(repo.git(['commit', '-m', 'base'], { env: repo.env }).status, 0);
-  remotoTemporario(repo);
   const alteracao = 'file.txt';
   await writeFile(path.join(repo.dir, alteracao), 'staged\n');
   const configs = [['.npmrc', 'audit=true\n'], ['pyproject.toml', '[tool.ruff]\n']];
@@ -182,9 +183,6 @@ test('hooks recusam configurações novas de Node e Python fora do índice', asy
     assert.notEqual(commit.status, 0, nome);
     assert.match(commit.stderr, /staged e unstaged/, nome);
     assert.equal(repo.git(['restore', '--staged', alteracao]).status, 0);
-    const push = repo.git(['push', 'origin', 'HEAD'], { env: repo.env });
-    assert.notEqual(push.status, 0, nome);
-    assert.match(push.stderr, /alterações locais/, nome);
     await rm(arquivo);
   }
   assert.equal((await readFile(repo.env.HOOK_LOG, 'utf8')).trim(), 'run qualidade:rapida');
@@ -192,25 +190,7 @@ test('hooks recusam configurações novas de Node e Python fora do índice', asy
   assert.equal(repo.git(['add', ...configs.map(([nome]) => nome)]).status, 0);
   const commit = repo.git(['commit', '-m', 'configurações no índice'], { env: repo.env });
   assert.equal(commit.status, 0, commit.stderr);
-  const push = repo.git(['push', 'origin', 'HEAD'], { env: repo.env });
-  assert.equal(push.status, 0, push.stderr);
   assert.deepEqual((await readFile(repo.env.HOOK_LOG, 'utf8')).trim().split(/\r?\n/), [
-    'run qualidade:rapida', 'run qualidade:rapida', 'run qualidade',
+    'run qualidade:rapida', 'run qualidade:rapida',
   ]);
-});
-
-test('pre-push recusa revisão diferente do HEAD antes de executar a qualidade', async (t) => {
-  const repo = await repoTemporario(t);
-  assert.equal(repo.git(['commit', '-m', 'base'], { env: repo.env }).status, 0);
-  assert.equal(repo.git(['branch', 'anterior']).status, 0);
-  await writeFile(path.join(repo.dir, 'file.txt'), 'candidata\n');
-  assert.equal(repo.git(['add', 'file.txt']).status, 0);
-  assert.equal(repo.git(['commit', '-m', 'candidata'], { env: repo.env }).status, 0);
-  const bare = remotoTemporario(repo);
-  const destino = 'refs/heads/destino';
-  const push = repo.git(['push', 'origin', `refs/heads/anterior:${destino}`], { env: repo.env });
-  assert.notEqual(push.status, 0);
-  assert.match(push.stderr, /revisão enviada não é o HEAD/);
-  assert.doesNotMatch(await readFile(repo.env.HOOK_LOG, 'utf8'), /^run qualidade\r?$/m);
-  assert.notEqual(executar('git', ['--git-dir', bare, 'rev-parse', '--verify', destino]).status, 0);
 });

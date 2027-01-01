@@ -117,6 +117,9 @@ test("workflow executa aderência Node e Pytest em jobs da mesma revisão do eve
   assert.match(python, /npm run qualidade:python -- --ci/);
   assert.match(node, /run: npm ci\n[\s\S]*run: npm audit --audit-level=high\n[\s\S]*run: npm run qualidade -- --ci/);
 
+  assert.match(python, /^ {4}timeout-minutes: 15$/m);
+  assert.match(node, /^ {4}timeout-minutes: 45$/m);
+
   for (const [job, etapas] of [
     [python, ["checkout", "setup-python", "setup-node", "install", "quality"]],
     [node, ["checkout", "setup-node", "install", "audit", "quality"]],

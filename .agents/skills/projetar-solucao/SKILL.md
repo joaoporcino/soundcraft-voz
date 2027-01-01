@@ -5,7 +5,7 @@ description: "Projete uma mudança relevante ou transversal no Soundcraft. Use p
 
 # Projetar uma solução
 
-Consulte [regras](../../../AGENTS.md), [estado](../../../docs/estado/estado.json) e [pilares](../../../docs/arquitetura.md#quatro-pilares-do-desenvolvimento) e os contratos das operações, portas e integrações tocadas.
+Consulte [regras](../../../AGENTS.md), [estado](../../../docs/estado/estado.json) da entrega, com `npm run --silent estado -- --entrega ID`, e [pilares](../../../docs/arquitetura.md#quatro-pilares-do-desenvolvimento) e os contratos das operações, portas e integrações tocadas.
 
 1. Trace o fluxo observado da interface ao efeito. Liste registros, casos de uso e portas reutilizáveis. Identifique divergências com o contrato e consumidores afetados.
 2. Proponha onde vivem as invariantes, o despacho, a autorização, a revalidação e a tradução. Indique o módulo de destino de cada arquivo novo conforme a [organização da aplicação](../../../docs/arquitetura.md#organização-da-camada-de-aplicação). Exponha compatibilidade de dados e de comportamento, efeitos parciais e recuperação quando aplicáveis.

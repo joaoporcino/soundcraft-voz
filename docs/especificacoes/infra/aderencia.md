@@ -112,6 +112,8 @@ Cada referência Node inicia um executor próprio, [executar-cenario.js](../../.
 
 O [workflow](../../../.github/workflows/ci.yml) executa a matriz completa por PR e por push na `main`. Uma atualização cancela a execução anterior da mesma PR. As execuções da `main` usam grupos próprios por execução. O GitHub exige a base atualizada e o check agregado antes do merge.
 
+Cada job tem prazo: 45 minutos no Node, 15 no Python e 5 no agregado. Um teste preso encerra o job como falha, sem ocupar o limite padrão do GitHub.
+
 As Actions usam SHAs completos e permissões de leitura. O checkout desabilita a persistência de credenciais nos três jobs. O [Dependabot](../../../.github/dependabot.yml) propõe atualizações semanais das Actions por PR. O job Node usa histórico completo. Se faltar um objeto e a busca em origin falhar, a verificação recusa a revisão.
 
 O job Node chama `npm run qualidade -- --ci`. A qualidade encaminha `--ci` apenas à execução única de aderência com `--todos`. A aderência lê `GITHUB_EVENT_NAME`, `GITHUB_EVENT_PATH`, `GITHUB_REF` e `GITHUB_SHA`, confirma a revisão do checkout e exige uma árvore limpa. Use o modo CI separadamente de `--base` e `--jev-local`.
@@ -133,11 +135,11 @@ O agregador reutiliza o critério de sucesso do [verificador de evidências](../
 
 As entregas que optam pela checagem têm `rastreabilidade` em `docs/estado/estado.json`. Cada critério possui `id`, `secao` (`caminho.md#ancora`), `codigo` (lista de caminhos) e `testes`. A referência padrão `{arquivo, cenario}` usa o nome exato de um teste `node:test`. Uma referência Python acrescenta `executor: "pytest"`. O formato e as referências são verificados por `estado:check`.
 
-O script seleciona critérios cujo arquivo de seção, código ou teste foi afetado, ou todos os critérios registrados quando o arquivo de estado muda. Verifica a existência da seção e do código vinculado e executa os cenários nomeados. Cenário ausente, pulado, marcado como pendente ou que falha deixa evidência insuficiente. No sentido inverso, código alterado de uma entrega com a lista `rastreabilidade` declarada que não aparece em nenhum critério dessa entrega é reportado como `sem_rastro`.
+O script seleciona critérios cujo arquivo de seção, código ou teste foi afetado, ou cuja definição mudou no estado em relação à base. Outras mudanças no estado, como evidências e textos, não selecionam critérios. Verifica a existência da seção e do código vinculado e executa os cenários nomeados. Cenário ausente, pulado, marcado como pendente ou que falha deixa evidência insuficiente. O critério insuficiente traz em `motivos` a seção, o código ou o cenário que faltou, e a saída legível diz o que corrigir. No sentido inverso, código alterado de uma entrega com a lista `rastreabilidade` declarada que não aparece em nenhum critério dessa entrega é reportado como `sem_rastro`.
 
 ### Seleção experimental por impacto
 
-Use `npm run qualidade -- --impacto --base main` durante a edição. A base padrão é HEAD. A qualidade executa as verificações rápidas, lint e organização antes de `aderencia:check -- --impacto`. O modo local aceita `--base REV` e `--json` na aderência e recusa combinação com `--todos`, `--ci`, `--jev-local` e reúso. A execução completa no fechamento e no pre-push continua obrigatória.
+Use `npm run qualidade -- --impacto --base main` durante a edição. A base padrão é HEAD. A qualidade executa as verificações rápidas, lint e organização antes de `aderencia:check -- --impacto`. O modo local aceita `--base REV` e `--json` na aderência e recusa combinação com `--todos`, `--ci`, `--jev-local` e reúso. A execução completa no fechamento e no CI continua obrigatória.
 
 O seletor em `scripts/selecionar-impacto.js` usa as diferenças do inventário por entrega e ID, os arquivos de contrato, código e testes e os consumidores transitivos de JS no grafo do dependency-cruiser. Alterar apenas evidências ou a descrição de uma entrega não dispara seus cenários. O inventário, as referências órfãs, as tolerâncias e a verificação de código sem vínculo continuam globais. Instruções locais em `CLAUDE.md` e `.claude/skills/*/SKILL.md` sem vínculo ficam fora do recorte de cenários.
 

@@ -5,7 +5,7 @@ description: "Priorize entregas ou revise dependências, riscos e aceite de marc
 
 # Revisar planejamento
 
-Consulte [regras](../../../AGENTS.md), [estado](../../../docs/estado/estado.json) e [pilares](../../../docs/arquitetura.md#quatro-pilares-do-desenvolvimento), o [aceite de marcos](../../../docs/estado/README.md#planejamento-e-aceite-de-marcos) e a especificação de saída do marco atual.
+Consulte [regras](../../../AGENTS.md), [estado](../../../docs/estado/estado.json) da entrega, com `npm run --silent estado -- --entrega ID`, e [pilares](../../../docs/arquitetura.md#quatro-pilares-do-desenvolvimento), o [aceite de marcos](../../../docs/estado/README.md#planejamento-e-aceite-de-marcos) e a especificação de saída do marco atual.
 
 1. Rode `npm run planejamento` e confira o primeiro resultado utilizável que falta. Separe impedimento, lacuna de integração e ausência de evidência. Vincule as pendências relevantes.
 2. Em cada frente ativa, confira onde a mudança cruza camadas, se a porta pode ser simulada, que invariante corre risco e onde faltam relações entre seção, entrega, código e cenário. Mantenha a ordem das dependências.

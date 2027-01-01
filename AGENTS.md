@@ -12,7 +12,7 @@ Instruções explícitas do usuário prevalecem. Análise, parecer ou proposta s
 ## Fontes de verdade
 
 - [Arquitetura](docs/arquitetura.md#quatro-pilares-do-desenvolvimento) para decisões e fronteiras. [Especificações](docs/especificacoes/) para contratos. Código e testes registram o comportamento observado. Resolva divergências no contrato antes de alterar o comportamento afetado.
-- [Estado estruturado](docs/estado/estado.json) para entregas, evidências e pendências. [Formato e níveis](docs/estado/README.md) para uso do estado. `npm run estado` gera o plano, as entregas, as pendências e a EAP.
+- [Estado estruturado](docs/estado/estado.json) para entregas, evidências e pendências. O arquivo passa de 1 MB: leia uma entrega com `npm run --silent estado -- --entrega ID` e acrescente `--completo` para ver evidências e cenários. [Formato e níveis](docs/estado/README.md) para uso do estado. `npm run estado` gera o plano, as entregas, as pendências e a EAP.
 - Histórico em Git e em `docs/historico/`. Consulte o histórico ou a tag `sistema-anterior-final` apenas para perguntas delimitadas. Use [referências extraídas](docs/referencias/) quando pertinentes.
 
 ## Por tipo de tarefa
@@ -26,8 +26,13 @@ Instruções explícitas do usuário prevalecem. Análise, parecer ou proposta s
 | Criar ou mudar contrato | [especificar-contrato](.agents/skills/especificar-contrato/SKILL.md). |
 | Implementar uma alteração solicitada | [implementar-entrega](.agents/skills/implementar-entrega/SKILL.md). |
 | Trabalhar na CLI | Leia a [especificação da CLI](docs/especificacoes/interfaces/cli/especificacao.md) antes de planejar ou editar. Para M1, leia também a seção pertinente do [piloto](docs/especificacoes/aplicacao/piloto-voz-retorno.md). |
-| Revisão independente autorizada | Use [revisor-arquitetura](.codex/agents/revisor-arquitetura.toml) para responsabilidades e [revisor-qualidade](.codex/agents/revisor-qualidade.toml) para provas quando o cliente oferecer os perfis. Aplique os roteiros diretamente se a delegação estiver indisponível. [Contrato de revisão](docs/especificacoes/infra/governanca-agentes.md#revisão-independente). |
+| Revisão independente | Use [revisor-arquitetura](.codex/agents/revisor-arquitetura.toml) para responsabilidades e [revisor-qualidade](.codex/agents/revisor-qualidade.toml) para provas. O Claude Code oferece os mesmos perfis em `.claude/agents/`. Sem os perfis, entregue o roteiro a um subagente genérico. Revise você mesmo só quando não houver delegação, e registre a revisão como própria. [Contrato de revisão](docs/especificacoes/infra/governanca-agentes.md#revisão-independente). |
 | Investigar integração | Siga o [fluxo de pesquisa](docs/arquitetura.md#fluxo-de-pesquisa-e-documentação-de-integrações). Registre o contrato no adapter e a evidência na entrega. |
+
+## Tamanho da tarefa
+
+- **Ajuste simples.** Correção de texto, teste ou código que não muda comportamento, contrato, autorização, voz, escrita na mesa nem verificação: faça a mudança, rode os testes afetados e `npm run qualidade:rapida` e conclua com o commit. Dispensa registro no estado e suíte local completa, que o CI roda. Se aparecer uma decisão ou um efeito novo, passe ao fluxo completo.
+- **Tarefa longa.** Divida em etapas que passam nos testes e faça um commit na branch ao fim de cada uma. Na mensagem, registre `Feito`, `Falta` e, quando houver, `Tentado sem sucesso`, com a causa. Esse é o ponto de retomada depois de compactação ou troca de sessão; não crie arquivo de progresso. Siga sem consultar o usuário enquanto o escopo estiver autorizado, e pare apenas a parte que depende de decisão dele.
 
 ## Fluxo de alteração
 
@@ -37,7 +42,7 @@ Para economizar contexto, localize arquivos e trechos pertinentes antes de ler d
 2. Confira fontes, contratos e decisões. Registre arquitetura e contratos antes do código quando mudarem. Se faltar decisão indispensável, registre PU, consulte o usuário e prossiga no escopo independente. Uma PU só se resolve com confirmação ou evidência do usuário.
 3. Reuse os mecanismos existentes. Ao mudar escrita, acesso, interpretação ou recuperação, vincule o critério em `rastreabilidade` e verifique a recusa ou falha. Em voz, verifique deterministicamente ferramenta, destino e parâmetros. Arquivo novo de `src/aplicacao` nasce no módulo declarado ou em `src/composicao/`, com o documento do caso de uso; a migração gradual vale só para o que já está na `main`. O plano da entrega diz o destino de cada arquivo novo antes do código ([organização](docs/arquitetura.md#organização-da-camada-de-aplicação)).
 4. Preserve a primeira falha intermitente. Após duas abordagens sem sucesso para a mesma causa, registre o bloqueio e siga no trabalho independente. Experimentos precisam de consumidor e critério verificável de promoção ou descarte.
-5. Delegue tarefas simples e independentes quando aplicável, com escopo e evidência verificáveis. Prefira Luna quando disponível e permitido. Minimize dados compartilhados. O agente principal confere os resultados.
+5. Delegue tarefas simples e independentes quando aplicável, com escopo e evidência verificáveis. Prefira o modelo mais barato que dê conta da tarefa. Minimize dados compartilhados. O agente principal confere os resultados.
 
 ## Definição de pronto
 

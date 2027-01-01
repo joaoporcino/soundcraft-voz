@@ -2,7 +2,7 @@
 nome: "Governança de regras, agentes e skills"
 resumo: "Responsabilidades, seleção de procedimentos, revisão independente e critérios para validar as instruções do projeto."
 status: "em_construcao"
-ultima_alteracao: "2026-12-16"
+ultima_alteracao: "2027-01-01"
 links_referencia: ["../../../AGENTS.md", "../../arquitetura.md", "../../estado/governanca-agentes.md", "aderencia.md", "revisao-de-metas.md"]
 ---
 ## Situação atual
@@ -41,7 +41,7 @@ Uma regra precisa apontar a decisão ou o contrato, o trecho afetado e a consequ
 
 ## Seleção das skills
 
-Cada skill vive em `.agents/skills/<nome>/SKILL.md`. A descrição determina quando considerá-la. Selecionar pelo resultado solicitado. Uma correção localizada pode dispensar projeto de solução. Uma análise pode usar um roteiro de revisão sem iniciar implementação.
+Cada skill vive em `.agents/skills/<nome>/SKILL.md`, com cópia para o [Claude Code](#configuração-do-claude-code). A descrição determina quando considerá-la. Selecionar pelo resultado solicitado. Uma correção localizada pode dispensar projeto de solução. Uma análise pode usar um roteiro de revisão sem iniciar implementação.
 
 | Skill | Quando usar | Resultado verificável |
 | --- | --- | --- |
@@ -62,7 +62,7 @@ Quando a delegação for aplicável e autorizada, fornecer a cada revisor o pedi
 - **`revisor-arquitetura`** examina os pilares P1 e P2. Segue a chamada entre interface, executor, caso de uso e porta. Verifica dependências, duplicação, autorização e invariantes.
 - **`revisor-qualidade`** examina os pilares P3 e P4. Parte do diff, verifica os vínculos nos dois sentidos e identifica que regressão faria o teste falhar. Confere versão, cenário, recusas e limites da evidência.
 
-Cada revisão informa `escopo`, `achados` e `lacunas`. Em cada achado, registre `gravidade`, `arquivo:linha`, `decisão ou critério`, `trecho`, `impacto` e `reprodução`. Coloque dúvidas sem prova em `lacunas`. Uma lista vazia de achados requer escopo examinado. O agente principal verifica os achados antes de agir. Se a delegação estiver indisponível, o agente principal pode aplicar os roteiros e registrar a revisão como própria. Os perfis herdam a política de execução da sessão. O escopo em leitura orienta cada revisor.
+Cada revisão informa `escopo`, `achados` e `lacunas`. Em cada achado, registre `gravidade`, `arquivo:linha`, `decisão ou critério`, `trecho`, `impacto` e `reprodução`. Coloque dúvidas sem prova em `lacunas`. Uma lista vazia de achados requer escopo examinado. O agente principal verifica os achados antes de agir. Se a delegação estiver indisponível, o agente principal pode aplicar os roteiros e registrar a revisão como própria. No Codex, os perfis herdam a política de execução da sessão e o texto orienta a leitura. No Claude Code, a lista de ferramentas do perfil impede a escrita.
 
 ## Hooks e regras de execução
 
@@ -70,7 +70,30 @@ Preservar o [hook consultivo de metas](revisao-de-metas.md). Lembretes de iníci
 
 Para reduzir o contexto, um hook consultivo `PreToolUse` para comandos de shell orienta busca por trechos quando identifica leitura integral de arquivo de documentação ou log sem limite reconhecido. A detecção é heurística, não bloqueia ou altera a chamada, não lê arquivos e não registra nem reproduz comandos. Um hook `PostToolUse` reconhece comandos usuais e simples de testes e emite aviso genérico ao receber a conclusão de uma execução suportada; não interpreta saída como aprovação nem anuncia término enquanto houver sessão em andamento. Comandos compostos por operadores de shell não geram aviso, pois seu código pode não corresponder aos testes. Em execuções longas, o aviso depende da entrega do evento pelo cliente e não substitui uma espera em segundo plano. Ferramentas e sintaxes não reconhecidas ficam fora dessa cobertura.
 
-Os hooks Git continuam opcionais. Quando habilitados, `pre-commit` usa a validação rápida e `pre-push` verifica a revisão enviada e a qualidade Node. O CI mantém a validação Python separada. Nenhum hook substitui a [autorização de ações externas](../../../AGENTS.md#segurança-e-ações-externas).
+Os hooks Git continuam opcionais. Quando habilitados, `pre-commit` usa a validação rápida e `pre-push` procura segredos nos commits do envio, conforme a [segurança do repositório](seguranca-repositorio.md#commits-do-envio). A suíte Node e a validação Python ficam com o CI. Nenhum hook substitui a [autorização de ações externas](../../../AGENTS.md#segurança-e-ações-externas).
+
+## Proporção entre tarefa e processo
+
+As [regras da raiz](../../../AGENTS.md#tamanho-da-tarefa) separam o ajuste simples da tarefa longa. O ajuste simples dispensa registro no estado e suíte local completa. A dispensa não alcança comportamento, contrato, autorização, voz, escrita na mesa nem os próprios verificadores, e o CI continua executando tudo antes do merge.
+
+Na tarefa longa, cada etapa termina em um commit na branch com `Feito`, `Falta` e `Tentado sem sucesso`. O Git guarda o progresso, e o estado guarda o que foi entregue. Um arquivo de progresso separado repetiria as duas fontes e envelheceria.
+
+### Ponto de retomada
+
+O hook `SessionStart`, com os eventos `compact` e `resume`, executa `scripts/retomada-hook.mjs` no Codex e no Claude Code. Ele imprime a branch, a quantidade de arquivos sem commit, a mensagem do último commit e o próximo passo das entregas em andamento, em até 2400 caracteres. Os valores são dados do repositório e não autorizam ação. O hook só lê, não usa rede e termina com 0 quando o Git não está disponível. No Codex, um hook novo ou alterado precisa ser aprovado pelo usuário no cliente.
+
+### Consulta de uma entrega
+
+`npm run --silent estado -- --entrega ID` imprime a entrega em JSON, com os marcos e as pendências abertas dela. Evidências viram contagem e data da última, e cada critério traz ID, seção e quantidade de cenários. `--completo` devolve as duas listas inteiras. ID inexistente retorna 1 e sugere os parecidos. A consulta não grava as vistas.
+
+## Configuração do Claude Code
+
+O Claude Code lê `CLAUDE.md` e `.claude/`, que não cobrem `.agents/` nem `.codex/`. Os arquivos são versionados para que um clone ou uma worktree use as regras da própria revisão.
+
+- `CLAUDE.md` importa `AGENTS.md` com uma linha `@AGENTS.md` e contém só o que é próprio do cliente, inclusive o que preservar na compactação.
+- `.claude/skills/` é cópia de `.agents/skills/`. `npm run agentes:sincronizar` refaz a cópia e avisa sobre skill sem fonte, sem apagá-la. Links simbólicos ficam fora porque o Git no Windows pode gravá-los como texto.
+- `.claude/agents/` tem os dois revisores. O perfil aponta para o roteiro TOML do Codex e aceita só as ferramentas `Read`, `Grep` e `Glob`.
+- `.claude/settings.json` contém apenas hooks, com a mesma forma de comando POSIX do projeto. Permissões e preferências pessoais ficam em `.claude/settings.local.json`, fora do Git.
 
 ## Validação estrutural
 
@@ -79,9 +102,9 @@ Os hooks Git continuam opcionais. Quando habilitados, `pre-commit` usa a valida�
 - Cada arquivo operacional tem um responsável em `codigo`. Para `AGENTS.md`, a própria entrega também o registra em `spec`. Outras entregas podem citar a instrução em `spec`. A raiz contém fontes, encaminhamento, definição de pronto, regras de revisão e segurança. Instruções locais usam `AGENTS.md`.
 - Skills usam `name` e `description` como textos YAML em linhas próprias e corpo Markdown. O nome coincide com a pasta. Revisores usam somente `name`, `description` e `developer_instructions` em TOML, com instruções em literal multilinha. O nome coincide com o arquivo. Os nomes são únicos por tipo. Este perfil local cobre os formatos adotados no projeto.
 - Links Markdown inline e referências do cabeçalho resolvem no inventário, incluindo âncoras Markdown. Referências explícitas em crases usam `skill:NOME`, `agente:NOME` ou `entrega:ID`. Comandos `npm run` em texto ou código inline apontam para scripts existentes. Blocos cercados e comentários HTML podem conter exemplos hipotéticos. Uma menção em prosa a um recurso opcional não exige sua adoção.
-- O manifesto `.codex/hooks.json` usa eventos Codex, matchers válidos e handlers Node com comandos Windows e POSIX equivalentes, resolvidos pela raiz Git. O script existe e tem o mesmo responsável do manifesto. O projeto mantém `pre-commit` e `pre-push` em shell POSIX. Novos tipos de configuração sob `.codex/` exigem contrato e verificação antes da adoção.
+- O manifesto `.codex/hooks.json` usa eventos Codex, matchers válidos e handlers Node com comandos Windows e POSIX equivalentes, resolvidos pela raiz Git. O script existe e tem o mesmo responsável do manifesto. O projeto mantém `pre-commit` e `pre-push` em shell POSIX. O manifesto do Claude Code segue as mesmas regras, sem `commandWindows`. Com `CLAUDE.md` no inventário, a importação de `AGENTS.md`, a igualdade entre as cópias das skills e as ferramentas de leitura dos revisores também são conferidas. Novos tipos de configuração sob `.codex/` ou `.claude/` exigem contrato e verificação antes da adoção.
 - A configuração local `.codex/config.toml` aceita somente `model_post_turn_compact_threshold_percent`, com inteiro entre 0 e 100. Esse limite se aplica após a resposta final, quando suportado pelo cliente, e não garante compactação durante a execução ou aviso prévio. Outras configurações exigem ampliação explícita deste contrato e da verificação.
-- Diagnósticos registram caminho, regra, linha quando disponível e correção sugerida. A saída é 0 para êxito, 1 para violação e 2 para falha operacional. O modo `--diagnostico` mantém os achados visíveis e retorna 0 para violações estruturais. Erros operacionais preservam a saída 2. A qualidade rápida e o CI usam esse modo durante a implantação prevista na [política de bloqueio](../../estado/regras-arquitetura-ci.md#ordem-de-implantação-e-bloqueio).
+- Diagnósticos registram caminho, regra, linha quando disponível e correção sugerida. A saída é 0 para êxito, 1 para violação e 2 para falha operacional. O modo `--diagnostico` mantém os achados visíveis e retorna 0 para violações estruturais. Erros operacionais preservam a saída 2. A qualidade rápida e o CI exigem saída 0 desde 01/01/2027, depois da fase de diagnóstico prevista na [política de bloqueio](../../estado/regras-arquitetura-ci.md#ordem-de-implantação-e-bloqueio).
 
 ## Avaliação de comportamento e aceite
 

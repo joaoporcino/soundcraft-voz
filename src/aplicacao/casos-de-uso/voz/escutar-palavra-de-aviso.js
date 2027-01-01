@@ -12,7 +12,7 @@ import {
 import { acrescentarFalas } from "./gravar-escuta.js";
 import { diverge, resolverEntradaDaPessoa } from "./resolver-entrada-da-pessoa.js";
 import { medirPedido, somarFalas } from "./apoio/medicao-do-pedido.js";
-import { criarPerguntaDeAlvo } from "./apoio/pergunta-de-alvo.js";
+import { ESPERA_DA_ESCOLHA_MS, criarPerguntaDeAlvo } from "./apoio/pergunta-de-alvo.js";
 import { comPrazoDoRegistro } from "./apoio/prazo-do-registro.js";
 import { iniciarCiclosDoPedido, registrarDesfechoPiloto } from "./registrar-desfecho-piloto.js";
 import { prepararDivulgacaoConsulta } from "./executar-cadastro-voz.js";
@@ -28,6 +28,10 @@ const assinaturaDe = (vinculo) => JSON.stringify(camposVinculoComputador(vinculo
 const entradaSelecionada = (politica, vinculo) => politica?.habilitada === true && typeof politica.revisao === "string"
   && politica.revisao.length > 0 && entradasAdministrativasValidas(politica.entradas)
   && politica.entradas.some((entrada) => entrada.via === vinculo.via && mesmoDispositivo(entrada, vinculo));
+/** Tempo para responder ao desafio, no áudio da via, como na pergunta do canal. */
+const ESPERA_DA_CONFIRMACAO_MS = ESPERA_DA_ESCOLHA_MS;
+/** Som contínuo mais longo que isto não é a resposta e deixa de segurar o prazo. */
+const FALA_DA_CONFIRMACAO_MS = 10_000;
 /** A fala começou no prazo contado do fim da anterior, na posição do áudio da via. */
 const noPrazo = (fimMs, prazoMs, inicioMs) => inicioMs - fimMs <= prazoMs;
 
@@ -213,12 +217,15 @@ export function escutarPalavraDeAviso(
 
   function confirmarNaVia(origemDoPedido, pedidoId, dados) {
     if (confirmacao || !vigente(origemDoPedido) || conexaoCaiu()) return Promise.resolve(false);
-    pergunta.cancelar();
     const { via } = origemDoPedido;
+    // Um “confirmo” atrasado para o desafio vencido não pode aprovar o pedido que já esperava atrás dele.
+    if (origemDoPedido.inicioMs <= via.confirmacaoVencidaMs) return Promise.resolve(false);
+    pergunta.cancelar();
     const parametros = structuredClone(dados.parametros);
     const { pessoa, via: numero } = retrato(via).vinculo;
     const { promise, resolve } = Promise.withResolvers();
-    const pendente = { via, chave: origemDoPedido.chave, desdeMs: apresentarConfirmacao ? Infinity : via.posicaoMs, resolver: resolve };
+    const pendente = { via, chave: origemDoPedido.chave, desdeMs: apresentarConfirmacao ? Infinity : via.posicaoMs,
+      prazoDesdeMs: via.posicaoMs, resolver: resolve };
     confirmacao = pendente;
     const evento = { tipo: "confirmacao_solicitada", pessoa, via: numero, pedido_id: pedidoId,
       posicao: dados.posicao, operacao: dados.operacao, parametros };
@@ -229,6 +236,7 @@ export function escutarPalavraDeAviso(
           || !vigente(origemDoPedido) || conexaoCaiu()) return concluirConfirmacao(false);
         pendente.apresentacaoVigente = exibido === true ? () => true : exibido.vigente;
         pendente.desdeMs = via.posicaoMs;
+        pendente.prazoDesdeMs = via.posicaoMs;
         iniciarConsumoConfirmacao();
       }, () => { if (confirmacao === pendente) concluirConfirmacao(false); });
       iniciarConsumoConfirmacao();
@@ -248,6 +256,15 @@ export function escutarPalavraDeAviso(
     return noPrazo(fimMs, prazoMs, via.posicaoMs)
       || (via.falando && noPrazo(fimMs, prazoMs, via.inicioFalaMs))
       || [...via.pendentes].some((item) => noPrazo(fimMs, prazoMs, item.inicioMs));
+  }
+
+  /** A resposta ao desafio começa depois dele; som que já vinha de antes ou que não termina não segura o prazo. */
+  function respostaPodeChegar(via, { prazoDesdeMs }) {
+    const ateMs = prazoDesdeMs + ESPERA_DA_CONFIRMACAO_MS;
+    const vale = (inicioMs) => inicioMs >= prazoDesdeMs && inicioMs <= ateMs;
+    return via.posicaoMs <= ateMs
+      || (via.falando && vale(via.inicioFalaMs) && via.posicaoMs - via.inicioFalaMs <= FALA_DA_CONFIRMACAO_MS)
+      || [...via.pendentes].some(({ inicioMs }) => vale(inicioMs));
   }
 
   /** A parte perdida: o pedido a que ela pertence não pode seguir incompleto. */
@@ -288,6 +305,9 @@ export function escutarPalavraDeAviso(
     if (via.caida || controle.signal.aborted) return;
     if (confirmacao?.via === via && (!vigente({ via, chave: confirmacao.chave }) || conexaoCaiu())) {
       concluirConfirmacao(false);
+    } else if (confirmacao?.via === via && !respostaPodeChegar(via, confirmacao)) {
+      via.confirmacaoVencidaMs = via.posicaoMs;
+      concluirConfirmacao(false);
     }
     pergunta.conferir(via);
     const { espera, montagem } = via;
@@ -305,7 +325,8 @@ export function escutarPalavraDeAviso(
   }
 
   /** Só o que o pedido precisa depois da transcrição. */
-  const guardado = ({ via, chave, vinculo, palavra: dita, palavraFim }) => ({ via, chave, vinculo, palavra: dita, palavraFim });
+  const guardado = ({ via, chave, vinculo, palavra: dita, palavraFim, inicioMs }) =>
+    ({ via, chave, vinculo, palavra: dita, palavraFim, inicioMs });
   const trechosDe = (item) => item.blocos?.trechos ?? [item.trecho];
 
   /**
@@ -381,7 +402,7 @@ export function escutarPalavraDeAviso(
       medicao: medirPedido({ fala, escuta, agora, guardarConteudo: gravador?.guardaConteudo === true,
         aoEtapa: aoEtapa && ((etapa) => aoEtapa({ tipo: "etapa", pedido_id: pedidoId, ...etapa })) }),
       // O pedido pode mudar a própria origem: quem falou continua sendo o ator das ações seguintes.
-      origemDoPedido: { via: item.via, chave: item.chave },
+      origemDoPedido: { via: item.via, chave: item.chave, inicioMs: item.inicioMs },
     };
     try {
       pedido.gravar = await abrirRegistro?.();

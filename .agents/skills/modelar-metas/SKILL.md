@@ -5,7 +5,7 @@ description: "Formule, revise ou execute uma meta persistente do Soundcraft quan
 
 # Modelar metas
 
-Consulte [regras](../../../AGENTS.md), [estado](../../../docs/estado/estado.json) e [pilares](../../../docs/arquitetura.md#quatro-pilares-do-desenvolvimento) e a [escala de evidência](../../../docs/estado/README.md#escala-de-evidência-nivel).
+Consulte [regras](../../../AGENTS.md), [estado](../../../docs/estado/estado.json) da entrega, com `npm run --silent estado -- --entrega ID`, e [pilares](../../../docs/arquitetura.md#quatro-pilares-do-desenvolvimento) e a [escala de evidência](../../../docs/estado/README.md#escala-de-evidência-nivel).
 
 1. Delimite o resultado, os IDs de entrega ou marco, o nível pretendido e os pilares pertinentes. Converta a contribuição de cada pilar aplicável em efeito ou evidência observável.
 2. Identifique critérios de aceite, fontes ou cenários, restrições de execução e custo quando pertinentes. Indique a ordem do trabalho, o tratamento de falhas e a parada por sucesso, bloqueio ou decisão indispensável.
