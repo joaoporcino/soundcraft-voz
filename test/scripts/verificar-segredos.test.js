@@ -117,7 +117,7 @@ test("envio acusa segredo apagado em commit posterior e ignora o que o remoto j�
   git("update-ref", "refs/remotes/origin/a", comChave);
   assert.deepEqual(verificarEnvio(raiz, pedido(limpo, zero), "origin"), []);
   assert.throws(() => verificarEnvio(raiz, "entrada inesperada\n", "origin"), /referências do envio inválida/);
-  assert.throws(() => verificarEnvio(raiz, pedido(repetir("b", 40), zero), "origin"), /ler os commits/);
+  assert.throws(() => verificarEnvio(raiz, pedido(repetir("b", 40), zero), "origin"), /não aponta para um commit/);
 });
 
 test("envio lê merges em qualquer configuração, reconhece o remoto pela URL e recusa referência que não é commit", async (t) => {
