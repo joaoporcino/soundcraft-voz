@@ -36,7 +36,7 @@ Entram os arquivos versionados e, na execução local, os arquivos novos não ig
 | `bearer` | `Bearer` seguido de um valor com pelo menos 20 caracteres e algum dígito |
 | `url_com_senha` | URL com usuário e senha literais antes de `@` |
 | `atribuicao` | nome terminado em `api_key`, `apikey`, `secret`, `token`, `password`, `passwd` ou `senha`, com prefixo livre e sufixo opcional `key` ou `access_key`, seguido de `=` ou `:` e de um texto literal entre aspas com pelo menos 16 caracteres, sem espaço, com letras e dígitos |
-| `atribuicao_sem_aspas` | os mesmos nomes em `NOME=valor`, sem espaço em volta do `=`, ou em uma linha `nome: valor`, com valor de pelo menos 16 caracteres, com letras e dígitos |
+| `atribuicao_sem_aspas` | os mesmos nomes em `NOME=valor`, sem espaço em volta do `=`, ou em uma linha `nome: valor`, com valor de pelo menos 16 letras, dígitos ou `_ ~ + / = -`, com letra e dígito. Valor sem aspas com ponto ou outro símbolo fica fora, porque se confunde com código |
 | `arquivo_env` | arquivo `.env` ou `.env.*` versionado, exceto `.env.example` |
 
 Arquivos com byte nulo são tratados como binários, exceto texto UTF-16 com BOM, formato gravado pelo redirecionamento do Windows PowerShell 5.1. Um arquivo acima do limite é citado na saída como não verificado e não muda o código de saída. Um valor fictício necessário em teste fica na mesma linha do comentário `segredo-ficticio`, que libera somente essa linha. Cada achado informa arquivo, linha e regra. Caminhos com padrão de segredo são ocultados e caracteres de controle são escapados. O relatório omite os valores encontrados, o conteúdo das linhas e as mensagens brutas das operações.
@@ -45,7 +45,7 @@ Um caminho ausente na árvore de trabalho (`ENOENT`) é omitido, inclusive se de
 
 ### Commits do envio
 
-`node scripts/verificar-segredos.js --envio [REMOTO]` lê da entrada padrão as referências que o Git informa ao `pre-push` e aplica as mesmas regras a cada versão de arquivo introduzida pelos commits que o remoto ainda não tem. Uma chave acrescentada em um commit e apagada no seguinte também é acusada, porque continuaria pública no histórico. Exclusão de referência não exige leitura. Entrada ou histórico ilegível retorna 2 e impede o envio. Mensagens de commit e tags ficam fora da varredura.
+`node scripts/verificar-segredos.js --envio [REMOTO]` lê da entrada padrão as referências que o Git informa ao `pre-push` e aplica as mesmas regras a cada versão de arquivo introduzida pelos commits que o remoto ainda não tem. Uma chave acrescentada em um commit e apagada no seguinte também é acusada, porque continuaria pública no histórico. Exclusão de referência não exige leitura. Num envio por URL, vale o remoto configurado com a mesma URL. Para um destino que o clone não conhece, a varredura cobre o histórico inteiro do envio, e valores fictícios antigos podem ser acusados. Referência que não aponta para commit, entrada ou histórico ilegível retorna 2 e impede o envio. Mensagens de commit e tags ficam fora da varredura.
 
 O [hook de envio](../../../README.md#hooks-opcionais) usa esse modo. Ele atua antes da publicação. O CI só enxerga a chave depois que ela está no GitHub.
 

@@ -224,6 +224,62 @@ test("VOZ-CONFIRMACAO: sem resposta em 20 s de áudio a ação é negada e os ou
   }
 });
 
+/** Cada pedido pede uma confirmação e deixa o texto em `efeitos` quando ela é dada. */
+async function comConfirmacao(t) {
+  const efeitos = [];
+  const c = await escutando(t, { portas: {
+    async executar({ texto }, _sinal, _pedidoId, confirmar) {
+      if (await confirmar({ posicao: 1, operacao: "equipe_excluir", parametros: { id: "coral" } })) efeitos.push(texto);
+      return { estado: "recusado" };
+    },
+  } });
+  return { ...c, efeitos };
+}
+
+test("VOZ-CONFIRMACAO: resposta começada no prazo vale, mesmo que termine depois dele", async (t) => {
+  const c = await comConfirmacao(t);
+  c.falar("d1", { 1: Buffer.concat([dito(1000), pcm(900)]) });
+  await esperarConfirmacao(c);
+  c.falar("d1", { 1: dito(9000, 19_500) });
+  await c.residente.ocioso();
+  assert.deepEqual(c.efeitos, ["aumenta meu retorno"]);
+});
+
+test("VOZ-CONFIRMACAO: resposta atrasada não aprova o pedido seguinte da mesma via", async (t) => {
+  const c = await comConfirmacao(t);
+  c.falar("d1", { 1: Buffer.concat([dito(1000), dito(2000), pcm(3000)]) });
+  await esperarConfirmacao(c);
+  c.falar("d1", { 1: pcm(20_200) });
+  await esperar(30);
+  c.falar("d1", { 1: dito(9000) });
+  await c.residente.ocioso();
+  assert.equal(c.estado.interpretados.length, 2);
+  assert.equal((await esperarConfirmacao(c)).length, 1);
+  assert.deepEqual(c.efeitos, []);
+
+  // Um pedido feito depois do vencimento volta a receber desafio.
+  c.falar("d1", { 1: Buffer.concat([dito(1000), pcm(900)]) });
+  await esperarConfirmacao(c, 2);
+  c.falar("d1", { 1: dito(9000) });
+  await c.residente.ocioso();
+  assert.deepEqual(c.efeitos, ["aumenta meu retorno"]);
+});
+
+test("VOZ-CONFIRMACAO: som contínuo na via não segura o prazo", async (t) => {
+  let desfecho;
+  const c = await escutando(t, { portas: {
+    async executar(_comando, _sinal, _pedidoId, confirmar) {
+      desfecho = await confirmar({ posicao: 1, operacao: "equipe_excluir", parametros: { id: "coral" } });
+      return { estado: "recusado" };
+    },
+  } });
+  c.falar("d1", { 1: Buffer.concat([dito(1000), pcm(900)]) });
+  await esperarConfirmacao(c);
+  c.falar("d1", { 1: pcm(31_000, 9000) });
+  for (let i = 0; i < 500 && desfecho === undefined; i += 1) await esperar(2);
+  assert.equal(desfecho, false);
+});
+
 test("VOZ-CONFIRMACAO: uma resposta anterior ao desafio não autoriza nem vira pedido", async (t) => {
   let liberar;
   let entrou;

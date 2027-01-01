@@ -2072,6 +2072,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-25 — teste_local: Uso real de voz escutar em 25/12/2026: 4 de 5 pedidos terminaram em dúvida sem dizer a causa. Relato da sessão do usuário, anterior aos motivos; a causa de cada uma não foi conferida. (`test/interfaces/cli-voz-residente-e2e.test.js`)
   - 2026-12-25 — teste_local: VOZ-ESCUTA-PEDIDO no Windows com captura, transcrição e Jev simulados. O cenário falhou com o texto no --json e com o texto mostrado antes de o pedido fechar, e passou após a restauração. (`test/interfaces/cli-voz-residente-e2e.test.js`)
   - 2027-01-01 — teste_local: Uma confirmação sem resposta é negada depois de 20 s de áudio da via e libera os outros pedidos, e os tokens da pergunta do tipo entram na medição. Prova com áudio sintético e portas simuladas. (`test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js`)
+  - 2027-01-01 — teste_local: A revisão independente reproduziu um “confirmo” atrasado aprovando o pedido seguinte da mesma via. A correção nega a confirmação dos pedidos anteriores ao vencimento, e som contínuo deixou de segurar o prazo. (`test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js`)
 - **Limitações:**
   - O limiar automático e o perfil adaptativo corrigido foram medidos só com voz sintética e ruído gerado, fora da mesa. Música, vazamento do PA, reverberação e a via USB real ainda precisam de medição.
   - A palavra não é alterada por voz
@@ -2915,6 +2916,7 @@ Arquivo gerado por `npm run estado` a partir de [estado.json](estado.json); não
   - 2026-12-17 — teste_local: A varredura diferenciou arquivo removido de erro de leitura e ocultou o valor fictício em conteúdo e caminho nos diagnósticos. (`test/scripts/verificar-segredos.test.js`)
   - 2026-12-17 — ci: A instalação limpa e npm audit --audit-level=high passaram em Windows e Ubuntu, com zero vulnerabilidades reportadas. A execução Node aprovou a verificação de segredos e os testes de diagnóstico e hooks. ([https://github.com/joaoporcino/soundcraft-voz/actions/runs/50110007631](https://github.com/joaoporcino/soundcraft-voz/actions/runs/50110007631)) · revisão `81af94ef1a801eba2bf2fe4de72bcda225a42a61`
   - 2027-01-01 — teste_local: A varredura passou a cobrir arquivos de até 16 MiB, UTF-16 com BOM, nomes com prefixo e valores sem aspas. O modo de envio acusou uma chave apagada em commit posterior e não encontrou segredo no repositório. (`test/scripts/verificar-segredos.test.js`)
+  - 2027-01-01 — teste_local: A revisão independente apontou merge não lido com log.diffMerges combinado, remoto informado por URL e tempo quadrático em linha longa. Os três casos ganharam correção e teste. (`test/scripts/verificar-segredos.test.js`)
 
 ### ORGANIZACAO-APLICACAO
 

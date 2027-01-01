@@ -78,6 +78,7 @@ test("reconhece variações de nome e de chave, e aceita referência a variável
       `${"client_secret"}: "${valor}"`, `const ${"accessToken"} = "${valor}"`, `$env:OPENAI_${"API_KEY"} = "${valor}"`,
       `AWS_${"SECRET_ACCESS_KEY"}=${valor}`, `  ${"password"}: ${valor}`, `${"ASIA"}${repetir("Q", 16)}`,
       `${"hf"}_${repetir("a", 34)}`, `${"gsk"}_${repetir("b", 48)}`,
+      `Server=x;${"Password"}=${valor};`,
     ].join("\n"),
     "aceitar.txt": [
       "const token = process.env.TYPESAFE_API_KEY_2;", "API_KEY=$CHAVE_DO_AMBIENTE_1", "https://servidor:8080/caminho@versao",
@@ -85,7 +86,7 @@ test("reconhece variações de nome e de chave, e aceita referência a variável
     ].join("\n"),
   });
   assert.deepEqual([...new Set(verificarSegredos(raiz).map(({ arquivo, linha }) => `${arquivo}:${linha}`))],
-    Array.from({ length: 8 }, (_, indice) => `achar.txt:${indice + 1}`));
+    Array.from({ length: 9 }, (_, indice) => `achar.txt:${indice + 1}`));
 });
 
 test("encontra segredo em texto UTF-16 com BOM", async (t) => {
@@ -112,10 +113,47 @@ test("envio acusa segredo apagado em commit posterior e ignora o que o remoto j�
   assert.deepEqual(verificarEnvio(raiz, pedido(limpo, repetir("a", 40)), "origin"), esperado);
   assert.deepEqual(verificarEnvio(raiz, pedido(limpo, comChave), "origin"), []);
   assert.deepEqual(verificarEnvio(raiz, pedido(zero, limpo), "origin"), []);
+  git("remote", "add", "origin", "https://example.invalid/origem.git");
   git("update-ref", "refs/remotes/origin/a", comChave);
   assert.deepEqual(verificarEnvio(raiz, pedido(limpo, zero), "origin"), []);
   assert.throws(() => verificarEnvio(raiz, "entrada inesperada\n", "origin"), /referências do envio inválida/);
   assert.throws(() => verificarEnvio(raiz, pedido(repetir("b", 40), zero), "origin"), /ler os commits/);
+});
+
+test("envio lê merges em qualquer configuração, reconhece o remoto pela URL e recusa referência que não é commit", async (t) => {
+  const raiz = await repositorio(t, { "base.txt": "base\n" });
+  const git = (...args) => execFileSync("git", ["-c", "user.name=Teste", "-c", "user.email=teste@example.invalid",
+    "-c", "core.hooksPath=.git/hooks-inativos", ...args], { cwd: raiz, encoding: "utf8", stdio: "pipe" }).trim();
+  const pedido = (local) => `refs/heads/a ${local} refs/heads/a ${repetir("0", 40)}\n`;
+  git("add", "-A"); git("commit", "-qm", "base"); git("branch", "-M", "a"); git("switch", "-qc", "b");
+  await writeFile(path.join(raiz, "b.txt"), "b\n"); git("add", "-A"); git("commit", "-qm", "b");
+  git("switch", "-q", "a");
+  await writeFile(path.join(raiz, "a.txt"), "a\n"); git("add", "-A"); git("commit", "-qm", "a");
+  git("merge", "-q", "--no-ff", "--no-commit", "b");
+  await writeFile(path.join(raiz, "base.txt"), AMOSTRAS.github);
+  git("add", "-A"); git("commit", "-qm", "merge");
+  const merge = git("rev-parse", "HEAD");
+  await writeFile(path.join(raiz, "base.txt"), "limpo\n"); git("add", "-A"); git("commit", "-qm", "limpo");
+  const ponta = git("rev-parse", "HEAD");
+  for (const modo of ["separate", "combined", "first-parent"]) {
+    git("config", "log.diffMerges", modo);
+    assert.deepEqual(verificarEnvio(raiz, pedido(ponta), "origin"), [{ arquivo: "base.txt", linha: 1, regra: "github" }], modo);
+  }
+  const url = "https://example.invalid/projeto.git";
+  git("remote", "add", "publico", url);
+  git("update-ref", "refs/remotes/publico/a", merge);
+  assert.deepEqual(verificarEnvio(raiz, pedido(ponta), url), []);
+  assert.equal(verificarEnvio(raiz, pedido(ponta), "https://example.invalid/outro.git").length, 1);
+  assert.throws(() => verificarEnvio(raiz, pedido(git("rev-parse", "HEAD:base.txt")), "origin"), /não aponta para um commit/);
+});
+
+test("linha longa e repetitiva não trava a varredura", async (t) => {
+  const raiz = await repositorio(t, {
+    "token.txt": `${"token"}=`.repeat(30_000), "jwt.txt": `-${"eyJ"}aaaaaaaaaa`.repeat(15_000),
+  });
+  const inicio = performance.now();
+  assert.deepEqual(verificarSegredos(raiz), []);
+  assert.ok(performance.now() - inicio < 10_000);
 });
 
 test("omite desaparecimento na árvore e trata acesso negado como erro operacional", async (t) => {

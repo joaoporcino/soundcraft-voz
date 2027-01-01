@@ -9643,6 +9643,14 @@
             {
               "arquivo": "test/scripts/verificar-segredos.test.js",
               "cenario": "oculta valores sensíveis no caminho e nos achados da CLI"
+            },
+            {
+              "arquivo": "test/scripts/verificar-segredos.test.js",
+              "cenario": "envio lê merges em qualquer configuração, reconhece o remoto pela URL e recusa referência que não é commit"
+            },
+            {
+              "arquivo": "test/scripts/verificar-segredos.test.js",
+              "cenario": "linha longa e repetitiva não trava a varredura"
             }
           ]
         }
@@ -9677,6 +9685,12 @@
           "tipo": "teste_local",
           "data": "2027-01-01",
           "descricao": "A varredura passou a cobrir arquivos de até 16 MiB, UTF-16 com BOM, nomes com prefixo e valores sem aspas. O modo de envio acusou uma chave apagada em commit posterior e não encontrou segredo no repositório.",
+          "ref": "test/scripts/verificar-segredos.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2027-01-01",
+          "descricao": "A revisão independente apontou merge não lido com log.diffMerges combinado, remoto informado por URL e tempo quadrático em linha longa. Os três casos ganharam correção e teste.",
           "ref": "test/scripts/verificar-segredos.test.js"
         }
       ],
@@ -18345,6 +18359,12 @@
           "data": "2027-01-01",
           "descricao": "Uma confirmação sem resposta é negada depois de 20 s de áudio da via e libera os outros pedidos, e os tokens da pergunta do tipo entram na medição. Prova com áudio sintético e portas simuladas.",
           "ref": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2027-01-01",
+          "descricao": "A revisão independente reproduziu um “confirmo” atrasado aprovando o pedido seguinte da mesma via. A correção nega a confirmação dos pedidos anteriores ao vencimento, e som contínuo deixou de segurar o prazo.",
+          "ref": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js"
         }
       ],
       "limitacoes": [
@@ -19078,6 +19098,18 @@
             {
               "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
               "cenario": "VOZ-CONFIRMACAO: apresentação assíncrona exige painel ainda visível ao confirmar"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "VOZ-CONFIRMACAO: resposta começada no prazo vale, mesmo que termine depois dele"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "VOZ-CONFIRMACAO: resposta atrasada não aprova o pedido seguinte da mesma via"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "VOZ-CONFIRMACAO: som contínuo na via não segura o prazo"
             }
           ]
         }

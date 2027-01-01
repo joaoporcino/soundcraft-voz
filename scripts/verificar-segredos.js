@@ -10,6 +10,7 @@ const SHA_ZERO = /^0+$/;
 const MODO_SUBMODULO = "160000";
 
 const NOME = "(?:api[_-]?key|secret|token|password|passwd|senha)(?:[_-]?(?:access[_-]?)?key)?";
+const VALOR = "(?=[\\w~+/=-]{0,256}[A-Za-z])(?=[\\w~+/=-]{0,256}\\d)[\\w~+/=-]{16,512}";
 
 export const REGRAS = [
   { id: "chave_privada", padrao: /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----/ },
@@ -19,7 +20,7 @@ export const REGRAS = [
   { id: "npm", padrao: /\bnpm_[A-Za-z0-9]{36}\b/ },
   { id: "slack", padrao: /\bxox[abprs]-[A-Za-z0-9-]{10,}/ },
   { id: "google", padrao: /\bAIza[0-9A-Za-z_-]{35}/ },
-  { id: "jwt", padrao: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/ },
+  { id: "jwt", padrao: /\beyJ[A-Za-z0-9_-]{10,2048}\.eyJ[A-Za-z0-9_-]{10,8192}\.[A-Za-z0-9_-]{10}/ },
   { id: "bearer", padrao: /\bBearer\s+(?=[^\s"'`]*\d)[A-Za-z0-9._~+/-]{20,}/i },
   { id: "url_com_senha", padrao: /\b[a-z][a-z0-9+.-]{1,20}:\/\/[^\s/:@"'`<>${}]+:[^\s/@"'`<>${}]{6,}@/i },
   {
@@ -28,8 +29,8 @@ export const REGRAS = [
   },
   {
     id: "atribuicao_sem_aspas",
-    padrao: new RegExp("(?:" + NOME + "=|^\\s*(?:- )?[\\w-]*" + NOME + ":\\s+)"
-      + "(?=[\\w~+/=-]*[A-Za-z])(?=[\\w~+/=-]*\\d)[\\w~+/=-]{16,}(?=\\s|$)", "i"),
+    // Os limites evitam tempo quadrático em linhas muito longas.
+    padrao: new RegExp("(?:" + NOME + "=" + VALOR + "(?=[\\s;,]|$)|^\\s{0,64}(?:- )?[\\w-]{0,64}" + NOME + ":\\s{1,16}" + VALOR + "(?=\\s|$))", "i"),
   },
 ];
 
@@ -93,6 +94,15 @@ export function verificarSegredos(raiz = process.cwd(), { ler = readFileSync, pu
   return achados;
 }
 
+/** Num envio por URL o Git informa a URL no lugar do nome. O remoto configurado com ela diz o que já foi publicado. */
+function nomeDoRemoto(raiz, remoto) {
+  if (!remoto) return undefined;
+  const linhas = executarGit(raiz, ["config", "--get-regexp", "^(remote\\..*\\.(url|pushurl)|core\\.repositoryformatversion)$"],
+    "Não foi possível ler os remotos.", { encoding: "utf8" }).split(/\r?\n/);
+  const achado = linhas.map((linha) => /^remote\.(.+)\.(?:url|pushurl) (.+)$/.exec(linha)).find((m) => m && (m[1] === remoto || m[2] === remoto));
+  return achado?.[1];
+}
+
 /** Versões de arquivo introduzidas pelos commits que o remoto ainda não tem, inclusive as já apagadas. */
 function versoesDoEnvio(raiz, entrada, remoto) {
   const pontas = new Set();
@@ -108,17 +118,23 @@ function versoesDoEnvio(raiz, entrada, remoto) {
   }
   if (!pontas.size) return new Map();
   const falha = "Não foi possível ler os commits do envio.";
+  const tipos = executarGit(raiz, ["cat-file", "--batch-check=%(objecttype)"], falha, {
+    encoding: "utf8", input: [...pontas].map((ponta) => ponta + "^{commit}\n").join(""),
+  });
+  if (tipos.trim().split("\n").some((tipo) => tipo !== "commit")) throw new ErroNaVarredura("Uma referência do envio não aponta para um commit.");
   // A ponta do remoto pode faltar neste clone. Sem ela, a varredura cobre mais commits.
   const presentes = conhecidas.size ? executarGit(raiz, ["cat-file", "--batch-check=%(objectname) %(objecttype)"], falha, {
     encoding: "utf8", input: [...conhecidas].join("\n") + "\n",
   }).split("\n").filter((linha) => /^\S+ (?:commit|tag)$/.test(linha)).map((linha) => linha.split(" ")[0]) : [];
-  const campos = executarGit(raiz, ["log", "--raw", "-z", "-m", "--root", "--no-renames", "--no-abbrev", "--diff-filter=d",
-    "--format=", ...pontas, "--not", ...presentes, ...(remoto ? [`--remotes=${remoto}`] : []), "--"], falha,
+  const nome = nomeDoRemoto(raiz, remoto);
+  const campos = executarGit(raiz, ["log", "--raw", "-z", "--diff-merges=separate", "--root", "--no-renames", "--no-abbrev", "--diff-filter=d",
+    "--format=", ...pontas, "--not", ...presentes, ...(nome ? [`--remotes=${nome}`] : []), "--"], falha,
   { encoding: "utf8" }).split("\0");
   const versoes = new Map();
   for (let i = 0; i < campos.length; i += 1) {
     const meta = campos[i].trim();
     if (!meta.startsWith(":")) continue;
+    if (meta.startsWith("::")) throw new ErroNaVarredura(falha);
     const [, modo, , objeto] = meta.split(" ");
     const arquivo = campos[i += 1];
     if (modo !== MODO_SUBMODULO) versoes.set(`${objeto}\0${arquivo}`, { objeto, arquivo });
