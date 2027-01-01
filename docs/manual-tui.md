@@ -38,6 +38,8 @@ A linha de baixo mostra as teclas da tela aberta.
 
 Para usar a voz, escolha **Iniciar escuta**: abre o [painel de escuta](#painel-de-escuta), que só começa a ouvir quando você confirma lá.
 
+Na primeira vez, escolha **Primeiro uso**, no fim do menu: ele mostra [o que já está pronto e o que falta](#preparar-a-voz-pela-primeira-vez).
+
 A tela também mostra a situação do cadastro, do evento atual, da voz, do patch e da mesa: se falta o endereço, se é a mesa simulada ou qual é o endereço cadastrado. O terminal não testa a conexão ali.
 
 ## O que há em cada área
@@ -59,12 +61,16 @@ Remover uma pessoa ou um equipamento apenas o inativa. Na lista, `i` mostra os i
 
 ## Preparar a voz pela primeira vez
 
-O `instalar.cmd` conduz boa parte destes passos. Pelo terminal:
+O `instalar.cmd` conduz boa parte destes passos. Pelo terminal, abra **Primeiro uso** na tela inicial. Ele lista os passos na ordem, diz `pronto`, `falta` ou `não verificado` e, com Enter, abre a tela de cada um. Ao voltar com Esc, ele confere de novo; `r` confere na hora.
+
+`pronto` quer dizer que o cadastro está preenchido. A mesa e o microfone só são testados quando a escuta começa.
+
+Os passos, se preferir ir direto às áreas:
 
 1. **Equipamentos e conexões:** cadastre a mesa e o endereço dela na rede.
 2. **Pessoas:** cadastre quem vai falar.
 3. **Áudio e voz:** escolha a pessoa e defina o microfone: dispositivo, via e canal da mesa.
-4. **Perfis e acessos:** dê ao papel da pessoa as permissões que ela precisa.
+4. **Perfis e acessos:** em **Perfis das pessoas**, dê um perfil a quem vai falar; em **Concessões do perfil**, confira o que ele permite. Num evento escolhido, vale o perfil da participação.
 5. **Configurações da instalação:** preencha o serviço de voz e guarde a chave do Jev.
 6. Confira o microfone, sem enviar nada ao Jev, com `npm run soundcraft -- voz testar`.
 

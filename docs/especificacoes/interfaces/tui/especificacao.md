@@ -208,8 +208,29 @@ Fontes indicadas no contrato (não relidas nesta revisão): [DWP, Add another th
 - **Patch da mesa:** linha com o resultado da [conferência do patch salvo](../../dominio/mesa/roteamento-mesa.md#conferência-do-patch-salvo), atualizada enquanto a tela está aberta: `conferindo…`; `OK: conferido`; `AVISO: diferente da mesa (N rotas)`; `AVISO: conferido em parte (N destinos)`; `AVISO: nenhum patch salvo`; `AVISO: não conferido` com o motivo. Em `divergente` e `sem_patch_salvo`, `p` abre a revisão, com a mesma lista e as mesmas teclas do [passo de patch do instalador](../instalador.md). A voz não depende desse resultado.
 - **Estados dos cadastros:** `consultando…`; `OK: disponível`, quando a consulta respondeu; `ERRO: indisponível` com o motivo; `AVISO: desconhecido` quando a consulta é negada ou falha. Nada aparece como conectado.
 - **Áreas:** Pessoas, Equipamentos e conexões, Equipes e eventos, Perfis e acessos, Instalação, Áudio e voz, Mesa, Configurações da instalação. A área Mesa exige ao menos uma operação de mesa no catálogo. As que não têm tela aparecem como `(indisponível)`, e Enter explica o motivo sem sair do início.
+- **Primeiro uso:** item do menu, junto de `Sair`, que abre o [passo a passo](#primeiro-uso). Quando as consultas do início já mostram que falta pessoa, endereço da mesa ou campo do serviço de voz, o rótulo é `Primeiro uso: há passos por fazer`.
 - **Autorização:** a tela não concede acesso; a fachada e a operação decidem.
 - **Fora:** atualização periódica, estado da mesa além da conferência do patch, estado dos serviços, login. A tela não se atualiza sozinha na troca de evento pelo relógio: a origem é a do momento da consulta.
+
+### Primeiro uso
+
+Lista, na ordem, o que a voz precisa, com a situação de cada passo. Enter abre a tela que resolve o passo; ao voltar, a lista consulta de novo. A tela só lê cadastros e a lista de dispositivos: não grava, não conecta à mesa nem abre microfone.
+
+| Passo | `pronto` quando | Enter abre |
+| --- | --- | --- |
+| Mesa e endereço | há uma só mesa com endereço; a deste computador diz que serve ao ensaio | Equipamentos, sem mesa cadastrada; Configurações, nos outros casos |
+| Pessoas | há pessoa ativa | Pessoas |
+| Microfones | a [conferência da escuta](#painel-da-escuta) acha um microfone disponível | Áudio e voz |
+| Permissões | alguém com microfone (ou, sem microfone definido, alguma pessoa ativa) tem perfil habitual com regra, ou há entrada administrativa; o texto diz quantas pessoas | Perfis das pessoas; Perfis e acessos, quando o perfil existe e não tem regra |
+| Serviço de voz | não falta nem está inválido nenhum campo para escutar | Serviço de voz |
+| Chave do Jev | a chave está guardada | Chave do Jev; com ela guardada, Configurações |
+| Evento | nunca é obrigatório: `opcional` no evento padrão | Evento atual |
+| Experimentar | não tem situação própria: fica por último | Painel de escuta |
+
+- **Situações:** `pronto`, `falta`, `opcional`, `consultando…` e `não verificado`, quando a consulta falta, é negada, falha ou não conseguiu listar os dispositivos. O que não foi lido não aparece como pronto nem como falta.
+- **Contagem:** o topo diz quantos dos seis passos obrigatórios estão prontos. Com os seis, diz que já dá para experimentar.
+- **Foco:** terminada a consulta, vai ao primeiro passo que falta, se a pessoa ainda não moveu. Na volta, fica no passo aberto.
+- **Limite:** `pronto` é o cadastro preenchido, não a prova de que o pedido de cada pessoa será aceito. Num evento escolhido vale o perfil da participação, que este passo não confere.
 
 ## TUI-02 Pessoas
 

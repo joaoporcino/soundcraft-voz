@@ -31,7 +31,7 @@ export function situacaoDaMesa(conexoes) {
   return simulada ? aviso(`simulada, neste computador (${endereco})`) : { texto: `endereço ${endereco} (não testado)` };
 }
 
-function faltasDaMesa(conexoes) {
+export function faltasDaMesa(conexoes) {
   const comEndereco = conexoes.filter(({ conexao }) => conexao);
   if (!conexoes.length) return ["Nenhuma mesa cadastrada."];
   if (!comEndereco.length) return ["Falta o endereço da mesa."];
