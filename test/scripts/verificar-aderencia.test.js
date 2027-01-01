@@ -140,6 +140,23 @@ test("cenário pulado e código sem vínculo geram pendências", async (t) => {
   }]);
 });
 
+test("seleção local ignora mudança do estado alheia ao critério e explica a evidência insuficiente", async (t) => {
+  const f = fixture(t);
+  f.escrever(ESTADO, JSON.stringify({ entregas: [{ ...f.entrega, titulo: "Texto novo" }] }));
+  assert.deepEqual((await verificar({ raiz: f.raiz })).criterios, []);
+
+  const criterio = f.entrega.rastreabilidade[0];
+  f.escrever(ESTADO, JSON.stringify({ entregas: [{
+    ...f.entrega, rastreabilidade: [{ ...criterio, secao: "docs/contrato.md#secao-renomeada" }],
+  }] }));
+  const rel = await verificar({ raiz: f.raiz });
+  assert.equal(rel.criterios[0].estado, "evidencia_insuficiente");
+  assert.equal(rel.criterios[0].testes[0].estado, "passou");
+  assert.deepEqual(rel.criterios[0].motivos, [
+    "seção não encontrada: docs/contrato.md#secao-renomeada. Corrija a âncora em rastreabilidade[].secao",
+  ]);
+});
+
 test("falha do simulador é consultiva e não altera o resultado local", async (t) => {
   const f = fixture(t);
   f.escrever("src/fachada.js", `${COMPARTILHADO}// ajuste interno\n`);

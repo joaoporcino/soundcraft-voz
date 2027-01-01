@@ -75,6 +75,16 @@ function estadoDoCriterio(raiz, trecho, codigo, testes) {
   return testes.some(({ estado }) => estado === DELEGADO_PYTHON) ? DELEGADO_PYTHON : "verificado";
 }
 
+function motivosDoCriterio(raiz, { secao: referencia, codigo }, trecho, testes) {
+  return [
+    ...(trecho === null ? [`seção não encontrada: ${referencia}. Corrija a âncora em rastreabilidade[].secao`] : []),
+    ...codigo.filter((arquivo) => !arquivoDoProjeto(raiz, arquivo))
+      .map((arquivo) => `código não encontrado: ${arquivo}. Corrija o caminho em rastreabilidade[].codigo`),
+    ...testes.filter(({ estado }) => estado !== "passou" && estado !== DELEGADO_PYTHON).map(({ arquivo, cenario, estado }) =>
+      `cenário ${estado}: ${arquivo}: ${cenario}` + (estado === "ausente" ? ". Confira o nome exato e se o teste está ativo" : "")),
+  ];
+}
+
 async function revisar({ criterio, trecho, raiz, sha, porta }) {
   if (criterio.estado !== "verificado") return { revisao_jev: "evidencia_insuficiente" };
   try {
@@ -198,6 +208,7 @@ export async function verificar({
   const verificados = [];
   const criterios = [];
   const semRastro = [];
+  const definicoesAlteradas = new Set(inventario.mudancas.criterios.map(({ entrega, id }) => entrega + "/" + id));
   for (const entrega of entregas) {
     if (entrega.rastreabilidade === undefined) continue;
     const vinculado = new Set(entrega.rastreabilidade.flatMap((c) => c.codigo));
@@ -208,7 +219,7 @@ export async function verificar({
       const arquivoSecao = item.secao.split("#")[0];
       const selecionado = selecao?.selecionados.has(entrega.id + "/" + item.id);
       if (impacto && !selecionado) continue;
-      if (!selecao && ![ESTADO, arquivoSecao, ...item.codigo, ...item.testes.map((t) => t.arquivo)].some((p) => alterados.has(p))) continue;
+      if (!selecao && !definicoesAlteradas.has(entrega.id + "/" + item.id) && ![arquivoSecao, ...item.codigo, ...item.testes.map((t) => t.arquivo)].some((p) => alterados.has(p))) continue;
       if (selecionado) medicao.impacto.referencias += item.testes.length;
       verificados.push({ entrega, item, selecionado, trecho: secao(raiz, item.secao) });
     }
@@ -232,6 +243,7 @@ export async function verificar({
       entrega: entrega.id, id: item.id, secao: item.secao, codigo: item.codigo, testes,
       estado: estadoDoCriterio(raiz, trecho, item.codigo, testes),
     };
+    if (criterio.estado === "evidencia_insuficiente") criterio.motivos = motivosDoCriterio(raiz, item, trecho, testes);
     if (selecao && !selecionado && criterio.estado === "evidencia_insuficiente") {
       medicao.impacto.falhas_omitidas.push({ entrega: entrega.id, id: item.id });
     }
@@ -343,10 +355,11 @@ export async function principal(args = process.argv.slice(2)) {
     }
     for (const c of relatorio.criterios) {
       console.log(`${c.entrega}/${c.id}: ${c.estado}${c.revisao_jev ? `; Jev: ${c.revisao_jev}` : ""}`);
+      for (const motivo of c.motivos ?? []) console.log(`  Motivo: ${motivo}`);
       if (c.evidencia_jev) console.log(`  Evidência Jev: ${c.evidencia_jev.arquivo} (${c.evidencia_jev.tipo})`);
       for (const t of c.testes) console.log(`  ${t.arquivo}: ${t.cenario}: ${t.estado}`);
     }
-    for (const item of relatorio.sem_rastro) console.log(`${item.entrega}: sem rastro: ${item.arquivo}`);
+    for (const item of relatorio.sem_rastro) console.log(`${item.entrega}: sem rastro: ${item.arquivo}. Inclua o arquivo em rastreabilidade[].codigo de um critério da entrega`);
     const { arquivos, lacunas, mudancas } = relatorio.inventario;
     console.log(`Inventário: ${arquivos.length} arquivos, ${lacunas.length} lacunas, ${mudancas.arquivos.length} arquivos e ${mudancas.criterios.length} critérios com mudanças`);
     for (const item of lacunas) {

@@ -48,7 +48,7 @@ O [CI](.github/workflows/ci.yml) roda os fluxos Node e Python em Linux e Windows
 
 ### Hooks opcionais
 
-Confira antes se já existe um hook com `git config --show-origin --get core.hooksPath`. Para ativar os do projeto neste clone, rode `git config --local core.hooksPath .githooks`. Para desfazer, `git config --local --unset core.hooksPath`. O pre-commit roda a verificação rápida e o pre-push, a qualidade Node.
+Confira antes se já existe um hook com `git config --show-origin --get core.hooksPath`. Para ativar os do projeto neste clone, rode `git config --local core.hooksPath .githooks`. Para desfazer, `git config --local --unset core.hooksPath`. O pre-commit roda a verificação rápida. O pre-push procura segredos nos commits que vão sair, em poucos segundos, e bloqueia o envio se achar algum.
 
 ### Sistema anterior
 
