@@ -9,6 +9,7 @@ import { consultarEventoAtual, eventoEmUso } from "../aplicacao/casos-de-uso/eve
 import { escutarPalavraDeAviso, lerOrigens, rotearPedidoPorTipo } from "../aplicacao/casos-de-uso/voz/index.js";
 import { ENDPOINT, MODELO } from "./escolha-comando-jev.js";
 import { criarDetectorDeFala, FILTROS_DETECTOR_FALA, LIMIAR_AUTOMATICO } from "../dominio/voz/detector-de-fala.js";
+import { temposDoPedido } from "../dominio/voz/limites-do-pedido.js";
 import { FIM_PADRAO } from "../dominio/voz/palavra-de-aviso.js";
 import { mesmoDispositivo } from "../dominio/voz/vinculo-entrada-computador.js";
 import { criarBackendArquivosWav, lerPcmWav } from "../integracoes/captura-arquivos-wav.js";
@@ -233,7 +234,7 @@ export async function simularResidenteVoz({
   const backend = criarBackendArquivosWav({ dispositivos, intervaloMs });
   return rodarResidente({
     arquivo, mesaId, cadastro, prazoMs, maximoNaFila, esperaMaximaMs, sinal, banco, registro, aoEvento,
-    criarSessao, fetchImpl, credencial, backend, configuracao: { python, modelo, passo, ...limitesDeVozDoAmbiente(ambiente) },
+    criarSessao, fetchImpl, credencial, backend, configuracao: { python, modelo, passo, ...limitesDeVozDoAmbiente(ambiente), limites: banco.servicoVoz?.consultar().limites ?? {} },
     origem: "simulacao", encerramento,
   });
 }
@@ -344,7 +345,7 @@ export async function testarMicrofones({ sinal, encerramento, gravar, gravarMinu
     if (carga.estado !== "pronto") return carga;
     const backend = criarBackend({ python: ambiente.SOUNDCRAFT_PYTHON_CAPTURA?.trim() || python, asio: true });
     residente = escutarPalavraDeAviso(
-      { autorizarLocal: true, maximoNaFila: 8, encerramento, origem: "cli" },
+      { autorizarLocal: true, maximoNaFila: 8, encerramento, origem: "cli", ...temposDoPedido(configuracao.limites) },
       {
         vinculos: { consultar: () => lerOrigens(banco, () => eventoEmUso(banco)) },
         ...portasDeCaptura(backend, limiarDbfs, filtroDetector),
@@ -390,8 +391,12 @@ async function rodarResidente({
   arquivo, mesaId, cadastro, prazoMs, maximoNaFila, esperaMaximaMs, sinal, banco, registro, aoEvento, apresentarConfirmacao, perguntarAlvo,
   criarSessao, fetchImpl, credencial, configuracao, backend, criarBackend, origem, ensaio = false, montarPortas, limiarDbfs, perfilAudio, filtroDetector,
 }) {
-  const { python, pythonCaptura, modelo, passo } = configuracao;
-  const mesa = await criarLacoVozMesa({ arquivo, mesa: mesaId, banco, limites: configuracao, passo, montarPortas });
+  const { python, pythonCaptura, modelo, passo, limites } = configuracao;
+  const mesa = await criarLacoVozMesa({
+    arquivo, mesa: mesaId, banco, limites: configuracao, passo, montarPortas,
+    // Só a mesa simulada aceita ajuste sem limite de nível definido.
+    limitesNivel: { limites, exigido: origem === "cli" && !ensaio },
+  });
   if (mesa.falha) return mesa.falha;
   if (ensaio && !await aceitaConexao(mesa.endereco)) {
     await mesa.encerrar();
@@ -430,7 +435,8 @@ async function rodarResidente({
     const real = origem === "cli";
     backend ??= criarBackend({ python: pythonCaptura || python, asio: true });
     residente = escutarPalavraDeAviso(
-      { autorizarLocal: true, autorizarJev: true, maximoNaFila, esperaMaximaMs, origem: ensaio ? "simulacao" : origem, encerramento, guardarResultado },
+      { autorizarLocal: true, autorizarJev: true, maximoNaFila, esperaMaximaMs, origem: ensaio ? "simulacao" : origem, encerramento, guardarResultado,
+        ...temposDoPedido(limites) },
       {
         aoEtapa, gravador, memoriaMb: memoria.mb,
         vinculos: { consultar: () => lerOrigens(banco, () => eventoEmUso(banco)) },
@@ -470,9 +476,9 @@ async function rodarResidente({
           posicao, operacao, parametros }) =>
           aoEvento?.({ tipo, pessoa, via, microfone, estado, motivo, palavra, registro: falha,
             ...(tipo === "confirmacao_solicitada" && { posicao, operacao, parametros }),
-            ...(acoes && { acoes: acoes.map(({ posicao, operacao, operacao_id, resultado, estado: situacao, motivo: razao, consulta }) => ({
+            ...(acoes && { acoes: acoes.map(({ posicao, operacao, operacao_id, resultado, estado: situacao, motivo: razao, maximo, consulta }) => ({
               posicao, ...(operacao && { operacao }), ...(operacao_id && { operacao_id }),
-              ...(resultado && { resultado }), ...(situacao && { estado: situacao }), ...(razao && { motivo: razao }),
+              ...(resultado && { resultado }), ...(situacao && { estado: situacao }), ...(razao && { motivo: razao }), ...(maximo !== undefined && { maximo }),
               ...(consulta && { consulta }),
             })) }), ...(pendentes && { pendentes: pendentes.map(({ posicao, operacao, operacao_id, motivo }) => ({
               posicao, ...(operacao && { operacao }), ...(operacao_id && { operacao_id }), ...(motivo && { motivo }),

@@ -16,11 +16,11 @@ test("o ambiente prevalece por campo e a presença do Jev não lê a chave", () 
   };
   assert.deepEqual(configuracaoEfetivaServicoVoz({ servico, ambiente }), {
     python: "python-local", modelo: "modelo-local", confiancaMinima: 0,
-    limiaresNoul: { sim: 0.8, nao: 0.1 }, passo: 3, credencialJev: "presente",
+    limiaresNoul: { sim: 0.8, nao: 0.1 }, passo: 3, limites: {}, credencialJev: "presente",
   });
   assert.deepEqual(configuracaoEfetivaServicoVoz({ servico, ambiente: { SOUNDCRAFT_PYTHON: "" } }), {
     python: undefined, modelo: "modelo-salvo", confiancaMinima: 0.5,
-    limiaresNoul: { sim: 0.9, nao: 0.4 }, passo: 3, credencialJev: "ausente",
+    limiaresNoul: { sim: 0.9, nao: 0.4 }, passo: 3, limites: {}, credencialJev: "ausente",
   });
   assert.equal(configuracaoEfetivaServicoVoz({ servico: servicoVozVazio(), ambiente: {} }).passo, undefined);
 });

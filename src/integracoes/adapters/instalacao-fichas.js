@@ -16,6 +16,14 @@ export const fichasInstalacao = [
     teste: "provedor",
   },
   {
+    id: "limites-da-voz", tipo: "limites", nome: "Limites da voz",
+    operacao: "instalacao_servico_voz_definir",
+    campos: ["nivel-master", "passo-master", "nivel-auxiliares", "passo-auxiliares", "excecoes-auxiliares",
+      "atraso-maximo-s", "duracao-maxima-s", "silencio-maximo-s"],
+    segredos: [], requisitos: { bibliotecas: [], arquivos: [] },
+    teste: "limites",
+  },
+  {
     id: "parakeet-local", tipo: "transcricao", nome: "Parakeet local",
     operacao: "instalacao_servico_voz_definir", campos: ["python", "modelo"], segredos: [],
     requisitos: {

@@ -5,13 +5,13 @@ import { ContextoOperacoes } from "./contexto.js";
 import { ContextoTema, criarTema } from "./tema.js";
 import { FormularioOperacao } from "./formulario.js";
 import { CredencialJev } from "./instalacao.js";
-import { situacaoCredencialJev, valoresServico, valorInicial } from "./audio-voz.js";
+import { iniciaisLimites, ORIENTACAO_LIMITES, situacaoCredencialJev, valoresServico, valorInicial } from "./audio-voz.js";
 import { ROTULOS_SERVICO } from "./escuta-texto.js";
 import { limpar } from "./desfechos.js";
 
 const ROTULOS = {
   programas: "Programas", node: "Bibliotecas do Node", python: "Bibliotecas do Python",
-  modelo: "Modelo de transcrição", mesa: "Conexão da mesa", patch: "Patch da mesa", provedor: "Provedor", microfones: "Microfones",
+  modelo: "Modelo de transcrição", mesa: "Conexão da mesa", patch: "Patch da mesa", provedor: "Provedor", limites: "Limites da voz", microfones: "Microfones",
 };
 
 export function RevisarPatch({ proposta, cancelar, concluir }) {
@@ -35,15 +35,16 @@ export function RevisarPatch({ proposta, cancelar, concluir }) {
 }
 
 function Formulario({ ficha, servico, mesa, cancelar, concluir }) {
+  const limites = ficha.tipo === "limites";
   const valores = mesa ? { endereco: mesa.conexao?.endereco } : valoresServico(servico);
-  const iniciais = Object.fromEntries(ficha.campos.map((nome) => [nome, valorInicial(valores[nome])]));
+  const iniciais = limites ? iniciaisLimites(servico) : Object.fromEntries(ficha.campos.map((nome) => [nome, valorInicial(valores[nome])]));
   const fixos = mesa
     ? { mesa: mesa.mesa, adapter: ficha.id, revisao: mesa.conexao?.revisao ?? 0 }
     : { revisao: servico.revisao };
   return h(FormularioOperacao, {
-    ativo: true, titulo: mesa ? "CONEXÃO DA MESA" : "LIMITES DO JEV", id: ficha.operacao,
+    ativo: true, titulo: mesa ? "CONEXÃO DA MESA" : limites ? "LIMITES DA VOZ" : "LIMITES DO JEV", id: ficha.operacao,
     fixos, fixosOcultos: ["adapter", "revisao"], iniciais, somente: ficha.campos, rotulos: ROTULOS_SERVICO,
-    orientacao: mesa ? "Salvar também testa a leitura da mesa." : "Use ponto nas frações. Sim deve superar não.",
+    orientacao: mesa ? "Salvar também testa a leitura da mesa." : limites ? ORIENTACAO_LIMITES : "Use ponto nas frações. Sim deve superar não.",
     cancelar, concluir,
   });
 }
@@ -143,7 +144,7 @@ function Passos({ porta, instalador: { fichas, passos }, comando }) {
       }
       return;
     }
-    if (credencial || (provedor && servico && atual.estado === "falta")
+    if (credencial || (["provedor", "limites"].includes(atual.chave) && servico && atual.estado === "falta")
       || (atual.chave === "mesa" && mesa && !mesa.conexao)) return setFormulario(true);
     if (atual.chave === "mesa") return atualizar("mesa", mesa?.conexao);
     if (atual.chave === "patch" && atual.proposta) return setRevisaoPatch(true);
@@ -197,7 +198,7 @@ function Passos({ porta, instalador: { fichas, passos }, comando }) {
   }
   if (formulario) {
     return h(Formulario, {
-      ficha, servico, mesa: provedor ? undefined : mesa, cancelar: () => setFormulario(false),
+      ficha, servico, mesa: atual.chave === "mesa" ? mesa : undefined, cancelar: () => setFormulario(false),
       concluir: (resposta) => atualizar(atual.chave, resposta.conexao),
     });
   }

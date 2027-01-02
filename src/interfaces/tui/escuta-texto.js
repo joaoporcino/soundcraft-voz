@@ -26,6 +26,10 @@ export const MOTIVOS = Object.freeze({
   dependencia_nao_concluida: "depende de uma ação que não foi concluída", nada_concedido: "nada foi liberado para esta pessoa",
   retorno_nao_vinculado: "a pessoa não tem retorno cadastrado", consulta_nao_autorizada: "a pessoa não pode consultar isso",
   conexao_indisponivel: "sem conexão com a mesa", conexao_alterada: "a conexão da mesa mudou; reinicie a escuta",
+  nivel_acima_do_maximo: "passa do nível máximo", passo_acima_do_limite: "a mudança é maior que a permitida",
+  passo_nao_confirmado: "a mudança grande não foi confirmada",
+  limites_de_nivel_ausentes: "falta definir os limites da voz nas configurações",
+  pedido_atrasado: "demorou demais depois da fala; diga de novo",
 });
 
 export const DESCARTES = Object.freeze({
@@ -36,6 +40,8 @@ export const DESCARTES = Object.freeze({
   trecho_longo: "fala longa demais",
   falha_transcricao: "a transcrição falhou",
   pedido_incompleto: "não entendi uma parte do pedido; diga de novo",
+  pedido_longo: "o pedido passou da duração máxima; diga de novo",
+  pedido_sem_fim: "a palavra de fim não veio a tempo; diga de novo",
   fila_cheia: "há falas demais na fila",
   espera_excedida: "demorou demais na fila",
   sem_pessoa: "o microfone está sem pessoa",
@@ -58,6 +64,10 @@ export const DUVIDAS = Object.freeze({
 export const ROTULOS_SERVICO = Object.freeze({
   python: "Python", modelo: "Modelo", "confianca-minima": "Confiança mínima",
   "limiar-sim": "Limiar de sim", "limiar-nao": "Limiar de não", passo: "Passo (pontos)",
+  "nivel-master": "Master: nível máximo", "passo-master": "Master: mudança sem confirmar",
+  "nivel-auxiliares": "Auxiliares: nível máximo", "passo-auxiliares": "Auxiliares: mudança sem confirmar",
+  "excecoes-auxiliares": "Auxiliares com limite próprio", "atraso-maximo-s": "Descartar pedido após (s)",
+  "duracao-maxima-s": "Duração máxima do pedido (s)", "silencio-maximo-s": "Silêncio que cancela (s)",
 });
 export const nomeDoCampo = (nome) => (nome === "credencialJev" ? "Chave do Jev"
   : ROTULOS_SERVICO[nome.replace(/[A-Z]/g, (letra) => "-" + letra.toLowerCase())] ?? nome);
@@ -129,7 +139,7 @@ function linhasDoDesfecho(evento, { quem, operacao }) {
   const de = quem(pessoa) ? ` de ${quem(pessoa)}` : "";
   const duvida = estado === "duvida" && Object.hasOwn(DUVIDAS, motivo ?? "");
   const porque = duvida || !motivo ? "" : ` (${emPalavras(MOTIVOS, motivo)})`;
-  const comMotivo = (acao, texto) => `  ${acao.posicao}. ${operacao(acao)}: ${texto}${acao.motivo ? ` (${emPalavras(MOTIVOS, acao.motivo)})` : ""}`;
+  const comMotivo = (acao, texto) => `  ${acao.posicao}. ${operacao(acao)}: ${texto}${acao.motivo ? ` (${emPalavras(MOTIVOS, acao.motivo)}${acao.maximo === undefined ? "" : `: ${acao.maximo} pontos`})` : ""}`;
   return [
     `Resultado do pedido${de}: ${emPalavras(RESULTADOS, estado)}${porque}.`,
     ...(duvida ? [`  ${DUVIDAS[motivo]}`] : []),

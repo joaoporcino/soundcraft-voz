@@ -42,6 +42,17 @@ test("com --laco, nível, mute e filtro chegam à mesa simulada pelo catálogo c
   assert.equal((await c.escritas()).length, 3);
 });
 
+test("LIMITES-VOZ: com --laco, o máximo e o passo gravados valem e nada chega à mesa", async (t) => {
+  const c = await preparar(t);
+  for (const [revisao, limites, motivo] of [[0, { nivelAuxiliares: 52 }, "nivel_acima_do_maximo"],
+    [1, { nivelAuxiliares: 90, passoAuxiliares: 3 }, "passo_acima_do_limite"]]) {
+    c.banco.servicoVoz.definir({ revisao, ...limites });
+    const { codigo, resultado } = await c.falar("aumenta cinco no violão no meu retorno", [...AUMENTAR, ...FIM]);
+    assert.deepEqual([codigo, resultado.acoes[0].estado, resultado.acoes[0].motivo], [1, "negado", motivo]);
+  }
+  assert.deepEqual(await c.escritas(), []);
+});
+
 test("sem --laco o teste de voz mantém o catálogo do piloto e não escreve na mesa", async (t) => {
   const c = await preparar(t);
   const antes = await c.falar("mais violão no meu retorno", [{

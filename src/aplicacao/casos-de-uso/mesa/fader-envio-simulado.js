@@ -11,7 +11,7 @@ function alvoValido(alvo) {
 }
 
 // Acesso e mesa chegam por portas injetadas. Consumidores: o executor de operações e o ajuste do retorno simulado.
-export async function executarFaderEnvioSimulado({ ator, alvo, nivel, sinal, acesso, mesa } = {}) {
+export async function executarFaderEnvioSimulado({ ator, alvo, nivel, sinal, acesso, mesa, conferirLimite } = {}) {
   const relativo = nivel?.variacao !== undefined;
   if (!atorDeAcessoValido(ator) || !alvoValido(alvo) || nivel === null || typeof nivel !== "object"
     || Array.isArray(nivel) || !Number.isFinite(relativo ? nivel.variacao : nivel.valor) || !texto(nivel.unidade)) {
@@ -72,6 +72,11 @@ export async function executarFaderEnvioSimulado({ ator, alvo, nivel, sinal, ace
     return { estado: "invalido" };
   }
   if (cancelado()) return { estado: "cancelado" };
+  // A confirmação pode demorar: a concessão é relida depois dela, e a revisão da mesa recusa o nível que mudou.
+  let recusa;
+  try { recusa = await conferirLimite?.({ anterior: observacao.nivel, valor: intencao.nivel.valor }); } catch { return { estado: "negado" }; }
+  if (cancelado()) return { estado: "cancelado" };
+  if (recusa) return { estado: "negado", ...recusa };
   if (!await concedido()) return { estado: "negado" };
   if (cancelado()) return { estado: "cancelado" };
 

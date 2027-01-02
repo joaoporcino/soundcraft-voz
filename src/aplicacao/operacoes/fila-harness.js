@@ -41,7 +41,7 @@ function respostaDaFila(operacao, resultado) {
  * Os processamentos de canal só são registrados quando a porta deles é entregue, e os controles de canal,
  * envio, efeito e grupo de mute quando ela também os lê.
  */
-export function criarComposicaoFilaHarness({ operacoesMesa, revalidarContexto, processamentos, continuarNegados = false } = {}) {
+export function criarComposicaoFilaHarness({ operacoesMesa, revalidarContexto, processamentos, continuarNegados = false, limitesNivel, confirmar } = {}) {
   if (typeof revalidarContexto !== 'function') throw new TypeError('revalidarContexto deve ser função');
   const controles = typeof processamentos?.observarControles === 'function';
   const registros = criarCatalogoOperacoesMesa().filter(({ id, exposicao }) => exposicao.harness
@@ -69,6 +69,9 @@ export function criarComposicaoFilaHarness({ operacoesMesa, revalidarContexto, p
         fabricaAcesso: operacoesMesa?.fabricaAcesso,
         historicoAjustes: operacoesMesa?.historico,
         processamentos,
+        ...(limitesNivel && { limitesNivel: { ...limitesNivel, ...(confirmar && {
+          confirmar: (parametros) => confirmar({ posicao: acao.posicao, operacao: registro.id, parametros }),
+        }) } }),
         sinalAbortar: sinal,
       };
       const parametros = preparados.get(acao.posicao);

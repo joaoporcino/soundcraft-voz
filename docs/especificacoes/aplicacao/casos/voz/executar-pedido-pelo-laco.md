@@ -2,7 +2,7 @@
 nome: "Pedido de voz pelo laço do harness"
 resumo: "Interpretação da transcrição pelo laço, com contexto pela ACL, e execução do plano pelo executor, somente em simulação."
 status: "em_construcao"
-ultima_alteracao: "2026-12-30"
+ultima_alteracao: "2027-01-01"
 links_referencia: ["../../../harness-interpretacao.md", "../../piloto-voz-retorno.md", "../../executor-operacoes.md", "../../formato-caso-uso.md"]
 ---
 
@@ -66,7 +66,18 @@ Toda `duvida` traz o [motivo](../../../harness-interpretacao.md#motivo-da-dúvid
 - O desfazer vale por pessoa enquanto o mesmo laço existir.
 - O histórico registra estado e motivo do pedido. O resultado da execução informa os desfechos das ações tentadas; o plano e o resultado por ação ainda não são gravados no histórico de som.
 
-Passo máximo, teto e cota do piloto não são aplicados (PU-29). Por isso o caminho vale somente em simulação; a sessão de controle real é uma etapa posterior.
+### Limites de nível
+
+`ajustar_nivel` respeita os [limites da instalação](../../../dominio/voz/configuracao-servico-voz.md#limites-dos-pedidos). O destino “principal” usa os da master: é o nível do canal na mixagem principal, não o fader geral. O executor confere depois de ler o nível atual da mesa:
+
+- Nível acima do máximo recusa com `nivel_acima_do_maximo` e o valor em `maximo`, sem reduzir o pedido ao limite. Abaixar um canal que já está acima do máximo é aceito.
+- Mudança maior que o passo pede confirmação na via, com canal, destino, `de` e `para`, pelo mesmo [desafio do cadastro](escutar-palavra-de-aviso.md#fluxo). Sem confirmação, inclusive com o painel fechado, o motivo é `passo_nao_confirmado`. O `testar-voz --laco`, que não tem como perguntar, recusa com `passo_acima_do_limite`. Nível anterior desconhecido também pede confirmação.
+- Depois da confirmação, a concessão é relida, e a mesa que mudou no intervalo dá `conflito` sem escrita.
+- `desfazer_ajuste` não pede confirmação, mas não volta acima do máximo.
+- Na mesa real, saída sem nível ou passo definido recusa com `limites_de_nivel_ausentes`. No ensaio e na simulação, o limite ausente não restringe.
+- A recusa conta como `negado`: as outras ações independentes do pedido seguem.
+
+Os limites valem só para o nível do canal numa saída. Ficam de fora o mute, o ganho do canal, os processamentos, os níveis de efeitos e de matriz e a carga de snapshot ou cue, que também mudam o som final e dependem só da permissão própria de cada um. Os ajustes digitados na CLI ou na TUI também não. A cota de comandos por minuto e o fader geral das saídas e uma trava para ganho, matriz e snapshot continuam sem decisão (PU-29). A escuta da mesa real segue somente leitura.
 
 ## Casos de uso usados
 
@@ -82,6 +93,7 @@ Passo máximo, teto e cota do piloto não são aplicados (PU-29). Por isso o cam
 - Perda de confirmação para o plano com uma única emissão.
 - Cada processamento chega à mesa simulada com canal, campo e valor conferidos; perfil sem permissão, pedido vago ou fora da faixa não escrevem.
 - `LACO-CONTROLES`: cada ajuste de canal, envio, efeito e grupo de mute exposto chega à mesa simulada com alvo e valor ditos; frase de sentido duvidoso, plano diferente do dito, pessoa sem concessão e concessão retirada antes do efeito não escrevem; perda de confirmação não reenvia.
+- `LIMITE-DE-NIVEL`: cada saída recusa acima do próprio máximo sem escrever; a mudança grande só chega à mesa confirmada; concessão retirada, mesa alterada e limite ausente na mesa real não escrevem.
 - Sem o laço, o teste de voz e o `comissionar-voz` mantêm o catálogo da pessoa.
 - `VOZ-CANDIDATOS-DO-CADASTRO` para a simulação sem arquivo. Cada via ajusta o próprio retorno, a troca do fone vale no pedido seguinte e a falta de vínculo ou dois retornos próprios impedem a escrita. Uma fonte em dois canais não impede pedidos sobre outro canal, e o pedido sobre um deles chega ao destino e ao canal ditos. A mesa é selecionada antes da captura e o cadastro por voz usa a mesma identidade.
 - `LACO-OPCAO-CLI`: com `--laco`, o pedido chega à mesa simulada pelo catálogo comum; fora do loopback, sem limites ou junto de `--cadastro`, a recusa vem antes da captura e do provedor.

@@ -92,6 +92,7 @@ test("INSTALADOR-ENTRADA: cria perfil inicial só por confirmação e escolhe vi
   const c = abrir();
   await c.ir(/> Conexão da mesa\s+falta/);
   await c.ir(/> Provedor\s+falta/, "p");
+  await c.ir(/> Limites da voz\s+falta/, "p");
   await c.ir(/> Microfones\s+falta/, "p");
   await c.ir(/Nenhum papel cadastrado/, ENTER);
   assert.equal(banco.pessoas.consultarPapel("administrador"), undefined);
@@ -235,7 +236,8 @@ test("o assistente retoma, mostra o download, repete só por Enter e pula sem ef
   liberar();
   await c.ir(/> Conexão da mesa\s+falta/);
   await c.ir(/> Provedor\s+falta/, "p");
-  await c.ir(/> Microfones\s+falta/, "P");
+  await c.ir(/> Limites da voz\s+falta/, "P");
+  await c.ir(/> Microfones\s+falta/, "p");
   await c.ir(/Criar o comando/, "p");
   assert.equal(comando.existe(), false);
   assert.deepEqual(chamadas, ["modelo", "modelo"]);
@@ -244,7 +246,7 @@ test("o assistente retoma, mostra o download, repete só por Enter e pula sem ef
   const outra = abrir();
   await outra.ir(/> Conexão da mesa\s+falta/);
   assert.match(outra.tela(), /Modelo de transcrição\s+pronto/);
-  await outra.ir(/Nenhum papel cadastrado/, "p", "p", ENTER);
+  await outra.ir(/Nenhum papel cadastrado/, "p", "p", "p", ENTER);
   await outra.ir(/Criar o comando/, "p");
   assert.deepEqual(chamadas, ["modelo", "modelo", "microfones"]);
   assert.equal(comando.existe(), false);
@@ -270,10 +272,15 @@ test("o assistente salva a conexão e os limites pelos formulários sem expor a 
   assert.deepEqual([...cofre], [["jev", "segredo-ficticio"]]);
   await c.ir(/LIMITES DO JEV/, ENTER);
   assert.doesNotMatch(c.app.lastFrame(), /Máximo de ações/);
-  await c.ir(/> Microfones\s+falta[\s\S]*Enter: continuar/, "0.4", ENTER, "0.8", ENTER, "0.2", ENTER, "5", ENTER, ENTER);
+  await c.ir(/> Limites da voz\s+falta[\s\S]*Enter: continuar/, "0.4", ENTER, "0.8", ENTER, "0.2", ENTER, "5", ENTER, ENTER);
+  await c.ir(/LIMITES DA VOZ[\s\S]*Master: nível máximo +75[\s\S]*Auxiliares: nível máximo +70/, ENTER);
+  assert.equal(banco.servicoVoz.consultar().limites, undefined);
+  await c.ir(/> Microfones\s+falta[\s\S]*Enter: continuar/, "\x7f", "\x7f", "80", ENTER, ...Array(8).fill(ENTER));
   assert.deepEqual(banco.servicoVoz.consultar(), {
-    revisao: 2, transcricao: { adapter: "parakeet-local", python: "python-local", modelo: "modelo-local" },
+    revisao: 3, transcricao: { adapter: "parakeet-local", python: "python-local", modelo: "modelo-local" },
     interpretacao: { adapter: "jev", confiancaMinima: 0.4, limiarSim: 0.8, limiarNao: 0.2, passo: 5 },
+    limites: { nivelMaster: 80, passoMaster: 5, nivelAuxiliares: 70, passoAuxiliares: 10,
+      atrasoMaximoS: 15, duracaoMaximaS: 120, silencioMaximoS: 20 },
   });
   assert.doesNotMatch(c.app.frames.join(""), /segredo-ficticio/);
   assert.deepEqual(chamadas, [{ mesa: "mesa-topologia", endereco: "mesa.local" }]);

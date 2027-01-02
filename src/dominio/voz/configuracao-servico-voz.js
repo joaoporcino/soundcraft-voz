@@ -1,3 +1,5 @@
+import { CAMPOS_LIMITES } from "./limites-do-pedido.js";
+
 export const PERFIS_AUDIO_PARAKEET = Object.freeze(["original", "ganho", "ganho-compressao", "adaptativo"]);
 
 const caminho = (valor) => typeof valor === "string" && valor.trim() !== "" && valor.length <= 4096
@@ -12,18 +14,26 @@ const interpretacao = {
   passo: (valor) => positivo(valor) && valor <= 100,
 };
 
+/** `limites` só aparece no registro quando algum deles foi definido. */
+const PARTES = { transcricao, interpretacao, limites: CAMPOS_LIMITES };
+const CAMPOS_EFETIVOS = { ...transcricao, ...interpretacao };
+const CAMPOS = { ...CAMPOS_EFETIVOS, ...CAMPOS_LIMITES };
+const parteDe = (nome) => Object.keys(PARTES).find((parte) => Object.hasOwn(PARTES[parte], nome));
+
 export const servicoVozVazio = () => ({
   revisao: 0, transcricao: { adapter: "parakeet-local" }, interpretacao: { adapter: "jev" },
 });
 
+const camposValidos = (parte, campos) => Object.entries(parte).every(([nome, valor]) =>
+  Object.hasOwn(campos, nome) && campos[nome](valor));
+
 function parteValida(parte, adapter, campos) {
-  return parte?.adapter === adapter && Object.entries(parte).every(([nome, valor]) =>
-    nome === "adapter" || (Object.hasOwn(campos, nome) && campos[nome](valor)));
+  return parte?.adapter === adapter && camposValidos(parte, { ...campos, adapter: (valor) => valor === adapter });
 }
 
 export function camposInvalidosVoz(valores) {
-  const campos = { ...transcricao, ...interpretacao };
-  const invalidos = Object.keys(campos).filter((nome) => valores[nome] !== undefined && !campos[nome](valores[nome]));
+  const invalidos = Object.keys(CAMPOS_EFETIVOS)
+    .filter((nome) => valores[nome] !== undefined && !CAMPOS_EFETIVOS[nome](valores[nome]));
   const { limiarSim, limiarNao } = valores;
   if (fracao(limiarSim) && fracao(limiarNao) && limiarSim <= limiarNao) invalidos.push("limiarSim", "limiarNao");
   return invalidos;
@@ -38,7 +48,9 @@ export function motivoDosLimitesDeVoz({ limiaresNoul, confiancaMinima } = {}, ca
 
 function partesValidas(servico) {
   const vazio = servicoVozVazio();
-  if (!Object.keys(servico).every((nome) => Object.hasOwn(vazio, nome))
+  if (!Object.keys(servico).every((nome) => nome === "limites" || Object.hasOwn(vazio, nome))
+    || (servico.limites !== undefined && !(servico.limites !== null && typeof servico.limites === "object"
+      && !Array.isArray(servico.limites) && camposValidos(servico.limites, CAMPOS_LIMITES)))
     || !parteValida(servico.transcricao, vazio.transcricao.adapter, transcricao)
     || !parteValida(servico.interpretacao, vazio.interpretacao.adapter, interpretacao)) return false;
   return !camposInvalidosVoz(servico.interpretacao).length;
@@ -53,16 +65,14 @@ export function alterarServicoVoz(atual, { revisao, limpar = [], ...valores }) {
   const proximo = servicoVozVazio();
   proximo.revisao = revisao;
   let mudou = false;
-  const campos = { ...transcricao, ...interpretacao };
-  if (!Array.isArray(limpar) || limpar.some((nome) => !Object.hasOwn(campos, nome) || Object.hasOwn(valores, nome))
-    || Object.keys(valores).some((nome) => !Object.hasOwn(campos, nome))) throw new RangeError("configuracao_voz_invalida");
-  for (const nome of Object.keys(campos)) {
-    const parte = Object.hasOwn(transcricao, nome) ? "transcricao" : "interpretacao";
-    if (!limpar.includes(nome)) {
-      if (Object.hasOwn(valores, nome)) proximo[parte][nome] = valores[nome];
-      else if (Object.hasOwn(atual[parte], nome)) proximo[parte][nome] = atual[parte][nome];
-    }
-    mudou ||= atual[parte][nome] !== proximo[parte][nome];
+  if (!Array.isArray(limpar) || limpar.some((nome) => !Object.hasOwn(CAMPOS, nome) || Object.hasOwn(valores, nome))
+    || Object.keys(valores).some((nome) => !Object.hasOwn(CAMPOS, nome))) throw new RangeError("configuracao_voz_invalida");
+  for (const nome of Object.keys(CAMPOS)) {
+    const parte = parteDe(nome);
+    const anterior = atual[parte]?.[nome];
+    const novo = limpar.includes(nome) ? undefined : Object.hasOwn(valores, nome) ? valores[nome] : anterior;
+    if (novo !== undefined || (Object.hasOwn(valores, nome) && !limpar.includes(nome))) (proximo[parte] ??= {})[nome] = novo;
+    mudou ||= anterior !== novo;
   }
   if (!partesValidas(proximo)) throw new RangeError("configuracao_voz_invalida");
   return mudou ? proximo : atual;

@@ -1,7 +1,7 @@
 import { createElement as h, useRef, useState } from "react";
 import { Text, useInput, usePaste } from "ink";
 import { Dados, DetalheAcoes, ListaCadastro, Mensagem, Quadro, Tela } from "./componentes.js";
-import { dadosServico, situacaoCredencialJev } from "./audio-voz.js";
+import { dadosLimites, dadosServico, situacaoCredencialJev } from "./audio-voz.js";
 import { useOperacoes } from "./contexto.js";
 import { limpar } from "./desfechos.js";
 
@@ -142,7 +142,7 @@ function Configuracoes(props) {
           ...conexoes.map(({ rotulo, conexao }) => [`Rede de ${rotulo}`, conexao?.endereco ?? "não cadastrada"]),
           ...(!conexoes.length ? [["Rede", "nenhuma mesa ativa"]] : []),
           ["Palavra de aviso", aviso.palavra], ["Limite sem pedido", `${limite.horas} h`],
-          ["Serviço de voz", resumo], ["Chave do Jev", situacaoCredencialJev(servico)],
+          ["Serviço de voz", resumo], ["Limites da voz", dadosLimites(servico).map(([rotulo, valor]) => `${rotulo} ${valor}`).join(" · ")], ["Chave do Jev", situacaoCredencialJev(servico)],
         ],
         itens: [
           ...conexoes.map(({ mesa, nome, rotulo }) => ({ chave: `rede:${mesa}`, rotulo: `Conexão de rede da mesa · ${rotulo}`,
@@ -153,6 +153,8 @@ function Configuracoes(props) {
             tela: "evento-limite-alteracao", params: limite },
           { chave: "servico", rotulo: "Serviço de voz", operacao: "instalacao_servico_voz_definir",
             tela: "servico-voz-alteracao", params: { servico } },
+          { chave: "limites", rotulo: "Limites da voz", operacao: "instalacao_servico_voz_definir",
+            tela: "servico-voz-limites", params: { servico } },
           ...(porta.guardarCredencialJev ? [{
             chave: "credencial", tela: "credencial-jev",
             rotulo: servico.origemCredencialJev === "cofre" ? "Substituir chave do Jev" : "Guardar chave do Jev",
