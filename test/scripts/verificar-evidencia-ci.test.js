@@ -19,6 +19,7 @@ const JOBS = [
   'Qualidade Python (ubuntu-latest)',
   'Qualidade Python (windows-latest)',
 ];
+const PARTES = ['ubuntu-latest', 'windows-latest'].flatMap((os) => [1, 2, 3].map((parte) => `Suíte Node (${os}, ${parte})`));
 const script = fileURLToPath(new URL('../../scripts/verificar-evidencia-ci.js', import.meta.url));
 
 function fixture(evento = 'push') {
@@ -33,8 +34,8 @@ function fixture(evento = 'push') {
   return { candidato, consulta };
 }
 
-test('agregado exige quatro jobs com sucesso explícito na tentativa atual', (t) => {
-  const jobs = JOBS.map((name) => ({ name, run_id: 123, run_attempt: 2, status: 'completed', conclusion: 'success' }));
+test('agregado exige cada job e cada parte da suíte com sucesso explícito na tentativa atual', (t) => {
+  const jobs = [...JOBS, ...PARTES].map((name) => ({ name, run_id: 123, run_attempt: 2, status: 'completed', conclusion: 'success' }));
   const verificar = (lista) => verificarMatrizCI([{ jobs: lista.slice(0, 2) }, { jobs: lista.slice(2) }], '123', 2);
   assert.deepEqual(verificar(jobs), { estado: 'verificada' });
   for (const [lista, motivo] of [
@@ -49,6 +50,12 @@ test('agregado exige quatro jobs com sucesso explícito na tentativa atual', (t)
     assert.deepEqual(verificar([{ ...jobs[0], conclusion }, ...jobs.slice(1)]), {
       estado: 'recusada', motivo: 'job_sem_sucesso', job: JOBS[0],
     });
+  }
+  for (const [indice, nome] of PARTES.entries()) {
+    const posicao = JOBS.length + indice;
+    assert.deepEqual(verificar(jobs.toSpliced(posicao, 1)), { estado: 'recusada', motivo: 'job_ausente', job: nome });
+    assert.deepEqual(verificar(jobs.with(posicao, { ...jobs[posicao], conclusion: 'failure' })), {
+      estado: 'recusada', motivo: 'job_sem_sucesso', job: nome });
   }
   assert.equal(verificarMatrizCI(undefined, 123, 2).estado, 'indisponivel');
   assert.equal(verificarMatrizCI([{ jobs: [null] }], 123, 2).estado, 'indisponivel');

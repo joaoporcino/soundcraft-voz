@@ -33,7 +33,7 @@ A organização não confirma que todas as especificações já estejam completa
 
 <!-- inicio:eap-documentacao -->
 
-**Total em docs/** — 77,6% (97/125) · 509 critérios declarados
+**Total em docs/** — 77,6% (97/125) · 511 critérios declarados
 
 O percentual conta entregas vinculadas no nível `simulado` ou superior. A contagem de critérios indica onde há rastreabilidade declarada.
 
@@ -50,7 +50,7 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
 - [suas-pendencias.md](suas-pendencias.md) — Sem entrega vinculada
 
 <details>
-<summary>especificacoes/ — 78,9% (97/123) · 501 critérios declarados</summary>
+<summary>especificacoes/ — 78,9% (97/123) · 503 critérios declarados</summary>
 
 - [harness-interpretacao.md](especificacoes/harness-interpretacao.md) — 80,8% (21/26) · 64 critérios declarados
 - [modelo.md](especificacoes/modelo.md) — Sem entrega vinculada
@@ -218,8 +218,8 @@ Gerado por `npm run estado`. [Como o progresso é calculado](estado/README.md#ea
     - [origem-microfone-mesa.md](especificacoes/dominio/voz/origem-microfone-mesa.md) — 100% (1/1) · 3 critérios declarados
     - [origem-voz.md](especificacoes/dominio/voz/origem-voz.md) — 100% (2/2) · 3 critérios declarados
     - [vinculo-entrada-computador.md](especificacoes/dominio/voz/vinculo-entrada-computador.md) — 100% (4/4) · 8 critérios declarados
-- **infra/** — 76,9% (10/13) · 37 critérios declarados
-  - [aderencia.md](especificacoes/infra/aderencia.md) — 100% (5/5) · 31 critérios declarados
+- **infra/** — 76,9% (10/13) · 39 critérios declarados
+  - [aderencia.md](especificacoes/infra/aderencia.md) — 100% (5/5) · 33 critérios declarados
   - [governanca-agentes.md](especificacoes/infra/governanca-agentes.md) — 62,5% (5/8) · 5 critérios declarados
   - [revisao-de-metas.md](especificacoes/infra/revisao-de-metas.md) — 100% (1/1) · 0 critérios declarados
   - [seguranca-repositorio.md](especificacoes/infra/seguranca-repositorio.md) — 100% (1/1) · 1 critério declarado

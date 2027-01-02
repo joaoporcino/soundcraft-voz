@@ -27,30 +27,44 @@ function executar(t, args, falha = "") {
   };
 }
 
+/** A pasta do resultado é temporária: confere que a suíte e a aderência usam a mesma e a troca por um nome fixo. */
+function semCaminho(comandos) {
+  const saida = comandos.find(([nome]) => nome === "test")?.at(-1);
+  assert.equal(existsSync(saida), false);
+  return comandos.map((comando) => comando.map((parte) => parte === saida ? "SUITE" : parte));
+}
+
 test("qualidade encaminha o modo CI somente à execução única e completa da aderência", (t) => {
   const manifesto = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
   assert.equal(manifesto.scripts.qualidade, "node scripts/qualidade.js");
   for (const args of [[], ["--ci"]]) {
     const r = executar(t, args);
     assert.equal(r.status, 0, r.stderr);
-    assert.deepEqual(r.comandos, [
+    assert.deepEqual(semCaminho(r.comandos), [
       ["run", "qualidade:rapida"], ["run", "lint"], ["run", "organizacao:check"],
-      ["test"], ["run", "aderencia:check", "--", "--todos", ...args],
+      ["test", "--", "--saida", "SUITE"], ["run", "aderencia:check", "--", "--todos", ...args, "--resultado-suite", "SUITE"],
     ]);
   }
+  const emPartes = executar(t, ["--ci", "--resultado-suite", "partes"]);
+  assert.deepEqual(emPartes.comandos, [
+    ["run", "qualidade:rapida"], ["run", "lint"], ["run", "organizacao:check"],
+    ["run", "aderencia:check", "--", "--todos", "--ci", "--resultado-suite", "partes"],
+  ]);
+  // Fora do CI, pular a suíte deixaria passar os testes sem vínculo.
+  assert.equal(spawnSync(process.execPath, [script, "--resultado-suite", "partes"], { env: process.env }).status, 2);
 });
 
 test("qualidade interrompe a sequência e propaga o código de falha de aderência", (t) => {
   const r = executar(t, ["--ci"], "aderencia:check");
   assert.equal(r.status, 19, r.stderr);
-  assert.deepEqual(r.comandos, [
+  assert.deepEqual(semCaminho(r.comandos), [
     ["run", "qualidade:rapida"], ["run", "lint"], ["run", "organizacao:check"],
-    ["test"], ["run", "aderencia:check", "--", "--todos", "--ci"],
+    ["test", "--", "--saida", "SUITE"], ["run", "aderencia:check", "--", "--todos", "--ci", "--resultado-suite", "SUITE"],
   ]);
   const suite = executar(t, ["--ci"], "test");
   assert.equal(suite.status, 19, suite.stderr);
-  assert.deepEqual(suite.comandos, [
-    ["run", "qualidade:rapida"], ["run", "lint"], ["run", "organizacao:check"], ["test"],
+  assert.deepEqual(semCaminho(suite.comandos), [
+    ["run", "qualidade:rapida"], ["run", "lint"], ["run", "organizacao:check"], ["test", "--", "--saida", "SUITE"],
   ]);
 });
 
@@ -87,10 +101,10 @@ test("CI limita pushes à main, separa PRs e fixa Actions sem persistir credenci
   assert.match(workflow, /^on:\n {2}push:\n {4}branches: \[main\]\n {2}pull_request:\n/m);
   assert.match(workflow, /^concurrency:\n {2}group: ci-\$\{\{ github\.event\.pull_request\.number \|\| github\.run_id \}\}\n {2}cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/m);
   const actions = [...workflow.matchAll(/^\s*[- ]*uses: (\S+)/gm)].map(([, action]) => action);
-  assert.equal(actions.length, 7);
-  for (const action of actions) assert.match(action, /^actions\/(checkout|setup-node|setup-python)@[0-9a-f]{40}$/);
+  assert.equal(actions.length, 11);
+  for (const action of actions) assert.match(action, /^actions\/(checkout|setup-node|setup-python|upload-artifact|download-artifact)@[0-9a-f]{40}$/);
   const checkouts = workflow.split(/uses: actions\/checkout@/).slice(1);
-  assert.equal(checkouts.length, 3);
+  assert.equal(checkouts.length, 4);
   for (const checkout of checkouts) assert.match(checkout, /^[^\n]+\n\s+with:\n\s+persist-credentials: false\n/);
   assert.match(updates, /package-ecosystem: github-actions\n {4}directory: \/\n {4}schedule:\n {6}interval: weekly/);
 });
@@ -99,7 +113,7 @@ test("workflow executa aderência Node e Pytest em jobs da mesma revisão do eve
   const manifesto = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
   assert.equal(manifesto.scripts["qualidade:python"], "python scripts/qualidade-python.py");
   const workflow = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8").replaceAll("\r\n", "\n");
-  const python = /^ {2}qualidade-python:\n([\s\S]*?)(?=^ {2}verificacoes:)/m.exec(workflow)?.[1];
+  const python = /^ {2}qualidade-python:\n([\s\S]*?)(?=^ {2}suite:)/m.exec(workflow)?.[1];
   const node = /^ {2}verificacoes:\n([\s\S]*)/m.exec(workflow)?.[1];
   assert.match(workflow, /^permissions:\n {2}contents: read\n\njobs:/m);
   for (const job of [python, node]) {
@@ -115,14 +129,14 @@ test("workflow executa aderência Node e Pytest em jobs da mesma revisão do eve
   assert.match(node, /fetch-depth: 0\n/);
   assert.match(python, /python-version: "3\.12"\n/);
   assert.match(python, /npm run qualidade:python -- --ci/);
-  assert.match(node, /run: npm ci\n[\s\S]*run: npm audit --audit-level=high\n[\s\S]*run: npm run qualidade -- --ci/);
+  assert.match(node, /run: npm ci\n[\s\S]*run: npm audit --audit-level=high\n[\s\S]*run: npm run qualidade -- --ci --resultado-suite "\$\{\{ runner\.temp \}\}\/suite"/);
 
   assert.match(python, /^ {4}timeout-minutes: 15$/m);
   assert.match(node, /^ {4}timeout-minutes: 45$/m);
 
   for (const [job, etapas] of [
     [python, ["checkout", "setup-python", "setup-node", "install", "quality"]],
-    [node, ["checkout", "setup-node", "install", "audit", "quality"]],
+    [node, ["checkout", "setup-node", "install", "suite", "audit", "quality"]],
   ]) {
     const resumo = job.split(/- name: Resumo do job (?:Python|Node)\n/)[1];
     assert.match(resumo, /if: always\(\)\n\s*shell: pwsh/);
@@ -142,8 +156,28 @@ test("workflow agrega as duas matrizes mesmo quando uma dependência é recusada
   const agregado = /^ {2}qualidade-obrigatoria:\n([\s\S]*?)(?=^ {2}[\w-]+:\n)/m.exec(workflow)?.[1];
   assert.match(agregado, /^ {4}name: Qualidade obrigatória \(Node e Python\)$/m);
   assert.match(agregado, /^ {4}if: always\(\) && \(github\.event_name != 'push' \|\| !github\.event\.deleted\)$/m);
-  assert.match(agregado, /^ {4}needs: \[qualidade-python, verificacoes\]$/m);
+  assert.match(agregado, /^ {4}needs: \[qualidade-python, suite, verificacoes\]$/m);
   assert.match(agregado, /^ {4}permissions:\n {6}actions: read\n {6}contents: read$/m);
   assert.match(agregado, /gh api --paginate --slurp[\s\S]*\/\$GITHUB_RUN_ID\/attempts\/\$GITHUB_RUN_ATTEMPT\/jobs/);
   assert.match(agregado, /shell: bash\n[\s\S]*node scripts\/verificar-evidencia-ci\.js --matriz/);
+});
+
+test("workflow divide a suíte em três partes por sistema e só confere a aderência com todas", async () => {
+  const ler = (nome) => readFileSync(new URL("../../.github/workflows/" + nome, import.meta.url), "utf8").replaceAll("\r\n", "\n");
+  const workflow = ler("ci.yml");
+  const suite = /^ {2}suite:\n([\s\S]*?)(?=^ {2}verificacoes:)/m.exec(workflow)?.[1];
+  assert.match(suite, /os: \[ubuntu-latest, windows-latest\]\n {8}parte: \[1, 2, 3\]\n/);
+  assert.match(suite, /npm test -- --parte \$\{\{ matrix\.parte \}\}\/3 --saida/);
+  assert.match(suite, /if-no-files-found: error/);
+  assert.doesNotMatch(suite, /continue-on-error|^\s*ref:/m);
+  const node = /^ {2}verificacoes:\n([\s\S]*)/m.exec(workflow)?.[1];
+  // Sem always(), a falha de uma parte pula este job, e o agregado recusa job pulado.
+  assert.match(node, /^ {4}needs: \[suite\]\n {4}if: github\.event_name != 'push' \|\| !github\.event\.deleted$/m);
+  assert.match(node, /pattern: suite-\$\{\{ matrix\.os \}\}-\*/);
+  const isolados = ler("cenarios-isolados.yml");
+  assert.match(isolados, /schedule:\n {4}- cron:/);
+  assert.match(isolados, /os: \[ubuntu-latest, windows-latest\]/);
+  assert.doesNotMatch(isolados, /continue-on-error|resultado-suite/);
+  assert.match(isolados, /run: npm run aderencia:check -- --todos\n/);
+  for (const [, action] of isolados.matchAll(/uses: (\S+)/g)) assert.match(action, /@[0-9a-f]{40}$/);
 });

@@ -9,8 +9,9 @@ import { secao as secaoMarkdown } from "./markdown.js";
 import { TIPOS_FALHA } from "./diagnostico-cenario.js";
 import { executarEmFaixas, lerConcorrencia } from "./execucao-cenarios.js";
 import { selecionarImpacto } from "./selecionar-impacto.js";
+import { ambienteDosTestes, chaveDoCenario, lerResultadoDaSuite } from "./resultado-suite.js";
 
-const AJUDA = "Uso: node scripts/verificar-aderencia.js [--base REV | --ci] [--todos | --impacto] [--reutilizar-cenarios] [--jev-local PORTA] [--json] [--help]";
+const AJUDA = "Uso: node scripts/verificar-aderencia.js [--base REV | --ci] [--todos | --impacto] [--reutilizar-cenarios | --resultado-suite CAMINHO] [--jev-local PORTA] [--json] [--help]";
 const LIMITE_JEV = 65_536;
 const EXECUTOR = fileURLToPath(new URL("./executar-cenario.js", import.meta.url));
 const PRAZO_CENARIO_MS = 120_000;
@@ -41,15 +42,9 @@ async function executarTeste(raiz, teste, { medicao, iniciar, prazoMs }) {
   const arquivo = arquivoDoProjeto(raiz, teste.arquivo);
   if (!arquivo) return { estado: "ausente", primeira_falha: { tipo: "ausente" } };
   if (teste.executor === "pytest") return { estado: DELEGADO_PYTHON };
-  const ambiente = { ...process.env };
-  for (const nome of Object.keys(ambiente)) {
-    if (["NODE_TEST_CONTEXT", "TYPESAFE_API_KEY", "JEV_API_KEY", "GITHUB_STEP_SUMMARY",
-      "SOUNDCRAFT_RESUMO_ADERENCIA", "SOUNDCRAFT_RELATORIO_ADERENCIA",
-      "SOUNDCRAFT_ADERENCIA_CONCORRENCIA"].includes(nome.toUpperCase())) delete ambiente[nome];
-  }
   const inicio = performance.now();
   const resultado = await iniciar([EXECUTOR, "--executar-cenario", arquivo, teste.cenario], {
-    cwd: raiz, env: ambiente, prazoMs, maxBuffer: 4 * 1024 * 1024,
+    cwd: raiz, env: ambienteDosTestes(), prazoMs, maxBuffer: 4 * 1024 * 1024,
   });
   if (resultado.iniciado) medicao.processos_iniciados += 1;
   const metadados = { duracao_ms: Math.round(performance.now() - inicio), versao_node: process.version };
@@ -134,7 +129,7 @@ async function revisar({ criterio, trecho, raiz, sha, porta }) {
 }
 
 export async function verificar({
-  raiz = process.cwd(), base, porta, todos = false, ambienteCI, reutilizar = false, medirArvore = false, impacto = false,
+  raiz = process.cwd(), base, porta, todos = false, ambienteCI, reutilizar = false, medirArvore = false, impacto = false, resultadoSuite,
   concorrencia = lerConcorrencia(), prazoCenarioMs = PRAZO_CENARIO_MS,
 } = {}) {
   const inicio = performance.now();
@@ -148,12 +143,19 @@ export async function verificar({
   if (reutilizar && (ambienteCI || porta !== undefined)) {
     throw new Error("--reutilizar-cenarios é experimental e separado do CI e do parecer Jev");
   }
+  if (resultadoSuite !== undefined && (impacto || reutilizar || porta !== undefined)) {
+    throw new Error("--resultado-suite não pode ser combinado com --impacto, --reutilizar-cenarios nem --jev-local");
+  }
+  const suite = resultadoSuite === undefined ? null : lerResultadoDaSuite(raiz, resultadoSuite);
+  // No CI a suíte roda em outros jobs: sem o resultado inteiro, os testes sem vínculo ficariam sem prova.
+  if (suite?.motivo && ambienteCI) throw new Error(suite.motivo);
   const comparacao = ambienteCI ? compararCI(raiz, ambienteCI) : {
     base: git(["rev-parse", "--verify", "--end-of-options", `${base ?? "HEAD"}^{commit}`], raiz).trim(),
   };
   const { base: sha, ...ci } = comparacao;
   const medicao = {
-    modo: impacto ? "impacto" : reutilizar ? "reutilizado" : "isolado",
+    modo: impacto ? "impacto" : reutilizar ? "reutilizado" : suite?.aprovados ? "suite" : "isolado",
+    ...(suite?.motivo ? { suite_recusada: suite.motivo } : {}),
     sistema: process.platform,
     arquitetura: process.arch,
     versao_node: process.version,
@@ -163,6 +165,7 @@ export async function verificar({
     pares_unicos: 0,
     processos_iniciados: 0,
     reutilizados: 0,
+    da_suite: 0,
     concorrencia,
   };
   const pares = new Set();
@@ -175,6 +178,10 @@ export async function verificar({
     if (aprovados.has(chave) && arquivoDoProjeto(raiz, teste.arquivo)) {
       medicao.reutilizados += 1;
       return { ...teste, ...aprovados.get(chave), reutilizado: true };
+    }
+    if (suite?.aprovados?.has(chaveDoCenario(teste.arquivo, teste.cenario)) && teste.executor !== "pytest") {
+      medicao.da_suite += 1;
+      return { ...teste, estado: "passou", origem: "suite" };
     }
     const resultado = await executarTeste(raiz, teste, { medicao, iniciar, prazoMs: prazoCenarioMs });
     if (reutilizar && teste.executor !== "pytest") {
@@ -283,7 +290,7 @@ function identidadeDaArvore(raiz, revisao, inventario) {
 }
 
 export async function principal(args = process.argv.slice(2)) {
-  let base; let porta; let json = false; let todos = false; let ambienteCI; let reutilizar = false; let impacto = false;
+  let base; let porta; let json = false; let todos = false; let ambienteCI; let reutilizar = false; let impacto = false; let resultadoSuite;
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
     if (arg === "--help") { console.log(AJUDA); return 0; }
@@ -292,10 +299,11 @@ export async function principal(args = process.argv.slice(2)) {
     if (arg === "--impacto") { impacto = true; continue; }
     if (arg === "--reutilizar-cenarios") { reutilizar = true; continue; }
     if (arg === "--ci") { ambienteCI = process.env; continue; }
-    if (arg === "--base" || arg === "--jev-local") {
+    if (arg === "--base" || arg === "--jev-local" || arg === "--resultado-suite") {
       const valor = args[++i];
       if (!valor || valor.startsWith("--")) throw new Error(`Valor ausente: ${arg}`);
       if (arg === "--base") base = valor;
+      else if (arg === "--resultado-suite") resultadoSuite = resolve(valor);
       else {
         if (!/^[1-9]\d{0,4}(?![\s\S])/.test(valor) || Number(valor) > 65_535) throw new Error("Porta inválida");
         porta = valor;
@@ -305,7 +313,7 @@ export async function principal(args = process.argv.slice(2)) {
     throw new Error(`Opção desconhecida: ${arg}`);
   }
   const medirArvore = reutilizar || Boolean(process.env.SOUNDCRAFT_RELATORIO_ADERENCIA);
-  const relatorio = await verificar({ base, porta, todos, ambienteCI, reutilizar, medirArvore, impacto });
+  const relatorio = await verificar({ base, porta, todos, ambienteCI, reutilizar, medirArvore, impacto, resultadoSuite });
   if (process.env.SOUNDCRAFT_RELATORIO_ADERENCIA) {
     writeFileSync(process.env.SOUNDCRAFT_RELATORIO_ADERENCIA, JSON.stringify(relatorio) + "\n", "utf8");
   }
@@ -318,7 +326,7 @@ export async function principal(args = process.argv.slice(2)) {
       "Revisão testada " + relatorio.ci.testada, "Base " + (relatorio.base ?? "árvore vazia"),
       "Resultado **" + relatorio.estado + "**", "",
       "Referências " + relatorio.medicao.referencias + ", pares únicos " + relatorio.medicao.pares_unicos
-        + ", processos Node " + relatorio.medicao.processos_iniciados
+        + ", aproveitadas da suíte " + relatorio.medicao.da_suite + ", processos Node " + relatorio.medicao.processos_iniciados
         + ", concorrência " + relatorio.medicao.concorrencia + ", duração " + relatorio.medicao.duracao_ms + " ms", "",
       ...Object.entries(estados).map(([estado, itens]) => "- " + estado + ": " + itens.length),
       ...Object.entries(Object.groupBy(tipos, (tipo) => tipo)).map(([tipo, itens]) => "- " + tipo + ": " + itens.length),
@@ -341,7 +349,8 @@ export async function principal(args = process.argv.slice(2)) {
     console.log(`Aderência: ${relatorio.estado} (base ${relatorio.base ?? "árvore vazia"})`);
     const m = relatorio.medicao;
     if (m.impacto) console.log(resumoImpacto(m.impacto));
-    console.log(`Medição (${m.modo}, ${m.sistema}): ${m.referencias} referências, ${m.pares_unicos} pares únicos, ${m.processos_iniciados} processos Node, ${m.reutilizados} reúso(s), concorrência ${m.concorrencia}, ${m.duracao_ms} ms`);
+    console.log(`Medição (${m.modo}, ${m.sistema}): ${m.referencias} referências, ${m.pares_unicos} pares únicos, ${m.processos_iniciados} processos Node, ${m.reutilizados} reúso(s), ${m.da_suite} da suíte, concorrência ${m.concorrencia}, ${m.duracao_ms} ms`);
+    if (m.suite_recusada) console.log(`Cenários executados isolados: ${m.suite_recusada}`);
     if (relatorio.ci) {
       const { evento, testada, ponta_pr, padrao } = relatorio.ci;
       const revisoes = [`testada ${testada}`, ponta_pr && `ponta do PR ${ponta_pr}`, padrao && `padrão ${padrao}`];

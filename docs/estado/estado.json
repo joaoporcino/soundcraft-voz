@@ -8103,7 +8103,8 @@
         ".github/workflows/ci.yml",
         ".github/dependabot.yml",
         "requirements-dev.txt",
-        "scripts/qualidade.js"
+        "scripts/qualidade.js",
+        ".github/workflows/cenarios-isolados.yml"
       ],
       "evidencias": [
         {
@@ -8187,6 +8188,12 @@
           "tipo": "teste_local",
           "data": "2026-12-25",
           "descricao": "No Windows com Node 24.21.0, os testes do workflow conferiram os eventos, a separação por PR, os SHAs e a ausência de credenciais persistidas. O npm simulado confirmou a ordem da qualidade por impacto e a recusa de combinação com CI. A proteção remota da main exige PR e check agregado com base atualizada. A nova configuração ainda depende de execução no GitHub.",
+          "ref": "test/scripts/qualidade.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2027-01-01",
+          "descricao": "Suíte dividida em três partes por sistema, com agregado que exige cada parte. Falta a primeira execução no GitHub.",
           "ref": "test/scripts/qualidade.test.js"
         }
       ],
@@ -8293,6 +8300,25 @@
             {
               "arquivo": "test/scripts/qualidade.test.js",
               "cenario": "qualidade recusa concorrência inválida da aderência antes de iniciar as verificações"
+            }
+          ]
+        },
+        {
+          "id": "SUITE-EM-PARTES",
+          "secao": "docs/especificacoes/infra/aderencia.md#suíte-em-partes-no-ci",
+          "codigo": [
+            ".github/workflows/ci.yml",
+            ".github/workflows/cenarios-isolados.yml",
+            "scripts/qualidade.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/qualidade.test.js",
+              "cenario": "workflow divide a suíte em três partes por sistema e só confere a aderência com todas"
+            },
+            {
+              "arquivo": "test/scripts/qualidade.test.js",
+              "cenario": "qualidade encaminha o modo CI somente à execução única e completa da aderência"
             }
           ]
         }
@@ -8797,7 +8823,7 @@
           "testes": [
             {
               "arquivo": "test/scripts/verificar-evidencia-ci.test.js",
-              "cenario": "agregado exige quatro jobs com sucesso explícito na tentativa atual"
+              "cenario": "agregado exige cada job e cada parte da suíte com sucesso explícito na tentativa atual"
             }
           ]
         },
@@ -8910,14 +8936,17 @@
         "scripts/selecionar-impacto.js",
         "scripts/comparar-rodadas-aderencia.js",
         "scripts/execucao-cenarios.js",
-        "scripts/executar-cenario.js"
+        "scripts/executar-cenario.js",
+        "scripts/resultado-suite.js",
+        "scripts/executar-suite.js"
       ],
       "testes": [
         "test/scripts/verificar-aderencia.test.js",
         "test/scripts/estado.test.js",
         "test/scripts/test_qualidade_python.py",
         "test/scripts/comparar-rodadas-aderencia.test.js",
-        "test/scripts/execucao-cenarios.test.js"
+        "test/scripts/execucao-cenarios.test.js",
+        "test/scripts/resultado-suite.test.js"
       ],
       "rastreabilidade": [
         {
@@ -9188,6 +9217,49 @@
               "cenario": "limpeza da fixture espera o processo que ainda ocupa a pasta"
             }
           ]
+        },
+        {
+          "id": "RESULTADO-DA-SUITE",
+          "secao": "docs/especificacoes/infra/aderencia.md#resultado-da-suíte",
+          "codigo": [
+            "scripts/resultado-suite.js",
+            "scripts/executar-suite.js",
+            "scripts/verificar-aderencia.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/resultado-suite.test.js",
+              "cenario": "aderência aproveita a aprovação da suíte da mesma árvore sem abrir processo"
+            },
+            {
+              "arquivo": "test/scripts/resultado-suite.test.js",
+              "cenario": "mudança depois da suíte invalida o resultado, e o cenário isolado acusa a falha"
+            },
+            {
+              "arquivo": "test/scripts/resultado-suite.test.js",
+              "cenario": "nome repetido, de subteste, pulado, pendente ou inexistente não vale como aprovação da suíte"
+            },
+            {
+              "arquivo": "test/scripts/resultado-suite.test.js",
+              "cenario": "suíte com falha, erro fora do teste ou árvore alterada não deixa resultado, nem o anterior"
+            },
+            {
+              "arquivo": "test/scripts/resultado-suite.test.js",
+              "cenario": "no CI o resultado recusado é erro, e as combinações sem sentido são recusadas"
+            },
+            {
+              "arquivo": "test/scripts/resultado-suite.test.js",
+              "cenario": "os testes não recebem credencial nem variável do verificador"
+            },
+            {
+              "arquivo": "test/scripts/resultado-suite.test.js",
+              "cenario": "as partes somam a suíte inteira, e a falta ou repetição de uma delas recusa o resultado"
+            },
+            {
+              "arquivo": "test/scripts/resultado-suite.test.js",
+              "cenario": "a suíte executa todos os arquivos de teste do projeto, em qualquer pasta"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -9287,6 +9359,18 @@
           "data": "2027-01-01",
           "descricao": "A seleção local usa as definições de critério alteradas no estado, e o critério insuficiente informa o motivo.",
           "ref": "test/scripts/verificar-aderencia.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2027-01-01",
+          "descricao": "A aderência aproveita as aprovações da suíte da mesma árvore e executa isolado o que não tem prova única. Testes cobrem árvore alterada, nome repetido, parte ausente e resultado adulterado. Falta a primeira execução no GitHub.",
+          "ref": "test/scripts/resultado-suite.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2027-01-01",
+          "descricao": "Medição local no Windows com Node 24: `npm run qualidade` passou em 15,8 minutos, com 2.508 testes aprovados, um pulado e nenhum processo isolado. Antes, a suíte levava 16,5 minutos e a aderência 34. Os testes do verificador passam também no Node 22.",
+          "ref": "scripts/qualidade.js"
         }
       ],
       "limitacoes": [
