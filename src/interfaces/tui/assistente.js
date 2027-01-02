@@ -2,7 +2,7 @@ import { createElement as h, useEffect, useRef, useState } from "react";
 import { Text, useApp, useInput, useWindowSize } from "ink";
 import { ContextoTela, Menu, Mensagem, mover, Quadro, Tela, useLayout } from "./componentes.js";
 import { ContextoOperacoes } from "./contexto.js";
-import { ContextoTema, criarTema } from "./tema.js";
+import { ContextoTema, criarTema, useTema } from "./tema.js";
 import { FormularioOperacao } from "./formulario.js";
 import { CredencialJev } from "./instalacao.js";
 import { iniciaisLimites, ORIENTACAO_LIMITES, situacaoCredencialJev, valoresServico, valorInicial } from "./audio-voz.js";
@@ -11,8 +11,28 @@ import { limpar } from "./desfechos.js";
 
 const ROTULOS = {
   programas: "Programas", node: "Bibliotecas do Node", python: "Bibliotecas do Python",
-  modelo: "Modelo de transcrição", mesa: "Conexão da mesa", patch: "Patch da mesa", provedor: "Provedor", limites: "Limites da voz", microfones: "Microfones",
+  cadastro: "Cadastro da instalação", modelo: "Modelo de transcrição", mesa: "Conexão da mesa", patch: "Patch da mesa", provedor: "Provedor", limites: "Limites da voz", microfones: "Microfones",
 };
+
+const ESPERAS = { node: "Instalando as bibliotecas do Node", python: "Instalando as bibliotecas do Python" };
+
+/** Quem instala precisa ver que o passo continua vivo. No modo linear, o leitor de tela não recebe o contador. */
+function Espera({ texto }) {
+  const { linear } = useTema();
+  const [segundos, setSegundos] = useState(0);
+  useEffect(() => {
+    if (linear) return undefined;
+    const relogio = setInterval(() => setSegundos((valor) => valor + 1), 1000);
+    return () => clearInterval(relogio);
+  }, [linear]);
+  return h(Text, null, `${texto}. Costuma levar alguns minutos.${linear ? "" : ` ${segundos} s`}`);
+}
+
+function descreverDownload({ arquivo, bytes, total }) {
+  const emMega = total >= 1024 * 1024;
+  const valor = (numero) => emMega ? Math.floor(numero / (1024 * 1024)) : numero;
+  return `${arquivo} · ${Math.floor(bytes / total * 100)}% · ${valor(bytes)} / ${valor(total)} ${emMega ? "MB" : "bytes"}`;
+}
 
 export function RevisarPatch({ proposta, cancelar, concluir }) {
   const { linhas, compacto } = useLayout();
@@ -83,7 +103,7 @@ function EscolherEntradaAdministrativa({ proposta, cancelar, concluir }) {
         : h(Menu, { cursor, itens: opcoes })));
 }
 
-function Passos({ porta, instalador: { fichas, passos }, comando }) {
+function Passos({ porta, instalador: { fichas, passos }, comando, abrirTerminal }) {
   const { exit } = useApp();
   const [lista, setLista] = useState([]);
   const [configuracoes, setConfiguracoes] = useState();
@@ -95,7 +115,10 @@ function Passos({ porta, instalador: { fichas, passos }, comando }) {
   const [aviso, setAviso] = useState();
   const [progresso, setProgresso] = useState();
   const [ocupado, setOcupado] = useState(true);
+  const [executando, setExecutando] = useState();
+  const [semComando, setSemComando] = useState(false);
   const sair = useRef(false);
+  const download = useRef();
   const { conexoes = [], servico } = configuracoes ?? {};
   const mesa = conexoes[selecao];
   const migrar = servico?.origemCredencialJev === "ambiente";
@@ -106,17 +129,23 @@ function Passos({ porta, instalador: { fichas, passos }, comando }) {
   const provedor = atual?.chave === "provedor";
   const credencial = provedor && (migrar || servico?.credencialJev === "ausente");
   const escolherMesa = ["mesa", "patch"].includes(atual?.chave) && conexoes.length > 1;
-  const oferecer = lista.length > 0 && !atual && !comando.existe();
+  const oferecer = lista.length > 0 && !atual && !semComando && !comando.existe();
+  const pulados = lista.slice(0, inicio).filter(({ estado }) => estado !== "pronto").map(({ chave }) => ROTULOS[chave]);
 
   async function atualizar(chave, dados, mensagem) {
     setOcupado(true);
     setFormulario(false);
     setAviso(mensagem);
+    setExecutando(chave);
+    if (chave === "modelo") download.current = new AbortController();
     let resultado;
     try {
-      if (chave) resultado = await passos[chave].executar({ ...dados, progresso: setProgresso });
+      if (chave) resultado = await passos[chave].executar({ ...dados, progresso: setProgresso, sinal: download.current?.signal });
       const resposta = await porta.despachar("instalacao_configuracoes_consultar", {}, { carregamentoDeTela: true });
       setConfiguracoes(resposta.configuracoes);
+      setExecutando(undefined);
+      setProgresso(undefined);
+      download.current = undefined;
       const situacoes = await Promise.all(Object.entries(passos).map(async ([nome, passo]) => {
         const situacao = nome === chave ? resultado : await passo.consultar(nome === "mesa" ? { mesa: mesa?.mesa } : {});
         return { chave: nome, ...situacao };
@@ -126,6 +155,8 @@ function Passos({ porta, instalador: { fichas, passos }, comando }) {
       setAviso({ tipo: "erro", texto: "Confira a instalação e tente novamente." });
     } finally {
       setProgresso(undefined);
+      setExecutando(undefined);
+      download.current = undefined;
       setOcupado(false);
       if (sair.current) exit();
     }
@@ -135,7 +166,10 @@ function Passos({ porta, instalador: { fichas, passos }, comando }) {
 
   function continuar() {
     if (!atual) {
-      if (!oferecer) return exit();
+      if (!oferecer) {
+        abrirTerminal?.();
+        return exit();
+      }
       try {
         comando.criar();
         setAviso("Comando soundcraft criado nesta pasta.");
@@ -151,6 +185,7 @@ function Passos({ porta, instalador: { fichas, passos }, comando }) {
     if (atual.chave === "patch") return atualizar("patch", { mesa: mesa?.mesa });
     if (atual.chave === "microfones" && atual.entradas?.length && atual.papeis?.length) return setSelecaoAudio(true);
     if (atual.chave === "microfones" && atual.criarPapel) return atualizar("microfones", { criarPapel: true });
+    if (atual.chave === "python" && atual.recriar) return atualizar("python", { recriar: true });
     if (atual.chave === "modelo" && atual.revisao !== undefined) {
       return atualizar("modelo", { trocarCaminhos: true, revisao: atual.revisao });
     }
@@ -159,13 +194,15 @@ function Passos({ porta, instalador: { fichas, passos }, comando }) {
 
   useInput((entrada, tecla) => {
     if (tecla.escape || tecla.ctrl && entrada === "c") {
-      if (ocupado) sair.current = true;
-      else exit();
+      if (!ocupado) return exit();
+      download.current?.abort();
+      // Esc com bytes chegando só interrompe o download; nos outros casos, e com Ctrl+C, o instalador fecha ao terminar.
+      if (!progresso || tecla.ctrl) sair.current = true;
       return;
     }
     if (ocupado) return;
     if (entrada.toLowerCase() === "p") {
-      if (!atual) return exit();
+      if (!atual) return oferecer ? setSemComando(true) : undefined;
       if (atual.chave === "patch") void passos.patch.cancelar?.();
       setInicio(cursor + 1);
       setAviso(undefined);
@@ -203,17 +240,17 @@ function Passos({ porta, instalador: { fichas, passos }, comando }) {
     });
   }
 
-  const teclas = ocupado ? "Esc: sair ao terminar" : !lista.length ? "Enter: tentar de novo · Esc: sair"
+  const teclas = ocupado ? (progresso ? "Esc: interromper o download" : "Esc: sair ao terminar") : !lista.length ? "Enter: tentar de novo · Esc: sair"
     : atual ? `Enter: ${atual.estado === "falhou" ? "tentar de novo" : "continuar"} · P: pular · Esc: sair`
-    : oferecer ? "Enter: criar comando · P: pular · Esc: sair" : "Enter ou Esc: sair";
+    : oferecer ? "Enter: criar comando · P: pular · Esc: sair" : abrirTerminal ? "Enter: abrir o terminal administrativo · Esc: sair" : "Enter ou Esc: sair";
   const motivo = credencial ? (migrar ? "Guardar no cofre" : "Informe a chave do Jev.") : atual?.motivo;
   return h(Tela, { teclas, mensagens: [aviso] },
     h(Quadro, { titulo: "SOUNDCRAFT · INSTALAÇÃO" },
       h(Menu, { cursor, itens: lista.map(({ chave, estado }, i) => ({
         chave, colunas: [ROTULOS[chave], i < inicio && estado !== "pronto" ? "pulado" : estado],
       })) }),
-      ocupado ? h(Text, null, progresso
-        ? `${progresso.arquivo} · ${progresso.bytes} / ${progresso.total} bytes` : "Verificando…") : null,
+      ocupado ? progresso ? h(Text, null, descreverDownload(progresso))
+        : ESPERAS[executando] ? h(Espera, { texto: ESPERAS[executando] }) : h(Text, null, "Verificando…") : null,
       !ocupado && atual ? h(Mensagem, { tipo: atual.estado === "falhou" ? "erro" : "info", texto: motivo }) : null,
       provedor && servico ? h(Text, null, `Jev · ${situacaoCredencialJev(servico)}`) : null,
       escolherMesa ? h(Menu, { cursor: selecao, itens: conexoes.map(({ mesa, rotulo }) => ({
@@ -221,13 +258,15 @@ function Passos({ porta, instalador: { fichas, passos }, comando }) {
       })) }) : null,
       atual?.chave === "mesa" && mesa ? h(Text, null, `${limpar(mesa.conexao?.endereco ?? "Sem endereço")} · E: editar`) : null,
       !ocupado && !atual && lista.length ? h(Text, null, oferecer
-        ? "Criar o comando soundcraft nesta pasta?" : "Fim da verificação.") : null));
+        ? "Criar o comando soundcraft nesta pasta?" : pulados.length
+          ? `Ficou para depois: ${pulados.join(", ")}. Abra instalar.cmd de novo quando quiser continuar.`
+          : "Instalação conferida. O próximo passo é cadastrar as pessoas, em Primeiro uso.") : null));
 }
 
-export function Assistente({ porta, instalador, comando, cor, linear }) {
+export function Assistente({ porta, instalador, comando, abrirTerminal, cor, linear }) {
   const { columns: colunas, rows: linhas } = useWindowSize();
   return h(ContextoOperacoes.Provider, { value: porta },
     h(ContextoTema.Provider, { value: criarTema({ cor, linear }) },
       h(ContextoTela.Provider, { value: { caminho: ["Instalação"], colunas, linhas } },
-        h(Passos, { porta, instalador, comando }))));
+        h(Passos, { porta, instalador, comando, abrirTerminal }))));
 }

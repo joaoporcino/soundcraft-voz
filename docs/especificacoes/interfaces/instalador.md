@@ -2,7 +2,7 @@
 nome: "Instalador no terminal"
 resumo: "Fichas dos adapters, preparação da instalação e credencial do Jev."
 status: "em_construcao"
-ultima_alteracao: "2026-12-25"
+ultima_alteracao: "2027-01-02"
 links_referencia: ["../aplicacao/casos/instalacao/credencial-jev.md", "../aplicacao/casos/instalacao/passos-instalacao.md"]
 ---
 ## Situação atual
@@ -24,9 +24,9 @@ O [caso de uso](../aplicacao/casos/instalacao/passos-instalacao.md) fornece a or
 
 ## Início e assistente
 
-O duplo clique em `instalar.cmd` usa a raiz do projeto. Sem Node 22.13 ou posterior, indica nodejs.org e encerra. A entrada `src/interfaces/instalar.js` usa a preparação de `src/composicao/inicio-instalador.js` antes de importar Ink. Se faltarem bibliotecas ou a marca do lockfile estiver ausente ou divergente, pede Enter para executar npm ci. Esc cancela. Falha interrompe a abertura e permite repetir pelo mesmo arquivo.
+O duplo clique em `instalar.cmd` usa a raiz do projeto. Sem Node 22.13 ou posterior, indica nodejs.org e encerra. A entrada `src/interfaces/instalar.js` usa a preparação de `src/composicao/inicio-instalador.js` antes de importar Ink. Se as [bibliotecas](../aplicacao/casos/instalacao/passos-instalacao.md#fluxo) faltarem ou divergirem do lockfile, pede para fechar o terminal e a escuta e Enter para executar npm ci, e avisa que costuma levar de um a três minutos. Esc cancela. Falha interrompe a abertura e permite repetir pelo mesmo arquivo.
 
-O assistente em `src/interfaces/tui/assistente.js` usa a fronteira administrativa do terminal. Consulta os nove passos e destaca o primeiro pendente. Enter inicia o passo destacado ou tenta de novo. P pula na sessão. Esc sai ou descarta o formulário aberto. Durante uma execução, a saída aguarda o resultado. A reabertura consulta o estado atual. A abertura e as releituras automáticas usam `carregamentoDeTela: true` (CAL-16) e preservam `ultimoPedidoEm`. Com caminhos divergentes, Enter confirma a troca na revisão exibida e P mantém os caminhos. O modelo mostra arquivo e bytes recebidos sobre o total. A tela informa o motivo de uma falha e permite repetir ou pular.
+O assistente em `src/interfaces/tui/assistente.js` usa a fronteira administrativa do terminal. Consulta os dez passos e destaca o primeiro pendente. Enter inicia o passo destacado ou tenta de novo. P pula na sessão. Esc sai ou descarta o formulário aberto. Durante uma execução, a saída aguarda o resultado. A reabertura consulta o estado atual. A abertura e as releituras automáticas usam `carregamentoDeTela: true` (CAL-16) e preservam `ultimoPedidoEm`. Com caminhos divergentes, Enter confirma a troca na revisão exibida e P mantém os caminhos. O modelo mostra arquivo, porcentagem e quantidade recebida sobre o total, e Esc interrompe o download sem fechar o assistente. A instalação das bibliotecas mostra os segundos decorridos, exceto no modo linear. A tela informa o motivo de uma falha e permite repetir ou pular.
 
 O passo Microfones oferece escolha em lista de dispositivo e API encontrados, depois via e papel existente, com tela de revisão e confirmação antes de salvar. A escolha é conferida novamente com a descoberta e a revisão da ACL; nenhuma captura de áudio ocorre nesse passo. A configuração da entrada segue a ACL e não identifica a pessoa que fala no microfone.
 
@@ -34,11 +34,13 @@ Sem mesa ativa, o passo oferece cadastrar a Soundcraft Ui24R com sua primeira en
 
 Após testar a conexão, o passo de patch oferece observar a mesa. A pessoa confere cada rota observada e sua diferença para o cadastro, além da quantidade de destinos não reconhecidos. Enter confirma a proposta exibida; P ou Esc dispensa. A confirmação revalida a mesma sessão, autorização e conexão, e uma mudança de geração, revisão ou conexão recusa sem escrita. Encerrar ou dispensar libera a observação. Nenhuma rota desconhecida apaga dados existentes. O inventário das portas do modelo não identifica o que está conectado a elas.
 
-Ao final, se faltar o comando, Enter cria `soundcraft.cmd` na raiz para chamar o executável do projeto com os argumentos recebidos. P ou Esc dispensa a criação. A criação é exclusiva e conserva arquivos existentes. O comando fica disponível nessa pasta, sem alteração do PATH.
+Ao final, se faltar o comando, Enter cria `soundcraft.cmd` na raiz para chamar o executável do projeto com os argumentos recebidos. P dispensa a criação e Esc fecha o assistente. A criação é exclusiva e conserva arquivos existentes. O comando fica disponível nessa pasta, sem alteração do PATH.
+
+A tela final lista os passos pulados ou indica o cadastro das pessoas em Primeiro uso. Enter fecha o assistente e abre o terminal administrativo na mesma janela; Esc apenas fecha.
 
 ## Critério de aceite
 
-INSTALADOR-ASSISTENTE exige início sem dependências prévias, consentimento para instalação e comando, retomada, progresso, recusa, repetição e preservação do cadastro e da marca de último pedido nas consultas automáticas. Os testes usam processos simulados, arquivos temporários e Ink, com portas em memória.
+INSTALADOR-FINAL exige que só Enter abra o terminal administrativo e que a tela final liste o que foi pulado. INSTALADOR-ASSISTENTE exige início sem dependências prévias, consentimento para instalação e comando, retomada, progresso, recusa, repetição e preservação do cadastro e da marca de último pedido nas consultas automáticas. Os testes usam processos simulados, arquivos temporários e Ink, com portas em memória.
 
 ## Credencial do Jev
 

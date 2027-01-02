@@ -7477,14 +7477,17 @@
         "instalar.cmd",
         "src/interfaces/instalar.js",
         "src/composicao/inicio-instalador.js",
-        "src/interfaces/tui/assistente.js"
+        "src/interfaces/tui/assistente.js",
+        "src/aplicacao/casos-de-uso/instalacao/apoio/falhas-instalacao.js",
+        "src/integracoes/adapters/instalacao-falhas.js"
       ],
       "testes": [
         "test/composicao/segredos.test.js",
         "test/composicao/instalador.test.js",
         "test/composicao/instalador-observacao.test.js",
         "test/interfaces/tui-patch-instalacao.test.js",
-        "test/interfaces/assistente.test.js"
+        "test/interfaces/assistente.test.js",
+        "test/composicao/instalador-recuperacao.test.js"
       ],
       "rastreabilidade": [
         {
@@ -7619,7 +7622,7 @@
             },
             {
               "arquivo": "test/composicao/instalador.test.js",
-              "cenario": "vocabulário e configuração exigem o tamanho declarado antes de publicar"
+              "cenario": "arquivo sem hash declarado exige o tamanho antes de publicar"
             },
             {
               "arquivo": "test/composicao/instalador.test.js",
@@ -7672,6 +7675,96 @@
               "cenario": "abrir o assistente só consulta programas, bibliotecas, modelo e cadastro"
             }
           ]
+        },
+        {
+          "id": "INSTALADOR-RECUPERACAO",
+          "secao": "docs/especificacoes/aplicacao/casos/instalacao/passos-instalacao.md#causas-e-registro",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/instalacao/apoio/falhas-instalacao.js",
+            "src/integracoes/adapters/instalacao-falhas.js",
+            "src/integracoes/adapters/instalacao-programas.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/composicao/instalador-recuperacao.test.js",
+              "cenario": "INSTALADOR-RECUPERACAO: arquivo em uso impede o npm ci e a recriação da .venv antes de apagar qualquer coisa"
+            },
+            {
+              "arquivo": "test/composicao/instalador-recuperacao.test.js",
+              "cenario": "INSTALADOR-RECUPERACAO: bibliotecas instaladas por npm ci ou npm install são reconhecidas, e a instalação pela metade não"
+            },
+            {
+              "arquivo": "test/composicao/instalador-recuperacao.test.js",
+              "cenario": "INSTALADOR-RECUPERACAO: a .venv interrompida só é recriada depois do aviso, e a de outra versão é preservada"
+            },
+            {
+              "arquivo": "test/composicao/instalador-recuperacao.test.js",
+              "cenario": "INSTALADOR-RECUPERACAO: o passo diz qual biblioteca falta e como instalar o Python ausente"
+            },
+            {
+              "arquivo": "test/composicao/instalador-recuperacao.test.js",
+              "cenario": "INSTALADOR-RECUPERACAO: a causa vira orientação e o detalhe fica no arquivo local, sem credencial"
+            },
+            {
+              "arquivo": "test/composicao/instalador-recuperacao.test.js",
+              "cenario": "INSTALADOR-RECUPERACAO: pip ausente é reposto e outro erro do pip é falha, sempre sem apagar a .venv"
+            }
+          ]
+        },
+        {
+          "id": "INSTALADOR-DOWNLOAD",
+          "secao": "docs/especificacoes/aplicacao/casos/instalacao/passos-instalacao.md#fluxo",
+          "codigo": [
+            "src/integracoes/adapters/instalacao-modelo.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/composicao/instalador-recuperacao.test.js",
+              "cenario": "INSTALADOR-DOWNLOAD: interromper conserva o que chegou, e o Enter seguinte pede só o resto"
+            },
+            {
+              "arquivo": "test/composicao/instalador-recuperacao.test.js",
+              "cenario": "INSTALADOR-DOWNLOAD: conexão parada, erro do servidor e falta de espaço são ditos sem publicar o arquivo"
+            },
+            {
+              "arquivo": "test/interfaces/assistente.test.js",
+              "cenario": "INSTALADOR-DOWNLOAD: Esc interrompe o download sem fechar, e a .venv quebrada só é recriada com Enter"
+            },
+            {
+              "arquivo": "test/composicao/instalador-recuperacao.test.js",
+              "cenario": "INSTALADOR-DOWNLOAD: o prazo é só sem receber dados; um download lento termina"
+            }
+          ]
+        },
+        {
+          "id": "INSTALADOR-FINAL",
+          "secao": "docs/especificacoes/interfaces/instalador.md#início-e-assistente",
+          "codigo": [
+            "src/interfaces/tui/assistente.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/assistente.test.js",
+              "cenario": "INSTALADOR-FINAL: a tela final só abre o terminal administrativo com Enter e lista o que ficou"
+            }
+          ]
+        },
+        {
+          "id": "INSTALADOR-CADASTRO",
+          "secao": "docs/especificacoes/aplicacao/casos/instalacao/passos-instalacao.md#cadastro-inicial",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/instalacao/passos-instalacao.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/interfaces/assistente.test.js",
+              "cenario": "INSTALADOR-CADASTRO: em um computador novo, o Enter cria o cadastro e a instalação segue até a mesa e a voz"
+            },
+            {
+              "arquivo": "test/interfaces/assistente.test.js",
+              "cenario": "INSTALADOR-CADASTRO: cadastro existente ou ilegível nunca é substituído, e sem autorização nada é criado"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -7703,6 +7796,18 @@
           "tipo": "teste_local",
           "data": "2027-01-01",
           "descricao": "Passo Limites da voz no assistente, com sugestões que só são gravadas ao salvar.",
+          "ref": "test/interfaces/assistente.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2027-01-01",
+          "descricao": "Ensaio em cópia temporária no Windows com npm e Python reais: instalação limpa, recusa com biblioteca em uso sem perder nenhuma das 153 pastas, nova tentativa completa e .venv interrompida recriada.",
+          "ref": "test/composicao/instalador-recuperacao.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2027-01-01",
+          "descricao": "Em um computador novo o instalador não tinha como criar o cadastro, e os passos de mesa e voz falhavam. Agora cria o documento inicial por Enter.",
           "ref": "test/interfaces/assistente.test.js"
         }
       ],

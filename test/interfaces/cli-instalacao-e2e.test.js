@@ -77,7 +77,7 @@ async function rodarCli(args, instalacao) {
   });
   const resultado = stdout ? JSON.parse(stdout) : undefined;
   // Só o arquivo de cadastro ausente ganha texto legível; o stdout não muda.
-  if (resultado?.estado === "cadastro_ausente") assert.match(stderr, /^Arquivo de cadastro não encontrado: .+\. Confira SOUNDCRAFT_BANCO\.\n$/);
+  if (resultado?.estado === "cadastro_ausente") assert.match(stderr, /^Arquivo de cadastro não encontrado: .+\. Confira SOUNDCRAFT_BANCO ou abra instalar\.cmd para criar o primeiro cadastro\.\n$/);
   else assert.equal(stderr, "");
   return { codigo, resultado: JSON.parse(stdout) };
 }

@@ -153,6 +153,9 @@ export function criarFronteiraTui({ fachada, ator, contexto, observacaoInstalado
     revisarPatch: () => contexto.conferenciaPatch?.revisar() ?? { estado: "recusado", motivo: "observacao_indisponivel" },
     confirmarPatch: (proposta) => contexto.conferenciaPatch?.confirmar(proposta) ?? { estado: "recusado", motivo: "observacao_indisponivel" },
     autorizarInstalacao: () => contexto.autorizarInstalacao?.(contexto.terminal),
+    consultarCadastroInstalador: () => contexto.instalacao.ler(),
+    criarCadastroInstalador: async () => await contexto.autorizarInstalacao?.(contexto.terminal) === true
+      ? contexto.instalacao.criarInicial() : { estado: "recusado", motivo: "acesso_negado" },
     migrarCredencialJev() {
       return contexto.migrarCredencialJev?.(contexto.terminal) ?? "cofre_indisponivel";
     },

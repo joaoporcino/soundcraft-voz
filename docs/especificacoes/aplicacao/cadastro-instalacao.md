@@ -50,7 +50,7 @@ O [vínculo de equipamento com a entrada da mesa](../dominio/instalacao/vinculo-
 
 ## Operações locais
 
-A composição seleciona o repositório local da instalação. O caminho padrão é `dados/instalacao.local.json` relativo à raiz da aplicação. Os comandos aceitam `--repositorio CAMINHO` para selecionar outro arquivo na invocação. A pasta do destino deve existir.
+A composição seleciona o repositório local da instalação. O caminho padrão é `dados/instalacao.local.json` relativo à raiz da aplicação. Os comandos aceitam `--repositorio CAMINHO` para selecionar outro arquivo na invocação. A pasta do destino deve existir. O [cadastro inicial](casos/instalacao/passos-instalacao.md#cadastro-inicial) do instalador cria a pasta.
 
 `instalacao registrar --arquivo ORIGEM` lê e valida o JSON de origem, depois chama `registrar(cadastro)` no repositório selecionado. Cada destino guarda um documento. A publicação de um documento completo usa ligação exclusiva no mesmo sistema de arquivos. Destino existente, inclusive sob registro concorrente, é recusado com `cadastro_ja_existe`.
 

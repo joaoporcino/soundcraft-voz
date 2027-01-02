@@ -1,17 +1,21 @@
 import { PAPEL_ADMINISTRADOR } from "../../../dominio/acesso/perfis.js";
+import { orientarFalha, SEM_PYTHON } from "./apoio/falhas-instalacao.js";
 
 const pronto = (motivo) => ({ estado: "pronto", motivo });
 const falta = (motivo) => ({ estado: "falta", motivo });
 const falhou = (motivo) => ({ estado: "falhou", motivo });
 
-function passo(porta, avaliar, erro) {
+const SEM_CADASTRO = "Crie primeiro o cadastro da instalação.";
+
+/** `registrar` guarda o detalhe da falha de uma execução e devolve o arquivo; a tela recebe só a orientação. */
+function passo(porta, avaliar, erro, registrar) {
   let ocupado = false;
   return {
     async consultar(dados = {}) {
       try {
         return await avaliar(dados, false);
-      } catch {
-        return falhou(erro);
+      } catch (falha) {
+        return falha.causa === "sem_cadastro" ? falta(SEM_CADASTRO) : falhou(erro);
       }
     },
     async executar(dados = {}) {
@@ -20,8 +24,8 @@ function passo(porta, avaliar, erro) {
       try {
         if (await porta.autorizarInstalacao?.() !== true) return falhou("Acesso negado.");
         return await avaliar(dados, true);
-      } catch {
-        return falhou(erro);
+      } catch (falha) {
+        return falhou(orientarFalha(falha, erro, registrar?.(falha)));
       } finally {
         ocupado = false;
       }
@@ -29,22 +33,70 @@ function passo(porta, avaliar, erro) {
   };
 }
 
-function bibliotecas(porta, verificar, instalar, nome) {
-  const consultar = async () => await verificar()
-    ? pronto("Bibliotecas do " + nome + " instaladas.") : falta("Instale as bibliotecas do " + nome + ".");
+function bibliotecasNode({ porta, programas }, registrar) {
+  const consultar = async () => await programas.verificarNode()
+    ? pronto("Bibliotecas do Node instaladas.") : falta("Instale as bibliotecas do Node.");
   return passo(porta, async (_dados, executar) => {
     const antes = await consultar();
     if (!executar || antes.estado === "pronto") return antes;
-    await instalar();
+    await programas.instalarNode();
     const resultado = await consultar();
     return resultado.estado === "pronto" ? resultado : falhou("A instalação ficou incompleta.");
-  }, "Confira a instalação do " + nome + " e tente novamente.");
+  }, "Confira a instalação do Node e tente novamente.", registrar);
+}
+
+const descreverDiferencas = (diferencas) => diferencas.map(({ nome, exigida, instalada }) =>
+  `${nome}${exigida ? ` ${exigida}` : ""}${instalada ? ` (instalada: ${instalada})` : ""}`).join(", ");
+
+function bibliotecasPython({ porta, programas }, registrar) {
+  const consultar = async () => {
+    const { estado, diferencas } = await programas.conferirPython();
+    if (estado === "pronto") return pronto("Bibliotecas do Python instaladas.");
+    if (estado === "outra_versao") {
+      return falhou("A pasta .venv do projeto usa outra versão do Python. Renomeie ou apague essa pasta e tente de novo.");
+    }
+    if (estado === "quebrado") {
+      return { ...falta("O ambiente do Python ficou incompleto. Enter apaga o conteúdo da pasta .venv e cria outro; P pula."), recriar: true };
+    }
+    return falta(estado === "divergente" ? `Instale as bibliotecas do Python: ${descreverDiferencas(diferencas)}.`
+      : "Instale as bibliotecas do Python.");
+  };
+  return passo(porta, async ({ recriar }, executar) => {
+    const antes = await consultar();
+    // A pasta quebrada só é esvaziada depois que a tela mostrou o aviso.
+    if (!executar || antes.estado !== "falta" || (antes.recriar && recriar !== true)) return antes;
+    await programas.instalarPython({ recriar: antes.recriar === true });
+    const resultado = await consultar();
+    return resultado.estado === "pronto" ? resultado : falhou("A instalação ficou incompleta.");
+  }, "Confira a instalação do Python e tente novamente.", registrar);
+}
+
+function exigirLeitura({ estado, motivo }) {
+  if (estado === "lido") return;
+  throw Object.assign(new Error("consulta_recusada"), motivo === "cadastro_ausente" && { causa: "sem_cadastro" });
 }
 
 async function configuracoes(porta, executar) {
   const resultado = await porta.despachar("instalacao_configuracoes_consultar", {}, { carregamentoDeTela: !executar });
-  if (resultado.estado !== "lido") throw new Error("consulta_recusada");
+  exigirLeitura(resultado);
   return resultado.configuracoes;
+}
+
+/** Instalação nova: só existe um documento com a mesa do piloto depois do Enter. Arquivo existente, mesmo ilegível, fica como está. */
+function passoCadastro(porta) {
+  const consultar = async () => {
+    const { estado } = await porta.consultarCadastroInstalador();
+    if (estado === "lido") return pronto("Cadastro da instalação encontrado.");
+    return estado === "cadastro_ausente"
+      ? falta("Nenhum cadastro nesta instalação. Enter cria um com a mesa Soundcraft Ui24R. Se você já tem um em outro computador, saia e copie o arquivo antes.")
+      : falhou("O arquivo de cadastro existe, mas não pode ser usado. Confira o arquivo ou recupere uma cópia.");
+  };
+  return passo(porta, async (_dados, executar) => {
+    const antes = await consultar();
+    if (!executar || antes.estado !== "falta") return antes;
+    const { estado } = await porta.criarCadastroInstalador();
+    return ["registrado", "cadastro_ja_existe"].includes(estado) ? consultar() : falhou("Não foi possível criar o cadastro. Confira a permissão da pasta.");
+  }, "Confira o arquivo de cadastro da instalação.");
 }
 
 async function definirServico(porta, ficha, revisao, valores) {
@@ -53,11 +105,11 @@ async function definirServico(porta, ficha, revisao, valores) {
   return null;
 }
 
-function passoModelo({ porta, programas, modelo }, ficha) {
+function passoModelo({ porta, programas, modelo }, ficha, registrar) {
   const caminhos = { python: programas.python, modelo: modelo.pasta };
   const conferir = ({ transcricao }) => transcricao.python === caminhos.python && transcricao.modelo === caminhos.modelo
     ? pronto("Modelo e Python configurados.") : falta("Configure os caminhos do serviço de voz.");
-  return passo(porta, async ({ progresso, trocarCaminhos, revisao }, executar) => {
+  return passo(porta, async ({ progresso, sinal, trocarCaminhos, revisao }, executar) => {
     const { servico } = await configuracoes(porta, executar);
     const divergente = Object.keys(caminhos).some((campo) =>
       servico.transcricao[campo] && servico.transcricao[campo] !== caminhos[campo]);
@@ -70,14 +122,19 @@ function passoModelo({ porta, programas, modelo }, ficha) {
     if (!await programas.verificarPython()) return falta("Instale primeiro as bibliotecas do Python.");
     if (!await modelo.verificar()) {
       if (!executar) return falta("Baixe o modelo de transcrição.");
-      await modelo.instalar(progresso);
+      try {
+        await modelo.instalar(progresso, sinal);
+      } catch (falha) {
+        if (falha.causa !== "interrompido") throw falha;
+        return falta("Download interrompido. Enter continua de onde parou.");
+      }
       if (!await modelo.verificar()) return falhou("O modelo está incompleto.");
     }
     const atual = conferir(servico);
     if (!executar || atual.estado === "pronto") return atual;
     const salvo = await definirServico(porta, ficha, servico.revisao, caminhos);
     return salvo ? conferir(salvo) : falhou("Confira a revisão do serviço de voz e tente novamente.");
-  }, "Confira a pasta do modelo, a conexão e os arquivos antes de tentar novamente.");
+  }, "Confira a pasta do modelo, a conexão e os arquivos antes de tentar novamente.", registrar);
 }
 
 function passoMesa({ porta, lerMesa }) {
@@ -201,6 +258,7 @@ function passoLimites(porta) {
 function passoMicrofones(porta) {
   return passo(porta, async (dados, executar) => {
     const atual = await porta.despachar("entrada_administrativa_consultar", {}, { carregamentoDeTela: !executar });
+    if (atual.motivo === "cadastro_ausente") exigirLeitura(atual);
     if (atual.estado !== "lido") return falhou("Não foi possível consultar as entradas administrativas.");
     if (!executar) return atual.papel && atual.entradas?.length
       ? pronto("Entrada administrativa e papel configurados.") : falta("Escolha a entrada administrativa de voz.");
@@ -239,17 +297,20 @@ function passoMicrofones(porta) {
 }
 
 export function criarPassosInstalacao(portas) {
-  const { programas, fichas, porta } = portas;
+  const { programas, fichas, porta, registrarFalha } = portas;
+  const registrar = (etapa) => registrarFalha && ((falha) => registrarFalha(etapa, falha));
   const ficha = (tipo) => fichas.find((item) => item.tipo === tipo);
   const verificar = async () => {
-    const motivo = await programas.verificarProgramas();
-    return motivo ? falta(motivo) : pronto("Node e Python disponíveis.");
+    const ausente = await programas.verificarProgramas();
+    if (!ausente) return pronto("Node e Python disponíveis.");
+    return falta(ausente === "python" ? SEM_PYTHON : "Instale o Node.js 22.13 ou posterior em https://nodejs.org/");
   };
   return {
-    programas: passo(porta, verificar, "Confira as versões do Node e do Python."),
-    node: bibliotecas(porta, programas.verificarNode, programas.instalarNode, "Node"),
-    python: bibliotecas(porta, programas.verificarPython, programas.instalarPython, "Python"),
-    modelo: passoModelo(portas, ficha("transcricao")),
+    programas: passo(porta, verificar, "Confira as versões do Node e do Python.", registrar("programas")),
+    node: bibliotecasNode(portas, registrar("node")),
+    python: bibliotecasPython(portas, registrar("python")),
+    cadastro: passoCadastro(porta),
+    modelo: passoModelo(portas, ficha("transcricao"), registrar("modelo")),
     mesa: passoMesa(portas),
     patch: passoPatch(porta),
     provedor: passoProvedor(portas, ficha("interpretacao")),

@@ -42,8 +42,14 @@ export const fichasInstalacao = [
           nome: "nemo128.onnx", tamanho: 139764,
           sha256: "a9fde1486ebfcc08f328d75ad4610c67835fea58c73ba57e3209a6f6cf019e9f",
         },
-        { nome: "vocab.txt", tamanho: 93939 },
-        { nome: "config.json", tamanho: 91 },
+        {
+          nome: "vocab.txt", tamanho: 93939,
+          sha256: "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d",
+        },
+        {
+          nome: "config.json", tamanho: 91,
+          sha256: "6a2577a06b9de8dc201d08722d2fe8b27c5ba13cd5386ed3cf1edaa8807e7102",
+        },
       ].map((arquivo) => ({ ...arquivo, url: origem + "/" + arquivo.nome })),
     },
     teste: "modelo",

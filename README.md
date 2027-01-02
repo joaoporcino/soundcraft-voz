@@ -13,8 +13,8 @@ Controle da mesa Soundcraft Ui24R por comando de voz, com cadastro de pessoas, e
 
 ## Começar
 
-1. Dê dois cliques em `instalar.cmd`. Ele confere o que falta e conduz a instalação. É preciso ter o Node.js 22.13 ou mais novo.
-2. Abra o terminal administrativo:
+1. Dê dois cliques em `instalar.cmd`. Ele confere o que falta, conduz a instalação e, no fim, abre o terminal administrativo. Para atualizar, feche antes o terminal e a escuta. É preciso ter o Node.js 22.13 ou mais novo.
+2. Nas próximas vezes, abra o terminal administrativo:
 
 ```powershell
 npm run soundcraft -- tui

@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   atualizarCanaisFonteInstalacao, atualizarMapeamentoRetornoInstalacao, atualizarPortaInstalacao,
-  consultarCadastroInstalacao, consultarOpcoesRetorno, consultarTopologiaInstalacao, explicarFalhaCadastro,
+  consultarCadastroInstalacao, consultarOpcoesRetorno, consultarTopologiaInstalacao, criarCadastroInicial, explicarFalhaCadastro,
   registrarCadastroInstalacao,
 } from "../aplicacao/casos-de-uso/instalacao/index.js";
 import {
@@ -28,6 +28,9 @@ export function criarComposicaoInstalacao({
         origem: criarRepositorioInstalacaoJson(arquivo),
         repositorio: repositorio(destino),
       });
+    },
+    criarInicial() {
+      return criarCadastroInicial(padrao);
     },
     ler(caminho) {
       return consultarCadastroInstalacao(repositorio(caminho));

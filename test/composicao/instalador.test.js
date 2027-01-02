@@ -18,6 +18,16 @@ function pasta(t) {
   return raiz;
 }
 
+const lockCom = (versao) => JSON.stringify({ packages: { "": { name: "projeto" }, "node_modules/lib": { version: versao, integrity: "sha-" + versao },
+  "node_modules/outro-sistema": { version: "1.0.0", optional: true, os: ["sistema-inexistente"] } } });
+
+/** O que o npm deixa depois de instalar o lockfile da raiz. */
+function instalarBibliotecas(raiz) {
+  mkdirSync(join(raiz, "node_modules", "lib"), { recursive: true });
+  const { "node_modules/lib": lib } = JSON.parse(readFileSync(join(raiz, "package-lock.json"), "utf8")).packages;
+  writeFileSync(join(raiz, "node_modules", ".package-lock.json"), JSON.stringify({ packages: { "node_modules/lib": lib } }));
+}
+
 function terminal(t, segredos, copiarIdentidade = false) {
   const raiz = pasta(t);
   const arquivo = join(raiz, "cadastro.json");
@@ -51,15 +61,15 @@ function terminal(t, segredos, copiarIdentidade = false) {
 test("o início exige Node compatível e aceite para npm ci, repetindo só com lockfile diferente", async (t) => {
   const raiz = pasta(t);
   const lock = join(raiz, "package-lock.json");
-  writeFileSync(lock, "primeiro");
+  writeFileSync(lock, lockCom("1.0.0"));
   const chamadas = [];
   let aceito = false;
   const opcoes = {
-    raiz, versaoNode: "22.13.0",
+    raiz, localAppData: raiz, versaoNode: "22.13.0", avisar: () => chamadas.push("aviso"),
     confirmar: () => { chamadas.push("pergunta"); return aceito; },
     processo: async (_exe, args) => {
       chamadas.push(args[1]);
-      if (args[1] === "ci") mkdirSync(join(raiz, "node_modules"), { recursive: true });
+      if (args[1] === "ci") instalarBibliotecas(raiz);
     },
   };
   assert.match(await prepararNode({ ...opcoes, versaoNode: "22.12.0" }), /nodejs.org/);
@@ -69,9 +79,9 @@ test("o início exige Node compatível e aceite para npm ci, repetindo só com l
   aceito = true;
   assert.equal(await prepararNode(opcoes), undefined);
   assert.equal(await prepararNode(opcoes), undefined);
-  writeFileSync(lock, "novo");
+  writeFileSync(lock, lockCom("2.0.0"));
   assert.equal(await prepararNode(opcoes), undefined);
-  assert.deepEqual(chamadas, ["pergunta", "pergunta", "ci", "ls", "ls", "pergunta", "ci", "ls"]);
+  assert.deepEqual(chamadas, ["pergunta", "pergunta", "aviso", "ci", "ls", "ls", "pergunta", "aviso", "ci", "ls"]);
 });
 
 test("o comando local encaminha argumentos e preserva arquivo existente", (t) => {
@@ -106,11 +116,12 @@ test("as quatro fichas apontam para campos reais e arquivos da revisão fixada",
   assert.equal(pasta, "parakeet-tdt-v3-ptbr-int8");
   assert.deepEqual(arquivos.map(({ tamanho }) => tamanho), [654315598, 18309430, 139764, 93939, 91]);
   assert.deepEqual(bibliotecas, ["requirements-parakeet.txt", "requirements-captura.txt"]);
-  assert.deepEqual(arquivos.map(({ nome, sha256, tamanho }) => [nome, sha256 ?? tamanho]), [
+  assert.deepEqual(arquivos.map(({ nome, sha256 }) => [nome, sha256]), [
     ["encoder-model.int8.onnx", "2c5ebaa2c0a67ef05cc20e794a0d61006d4733054d1f469b42c2a9aad0e40710"],
     ["decoder_joint-model.int8.onnx", "c6ff05fd0e7babc0fce036421d3cc7f979cb2e64e3a7afcab95b29b39bc03c5d"],
     ["nemo128.onnx", "a9fde1486ebfcc08f328d75ad4610c67835fea58c73ba57e3209a6f6cf019e9f"],
-    ["vocab.txt", 93939], ["config.json", 91],
+    ["vocab.txt", "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d"],
+    ["config.json", "6a2577a06b9de8dc201d08722d2fe8b27c5ba13cd5386ed3cf1edaa8807e7102"],
   ]);
   for (const { nome, url } of arquivos) {
     assert.equal(url, "https://huggingface.co/alefiury/parakeet-tdt-v3-ptBR-30s-onnx/resolve/467eab0884532adfb9d532c074efa1230962ce34/" + nome);
@@ -120,7 +131,7 @@ test("as quatro fichas apontam para campos reais e arquivos da revisão fixada",
 test("programas e bibliotecas conferem versões, lockfile e a venv antes de repetir", async (t) => {
   const { raiz, porta } = terminal(t);
   const lock = join(raiz, "package-lock.json");
-  writeFileSync(lock, "primeiro");
+  writeFileSync(lock, lockCom("1.0.0"));
   writeFileSync(join(raiz, "requirements-captura.txt"), "sounddevice==0.5.6");
   writeFileSync(join(raiz, "requirements-parakeet.txt"), "onnx-asr==0.13.0");
   const efeitos = [];
@@ -134,7 +145,7 @@ test("programas e bibliotecas conferem versões, lockfile e a venv antes de repe
     if (args.includes("--version")) return { stdout: versao };
     if (args.includes("list")) return { stdout: JSON.stringify(pacotes) };
     if (args.includes("ls")) return { stdout: "" };
-    if (args.includes("ci")) mkdirSync(join(raiz, "node_modules"), { recursive: true });
+    if (args.includes("ci")) instalarBibliotecas(raiz);
     if (args.includes("venv")) {
       mkdirSync(join(raiz, ".venv", "Scripts"), { recursive: true });
       writeFileSync(python, "");
@@ -161,7 +172,7 @@ test("programas e bibliotecas conferem versões, lockfile e a venv antes de repe
   ]);
   semLancador = true;
   assert.equal((await passos.programas.consultar()).estado, "pronto");
-  writeFileSync(lock, "novo");
+  writeFileSync(lock, lockCom("2.0.0"));
   assert.equal((await passos.node.consultar()).estado, "falta");
   versao = "Python 3.13.0";
   assert.equal((await passos.python.executar()).estado, "falhou");
@@ -451,10 +462,10 @@ test("conflito durante o download mantém a edição e retoma sem baixar de novo
   assert.equal(banco.servicoVoz.consultar().interpretacao.passo, 8);
 });
 
-test("vocabulário e configuração exigem o tamanho declarado antes de publicar", async (t) => {
+test("arquivo sem hash declarado exige o tamanho antes de publicar", async (t) => {
   const raiz = pasta(t);
   const ficha = fichasInstalacao.find(({ tipo }) => tipo === "transcricao");
-  const arquivos = ficha.requisitos.arquivos.filter(({ sha256 }) => !sha256);
+  const arquivos = ficha.requisitos.arquivos.slice(3).map((arquivo) => ({ ...arquivo, sha256: undefined }));
   const pedidos = [];
   const modelo = criarModeloInstalacao({
     localAppData: raiz, ficha: { ...ficha, requisitos: { ...ficha.requisitos, arquivos } },
