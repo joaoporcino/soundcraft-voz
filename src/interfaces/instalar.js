@@ -1,9 +1,9 @@
 import { emitKeypressEvents } from "node:readline";
-import { comandoLocal, prepararNode } from "../composicao/inicio-instalador.js";
+import { comandoLocal, prepararNode, registrarFalhaInicial } from "../composicao/inicio-instalador.js";
 
 async function confirmar() {
   const { stdin, stdout } = process;
-  stdout.write("Enter: instalar bibliotecas com npm ci · Esc: cancelar\n");
+  stdout.write("Feche o terminal administrativo e a escuta antes de continuar.\nEnter: instalar bibliotecas com npm ci · Esc: cancelar\n");
   emitKeypressEvents(stdin);
   stdin.setRawMode(true);
   try {
@@ -20,9 +20,11 @@ async function confirmar() {
   }
 }
 
+let abrirTerminal = false;
+
 async function iniciar() {
   if (!process.stdin.isTTY || !process.stdout.isTTY) return "Abra instalar.cmd em um terminal interativo.";
-  const erro = await prepararNode({ confirmar });
+  const erro = await prepararNode({ confirmar, avisar: (texto) => process.stdout.write(texto + "\n") });
   if (erro) return erro;
   const [{ render }, { createElement }, { Assistente }, { comporPortaTerminal }, { segredosDoExecutavel }, { criarInstalador }] =
     await Promise.all([
@@ -34,7 +36,8 @@ async function iniciar() {
   try {
     const instalador = criarInstalador({ porta });
     const linear = ambiente.INK_SCREEN_READER === "true";
-    const app = render(createElement(Assistente, { porta, instalador, comando: comandoLocal(), cor: !ambiente.NO_COLOR, linear }),
+    const app = render(createElement(Assistente, { porta, instalador, comando: comandoLocal(),
+      abrirTerminal: () => { abrirTerminal = true; }, cor: !ambiente.NO_COLOR, linear }),
       { interactive: true, isScreenReaderEnabled: linear, exitOnCtrlC: false });
     await app.waitUntilExit();
   } finally {
@@ -42,8 +45,11 @@ async function iniciar() {
   }
 }
 
-const erro = await iniciar().catch(() => "Não foi possível abrir o assistente. Confira a instalação e tente novamente.");
+const erro = await iniciar().catch(registrarFalhaInicial);
 if (erro) {
   process.stderr.write(erro + "\n");
   process.exitCode = 1;
+} else if (abrirTerminal) {
+  const { iniciarTui } = await import("./tui-entrada.js");
+  process.exitCode = await iniciarTui([]);
 }

@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -7,7 +6,7 @@ import { stripVTControlCharacters } from "node:util";
 import { setTimeout as pausa } from "node:timers/promises";
 import { createElement as h } from "react";
 import { render } from "ink-testing-library";
-import { criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
+import { abrirBancoJsonTeste, criarBancoJsonTeste } from "../fixtures/banco-local-json.js";
 import { criarComposicaoTerminal } from "../../src/composicao/terminal.js";
 import { criarInstalador } from "../../src/composicao/instalador.js";
 import { comandoLocal } from "../../src/composicao/inicio-instalador.js";
@@ -19,11 +18,11 @@ const ENTER = "\r";
 const ESC = "\x1b";
 const pronto = { estado: "pronto", motivo: "Conferido." };
 
-function preparar(t, ambiente = {}, relogio, processoReal) {
+function preparar(t, ambiente = {}, relogio, processoReal, { semCadastro = false } = {}) {
   const raiz = mkdtempSync(resolve("assistente-"));
   t.after(() => rmSync(raiz, { recursive: true, force: true }));
-  const arquivo = join(raiz, "cadastro.json");
-  const banco = criarBancoJsonTeste(arquivo, { relogio });
+  const arquivo = join(raiz, ...(semCadastro ? ["dados"] : []), "cadastro.json");
+  const banco = (semCadastro ? abrirBancoJsonTeste : criarBancoJsonTeste)(arquivo, { relogio });
   const cofre = new Map();
   const segredos = { presente: (nome) => cofre.has(nome), gravar: (nome, valor) => cofre.set(nome, valor) };
   const { registros, ator, contexto } = criarComposicaoTerminal({ ambiente: { SOUNDCRAFT_BANCO: arquivo, ...ambiente }, segredos });
@@ -47,8 +46,8 @@ function preparar(t, ambiente = {}, relogio, processoReal) {
   }
   instalador.passos.patch = { consultar: () => pronto, executar: () => assert.fail("patch") };
   const comando = comandoLocal(raiz);
-  function abrir() {
-    const app = render(h(Assistente, { porta, instalador, comando, cor: false }));
+  function abrir(abrirTerminal) {
+    const app = render(h(Assistente, { porta, instalador, comando, abrirTerminal, cor: false }));
     t.after(() => app.unmount());
     const tela = () => stripVTControlCharacters(app.lastFrame() ?? "");
     async function ir(padrao, ...teclas) {
@@ -119,8 +118,7 @@ test("abrir o assistente só consulta programas, bibliotecas, modelo e cadastro"
   mkdirSync(join(raiz, ".venv", "Scripts"), { recursive: true });
   writeFileSync(join(raiz, ".venv", "Scripts", "python.exe"), "");
   mkdirSync(join(raiz, "node_modules"));
-  writeFileSync(join(raiz, "package-lock.json"), "lock");
-  writeFileSync(join(raiz, "node_modules", ".soundcraft-lock"), createHash("sha256").update("lock").digest("hex"));
+  for (const pasta of [".", "node_modules"]) writeFileSync(join(raiz, pasta, pasta === "." ? "package-lock.json" : ".package-lock.json"), '{"packages":{"":{}}}');
   for (const nome of ["requirements-parakeet.txt", "requirements-captura.txt"]) {
     writeFileSync(join(raiz, nome), "pacote==1.0");
   }
@@ -226,7 +224,7 @@ test("o assistente retoma, mostra o download, repete só por Enter e pula sem ef
   const c = abrir();
   await c.ir(/> Modelo de transcrição\s+falta/);
   assert.deepEqual(chamadas, []);
-  await c.ir(/peso.onnx · 15 \/ 30 bytes/, ENTER);
+  await c.ir(/peso.onnx · 50% · 15 \/ 30 bytes/, ENTER);
   await c.ir(/peso.onnx/, ENTER, "p");
   assert.deepEqual(chamadas, ["modelo"]);
   liberar();
@@ -239,6 +237,7 @@ test("o assistente retoma, mostra o download, repete só por Enter e pula sem ef
   await c.ir(/> Limites da voz\s+falta/, "P");
   await c.ir(/> Microfones\s+falta/, "p");
   await c.ir(/Criar o comando/, "p");
+  await c.ir(/Ficou para depois: Conexão da mesa, Provedor, Limites da voz, Microfones/, "p");
   assert.equal(comando.existe(), false);
   assert.deepEqual(chamadas, ["modelo", "modelo"]);
   assert.deepEqual(readFileSync(arquivo), antes);
@@ -302,4 +301,86 @@ test("o assistente oferece migrar a variável mesmo com limites prontos e só co
   assert.doesNotMatch(c.app.frames.join(""), /ambiente-ficticio/);
   assert.deepEqual(readFileSync(arquivo), antes);
   assert.deepEqual(chamadas, []);
+});
+
+test("INSTALADOR-DOWNLOAD: Esc interrompe o download sem fechar, e a .venv quebrada só é recriada com Enter", async (t) => {
+  const { abrir, chamadas, passos } = preparar(t);
+  let criada = false;
+  passos.python = {
+    consultar: () => criada ? pronto : { estado: "falta", motivo: "Enter apaga o conteúdo da pasta .venv.", recriar: true },
+    executar: async ({ recriar }) => {
+      chamadas.push(["python", recriar]);
+      await pausa(300);
+      criada = true;
+      return pronto;
+    },
+  };
+  passos.modelo = {
+    consultar: () => ({ estado: "falta", motivo: "Baixe o modelo." }),
+    executar: async ({ progresso, sinal }) => {
+      progresso({ arquivo: "peso.onnx", bytes: 78 * 1024 * 1024, total: 624 * 1024 * 1024 });
+      await new Promise((resolve) => { sinal.addEventListener("abort", resolve); });
+      return { estado: "falta", motivo: "Download interrompido." };
+    },
+  };
+  const c = abrir();
+  await c.ir(/Enter apaga o conteúdo da pasta \.venv/);
+  assert.deepEqual(chamadas, []);
+  await c.ir(/Instalando as bibliotecas do Python\. Costuma levar alguns minutos\. \d+ s/, ENTER);
+  await c.ir(/> Modelo de transcrição\s+falta/);
+  assert.deepEqual(chamadas, [["python", true]]);
+  await c.ir(/peso\.onnx · 12% · 78 \/ 624 MB[\s\S]*Esc: interromper o download/, ENTER);
+  await c.ir(/Download interrompido\.[\s\S]*Enter: continuar/, ESC);
+  await c.ir(/Esc: interromper o download/, ENTER);
+  c.app.stdin.write("\x03");
+  await pausa(200);
+  assert.equal(c.app.lastFrame(), "");
+});
+
+test("INSTALADOR-FINAL: a tela final só abre o terminal administrativo com Enter e lista o que ficou", async (t) => {
+  for (const [tecla, abertos] of [[ENTER, 1], [ESC, 0]]) {
+    const { abrir, passos } = preparar(t);
+    for (const nome of ["mesa", "provedor", "limites"]) passos[nome] = { consultar: () => pronto };
+    let total = 0;
+    const c = abrir(() => { total += 1; });
+    await c.ir(/> Microfones\s+falta/);
+    await c.ir(/Criar o comando/, "p");
+    await c.ir(/Ficou para depois: Microfones\.[\s\S]*Enter: abrir o terminal administrativo · Esc: sair/, "p");
+    c.app.stdin.write(tecla);
+    await pausa(120);
+    assert.equal(c.app.lastFrame(), "");
+    assert.equal(total, abertos);
+  }
+});
+
+test("INSTALADOR-CADASTRO: em um computador novo, o Enter cria o cadastro e a instalação segue até a mesa e a voz", async (t) => {
+  const { abrir, arquivo, banco } = preparar(t, {}, undefined, undefined, { semCadastro: true });
+  const c = abrir();
+  await c.ir(/> Cadastro da instalação\s+falta[\s\S]*Enter cria um com a mesa Soundcraft Ui24R/);
+  assert.match(c.tela(), /Conexão da mesa\s+falta/);
+  assert.doesNotMatch(c.tela(), /falhou/);
+  assert.equal(existsSync(arquivo), false);
+  await c.ir(/> Conexão da mesa\s+falta[\s\S]*Informe o endereço da mesa/, ENTER);
+  assert.deepEqual(banco.conexaoMesa.consultar("mesa-ui24r") ?? null, null);
+  const { mesa, equipamentos, fontesNoMixer } = JSON.parse(readFileSync(arquivo, "utf8"));
+  assert.deepEqual([mesa.id, mesa.modelo, mesa.portas.length, equipamentos, fontesNoMixer], ["mesa-ui24r", "Ui24R", 1, [], []]);
+  banco.servicoVoz.definir({ revisao: 0, passo: 4 });
+  assert.equal(banco.servicoVoz.consultar().revisao, 1);
+});
+
+test("INSTALADOR-CADASTRO: cadastro existente ou ilegível nunca é substituído, e sem autorização nada é criado", async (t) => {
+  for (const conteudo of ["{", '{"formato":"outro"}']) {
+    const { passos, arquivo } = preparar(t);
+    writeFileSync(arquivo, conteudo);
+    for (const resposta of [await passos.cadastro.consultar(), await passos.cadastro.executar()]) {
+      assert.equal(resposta.estado, "falhou");
+      assert.match(resposta.motivo, /recupere uma cópia/);
+    }
+    assert.equal(readFileSync(arquivo, "utf8"), conteudo);
+  }
+  const { arquivo } = preparar(t, {}, undefined, undefined, { semCadastro: true });
+  const { contexto, ator, registros } = criarComposicaoTerminal({ ambiente: { SOUNDCRAFT_BANCO: arquivo } });
+  const porta = criarFronteiraTui({ fachada: criarFachadaOperacoes(registros), ator, contexto: { ...contexto, terminal: { ...contexto.terminal } } });
+  assert.deepEqual(await porta.criarCadastroInstalador(), { estado: "recusado", motivo: "acesso_negado" });
+  assert.equal(existsSync(arquivo), false);
 });

@@ -1,4 +1,4 @@
-import { campoInvalidoCadastroInstalacao, localizarRetornoCadastrado } from "../../../dominio/instalacao/cadastro-instalacao.js";
+import { campoInvalidoCadastroInstalacao, criarDocumentoInicial, localizarRetornoCadastrado } from "../../../dominio/instalacao/cadastro-instalacao.js";
 import { proximaRevisaoVinculos } from "../../../dominio/instalacao/vinculo-entrada.js";
 
 export function situacaoRetorno({ saidaLogicaMesa, portaFisicaMesa }) {
@@ -18,6 +18,11 @@ export async function registrarCadastroInstalacao({ origem, repositorio }) {
   const { cadastro } = leitura;
   const resultado = await repositorio.registrar(cadastro);
   return resultado.estado === "registrado" ? { ...resultado, mesa: cadastro.mesa.id } : resultado;
+}
+
+/** Cria o cadastro de uma instalação nova, com a pasta dele. Um arquivo existente nunca é substituído. */
+export function criarCadastroInicial(repositorio) {
+  return repositorio.registrar(criarDocumentoInicial(), { criarPasta: true });
 }
 
 export async function consultarOpcoesRetorno(repositorio) {
@@ -90,7 +95,7 @@ export async function consultarTopologiaInstalacao(repositorio) {
 }
 
 const FALHAS_ARQUIVO = {
-  cadastro_ausente: ["Arquivo de cadastro não encontrado", "Confira SOUNDCRAFT_BANCO."],
+  cadastro_ausente: ["Arquivo de cadastro não encontrado", "Confira SOUNDCRAFT_BANCO ou abra instalar.cmd para criar o primeiro cadastro."],
   arquivo_ilegivel: ["O arquivo de cadastro não pôde ser lido", "Confira SOUNDCRAFT_BANCO e a permissão do arquivo."],
   json_invalido: ["O arquivo de cadastro não contém JSON válido", "Confira SOUNDCRAFT_BANCO e o conteúdo do arquivo."],
 };

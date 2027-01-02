@@ -61,7 +61,11 @@ Remover uma pessoa ou um equipamento apenas o inativa. Na lista, `i` mostra os i
 
 ## Preparar a voz pela primeira vez
 
-O `instalar.cmd` conduz boa parte destes passos. Pelo terminal, abra **Primeiro uso** na tela inicial. Ele lista os passos na ordem, diz `pronto`, `falta` ou `não verificado` e, com Enter, abre a tela de cada um. Ao voltar com Esc, ele confere de novo; `r` confere na hora.
+O `instalar.cmd` conduz boa parte destes passos e, no fim, abre este terminal. Feche o terminal e a escuta antes de usá-lo: com eles abertos, a atualização das bibliotecas pode parar no meio. Se algo falhar, a tela mostra onde está o arquivo com os detalhes.
+
+Em um computador novo, ele cria um cadastro com a mesa Ui24R e mais nada. Para usar o cadastro de outro computador, copie antes o arquivo `dados/instalacao.local.json` para a mesma pasta do projeto novo.
+
+Pelo terminal, abra **Primeiro uso** na tela inicial. Ele lista os passos na ordem, diz `pronto`, `falta` ou `não verificado` e, com Enter, abre a tela de cada um. Ao voltar com Esc, ele confere de novo; `r` confere na hora.
 
 `pronto` quer dizer que o cadastro está preenchido. A mesa e o microfone só são testados quando a escuta começa.
 

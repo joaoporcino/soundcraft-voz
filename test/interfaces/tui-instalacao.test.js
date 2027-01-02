@@ -316,7 +316,7 @@ test("arquivo ausente: o início, as listas e a instalação mostram o caminho e
   const diretorio = pasta(t);
   const arquivo = path.join(diretorio, "nao-existe.json");
   const porta = fronteira(arquivo);
-  const texto = `Arquivo de cadastro não encontrado: ${arquivo}. Confira SOUNDCRAFT_BANCO.`;
+  const texto = `Arquivo de cadastro não encontrado: ${arquivo}. Confira SOUNDCRAFT_BANCO ou abra instalar.cmd para criar o primeiro cadastro.`;
   for (const [id, parametros] of [["pessoa_listar", {}], ["equipamento_listar", {}], ["equipe_listar", {}],
     ["evento_listar", {}], ["evento_atual", {}], ["papel_listar", {}], [CONSULTA, {}]]) {
     assert.equal((await porta.despachar(id, parametros, { carregamentoDeTela: true })).explicacao, texto, id);
@@ -363,7 +363,7 @@ test("a CLI escreve o mesmo texto no stderr e mantém o JSON do stdout", async (
     });
     return { codigo, stdout, stderr };
   }
-  const texto = (caminho) => `Arquivo de cadastro não encontrado: ${caminho}. Confira SOUNDCRAFT_BANCO.\n`;
+  const texto = (caminho) => `Arquivo de cadastro não encontrado: ${caminho}. Confira SOUNDCRAFT_BANCO ou abra instalar.cmd para criar o primeiro cadastro.\n`;
   assert.deepEqual(await cli(["instalacao", "ler", "--json"]),
     { codigo: 1, stdout: '{"estado":"cadastro_ausente"}\n', stderr: texto(arquivo) });
   assert.deepEqual(await cli(["pessoa", "listar", "--json"]),

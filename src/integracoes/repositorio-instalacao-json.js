@@ -1,4 +1,4 @@
-import { closeSync, linkSync, mkdtempSync, openSync, readFileSync, renameSync, rmSync, rmdirSync, writeFileSync } from "node:fs";
+import { closeSync, linkSync, mkdirSync, mkdtempSync, openSync, readFileSync, renameSync, rmSync, rmdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 const esperaPublicacao = new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT));
@@ -80,8 +80,9 @@ export function criarRepositorioInstalacaoJson(caminho, { plataforma = process.p
     atualizarSincrono,
     async ler() { return lerSincrono(); },
     async atualizar(transformar) { return atualizarSincrono(transformar); },
-    async registrar(cadastro) {
+    async registrar(cadastro, { criarPasta = false } = {}) {
       try {
+        if (criarPasta) mkdirSync(dirname(destino), { recursive: true });
         publicar(cadastro, linkSync);
         return { estado: "registrado" };
       } catch (erro) {

@@ -200,3 +200,16 @@ export function campoInvalidoCadastroInstalacao(cadastro) {
     ?? retornoNoMixerInvalido(cadastro.retornosNoMixer, indice)
     ?? (cadastrosLocaisInvalidos(cadastro.cadastros, indice) ? "cadastros" : null);
 }
+
+/**
+ * Documento de uma instalação nova: só a mesa do piloto e a primeira entrada, sem endereço, equipamento, pessoa ou
+ * ligação presumidos. É a mesma mesa que o passo de conexão cadastra quando não há mesa ativa.
+ */
+export const criarDocumentoInicial = () => ({
+  formato: "soundcraft.cadastro_instalacao.v1", estado: "levantamento",
+  mesa: {
+    id: "mesa-ui24r", tipo: "mesa_digital", marca: "Soundcraft", modelo: "Ui24R",
+    portas: [{ id: "INPUT1", tipo: "entrada" }], saidasLogicas: [],
+  },
+  equipamentos: [], conexoesPortas: [], fontesNoMixer: [], retornosDeOuvido: [],
+});
