@@ -325,7 +325,7 @@ Opções entre colchetes são opcionais. Os valores aceitos por cada uma aparece
 | `instalacao retorno definir` | Declara o auxiliar da mesa que alimenta o fone, transmissor ou caixa de retorno; substitui o anterior. | `--mesa` `--equipamento` `--auxiliar` [`--auxiliar-direito`] `--revisao` |
 | `instalacao retorno remover` | Remove o vínculo de retorno de um equipamento. | `--mesa` `--equipamento` `--revisao` |
 | `instalacao servico-voz consultar` | Consulta os caminhos e limites do serviço de voz. | nenhuma |
-| `instalacao servico-voz definir` | Altera os campos informados do serviço de voz. | `--revisao` [`--python`] [`--modelo`] [`--confianca-minima`] [`--maximo-acoes`] [`--limiar-sim`] [`--limiar-nao`] [`--passo`] [`--limpar`] |
+| `instalacao servico-voz definir` | Altera os campos informados do serviço de voz. | `--revisao` [`--python`] [`--modelo`] [`--confianca-minima`] [`--maximo-acoes`] [`--limiar-sim`] [`--limiar-nao`] [`--passo`] [`--nivel-master`] [`--passo-master`] [`--nivel-auxiliares`] [`--passo-auxiliares`] [`--excecoes-auxiliares`] [`--atraso-maximo-s`] [`--duracao-maxima-s`] [`--silencio-maximo-s`] [`--limpar`] |
 | `instalacao vinculo consultar` | Consulta os vínculos com a entrada da mesa e a relação com o patch observado. | `--mesa` |
 | `instalacao vinculo definir` | Declara a entrada física e/ou o canal da porta de um equipamento; substitui o vínculo anterior. | `--mesa` `--equipamento` `--porta` [`--entrada`] [`--canal`] `--revisao` |
 | `instalacao vinculo remover` | Remove o vínculo da porta de um equipamento. | `--mesa` `--equipamento` `--porta` `--revisao` |

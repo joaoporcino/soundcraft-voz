@@ -857,6 +857,7 @@ test("PALAVRA-SIMULACAO: um pedido dos controles de mesa passa pelo laço do res
 const SERVICO = {
   revisao: 0, python: "python-salvo", modelo: "modelo-salvo", confiancaMinima: 0.5, maximoAcoes: 3,
   passo: 5, limiarSim: 0.8, limiarNao: 0.2,
+  nivelMaster: 75, passoMaster: 5, nivelAuxiliares: 70, passoAuxiliares: 10,
 };
 const COFRE = { presente: () => true, ler: (nome) => nome === "jev" ? "chave-ficticia" : null };
 
@@ -1445,6 +1446,8 @@ test("VOZ-ESCUTA-REAL: sem mesa, com duas ou em loopback recusa antes da captura
 test("VOZ-ENSAIO: o pedido falado muda só o retorno da pessoa no simulador, marcado como simulação e sem sessão do calendário", async (t) => {
   for (const tui of [undefined, { ensaio: true }]) {
     const c = await prepararEscuta(t);
+    // O simulador aceita ajuste sem limite definido.
+    c.banco.servicoVoz.definir({ revisao: 1, limpar: ["nivelMaster", "passoMaster", "nivelAuxiliares", "passoAuxiliares"] });
     const patches = [];
     const conferenciaPatch = { observar: () => { patches.push("terminal"); return () => {}; } };
     const e = escuta(t, c, { tui, conferenciaPatch, extras: ["--ensaio", "true"], montarPortas: null, comHistorico: true, limiteMs: 15_000,
@@ -1782,6 +1785,83 @@ test("VOZ-ADMIN: exclusão espera confirmação falada na via de origem", async 
   assert.equal(await e.execucao, 0);
   assert.equal(c.banco.equipes.consultarEquipe("apoio"), undefined);
   assert.equal(e.linhas().find(({ tipo }) => tipo === "pedido").estado, "concluido");
+  assert.deepEqual(c.simulador.comandos, []);
+});
+
+test("LIMITES-VOZ: a escuta confirma na via a mudança grande, recusa acima do máximo e exige os limites", async (t) => {
+  for (const [limites, confirma, comandos, motivo] of [
+    [{ passoAuxiliares: 4 }, true, [`3:::SETD^${NIVEL_BIA}^0.55`]],
+    [{ nivelAuxiliares: 52 }, false, [], "nivel_acima_do_maximo"],
+    [{ limpar: ["passoAuxiliares"] }, false, [], "limites_de_nivel_ausentes"],
+  ]) {
+    const c = await prepararEscuta(t);
+    c.banco.servicoVoz.definir({ revisao: 1, ...limites });
+    const e = escuta(t, c, { frases: { ...FRASES, 3000: "confirmo" } });
+    await e.pronto();
+    e.falar("usb", 1000);
+    if (confirma) {
+      for (let i = 0; i < 1000 && !e.linhas().some(({ tipo }) => tipo === "confirmacao_solicitada"); i += 1) await esperar(2);
+      const desafio = e.linhas().find(({ tipo }) => tipo === "confirmacao_solicitada");
+      assert.deepEqual([desafio?.via, desafio?.operacao, desafio?.parametros],
+        [29, "ajustar_nivel", { canal: "canal-4", destino: "aux-10", de: 50, para: 55 }]);
+      assert.deepEqual(c.simulador.comandos, []);
+      e.falar("usb", 3000);
+    }
+    assert.equal(await e.execucao, 0);
+    assert.deepEqual(c.simulador.comandos, comandos);
+    const pedido = e.linhas().find(({ tipo }) => tipo === "pedido");
+    assert.deepEqual([pedido.estado, pedido.motivo, pedido.acoes[0].maximo],
+      [confirma ? "aplicado_simulado" : "negado", motivo, motivo === "nivel_acima_do_maximo" ? 52 : undefined]);
+  }
+});
+
+test("LIMITES-VOZ: os tempos gravados chegam à escuta: o pedido de som interpretado tarde não escreve", async (t) => {
+  const c = await prepararEscuta(t);
+  c.banco.servicoVoz.definir({ revisao: 1, atrasoMaximoS: 3 });
+  let chamadas = 0;
+  const e = escuta(t, c, { json: false, limiteMs: 15_000,
+    aoInterpretar: async () => { chamadas += 1; if (chamadas === 1) await esperar(3200); } });
+  await e.pronto();
+  e.falar("usb", 1000);
+  for (let i = 0; i < 3000 && !e.linhas().some((linha) => linha.startsWith("pedido · ")); i += 1) await esperar(2);
+  e.terminar();
+  assert.equal(await e.execucao, 0);
+  assert.ok(e.linhas().some((linha) => /^pedido · bia · recusado · pedido_atrasado/.test(linha)), e.linhas().join("\n"));
+  assert.ok(chamadas > 0);
+  assert.deepEqual(c.simulador.comandos, []);
+});
+
+test("LIMITES-VOZ: o silêncio gravado vale na escuta e no teste do microfone, e a CLI mostra o máximo", async (t) => {
+  for (const comando of ["escutar", "testar"]) {
+    const c = await prepararEscuta(t);
+    c.banco.servicoVoz.definir({ revisao: 1, silencioMaximoS: 5 });
+    const e = escuta(t, c, { comando, json: false, extras: ["--encerramento", "explicito"],
+      frases: { 1000: "mesa de som aumenta cinco no violão" } });
+    await e.pronto();
+    e.falar("usb", 1000);
+    for (let i = 0; i < 500 && e.transcritos.length < 1; i += 1) await esperar(2);
+    e.falar("usb", 0, 6000);
+    for (let i = 0; i < 500 && !e.linhas().some((linha) => linha.startsWith("Descartado")); i += 1) await esperar(2);
+    e.terminar();
+    await e.execucao;
+    assert.match(e.linhas().join("\n"), /Descartado: [^\n]*fim/, comando);
+    assert.deepEqual(e.pedidos, []);
+  }
+  const c = await prepararEscuta(t);
+  c.banco.servicoVoz.definir({ revisao: 1, nivelAuxiliares: 52 });
+  const e = escuta(t, c, { json: false });
+  await e.pronto();
+  e.falar("usb", 1000);
+  for (let i = 0; i < 500 && !e.linhas().some((linha) => linha.startsWith("pedido · ")); i += 1) await esperar(2);
+  e.terminar();
+  await e.execucao;
+  assert.match(e.linhas().join("\n"), /ajustar_nivel: negado \(nivel_acima_do_maximo: 52\)/);
+});
+
+test("LIMITES-VOZ: a simulação por arquivos respeita o máximo gravado", async (t) => {
+  const c = await preparar(t);
+  c.banco.servicoVoz.definir({ revisao: 0, nivelAuxiliares: 52 });
+  await c.rodar();
   assert.deepEqual(c.simulador.comandos, []);
 });
 

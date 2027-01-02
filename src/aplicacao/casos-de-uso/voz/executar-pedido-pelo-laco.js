@@ -195,7 +195,8 @@ export async function interpretarPedidoPiloto({ config, pessoa, vinculo: entrada
     if (escolha.motivo === "nada_concedido") return { ...escolha, ...pelaEtapa() };
     return alvos && escolha.estado === "duvida" ? { ...escolha, alvos } : escolha;
   }
-  return { ...escolha, comando: {
+  // O som muda enquanto se interpreta: depois do atraso máximo, quem chamou não executa.
+  return { ...escolha, perecivel: true, comando: {
     ...escolha.comando, pedidoId, consentimentoId, via: `usb-${via}`, operacoesMesa, acl, pelaEtapa,
   } };
 }
@@ -240,7 +241,8 @@ export async function executarPlanoDoLaco({ sinal, pelaEtapa, ...pedido }, { val
   const fila = await despachar(preflight, sinal);
   const acoes = fila.execucoes.map(({ posicao, operacao_id, resultado }) => ({
     posicao, operacao_id, estado: resultado.estado, ...(resultado.motivo && { motivo: resultado.motivo }),
+    ...(resultado.maximo !== undefined && { maximo: resultado.maximo }),
   }));
   const resultado = { ...desfecho(fila, acoes), acoes, ...(fila.pendentes?.length && { pendentes: fila.pendentes }) };
-  return resultado.estado === "negado" ? { ...resultado, ...pelaEtapa?.() } : resultado;
+  return resultado.estado === "negado" && !resultado.motivo ? { ...resultado, ...pelaEtapa?.() } : resultado;
 }

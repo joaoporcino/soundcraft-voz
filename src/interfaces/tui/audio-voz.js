@@ -230,6 +230,29 @@ export function valoresServico({ transcricao, interpretacao }) {
   };
 }
 
+/** Máximos de nível e de tempo dos pedidos, separados do que faz a voz funcionar. */
+export function valoresLimites({ limites = {} }) {
+  return {
+    "nivel-master": limites.nivelMaster, "passo-master": limites.passoMaster,
+    "nivel-auxiliares": limites.nivelAuxiliares, "passo-auxiliares": limites.passoAuxiliares,
+    "excecoes-auxiliares": limites.excecoesAuxiliares, "atraso-maximo-s": limites.atrasoMaximoS,
+    "duracao-maxima-s": limites.duracaoMaximaS, "silencio-maximo-s": limites.silencioMaximoS,
+  };
+}
+
+/** Sem nenhum limite gravado, o formulário parte das sugestões; depois, só do que foi gravado. */
+export const iniciaisLimites = (servico) => Object.fromEntries(Object.entries(
+  valoresLimites(servico.limites ? servico : { limites: servico.limitesSugeridos }),
+).map(([nome, valor]) => [nome, valorInicial(valor)]));
+export const ORIENTACAO_LIMITES = "Níveis de 1 a 100. Próprio: auxiliar=nível/mudança, como 3=80/15, 5=60.";
+
+const TEMPOS = new Set(["atraso-maximo-s", "duracao-maxima-s", "silencio-maximo-s"]);
+export function dadosLimites(servico) {
+  const sugeridos = valoresLimites({ limites: servico.limitesSugeridos });
+  return Object.entries(valoresLimites(servico)).map(([nome, valor]) => [ROTULOS_SERVICO[nome], limpar(valor
+    ?? (TEMPOS.has(nome) && sugeridos[nome] !== undefined ? `${sugeridos[nome]} (padrão)` : nome === "excecoes-auxiliares" ? "nenhum" : "não definido"))]);
+}
+
 export const dadosServico = (servico) => Object.entries(valoresServico(servico.efetiva ?? servico))
   .map(([nome, valor]) => [ROTULOS_SERVICO[nome], limpar(valor ?? "ausente")]);
 
@@ -255,10 +278,13 @@ const ServicoVoz = (props) => h(DetalheAcoes, {
       ...dadosServico(servico),
       ["Chave do Jev", situacaoCredencialJev(servico)], ...linhasDoQueFalta(servico.faltam),
       ...(servico.invalidos ?? []).map((campo) => ["Valor inválido", nomeDoCampo(campo)]),
+      ...dadosLimites(servico),
       ["Escuta", "Inicie e acompanhe pelo painel de escuta"],
     ],
     itens: [{ chave: "alterar", rotulo: "Alterar serviço", operacao: "instalacao_servico_voz_definir",
       tela: "servico-voz-alteracao", params: { servico } },
+    { chave: "limites", rotulo: "Alterar limites da voz", operacao: "instalacao_servico_voz_definir",
+      tela: "servico-voz-limites", params: { servico } },
     { chave: "escuta", rotulo: "Painel de escuta", operacao: "voz_escutar", tela: "servico-voz-escuta" }],
   }),
 });
@@ -269,19 +295,30 @@ export function valorInicial(valor) {
     "0." + "0".repeat(Number(expoente) - 1) + inteiro + fracao);
 }
 
-function AlteracaoServico({ ativo, voltar, params: { servico } }) {
-  const valores = valoresServico(servico);
-  const iniciais = Object.fromEntries(Object.entries(valores).map(([nome, valor]) => [nome, valorInicial(valor)]));
-  return h(FormularioOperacao, {
-    titulo: "ALTERAR SERVIÇO DE VOZ", id: "instalacao_servico_voz_definir", ativo, iniciais,
-    fixos: { revisao: servico.revisao }, somente: Object.keys(valores), rotulos: ROTULOS_SERVICO,
+const AlteracaoServico = (props) => {
+  const valores = valoresServico(props.params.servico);
+  return h(AlterarCampos, { ...props, valores, titulo: "ALTERAR SERVIÇO DE VOZ", salvo: "Serviço de voz salvo.",
+    iniciais: Object.fromEntries(Object.entries(valores).map(([nome, valor]) => [nome, valorInicial(valor)])),
     orientacao: "Apague um valor para limpá-lo. Use ponto nas frações.",
+    invalido: "Confira os caminhos e os limites. Sim deve superar não." });
+};
+
+const AlteracaoLimites = (props) => h(AlterarCampos, { ...props, titulo: "LIMITES DA VOZ", salvo: "Limites da voz salvos. Valem na próxima escuta.",
+  valores: valoresLimites(props.params.servico), iniciais: iniciaisLimites(props.params.servico),
+  orientacao: `${props.params.servico.limites ? "" : "Sugestões: confira com quem opera o som. "}${ORIENTACAO_LIMITES}`,
+  invalido: "Confira os níveis, os tempos e os auxiliares com limite próprio." });
+
+function AlterarCampos({ ativo, voltar, params: { servico }, valores, iniciais, titulo, orientacao, invalido, salvo }) {
+  return h(FormularioOperacao, {
+    titulo, id: "instalacao_servico_voz_definir", ativo, iniciais,
+    fixos: { revisao: servico.revisao }, somente: Object.keys(valores), rotulos: ROTULOS_SERVICO,
+    orientacao,
     executar: (despachar, parametros) => {
       const limpar = Object.keys(valores).filter((nome) => valores[nome] !== undefined && !Object.hasOwn(parametros, nome));
       return despachar("instalacao_servico_voz_definir", { ...parametros, ...(limpar.length && { limpar }) });
     },
-    explicar: ({ motivo }) => motivo === "configuracao_voz_invalida" ? "Confira os caminhos e os limites. Sim deve superar não." : undefined,
-    concluir: ({ estado }) => voltar({ aviso: estado === "inalterado" ? "Nada mudou." : "Serviço de voz salvo." }),
+    explicar: ({ motivo }) => motivo === "configuracao_voz_invalida" ? invalido : undefined,
+    concluir: ({ estado }) => voltar({ aviso: estado === "inalterado" ? "Nada mudou." : salvo }),
     cancelar: () => voltar(),
   });
 }
@@ -290,7 +327,7 @@ function AlteracaoServico({ ativo, voltar, params: { servico } }) {
 export const TELAS_AUDIO_VOZ = Object.freeze({
   "voz-usb": UsbMesa, "voz-usb-definir": DefinirUsbMesa,
   voz: Lista, "voz-pessoa": Pessoa, "voz-definir": Definir, ...TELAS_PEDIDOS_VOZ, ...TELAS_DADOS_VOZ,
-  "servico-voz": ServicoVoz, "servico-voz-alteracao": AlteracaoServico,
+  "servico-voz": ServicoVoz, "servico-voz-alteracao": AlteracaoServico, "servico-voz-limites": AlteracaoLimites,
   "servico-voz-escuta": PainelEscuta,
   "palavra-aviso": PalavraAviso, "palavra-aviso-alteracao": AlteracaoPalavra,
 });

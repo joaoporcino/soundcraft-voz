@@ -33,7 +33,7 @@ Uma via administrativa escolhida explicitamente pode produzir ator tipado de ent
 
 O perfil configurado vale somente para entradas administrativas escolhidas expressamente, inclusive entrada do próprio computador sem pessoa vinculada, no evento padrão ou em evento ativo. Dados anteriores sem seleção não concedem acesso amplo. O perfil e a seleção podem ser alterados pelo terminal autorizado; cada efeito continua sujeito à ACL e à revalidação da origem.
 
-O modo `automatico` é o padrão. O modo `explicito` aguarda a palavra de fim configurada, inclusive após pausas longas. A mudança de qualquer das duas palavras invalida uma montagem em curso. O aviso da escuta informa a expressão que fecha o pedido. Na escuta ao vivo o tempo de fila não expira um pedido. A simulação aceita a opção de teste `--espera-maxima-ms` quando informada.
+O modo `automatico` é o padrão. O modo `explicito` aguarda a palavra de fim configurada, inclusive após pausas menores que o silêncio máximo. A mudança de qualquer das duas palavras invalida uma montagem em curso. O aviso da escuta informa a expressão que fecha o pedido. Os tempos abaixo valem também para ele. A simulação aceita a opção de teste `--espera-maxima-ms` quando informada.
 
 1. Resolve a [entrada de cada pessoa](resolver-entrada-da-pessoa.md) ativa e abre uma captura por dispositivo, com as vias dos vínculos e dos microfones da mesa. A taxa é a primeira que o dispositivo aceita entre 16000, 48000 e 44100 Hz, conforme a [descoberta](../../../integracoes/capturador-audio.md#backend-contínuo-sobre-sounddevice). Sem essa informação, vale 16000 Hz. O detector e a transcrição recebem o áudio na taxa aberta. Se o dispositivo recusar as três, cada via dele fica `recusada` com `taxa_nao_suportada`, sem abrir fluxo. A montagem exclui todas as identidades de uma via repetida e anuncia `via_repetida` para cada uma, inclusive o vínculo fixo. A conferência do piloto vale na abertura e a cada trecho do USB, mesmo após troca de usuário. Se a pessoa mudar durante a escuta e a nova origem divergir do piloto, o residente publica `via_recusada` com o motivo e conta o trecho como `invalidado`.
 2. O detector separa os trechos de cada via pelo nível do sinal. Uma fala contínua longa é transcrita em blocos locais de até 15 s e reunida antes de reconhecer a palavra. No início da fala, anota o vínculo, o evento e a palavra vigentes.
@@ -48,6 +48,16 @@ Um pedido que muda a pessoa, o vínculo, o evento ou a palavra termina com o pr�
 No modo automático, o trecho que só tem a palavra de aviso abre a [espera do pedido](../../../dominio/voz/origem-voz.md#palavra-de-aviso) daquela via, publica `palavra_ouvida` sem a transcrição e não conta como `sem_palavra`. A posição de cada fala vem do detector, no áudio da via. Sem pedido dentro do prazo, conta `palavra_sem_pedido`. A espera cancelada por troca de origem ou de conexão conta `invalidado`.
 
 A montagem é de cada via e não ocupa a fila de transcrição: as outras vias seguem sendo transcritas. Os pedidos fechados vão ao intérprete um por vez, e a espera pela continuação não conta em `esperaMaximaMs`. O prazo usa a posição do áudio da via, sem relógio. A falha de uma parte pode ser conhecida antes de a anterior ser transcrita; ela fica anotada na via e descarta o pedido do mesmo modo. `ocioso` espera a fila e os pedidos fechados; a montagem só fecha com o avanço do áudio.
+
+### Tempos do pedido
+
+Os três tempos vêm dos [limites da instalação](../../../dominio/voz/configuracao-servico-voz.md#limites-dos-pedidos).
+
+- **Atraso:** conta do fim da última fala do pedido. Passado o limite antes do intérprete, qualquer pedido é recusado com `pedido_atrasado`. Depois da interpretação, a recusa vale só para o pedido de som, porque o som já mudou; o de cadastro e a pergunta seguem. O tempo de responder à confirmação do próprio pedido não conta, e a resposta à pergunta do canal recomeça a contagem. O pedido com muitas ações leva mais tempo na interpretação e pode exigir um limite maior.
+- **Silêncio:** no modo explícito, a palavra de fim que não vem descarta o pedido com `pedido_sem_fim`. Ele nunca é enviado sem ela.
+- **Duração:** no modo explícito, conta da palavra de aviso, no áudio da via. O excesso descarta com `pedido_longo`. A fala começada dentro do limite tem mais 10 s para terminar.
+
+Os dois descartes são avisados todas as vezes.
 
 ### Pergunta do canal
 

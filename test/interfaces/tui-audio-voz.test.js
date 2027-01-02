@@ -334,7 +334,7 @@ test('TUI-VOZ: painel inicia o residente escolhido, mostra eventos e solicita pa
   const c = await abrir(t, fronteira);
   await c.ir(/> Serviço de voz/, SETA_CIMA);
   await c.ir(/> Alterar serviço/, ENTER);
-  await c.ir(/> Painel de escuta/, SETA_BAIXO);
+  await c.ir(/> Painel de escuta/, SETA_BAIXO, SETA_BAIXO);
   await c.ir(/PAINEL DE ESCUTA[\s\S]*Estado: parado/, ENTER);
   await c.ir(/O que ouvir +som e cadastros/, SETA_BAIXO, ENTER);
   await c.ir(/Fim do pedido +falado/, SETA_BAIXO, ENTER);
@@ -343,6 +343,22 @@ test('TUI-VOZ: painel inicia o residente escolhido, mostra eventos e solicita pa
   await c.ir(/> Parar escuta/, SETA_BAIXO, SETA_BAIXO);
   await c.ir(/Estado: parado/, ENTER);
   assert.deepEqual(pedidos, [['iniciar', { cadastro: true, encerramento: 'explicito' }], ['parar']]);
+});
+
+test('LIMITES-VOZ: a tela parte do que foi gravado, mostra o padrão dos tempos e só grava ao salvar', async (t) => {
+  const servico = { revisao: 4, transcricao: {}, interpretacao: {}, credencialJev: 'ausente', faltam: { escutar: [], cadastrar: [] },
+    limites: { nivelMaster: 80 }, limitesSugeridos: { nivelMaster: 75, passoMaster: 5, atrasoMaximoS: 15 } };
+  const c = await abrir(t, porta({ instalacao_servico_voz_consultar: { estado: 'lido', servico } }));
+  await c.ir(/> Serviço de voz/, SETA_CIMA);
+  await c.ir(/> Alterar serviço/, ENTER);
+  assert.match(c.tela(), /Descartar pedido após \(s\) +15 \(padrão\)/);
+  assert.match(c.tela(), /não definido/);
+  await c.ir(/> Alterar limites da voz/, SETA_BAIXO);
+  await c.ir(/LIMITES DA VOZ[\s\S]*Master: nível máximo +80/, ENTER);
+  assert.doesNotMatch(c.tela(), /Sugestões/);
+  assert.doesNotMatch(c.tela(), /Master: mudança[^\n]* 5/);
+  await c.ir(/> Alterar serviço/, ESC);
+  assert.deepEqual(c.fronteira.escritas(), []);
 });
 
 test('CAPTURA-TAXA: a escolha do dispositivo marca o padrão do Windows e não escolhe a entrada indisponível', async (t) => {

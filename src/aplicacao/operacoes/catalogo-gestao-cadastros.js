@@ -12,6 +12,7 @@ import { conectarPortas, consultarConexoesPortas, desconectarPortas } from '../c
 import { CONFIGURACOES_INSTALACAO } from '../../dominio/instalacao/configuracoes-instalacao.js';
 import { ehEnderecoDesteComputador, ehEquipamentoMesa } from '../../dominio/instalacao/conexao-mesa.js';
 import { descreverServicoVoz } from '../../dominio/voz/configuracao-servico-voz.js';
+import { LIMITES_SUGERIDOS } from '../../dominio/voz/limites-do-pedido.js';
 import { idDoCadastro } from '../../dominio/instalacao/identificador-cadastro.js';
 import { linkDoCadastro } from '../../dominio/instalacao/relacoes-cadastro.js';
 import { usoARemover } from '../../dominio/eventos/uso-equipamento-evento.js';
@@ -736,6 +737,9 @@ function catalogoPalavraAviso() {
 const camposServico = {
   python: 'python', modelo: 'modelo', 'confianca-minima': 'confiancaMinima', 'maximo-acoes': 'maximoAcoes',
   'limiar-sim': 'limiarSim', 'limiar-nao': 'limiarNao', passo: 'passo',
+  'nivel-master': 'nivelMaster', 'passo-master': 'passoMaster', 'nivel-auxiliares': 'nivelAuxiliares',
+  'passo-auxiliares': 'passoAuxiliares', 'excecoes-auxiliares': 'excecoesAuxiliares',
+  'atraso-maximo-s': 'atrasoMaximoS', 'duracao-maxima-s': 'duracaoMaximaS', 'silencio-maximo-s': 'silencioMaximoS',
 };
 
 function descreverServico(servico, contexto) {
@@ -747,7 +751,7 @@ function descreverServico(servico, contexto) {
 
 function consultarServico(banco, contexto) {
   if (!banco.servicoVoz) throw new RangeError('armazenamento_sem_suporte');
-  return descreverServico(banco.servicoVoz.consultar(), contexto);
+  return { ...descreverServico(banco.servicoVoz.consultar(), contexto), limitesSugeridos: { ...LIMITES_SUGERIDOS } };
 }
 
 function consultarConfiguracoes(banco, contexto) {
@@ -774,6 +778,7 @@ function definirServico(banco, { revisao, limpar = [], ...valores }, contexto) {
 }
 
 function catalogoConfiguracoes() {
+  const pontos = (nome, descricao) => parametro(nome, 'inteiro', descricao, { minimo: 1, maximo: 100 });
   const fracao = (nome, descricao) => parametro(nome, 'numero', descricao, { minimo: 0, maximo: 1 });
   const campos = [
     parametro('python', 'texto', 'Caminho do executável Python.'),
@@ -783,6 +788,14 @@ function catalogoConfiguracoes() {
     fracao('limiar-sim', 'Limiar de sim, maior que o de não.'),
     fracao('limiar-nao', 'Limiar de não, menor que o de sim.'),
     parametro('passo', 'inteiro', 'Passo em pontos.', { minimo: 1, maximo: 100 }),
+    pontos('nivel-master', 'Nível máximo de um canal na master, por voz.'),
+    pontos('passo-master', 'Mudança na master que a voz faz sem pedir confirmação.'),
+    pontos('nivel-auxiliares', 'Nível máximo de um canal nos auxiliares, por voz.'),
+    pontos('passo-auxiliares', 'Mudança nos auxiliares que a voz faz sem pedir confirmação.'),
+    parametro('excecoes-auxiliares', 'texto', 'Auxiliar com limite próprio: auxiliar=nível/passo. Exemplo: 3=80/15, 5=60.'),
+    parametro('atraso-maximo-s', 'inteiro', 'Segundos após a fala em que o pedido ainda vale.', { minimo: 3, maximo: 300 }),
+    parametro('duracao-maxima-s', 'inteiro', 'Duração máxima do pedido com palavra de fim, em segundos.', { minimo: 10, maximo: 900 }),
+    parametro('silencio-maximo-s', 'inteiro', 'Silêncio que cancela o pedido com palavra de fim, em segundos.', { minimo: 5, maximo: 300 }),
     parametro('limpar', 'lista', 'Campos a limpar, separados por vírgula.'),
   ];
   return [

@@ -527,6 +527,8 @@ O envio é a própria solicitação, um por vez, sem confirmação e sem reenvio
 
 A ficha do início usa [instalacao_configuracoes_consultar](../../dominio/instalacao/configuracoes-instalacao.md) para mostrar a rede de cada mesa ativa, palavra de aviso, limite sem pedido e serviço de voz. Enter abre a edição correspondente, também acessível pelos caminhos originais. A ficha também mostra a origem da credencial Jev e oferece `Guardar chave do Jev` ou `Substituir chave do Jev`, com [gravação oculta no cofre](../instalador.md#credencial-do-jev). Recuperação segue indisponível.
 
+Os `Limites da voz` têm formulário próprio, aberto pela ficha do início e pelo Serviço de voz. Sem nada gravado, ele parte das sugestões e avisa; cancelar não grava.
+
 Em Áudio e voz, Serviço de voz mostra os campos salvos e o que falta para escutar e cadastrar. O formulário comum envia a revisão e limpa os campos apagados. A aplicação grava os únicos adapters disponíveis.
 
 ### Painel da escuta

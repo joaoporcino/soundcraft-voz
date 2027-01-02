@@ -48,7 +48,7 @@ async function origemDaMesa(banco, arquivo, escolhida) {
  * de uma operação a usar.
  */
 export async function criarLacoVozMesa({
-  arquivo, mesa: escolhida, banco, ambiente, limites = limitesDeVozDoAmbiente(ambiente), passo, registrarUso = () => {},
+  arquivo, mesa: escolhida, banco, ambiente, limites = limitesDeVozDoAmbiente(ambiente), passo, limitesNivel, registrarUso = () => {},
   montarPortas = criarPortasDaSimulacao,
 } = {}) {
   if (!banco) return recusa("cadastros_indisponiveis");
@@ -87,7 +87,7 @@ export async function criarLacoVozMesa({
   const historico = new Map();
   const laco = criarLacoVozPiloto({
     banco, mesa: operacoes, processamentos, registrarUso, limiteBytes: LIMITE_BYTES,
-    confiancaMinima: limites.confiancaMinima, passo, mesaId: mesa, historico,
+    confiancaMinima: limites.confiancaMinima, passo, mesaId: mesa, historico, limitesNivel,
   });
   const leitura = criarLeituraMesaVoz({ banco, portas, mesa });
   return {
@@ -110,10 +110,10 @@ export async function criarLacoVozMesa({
         }
         return tipo === "nao_reconhecida" ? duvida("pergunta_nao_reconhecida") : { estado: tipo, motivo: razao };
       },
-      async executar(comando, sinal) {
+      async executar(comando, sinal, pedidoId, confirmar) {
         if (comando.leitura) return leitura.executar(comando.leitura, sinal);
         escritaRecusada = emitiu = false;
-        const resultado = await laco.executar(comando, sinal);
+        const resultado = await laco.executar(comando, sinal, pedidoId, confirmar);
         return escritaRecusada && (!emitiu || resultado.estado !== "resultado_desconhecido")
           ? { ...resultado, estado: "recusado", motivo: "conexao_alterada" } : resultado;
       },

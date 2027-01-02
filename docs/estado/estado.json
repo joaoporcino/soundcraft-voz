@@ -7541,7 +7541,7 @@
           "testes": [
             {
               "arquivo": "test/composicao/instalador.test.js",
-              "cenario": "as três fichas apontam para campos reais e arquivos da revisão fixada"
+              "cenario": "as quatro fichas apontam para campos reais e arquivos da revisão fixada"
             }
           ]
         },
@@ -7687,6 +7687,12 @@
           "data": "2026-12-25",
           "ref": "test/composicao/instalador.test.js",
           "descricao": "Node no Windows, com processos, cofre, mesa, download e arquivos simulados. Correções da revisão: falharam os cenários ao usar o ID como pasta do modelo, mudar o tamanho do encoder, ignorar a .venv, retirar a autorização, não comparar ou não enviar a conexão exibida, trocar caminhos sem consentimento ou revisão, contar consultas como pedido, confundir confirmação incerta e executar na abertura. Após restaurar, passaram 16 testes de composição e segredos, 8 do assistente, 14 da ficha e 2 da composição do terminal."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2027-01-01",
+          "descricao": "Passo Limites da voz no assistente, com sugestões que só são gravadas ao salvar.",
+          "ref": "test/interfaces/assistente.test.js"
         }
       ],
       "criterio_promocao": "CI verde em Windows e Linux com portas simuladas. Para uso, verificar com autorização o início por duplo clique, o comando local e a gravação e leitura no cofre do usuário do Windows."
@@ -14144,6 +14150,12 @@
           "data": "2026-12-25",
           "ref": "test/integracoes/adapters/jev-interpretacao.test.js",
           "descricao": "DUVIDA-MOTIVO no Windows com Jev, captura, transcrição e mesa simulados. O adapter anterior e o novo foram comparados em 3520000 respostas sorteadas: estado e argumentos iguais, com motivo só nas dúvidas. Nenhum provedor real foi chamado."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2027-01-01",
+          "descricao": "Nível máximo e passo por saída, vindos da instalação, conferidos no executor depois da leitura da mesa. Testes com mesa simulada cobrem recusa, confirmação, mesa alterada, concessão retirada e limite ausente.",
+          "ref": "test/aplicacao/limites-nivel-voz.test.js"
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
@@ -14183,11 +14195,13 @@
         "test/interfaces/cli-voz-sem-volta-e2e.test.js",
         "test/interfaces/cli-voz-residente-e2e.test.js",
         "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
-        "test/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.test.js"
+        "test/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.test.js",
+        "test/aplicacao/limites-nivel-voz.test.js",
+        "test/dominio/voz/limites-do-pedido.test.js"
       ],
       "limitacoes": [
         "Somente as etapas E1 a E5, em simulação; o nível permanece contrato até a voz ter o loop na sessão real",
-        "Sem passo máximo, teto, cota nem passo padrão (PU-28 e PU-29)",
+        "Sem cota nem passo padrão (PU-28 e PU-29); o nível máximo não alcança ganho, matriz nem snapshot",
         "Mute de AUX sem adapter: a porta de teste usa a fachada da biblioteca",
         "O desfazer vive na memória do processo",
         "O código da E2 é rastreado nas entregas donas dos arquivos: INTERFACE-DISPATCH, EXECUTOR-MUTE-ENVIO, HARNESS-FILA, MESA-FADER-ENVIO-SIMULADO e INTERFACE-CLI",
@@ -14846,6 +14860,52 @@
               "cenario": "o plano misto confere o controle antes do processamento e recusa qualquer divergência"
             }
           ]
+        },
+        {
+          "id": "LIMITE-DE-NIVEL",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md#limites-de-nível",
+          "codigo": [
+            "src/dominio/voz/limites-do-pedido.js",
+            "src/composicao/voz-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/voz/limites-do-pedido.test.js",
+              "cenario": "LIMITES-VOZ: a master, os auxiliares e a exceção têm cada um o seu limite"
+            },
+            {
+              "arquivo": "test/dominio/voz/limites-do-pedido.test.js",
+              "cenario": "LIMITES-VOZ: subir além do máximo recusa, abaixar nunca fere o máximo e o passo pede confirmação"
+            },
+            {
+              "arquivo": "test/aplicacao/limites-nivel-voz.test.js",
+              "cenario": "LIMITES-VOZ: cada saída recusa acima do próprio máximo sem escrever e diz qual é"
+            },
+            {
+              "arquivo": "test/aplicacao/limites-nivel-voz.test.js",
+              "cenario": "LIMITES-VOZ: a mudança maior que o passo só acontece confirmada, com os valores de antes e depois"
+            },
+            {
+              "arquivo": "test/aplicacao/limites-nivel-voz.test.js",
+              "cenario": "LIMITES-VOZ: nível mudado ou concessão retirada durante a confirmação impede a escrita"
+            },
+            {
+              "arquivo": "test/aplicacao/limites-nivel-voz.test.js",
+              "cenario": "LIMITES-VOZ: na mesa real a saída sem limite definido não recebe ajuste nem desfazer"
+            },
+            {
+              "arquivo": "test/aplicacao/limites-nivel-voz.test.js",
+              "cenario": "LIMITES-VOZ: desfazer volta sem confirmar, mas não acima do máximo"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "LIMITES-VOZ: a escuta confirma na via a mudança grande, recusa acima do máximo e exige os limites"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "LIMITES-VOZ: a simulação por arquivos respeita o máximo gravado"
+            }
+          ]
         }
       ],
       "codigo": [
@@ -14866,7 +14926,8 @@
         "src/harness/formas-controle-transporte.js",
         "src/harness/nomes-ditos.js",
         "src/dominio/voz/rotulo-comparavel.js",
-        "src/dominio/voz/motivo-de-duvida.js"
+        "src/dominio/voz/motivo-de-duvida.js",
+        "src/dominio/voz/limites-do-pedido.js"
       ]
     },
     {
@@ -18449,6 +18510,12 @@
           "data": "2027-01-01",
           "descricao": "A revisão independente reproduziu um “confirmo” atrasado aprovando o pedido seguinte da mesma via. A correção nega a confirmação dos pedidos anteriores ao vencimento, e som contínuo deixou de segurar o prazo.",
           "ref": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2027-01-01",
+          "descricao": "Atraso, duração e silêncio do pedido configuráveis, com descarte avisado e sem envio.",
+          "ref": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js"
         }
       ],
       "limitacoes": [
@@ -18490,7 +18557,8 @@
         "src/dominio/voz/configuracao-servico-voz.js",
         "src/composicao/configuracao-servico-voz.js",
         "src/dominio/instalacao/configuracoes-instalacao.js",
-        "src/integracoes/adapters/exclusividade-voz.js"
+        "src/integracoes/adapters/exclusividade-voz.js",
+        "src/aplicacao/casos-de-uso/voz/apoio/duracao-do-pedido.js"
       ],
       "testes": [
         "test/interfaces/tui-conferencia-escuta.test.js",
@@ -18506,7 +18574,8 @@
         "test/composicao/configuracao-servico-voz.test.js",
         "test/interfaces/cli-servico-voz.test.js",
         "test/interfaces/tui-instalacao.test.js",
-        "test/integracoes/adapters/jev-tipo-pedido.test.js"
+        "test/integracoes/adapters/jev-tipo-pedido.test.js",
+        "test/dominio/voz/limites-do-pedido.test.js"
       ],
       "rastreabilidade": [
         {
@@ -19194,6 +19263,50 @@
             {
               "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
               "cenario": "VOZ-CONFIRMACAO: som contínuo na via não segura o prazo"
+            }
+          ]
+        },
+        {
+          "id": "TEMPOS-DO-PEDIDO",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#tempos-do-pedido",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js",
+            "src/aplicacao/casos-de-uso/voz/apoio/duracao-do-pedido.js",
+            "src/composicao/voz-residente.js",
+            "src/dominio/voz/configuracao-servico-voz.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "LIMITES-VOZ: o pedido com palavra de fim cai pelo silêncio ou pela duração, sem enviar nada"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "LIMITES-VOZ: o pedido de som atrasado não executa e o de cadastro segue depois de interpretado"
+            },
+            {
+              "arquivo": "test/dominio/voz/limites-do-pedido.test.js",
+              "cenario": "LIMITES-VOZ: o registro valida, guarda e limpa os limites, e o tempo ausente usa o padrão"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "LIMITES-VOZ: a duração conta da palavra de aviso e a fala começada no limite tem 10 s para terminar"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "LIMITES-VOZ: o atraso conta a espera na fila, do fim da última fala, e recomeça na resposta do canal"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "LIMITES-VOZ: a dúvida que chega atrasada mantém o próprio desfecho"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "LIMITES-VOZ: os tempos gravados chegam à escuta: o pedido de som interpretado tarde não escreve"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "LIMITES-VOZ: o silêncio gravado vale na escuta e no teste do microfone, e a CLI mostra o máximo"
             }
           ]
         }
@@ -21965,7 +22078,7 @@
       "id": "PU-29",
       "tipo": "decisao",
       "titulo": "Travas do operador e da master",
-      "descricao": "Definir passo máximo, teto e comandos por minuto para a master e para o operador de mesa ou dirigente ajustando auxiliares, e se o fader geral das saídas (master e AUX) entra nas operações. Quem mexe na master já está decidido: só o operador de mesa.",
+      "descricao": "Em 01/01/2027 o usuário decidiu que nível máximo e passo são parâmetros da instalação, com um grupo para a master, outro para os auxiliares e exceção por auxiliar. Falta definir comandos por minuto, os valores de cada local, se ganho, matriz e snapshot por voz também precisam de trava, e se o fader geral das saídas (master e AUX) entra nas operações. Quem mexe na master já está decidido: só o operador de mesa.",
       "estado": "aberta"
     },
     {

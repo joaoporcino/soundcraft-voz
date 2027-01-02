@@ -14,7 +14,7 @@ export function configuracaoEfetivaServicoVoz({ servico, ambiente, segredos, cre
       sim: valor("SOUNDCRAFT_VOZ_NOUL_SIM", limites.limiaresNoul.sim, interpretacao.limiarSim),
       nao: valor("SOUNDCRAFT_VOZ_NOUL_NAO", limites.limiaresNoul.nao, interpretacao.limiarNao),
     },
-    passo: interpretacao.passo,
+    passo: interpretacao.passo, limites: servico.limites ?? {},
     credencialJev: credencialJev ?? comporCredencialJev({ ambiente, segredos }).consultarCredencialJev().credencialJev,
   };
 }

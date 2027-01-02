@@ -8,6 +8,7 @@ import {
 import {
   ajustarControle, ajustarProcessamento, consultarControles, consultarNivel, consultarProcessamentos,
 } from '../casos-de-uso/mesa/index.js';
+import { limiteDaSaida, limiteFerido } from '../../dominio/voz/limites-do-pedido.js';
 import { executarMuteEnvio } from './executar-mute-envio.js';
 import { executarFaderEnvioSimulado } from '../casos-de-uso/mesa/index.js';
 import { definirMuteContribuicoes } from '../casos-de-uso/mesa/index.js';
@@ -77,8 +78,26 @@ export function concessoesDaOperacaoGenerica(operacao, { mesa, canal, saida }) {
 // Em pontos, a mesma tolerância com que a porta deixa de reescrever a fração lida.
 const mesmoNivel = (a, b) => Math.abs(a - b) < 1e-7;
 
+/**
+ * Limites de nível da instalação, só quando o chamador os entrega: hoje, a voz. O desfazer volta a um valor já
+ * observado e responde apenas pelo máximo. Com `exigido`, a saída sem limite definido não recebe ajuste.
+ */
+function conferenciaDoLimite({ limites, exigido, confirmar }, alvo, desfazendo) {
+  const { maximo, passo } = limiteDaSaida(limites, alvo.saida);
+  return async ({ anterior, valor }) => {
+    if (exigido && (maximo === undefined || passo === undefined)) return { motivo: 'limites_de_nivel_ausentes' };
+    const ferido = limiteFerido({ maximo, passo: desfazendo ? undefined : passo }, { anterior, valor });
+    if (ferido === 'maximo') return { motivo: 'nivel_acima_do_maximo', maximo };
+    if (ferido !== 'passo') return null;
+    if (!confirmar) return { motivo: 'passo_acima_do_limite', maximo: passo };
+    const parametros = { canal: alvo.canal, destino: alvo.saida, ...(Number.isFinite(anterior) && { de: Math.round(anterior) }), para: Math.round(valor) };
+    return await confirmar(parametros) === true ? null : { motivo: 'passo_nao_confirmado' };
+  };
+}
+
 async function executarDestino({
   operacao, ator, alvo, tipo, envio, mute, nivel, sinal, acesso, mesa, historico, revisaoEsperada, aoObservar, aoAplicar,
+  limitesNivel,
 }) {
   const acessoDaOperacao = {
     permite: ({ ator: quem, alvo: destino }) => acesso.permite({
@@ -126,7 +145,10 @@ async function executarDestino({
   };
   const dependencias = { ator, alvo, sinal, acesso: acessoDaOperacao, mesa: mesaComEscopo };
   const resultado = tipo === 'mute' ? await executarMuteEnvio({ ...dependencias, mute })
-    : await executarFaderEnvioSimulado({ ...dependencias, nivel });
+    : await executarFaderEnvioSimulado({
+      ...dependencias, nivel,
+      conferirLimite: limitesNivel && conferenciaDoLimite(limitesNivel, alvo, revisaoEsperada !== undefined),
+    });
   if (conflito && resultado.estado === 'indisponivel') return { estado: 'conflito' };
   return recusaEscopo && resultado.estado === 'indisponivel' ? { estado: 'escopo_negado', motivo: recusaEscopo } : resultado;
 }
@@ -288,10 +310,10 @@ async function executarGenerica(operacao, parametros, dependencias) {
 }
 
 export async function executarOperacaoMesa({
-  operacao, ator, parametros, sinal, acesso, mesa, processamentos, historico,
+  operacao, ator, parametros, sinal, acesso, mesa, processamentos, historico, limitesNivel,
 } = {}) {
   if (parametros === null || typeof parametros !== 'object' || Array.isArray(parametros)) return { estado: 'invalido' };
-  const dependencias = { ator, sinal, acesso, mesa, processamentos, historico };
+  const dependencias = { ator, sinal, acesso, mesa, processamentos, historico, limitesNivel };
   if (operacao === CONSULTAR_PROCESSAMENTOS || porProcessamento(operacao)) {
     return executarOperacaoProcessamento(operacao, parametros, dependencias);
   }

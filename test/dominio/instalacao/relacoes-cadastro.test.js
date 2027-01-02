@@ -47,7 +47,9 @@ function documento() {
     vinculosEntradaComputador: [{ pessoa: "#pessoa", dispositivo: "Interface", api: "ASIO", via: 1, canalMesa: 2 }],
     entradaUsbMesa: { mesa: "#mesa", dispositivo: "USB da mesa", api: "ASIO" },
     servicoVoz: { revisao: 1, transcricao: { adapter: "parakeet-local", python: "python", modelo: "modelo" },
-      interpretacao: { adapter: "jev", confiancaMinima: 0.5, maximoAcoes: 3, limiarSim: 0.8, limiarNao: 0.2, passo: 5 } },
+      interpretacao: { adapter: "jev", confiancaMinima: 0.5, maximoAcoes: 3, limiarSim: 0.8, limiarNao: 0.2, passo: 5 },
+      limites: { nivelMaster: 75, passoMaster: 5, nivelAuxiliares: 70, passoAuxiliares: 10, excecoesAuxiliares: "3=80/15",
+        atrasoMaximoS: 15, duracaoMaximaS: 120, silencioMaximoS: 20 } },
     registroVoz: { escolhas: { resultado: true, frase: true, contexto: false, acompanhar: true, revisao: 1 },
       consentimentos: [{ pessoa: "#pessoa", modos: ["texto"], registradoEm: EM, registradoPor: "terminal_local" }] },
   };

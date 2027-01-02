@@ -98,6 +98,17 @@ test("a CLI consulta a instalação, define e limpa o serviço de voz e recusa q
   assert.equal(criarFachadaPiloto().listar("harness").some(({ id }) => id.startsWith("instalacao_servico_voz")), false);
 });
 
+test("LIMITES-VOZ: a CLI define e limpa os limites, com a exceção por auxiliar, e recusa o texto inválido", async (t) => {
+  const { banco, rodar } = preparar(t);
+  const definir = (revisao, ...args) => rodar(["instalacao", "servico-voz", "definir", "--revisao", String(revisao), ...args]);
+  assert.equal((await definir(0, "--nivel-master", "75", "--excecoes-auxiliares", "3=80/15, 5=60", "--duracao-maxima-s", "90")).codigo, 0);
+  assert.deepEqual(banco.servicoVoz.consultar().limites,
+    { nivelMaster: 75, excecoesAuxiliares: "3=80/15, 5=60", duracaoMaximaS: 90 });
+  assert.notEqual((await definir(1, "--excecoes-auxiliares", "aux3=80")).codigo, 0);
+  assert.equal((await definir(1, "--limpar", "excecoes-auxiliares")).codigo, 0);
+  assert.deepEqual(banco.servicoVoz.consultar().limites, { nivelMaster: 75, duracaoMaximaS: 90 });
+});
+
 test("a ACL recusa as três operações da instalação e o cadastro reabre com uma concessão antiga", async (t) => {
   const { arquivo, banco, rodar } = preparar(t);
   banco.pessoas.cadastrarPapel({ id: "dirigente", codigo: "d", nome: "Dirigente" });
