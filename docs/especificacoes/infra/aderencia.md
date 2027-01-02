@@ -116,6 +116,16 @@ Aproveitar o resultado abre mão da prova de que o cenário passa sozinho. O wor
 
 `npm test -- --parte N/TOTAL` executa uma parte. A divisão depende só do tamanho dos arquivos de teste, do maior para o menor, e repete o mesmo resultado na mesma árvore. No CI, três jobs por sistema executam as partes e publicam o resultado por um dia. O job Node do mesmo sistema reúne as três, confere que nenhuma parte nem arquivo de teste ficou de fora e executa as demais verificações com `npm run qualidade -- --ci --resultado-suite PASTA`. Se os runners receberem versões diferentes do Node durante uma troca de imagem, a assinatura diverge e basta executar todos os jobs de novo. Mudar a quantidade de partes exige mudar juntos o workflow e a lista do [verificador de evidências](../../../scripts/verificar-evidencia-ci.js).
 
+### Entradas geradas
+
+Regras de voz que valem para qualquer entrada têm, além dos exemplos, um teste com entradas geradas pelo `fast-check`: [limites de nível, números falados e fila](../../../test/harness/regras-de-voz-geradas.test.js). A falha informa a semente e a menor entrada que a reproduz.
+
+- **Na suíte:** a [semente é fixa](../../../test/fixtures/entradas-geradas.js), com 300 entradas por regra. A mesma árvore testa sempre as mesmas entradas.
+- **Na rodada diária:** a semente é o número da execução, em `SOUNDCRAFT_SEMENTE_TESTES`. Para reproduzir uma falha, execute o teste com o mesmo valor.
+- **Caso encontrado:** vira também um exemplo fixo no teste da regra.
+
+A conferência fica fora do código testado quando ele captura exceções; dentro dele, a falha seria tratada como recusa. Antes de aceitar um teste desses, quebre a regra de propósito e confirme que ele falha.
+
 ### Execução isolada em paralelo
 
 Cada referência Node sem aprovação aproveitada inicia um executor próprio, [executar-cenario.js](../../../scripts/executar-cenario.js), que roda somente o cenário nomeado em um processo de teste. O executor carrega apenas o diagnóstico de cenários.

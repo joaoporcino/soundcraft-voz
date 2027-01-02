@@ -178,6 +178,6 @@ test("workflow divide a suíte em três partes por sistema e só confere a ader�
   assert.match(isolados, /schedule:\n {4}- cron:/);
   assert.match(isolados, /os: \[ubuntu-latest, windows-latest\]/);
   assert.doesNotMatch(isolados, /continue-on-error|resultado-suite/);
-  assert.match(isolados, /run: npm run aderencia:check -- --todos\n/);
+  assert.match(isolados, /run: npm run aderencia:check -- --todos\n {8}env:\n(?: {10}#.*\n)? {10}SOUNDCRAFT_SEMENTE_TESTES: \$\{\{ github\.run_number \}\}/);
   for (const [, action] of isolados.matchAll(/uses: (\S+)/g)) assert.match(action, /@[0-9a-f]{40}$/);
 });

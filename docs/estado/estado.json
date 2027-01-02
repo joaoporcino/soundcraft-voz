@@ -5720,7 +5720,8 @@
         "test/harness/executar-fila-simulada.test.js",
         "test/integracoes/fila-executor-mesa-e2e.test.js",
         "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
-        "test/integracoes/lote-nivel-mute-e2e.test.js"
+        "test/integracoes/lote-nivel-mute-e2e.test.js",
+        "test/harness/regras-de-voz-geradas.test.js"
       ],
       "evidencias": [
         {
@@ -5746,6 +5747,12 @@
           "descricao": "CI em Windows e Linux (suíte completa, job Node) na execução 51420306904: fila sequencial com executor sobre mesa Ui simulada, ordem, recusa, resultado desconhecido e cancelamento",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904",
           "revisao": "0ab8ab8a87304e0e81c5fc52cc8739dd642d358a"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2027-01-01",
+          "descricao": "Regra conferida com entradas geradas: 300 por execução, 36 sementes sem falha e quebras propositais detectadas.",
+          "ref": "test/harness/regras-de-voz-geradas.test.js"
         }
       ],
       "limitacoes": [
@@ -5783,6 +5790,10 @@
             {
               "arquivo": "test/integracoes/fila-executor-mesa-e2e.test.js",
               "cenario": "cancelamento depois de um efeito impede os seguintes"
+            },
+            {
+              "arquivo": "test/harness/regras-de-voz-geradas.test.js",
+              "cenario": "REGRAS-GERADAS: a fila nunca repete uma ação, não executa sem autorização e para na perda de confirmação"
             }
           ]
         },
@@ -14156,6 +14167,12 @@
           "data": "2027-01-01",
           "descricao": "Nível máximo e passo por saída, vindos da instalação, conferidos no executor depois da leitura da mesa. Testes com mesa simulada cobrem recusa, confirmação, mesa alterada, concessão retirada e limite ausente.",
           "ref": "test/aplicacao/limites-nivel-voz.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2027-01-01",
+          "descricao": "Regra conferida com entradas geradas: 300 por execução, 36 sementes sem falha e quebras propositais detectadas.",
+          "ref": "test/harness/regras-de-voz-geradas.test.js"
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
@@ -14197,7 +14214,8 @@
         "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
         "test/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.test.js",
         "test/aplicacao/limites-nivel-voz.test.js",
-        "test/dominio/voz/limites-do-pedido.test.js"
+        "test/dominio/voz/limites-do-pedido.test.js",
+        "test/harness/regras-de-voz-geradas.test.js"
       ],
       "limitacoes": [
         "Somente as etapas E1 a E5, em simulação; o nível permanece contrato até a voz ter o loop na sessão real",
@@ -14904,6 +14922,10 @@
             {
               "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
               "cenario": "LIMITES-VOZ: a simulação por arquivos respeita o máximo gravado"
+            },
+            {
+              "arquivo": "test/harness/regras-de-voz-geradas.test.js",
+              "cenario": "REGRAS-GERADAS: nenhum ajuste sobe além do máximo, passa do passo sem confirmar ou escreve em outra saída"
             }
           ]
         }
@@ -20900,7 +20922,8 @@
       ],
       "testes": [
         "test/harness/valores-nivel.test.js",
-        "test/integracoes/voz-laco-piloto-e2e.test.js"
+        "test/integracoes/voz-laco-piloto-e2e.test.js",
+        "test/harness/regras-de-voz-geradas.test.js"
       ],
       "rastreabilidade": [
         {
@@ -20925,6 +20948,10 @@
             {
               "arquivo": "test/integracoes/voz-laco-piloto-e2e.test.js",
               "cenario": "NIVEL-MUTE-CONFERIDO: plano trocado pelo intérprete termina em dúvida sem ler nem escrever na mesa"
+            },
+            {
+              "arquivo": "test/harness/regras-de-voz-geradas.test.js",
+              "cenario": "REGRAS-GERADAS: só passa o plano com o número, o sentido e o alvo ditos, em algarismos ou por extenso"
             }
           ]
         }
@@ -20935,6 +20962,12 @@
           "data": "2026-12-30",
           "ref": "test/integracoes/voz-laco-piloto-e2e.test.js",
           "descricao": "Intérprete falso devolvendo canal, destino, sentido, valor ou ação errados: dúvida, zero leituras e zero escritas na mesa simulada; o plano igual ao dito escreve o valor exato."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2027-01-01",
+          "descricao": "Regra conferida com entradas geradas: 300 por execução, 36 sementes sem falha e quebras propositais detectadas.",
+          "ref": "test/harness/regras-de-voz-geradas.test.js"
         }
       ],
       "criterio_promocao": "Para ci: execução verde em Windows e Linux com os cenários NIVEL-MUTE-CONFERIDO."

@@ -37,6 +37,7 @@
     "@eslint/js": "9.39.5",
     "dependency-cruiser": "18.9.1",
     "eslint": "9.39.5",
+    "fast-check": "5.0.1",
     "globals": "17.14.0",
     "ink-testing-library": "4.0.0",
     "soundcraft-ui-connection": "7.0.3"

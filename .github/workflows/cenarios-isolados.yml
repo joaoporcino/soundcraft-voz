@@ -28,3 +28,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run aderencia:check -- --todos
+        env:
+          # Entradas novas nos testes gerados; o mesmo número reproduz a falha.
+          SOUNDCRAFT_SEMENTE_TESTES: ${{ github.run_number }}
