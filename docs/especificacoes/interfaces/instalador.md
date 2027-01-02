@@ -17,6 +17,7 @@ O assistente recebe as fichas estáticas de [instalacao-fichas.js](../../../src/
 
 - Mesa `fork-fixado`. A operação `conexao_mesa_salvar` recebe mesa e endereço. O teste recebe mesa, endereço e revisão exibidos. Após salvar, usa a conexão retornada pela operação.
 - Interpretação `jev`. A operação `instalacao_servico_voz_definir` recebe os limites da interpretação. O teste consulta a presença da credencial `jev` e os limites locais.
+- Limites `limites-da-voz`. A mesma operação recebe os [limites dos pedidos](../dominio/voz/configuracao-servico-voz.md#limites-dos-pedidos). O formulário parte das sugestões enquanto nada foi gravado; o teste confere se a master e os auxiliares têm nível e passo.
 - Transcrição `parakeet-local`. A mesma operação recebe os caminhos calculados de Python e modelo. O teste verifica os arquivos e a configuração. Os requisitos de captura e transcrição vêm dos dois arquivos do projeto.
 
 O [caso de uso](../aplicacao/casos/instalacao/passos-instalacao.md) fornece a ordem, a consulta e a execução explícita. A tela pode pular um passo e consultar novamente ao reabrir.
@@ -25,7 +26,7 @@ O [caso de uso](../aplicacao/casos/instalacao/passos-instalacao.md) fornece a or
 
 O duplo clique em `instalar.cmd` usa a raiz do projeto. Sem Node 22.13 ou posterior, indica nodejs.org e encerra. A entrada `src/interfaces/instalar.js` usa a preparação de `src/composicao/inicio-instalador.js` antes de importar Ink. Se faltarem bibliotecas ou a marca do lockfile estiver ausente ou divergente, pede Enter para executar npm ci. Esc cancela. Falha interrompe a abertura e permite repetir pelo mesmo arquivo.
 
-O assistente em `src/interfaces/tui/assistente.js` usa a fronteira administrativa do terminal. Consulta os sete passos e destaca o primeiro pendente. Enter inicia o passo destacado ou tenta de novo. P pula na sessão. Esc sai ou descarta o formulário aberto. Durante uma execução, a saída aguarda o resultado. A reabertura consulta o estado atual. A abertura e as releituras automáticas usam `carregamentoDeTela: true` (CAL-16) e preservam `ultimoPedidoEm`. Com caminhos divergentes, Enter confirma a troca na revisão exibida e P mantém os caminhos. O modelo mostra arquivo e bytes recebidos sobre o total. A tela informa o motivo de uma falha e permite repetir ou pular.
+O assistente em `src/interfaces/tui/assistente.js` usa a fronteira administrativa do terminal. Consulta os nove passos e destaca o primeiro pendente. Enter inicia o passo destacado ou tenta de novo. P pula na sessão. Esc sai ou descarta o formulário aberto. Durante uma execução, a saída aguarda o resultado. A reabertura consulta o estado atual. A abertura e as releituras automáticas usam `carregamentoDeTela: true` (CAL-16) e preservam `ultimoPedidoEm`. Com caminhos divergentes, Enter confirma a troca na revisão exibida e P mantém os caminhos. O modelo mostra arquivo e bytes recebidos sobre o total. A tela informa o motivo de uma falha e permite repetir ou pular.
 
 O passo Microfones oferece escolha em lista de dispositivo e API encontrados, depois via e papel existente, com tela de revisão e confirmação antes de salvar. A escolha é conferida novamente com a descoberta e a revisão da ACL; nenhuma captura de áudio ocorre nesse passo. A configuração da entrada segue a ACL e não identifica a pessoa que fala no microfone.
 

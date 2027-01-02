@@ -28,7 +28,7 @@
     "organizacao:base": "depcruise src --config .dependency-cruiser.cjs --baseline --baseline-mode shrink-only",
     "aderencia:check": "node scripts/verificar-aderencia.js",
     "segredos:check": "node scripts/verificar-segredos.js",
-    "test": "node --test --test-concurrency=4 \"test/**/*.test.js\"",
+    "test": "node scripts/executar-suite.js",
     "agentes:check": "node scripts/verificar-agentes.js",
     "agentes:sincronizar": "node scripts/sincronizar-skills.js",
     "agentes:avaliar": "node scripts/avaliar-governanca-agentes.js"
@@ -37,6 +37,7 @@
     "@eslint/js": "9.39.5",
     "dependency-cruiser": "18.9.1",
     "eslint": "9.39.5",
+    "fast-check": "5.0.1",
     "globals": "17.14.0",
     "ink-testing-library": "4.0.0",
     "soundcraft-ui-connection": "7.0.3"

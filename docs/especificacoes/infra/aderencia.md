@@ -2,7 +2,7 @@
 nome: "Verificação de aderência por mudança"
 resumo: "Relaciona critérios de aceite, código e cenários de teste e permite revisão consultiva com Jev em loopback."
 status: "em_construcao"
-ultima_alteracao: "2026-12-30"
+ultima_alteracao: "2027-01-01"
 links_referencia: ["../../arquitetura.md", "../../estado/README.md", "../interfaces/indice.md", "../integracoes/adapters/jev.md"]
 ---
 
@@ -96,11 +96,39 @@ Nas operações de nível de envio, a composição injeta a sessão de controle,
 
 ### Ordem da qualidade completa
 
-`npm run qualidade` executa, nesta ordem, a checagem rápida, o lint, a organização, a suíte Node e a aderência de todos os critérios. A primeira falha interrompe a sequência e seu código de saída é propagado. A suíte vem antes porque costuma acusar uma falha comum em menos tempo. As duas continuam obrigatórias. A suíte executa também os testes sem vínculo e a convivência dos testes de um arquivo. A aderência prova que cada cenário vinculado passa sozinho. Quando a suíte falha, a aderência fica sem executar e sem resumo no CI.
+`npm run qualidade` executa, nesta ordem, a checagem rápida, o lint, a organização, a suíte Node e a aderência de todos os critérios. A primeira falha interrompe a sequência e seu código de saída é propagado. A suíte vem antes porque costuma acusar uma falha comum em menos tempo. As duas continuam obrigatórias. A suíte executa também os testes sem vínculo e a convivência dos testes de um arquivo. A aderência confere cada cenário vinculado com o [resultado da suíte](#resultado-da-suíte). Quando a suíte falha, a aderência fica sem executar e sem resumo no CI.
+
+### Resultado da suíte
+
+`npm test -- --saida ARQUIVO` executa [a suíte](../../../scripts/executar-suite.js) e grava os cenários aprovados. `aderencia:check -- --resultado-suite CAMINHO` aproveita essas aprovações em vez de executar o cenário de novo. `npm run qualidade` liga os dois por um arquivo temporário.
+
+- **Mesma árvore:** o resultado leva uma assinatura do commit, das alterações locais, dos arquivos novos não ignorados, do sistema e da versão do Node. Ela é calculada antes e depois da suíte e refeita na aderência. Arquivos ignorados pelo Git, como `node_modules/` e `.env`, ficam fora dela.
+- **O que vale como aprovação:** o teste de primeiro nível que passou e cujo nome aparece uma só vez no arquivo, contando os subtestes. Nome repetido, de subteste, pulado, pendente ou não encontrado é executado isolado, com o diagnóstico de sempre.
+- **Falha:** uma suíte com falha, erro fora de um teste ou árvore alterada durante a execução não grava resultado e apaga o anterior.
+- **Recusa:** com resultado ausente, inválido, de outra árvore, com parte faltando ou sem algum arquivo de `test/`, a aderência local informa o motivo e executa todos os cenários isolados. No CI, a recusa é erro operacional, porque os testes sem vínculo ficariam sem prova.
+- **Ambiente:** a suíte e o cenário isolado recebem o mesmo ambiente, sem a chave do Jev e sem as variáveis do verificador.
+
+O relatório marca a referência com `origem: "suite"` e informa `da_suite` e `suite_recusada` na medição. `aderencia:check -- --todos`, sem o resultado, continua executando cada cenário em processo próprio.
+
+Aproveitar o resultado abre mão da prova de que o cenário passa sozinho. O workflow [cenarios-isolados.yml](../../../.github/workflows/cenarios-isolados.yml) a mantém uma vez por dia na `main`, nos dois sistemas, e aceita execução manual. Ele não bloqueia merge. Uma falha nele indica teste que depende de outro e vira correção. O GitHub desativa o agendamento de repositório público após 60 dias sem atividade.
+
+### Suíte em partes no CI
+
+`npm test -- --parte N/TOTAL` executa uma parte. A divisão depende só do tamanho dos arquivos de teste, do maior para o menor, e repete o mesmo resultado na mesma árvore. No CI, três jobs por sistema executam as partes e publicam o resultado por um dia. O job Node do mesmo sistema reúne as três, confere que nenhuma parte nem arquivo de teste ficou de fora e executa as demais verificações com `npm run qualidade -- --ci --resultado-suite PASTA`. Se os runners receberem versões diferentes do Node durante uma troca de imagem, a assinatura diverge e basta executar todos os jobs de novo. Mudar a quantidade de partes exige mudar juntos o workflow e a lista do [verificador de evidências](../../../scripts/verificar-evidencia-ci.js).
+
+### Entradas geradas
+
+Regras de voz que valem para qualquer entrada têm, além dos exemplos, um teste com entradas geradas pelo `fast-check`: [limites de nível, números falados e fila](../../../test/harness/regras-de-voz-geradas.test.js). A falha informa a semente e a menor entrada que a reproduz.
+
+- **Na suíte:** a [semente é fixa](../../../test/fixtures/entradas-geradas.js), com 300 entradas por regra. A mesma árvore testa sempre as mesmas entradas.
+- **Na rodada diária:** a semente é o número da execução, em `SOUNDCRAFT_SEMENTE_TESTES`. Para reproduzir uma falha, execute o teste com o mesmo valor.
+- **Caso encontrado:** vira também um exemplo fixo no teste da regra.
+
+A conferência fica fora do código testado quando ele captura exceções; dentro dele, a falha seria tratada como recusa. Antes de aceitar um teste desses, quebre a regra de propósito e confirme que ele falha.
 
 ### Execução isolada em paralelo
 
-Cada referência Node inicia um executor próprio, [executar-cenario.js](../../../scripts/executar-cenario.js), que roda somente o cenário nomeado em um processo de teste. O executor carrega apenas o diagnóstico de cenários.
+Cada referência Node sem aprovação aproveitada inicia um executor próprio, [executar-cenario.js](../../../scripts/executar-cenario.js), que roda somente o cenário nomeado em um processo de teste. O executor carrega apenas o diagnóstico de cenários.
 
 - **Faixas por arquivo:** as referências do mesmo arquivo formam uma faixa e rodam uma por vez, na ordem dos critérios. Faixas de arquivos diferentes rodam ao mesmo tempo, como na suíte. As faixas com mais referências começam antes.
 - **Concorrência:** o padrão é 4. `SOUNDCRAFT_ADERENCIA_CONCORRENCIA` aceita um inteiro de 1 a 8. Outro valor é erro operacional, com código 2, antes de iniciar testes. Com 1, as referências rodam em série na ordem dos critérios. A variável fica fora do ambiente dos cenários.
@@ -112,11 +140,11 @@ Cada referência Node inicia um executor próprio, [executar-cenario.js](../../.
 
 O [workflow](../../../.github/workflows/ci.yml) executa a matriz completa por PR e por push na `main`. Uma atualização cancela a execução anterior da mesma PR. As execuções da `main` usam grupos próprios por execução. O GitHub exige a base atualizada e o check agregado antes do merge.
 
-Cada job tem prazo: 45 minutos no Node, 15 no Python e 5 no agregado. Um teste preso encerra o job como falha, sem ocupar o limite padrão do GitHub.
+Cada job tem prazo: 30 minutos em cada parte da suíte, 45 no Node, 15 no Python e 5 no agregado. Um teste preso encerra o job como falha, sem ocupar o limite padrão do GitHub.
 
-As Actions usam SHAs completos e permissões de leitura. O checkout desabilita a persistência de credenciais nos três jobs. O [Dependabot](../../../.github/dependabot.yml) propõe atualizações semanais das Actions por PR. O job Node usa histórico completo. Se faltar um objeto e a busca em origin falhar, a verificação recusa a revisão.
+As Actions usam SHAs completos e permissões de leitura. O checkout desabilita a persistência de credenciais em todos os jobs. O [Dependabot](../../../.github/dependabot.yml) propõe atualizações semanais das Actions por PR. O job Node usa histórico completo. Se faltar um objeto e a busca em origin falhar, a verificação recusa a revisão.
 
-O job Node chama `npm run qualidade -- --ci`. A qualidade encaminha `--ci` apenas à execução única de aderência com `--todos`. A aderência lê `GITHUB_EVENT_NAME`, `GITHUB_EVENT_PATH`, `GITHUB_REF` e `GITHUB_SHA`, confirma a revisão do checkout e exige uma árvore limpa. Use o modo CI separadamente de `--base` e `--jev-local`.
+O job Node chama `npm run qualidade -- --ci --resultado-suite PASTA`. A qualidade encaminha `--ci` apenas à execução única de aderência com `--todos`. A aderência lê `GITHUB_EVENT_NAME`, `GITHUB_EVENT_PATH`, `GITHUB_REF` e `GITHUB_SHA`, confirma a revisão do checkout e exige uma árvore limpa. Use o modo CI separadamente de `--base` e `--jev-local`.
 
 | Evento | Base | Revisão testada |
 | --- | --- | --- |
@@ -129,9 +157,9 @@ O relatório identifica as revisões usadas, a ponta do PR e, quando consultado,
 
 ### Check agregado para merge
 
-`Qualidade obrigatória (Node e Python)` é o resultado do GitHub Actions exigido para merge por PR em `main`. O job aguarda as duas matrizes mesmo quando uma dependência falha. Ele consulta todas as páginas de jobs da tentativa atual, com permissão de leitura de Actions. Exige exatamente um job concluído como `success` para cada combinação de Node e Python com Ubuntu e Windows. Job ausente, duplicado, pulado, neutro, cancelado ou com falha impede o sucesso do agregado, assim como consulta indisponível ou inconsistente.
+`Qualidade obrigatória (Node e Python)` é o resultado do GitHub Actions exigido para merge por PR em `main`. O job aguarda as três matrizes mesmo quando uma dependência falha. Ele consulta todas as páginas de jobs da tentativa atual, com permissão de leitura de Actions. Exige exatamente um job concluído como `success` para cada combinação de Node e Python com Ubuntu e Windows e para cada [parte da suíte](#suíte-em-partes-no-ci). Quando uma parte falha, o job Node do CI é pulado e também é recusado. Job ausente, duplicado, pulado, neutro, cancelado ou com falha impede o sucesso do agregado, assim como consulta indisponível ou inconsistente.
 
-O agregador reutiliza o critério de sucesso do [verificador de evidências](../../../scripts/verificar-evidencia-ci.js). Ao recuperar uma tentativa parcial, use **Re-run all jobs** para produzir os quatro resultados na mesma tentativa. O ruleset de `main` exige PR e vincula o nome do check à integração GitHub Actions.
+O agregador reutiliza o critério de sucesso do [verificador de evidências](../../../scripts/verificar-evidencia-ci.js). Ao recuperar uma tentativa parcial, use **Re-run all jobs** para produzir todos os resultados na mesma tentativa. As evidências de CI já registradas continuam conferidas pelos quatro jobs de Node e Python. O ruleset de `main` exige PR e vincula o nome do check à integração GitHub Actions.
 
 As entregas que optam pela checagem têm `rastreabilidade` em `docs/estado/estado.json`. Cada critério possui `id`, `secao` (`caminho.md#ancora`), `codigo` (lista de caminhos) e `testes`. A referência padrão `{arquivo, cenario}` usa o nome exato de um teste `node:test`. Uma referência Python acrescenta `executor: "pytest"`. O formato e as referências são verificados por `estado:check`.
 

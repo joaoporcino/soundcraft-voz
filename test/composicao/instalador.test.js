@@ -87,21 +87,22 @@ test("o comando local encaminha argumentos e preserva arquivo existente", (t) =>
   assert.equal(readFileSync(caminho, "utf8"), "existente");
 });
 
-test("as três fichas apontam para campos reais e arquivos da revisão fixada", (t) => {
+test("as quatro fichas apontam para campos reais e arquivos da revisão fixada", (t) => {
   const { porta } = terminal(t);
   const { fichas, passos } = criarInstalador({ porta });
   assert.deepEqual(fichas.map(({ tipo, id }) => [tipo, id]), [
-    ["mesa", "fork-fixado"], ["interpretacao", "jev"], ["transcricao", "parakeet-local"],
+    ["mesa", "fork-fixado"], ["interpretacao", "jev"], ["limites", "limites-da-voz"], ["transcricao", "parakeet-local"],
   ]);
   for (const ficha of fichas) {
     const registro = porta.listar().find(({ id }) => id === ficha.operacao);
     assert.ok(ficha.nome && passos[ficha.teste]);
     assert.deepEqual(ficha.campos, registro.parametros.map(({ nome }) => nome)
       .filter((nome) => !["adapter", "revisao", "limpar", "maximo-acoes"].includes(nome)
-        && (ficha.tipo === "mesa" || (ficha.tipo === "transcricao") === ["python", "modelo"].includes(nome))));
+        && (ficha.tipo === "mesa" || ficha.tipo === (["python", "modelo"].includes(nome) ? "transcricao"
+          : /^(?:nivel|passo|excecoes|atraso|duracao|silencio)-/.test(nome) ? "limites" : "interpretacao"))));
   }
   assert.deepEqual(fichas[1].segredos, ["jev"]);
-  const { arquivos, bibliotecas, pasta } = fichas[2].requisitos;
+  const { arquivos, bibliotecas, pasta } = fichas[3].requisitos;
   assert.equal(pasta, "parakeet-tdt-v3-ptbr-int8");
   assert.deepEqual(arquivos.map(({ tamanho }) => tamanho), [654315598, 18309430, 139764, 93939, 91]);
   assert.deepEqual(bibliotecas, ["requirements-parakeet.txt", "requirements-captura.txt"]);
@@ -386,6 +387,17 @@ test("hash errado impede publicação e gravação dos caminhos até a nova tent
   assert.deepEqual(banco.servicoVoz.consultar(), {
     revisao: 2, transcricao: { adapter: "parakeet-local", ...caminhos }, interpretacao: { adapter: "jev", passo: 4 },
   });
+});
+
+test("LIMITES-VOZ: o passo só fica pronto com nível e passo da master e dos auxiliares", async (t) => {
+  const { banco, porta } = terminal(t);
+  const { limites } = criarInstalador({ porta }).passos;
+  const campos = { nivelMaster: 75, passoMaster: 5, nivelAuxiliares: 70, passoAuxiliares: 10 };
+  for (const [revisao, [campo, valor]] of Object.entries(campos).entries()) {
+    assert.equal((await limites.consultar()).estado, "falta", campo);
+    banco.servicoVoz.definir({ revisao, [campo]: valor });
+  }
+  assert.equal((await limites.consultar()).estado, "pronto");
 });
 
 test("provedor valida os limites na operação e consulta a presença sem ler a chave", async (t) => {

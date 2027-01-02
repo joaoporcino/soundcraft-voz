@@ -12,6 +12,7 @@ import {
 import { acrescentarFalas } from "./gravar-escuta.js";
 import { diverge, resolverEntradaDaPessoa } from "./resolver-entrada-da-pessoa.js";
 import { medirPedido, somarFalas } from "./apoio/medicao-do-pedido.js";
+import { criarDuracaoDoPedido } from "./apoio/duracao-do-pedido.js";
 import { ESPERA_DA_ESCOLHA_MS, criarPerguntaDeAlvo } from "./apoio/pergunta-de-alvo.js";
 import { comPrazoDoRegistro } from "./apoio/prazo-do-registro.js";
 import { iniciarCiclosDoPedido, registrarDesfechoPiloto } from "./registrar-desfecho-piloto.js";
@@ -22,7 +23,7 @@ const formatoDe = (taxa) => ({ taxa, representacao: "int16", quadrosPorBloco: ta
 /** Desfechos que renovam a seleção do evento: recusa e falha não contam como pedido. */
 const ACEITOS = new Set(["aplicado_simulado", "concluido", "sem_alteracao", "resultado_desconhecido", "duvida", "consultado"]);
 /** Quem disse a palavra espera resposta: o pedido que se perdeu é avisado todas as vezes. */
-const AVISA_SEMPRE = new Set(["pedido_incompleto", "palavra_sem_pedido"]);
+const AVISA_SEMPRE = new Set(["pedido_incompleto", "palavra_sem_pedido", "pedido_longo", "pedido_sem_fim"]);
 const recusado = (motivo, dados) => ({ estado: "recusado", motivo, ...dados });
 const assinaturaDe = (vinculo) => JSON.stringify(camposVinculoComputador(vinculo));
 const entradaSelecionada = (politica, vinculo) => politica?.habilitada === true && typeof politica.revisao === "string"
@@ -36,7 +37,8 @@ const FALA_DA_CONFIRMACAO_MS = 10_000;
 const noPrazo = (fimMs, prazoMs, inicioMs) => inicioMs - fimMs <= prazoMs;
 
 export function escutarPalavraDeAviso(
-  { autorizarLocal, autorizarJev, maximoNaFila, esperaMaximaMs, origem, encerramento = "automatico", prazoRegistroMs, guardarResultado = true },
+  { autorizarLocal, autorizarJev, maximoNaFila, esperaMaximaMs, origem, encerramento = "automatico", prazoRegistroMs, guardarResultado = true,
+    atrasoMaximoMs = Infinity, duracaoMaximaMs = Infinity, silencioMaximoMs = Infinity },
   {
     vinculos, descoberta, criarCapturador, criarDetector, declarado, palavra, eventoAtual, transcrever,
     interpretar, executar, conferirConexao, autorizarEntradaPadrao, abrirHistorico, marcarPedido, novoId, agora, antesDeAbrir, aoEvento,
@@ -47,8 +49,9 @@ export function escutarPalavraDeAviso(
   const controle = new AbortController();
   const abrirRegistro = abrirHistorico && comPrazoDoRegistro(abrirHistorico, prazoRegistroMs);
   const explicito = encerramento === "explicito";
-  const prazoDoPedido = explicito ? Infinity : ESPERA_DO_PEDIDO_MS;
-  const prazoDaContinuacao = explicito ? Infinity : ESPERA_DA_CONTINUACAO_MS;
+  const prazoDoPedido = explicito ? silencioMaximoMs : ESPERA_DO_PEDIDO_MS;
+  const prazoDaContinuacao = explicito ? silencioMaximoMs : ESPERA_DA_CONTINUACAO_MS;
+  const duracao = criarDuracaoDoPedido(explicito ? duracaoMaximaMs : Infinity);
   const fila = [];
   /** Trabalhos dos pedidos já fechados, à espera da vez no intérprete. */
   const prontos = [];
@@ -56,7 +59,7 @@ export function escutarPalavraDeAviso(
   const perguntados = new Set();
   const capturas = [];
   const contadores = {
-    sem_palavra: 0, palavra_sem_pedido: 0, sem_fala: 0, falha_transcricao: 0, pedido_incompleto: 0, fila_cheia: 0, espera_excedida: 0,
+    sem_palavra: 0, palavra_sem_pedido: 0, sem_fala: 0, falha_transcricao: 0, pedido_incompleto: 0, pedido_longo: 0, pedido_sem_fim: 0, fila_cheia: 0, espera_excedida: 0,
     sem_pessoa: 0, invalidado: 0, trecho_longo: 0, trecho_curto: 0, falha: 0, pedidos: 0,
   };
   let consumo = Promise.resolve();
@@ -197,6 +200,8 @@ export function escutarPalavraDeAviso(
     apresentar: perguntarAlvo,
     valida: ({ item }) => vigente(item) && !conexaoCaiu(),
     aoConcluir(pedido, alvo) {
+      // O atraso recomeça na resposta, e a fila depois dela conta.
+      pedido.ditoEm = agora();
       aprontar(async () => {
         perguntados.delete(pedido);
         pedido.medicao.retomar({ refazer: Boolean(alvo) });
@@ -314,12 +319,17 @@ export function escutarPalavraDeAviso(
     if (espera) {
       const falha = falhaNoPrazo(via, espera.fimMs, prazoDoPedido, Infinity);
       if (falha && !haParteAntes(via, falha)) desistir(via, falha.motivo, falha.trechos);
-      else if (!falha && !podeChegar(via, espera.fimMs, prazoDoPedido)) vencer(via);
+      else if (!falha && (duracao.passou(via, espera.desdeMs) || !podeChegar(via, espera.fimMs, prazoDoPedido))) vencer(via);
     }
     if (montagem) {
       const falha = falhaNoPrazo(via, montagem.fimMs, prazoDaContinuacao, Infinity);
       if (falha && !haParteAntes(via, falha)) descartar(via, falha.motivo, falha.trechos);
-      else if (!falha && !podeChegar(via, montagem.fimMs, prazoDaContinuacao)) fechar(via);
+      else if (!falha && duracao.passou(via, montagem.desdeMs)) descartar(via, "pedido_longo");
+      else if (!falha && !podeChegar(via, montagem.fimMs, prazoDaContinuacao)) {
+        // Sem a palavra de fim ninguém disse que o pedido estava completo.
+        if (explicito) descartar(via, "pedido_sem_fim");
+        else fechar(via);
+      }
     }
     if (!via.espera && !via.montagem && !via.pendentes.size) via.falhas.length = 0;
   }
@@ -348,7 +358,7 @@ export function escutarPalavraDeAviso(
         descartar(via, "invalidado");
         if (!comAviso) return { descartado: true };
       } else if (!continua || comAviso) {
-        if (explicito) descartar(via, "pedido_incompleto");
+        if (explicito) descartar(via, continua ? "pedido_incompleto" : "pedido_sem_fim");
         else fechar(via);
       } else {
         if (texto) {
@@ -358,6 +368,7 @@ export function escutarPalavraDeAviso(
         montagem.partes = acrescentarFalas(montagem.partes, trechosDe(item));
         montagem.medida = somarFalas(montagem.medida, item.medida);
         montagem.fimMs = item.fimMs;
+        montagem.ditoEm = item.chegou;
         return { continuacao: true };
       }
     }
@@ -371,7 +382,7 @@ export function escutarPalavraDeAviso(
     }
     if (sozinha) {
       pergunta.cancelar();
-      via.espera = { item: guardado(item), fimMs: item.fimMs, chave: item.chave, transcricao: texto, partes: trechosDe(item) };
+      via.espera = { item: guardado(item), fimMs: item.fimMs, desdeMs: item.inicioMs, chave: item.chave, transcricao: texto, partes: trechosDe(item) };
       const { pessoa, via: numero } = item.vinculo;
       avisar({ tipo: "palavra_ouvida", pessoa, via: numero, palavra: item.palavra });
       return { pedido: null };
@@ -382,6 +393,7 @@ export function escutarPalavraDeAviso(
       const daPalavra = depois === undefined ? via.espera : undefined;
       via.espera = undefined;
       via.montagem = { item: guardado(item), texto: pedido, fimMs: item.fimMs, medida: item.medida,
+        desdeMs: daPalavra?.desdeMs ?? item.inicioMs, ditoEm: item.chegou,
         transcricao: daPalavra ? juntarPartes(daPalavra.transcricao, texto) : texto,
         partes: acrescentarFalas(daPalavra?.partes ?? [], trechosDe(item)) };
     }
@@ -398,7 +410,7 @@ export function escutarPalavraDeAviso(
     pergunta.cancelar();
     const pedidoId = novoId();
     const pedido = {
-      item, texto, pedidoId, montagem, historico: iniciarCiclosDoPedido(pedidoId),
+      item, texto, pedidoId, montagem, ditoEm: montagem.ditoEm, historico: iniciarCiclosDoPedido(pedidoId),
       medicao: medirPedido({ fala, escuta, agora, guardarConteudo: gravador?.guardaConteudo === true,
         aoEtapa: aoEtapa && ((etapa) => aoEtapa({ tipo: "etapa", pedido_id: pedidoId, ...etapa })) }),
       // O pedido pode mudar a própria origem: quem falou continua sendo o ator das ações seguintes.
@@ -416,6 +428,9 @@ export function escutarPalavraDeAviso(
   /** Outro pedido à espera ou já começado nesta via dispensa a pergunta. */
   const podePerguntar = ({ via }) => !controle.signal.aborted && !prontos.length && !via.espera && !via.montagem;
 
+  /** O pedido de som que demorou demais depois da fala mudaria a mesa quando ninguém mais espera. */
+  const atrasado = ({ ditoEm }) => agora() - ditoEm > atrasoMaximoMs;
+
   /** Interpreta e executa. Com `alvo`, a resposta à pergunta do canal, o pedido inteiro é conferido de novo. */
   async function seguir(pedido, alvo) {
     const { item, texto, pedidoId, historico, medicao, origemDoPedido } = pedido;
@@ -428,6 +443,8 @@ export function escutarPalavraDeAviso(
         escolha = recusado("origem_alterada");
       } else if (conexaoCaiu()) {
         escolha = recusado("conexao_alterada");
+      } else if (atrasado(pedido)) {
+        escolha = recusado("pedido_atrasado");
       } else {
         if (!alvo) mostrarPedido(item, texto);
         escolha = await medicao.interpretar(() => interpretar({
@@ -456,6 +473,8 @@ export function escutarPalavraDeAviso(
           medicao.suspender();
           return;
         }
+      } else if (escolha.perecivel && atrasado(pedido)) {
+        resultado = recusado("pedido_atrasado");
       } else {
         resultado = await medicao.executar(() => executar(escolha.comando, controle.signal, pedidoId,
           (dados) => confirmarNaVia(origemDoPedido, pedidoId, dados)));
@@ -534,6 +553,7 @@ export function escutarPalavraDeAviso(
     }
     const parte = receberParte(item, texto);
     if (parte.descartado) return;
+    if (via.montagem && duracao.excedeu(via.montagem, item)) return descartar(via, "pedido_longo");
     // A expressão pode atravessar pausas. Só vale no pedido desta via, depois da palavra de aviso.
     const fim = explicito && via.montagem ? separarFimDoPedido(via.montagem.texto, item.palavraFim) : undefined;
     if (fim !== undefined && parte.pedido !== undefined) parte.pedido = fim || null;

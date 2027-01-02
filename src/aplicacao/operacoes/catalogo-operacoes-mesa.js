@@ -72,6 +72,7 @@ function operacao(id, caminho, descricao, parametros, harness, regra, portas = [
         mesa: contexto.mesaOperacoes,
         processamentos: contexto.processamentos,
         historico: contexto.historicoAjustes,
+        limitesNivel: contexto.limitesNivel,
       });
     },
   };

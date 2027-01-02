@@ -74,7 +74,7 @@ function linhaDeEscuta(evento) {
   }
   if (tipo === "pedido" && (evento.acoes?.length || evento.pendentes?.length)) {
     const detalhes = [
-      ...(evento.acoes ?? []).map((acao) => (acao.consulta?.frase ? `  ${acao.consulta.frase}` : `  ${acao.posicao}. ${acao.operacao ?? acao.operacao_id}: ${acao.resultado ?? acao.estado}${acao.motivo ? ` (${acao.motivo})` : ""}${acao.consulta ? ` · ${JSON.stringify(acao.consulta)}` : ""}`)),
+      ...(evento.acoes ?? []).map((acao) => (acao.consulta?.frase ? `  ${acao.consulta.frase}` : `  ${acao.posicao}. ${acao.operacao ?? acao.operacao_id}: ${acao.resultado ?? acao.estado}${acao.motivo ? ` (${acao.motivo}${acao.maximo === undefined ? "" : `: ${acao.maximo}`})` : ""}${acao.consulta ? ` · ${JSON.stringify(acao.consulta)}` : ""}`)),
       ...(evento.pendentes ?? []).map((acao) => `  ${acao.posicao}. ${acao.operacao ?? acao.operacao_id}: não tentada${acao.motivo === "dependencia_nao_concluida" ? " (depende de ação não concluída)" : ""}`),
     ];
     const mudouConexao = evento.acoes?.some((acao) => (acao.operacao ?? acao.operacao_id) === "conexao_mesa_salvar"

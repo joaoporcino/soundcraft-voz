@@ -41,7 +41,8 @@ const harness = {
 
 /**
  * Laço do harness para o teste de voz, selecionado quando entregue como `laco`. Mantém o desfazer de cada
- * pessoa enquanto existir. `mesa` é a porta em pontos; hoje somente simulada, sem travas de passo ou teto.
+ * pessoa enquanto existir. `mesa` é a porta em pontos; hoje somente simulada. `limitesNivel` traz o máximo e o passo
+ * por saída, da instalação.
  * `passo` (PU-28) e `confiancaMinima` (PU-30) vêm do chamador, sem valor padrão.
  * Com a porta `processamentos`, a pessoa também alcança gate, compressor, de-esser e equalizador de canal.
  * `mesaId` é o identificador da mesa nas concessões; sem ele vale o endereço da configuração.
@@ -49,7 +50,7 @@ const harness = {
  */
 export function criarLacoVozPiloto({
   banco, mesa, processamentos, registrarUso, limiteBytes, passo, confiancaMinima, mesaId,
-  historico = new Map(),
+  historico = new Map(), limitesNivel,
 } = {}) {
   if (!banco || !mesa || typeof registrarUso !== "function"
     || !Number.isSafeInteger(limiteBytes) || limiteBytes < 1) {
@@ -97,10 +98,10 @@ export function criarLacoVozPiloto({
         montarContexto: (opcoes) => montarContexto(opcoes, pedido, transporte),
       });
     },
-    executar({ operacoesMesa, acl, ...comando }, sinal) {
+    executar({ operacoesMesa, acl, ...comando }, sinal, _pedidoId, confirmar) {
       const fila = criarComposicaoFilaHarness({
         operacoesMesa: { ...operacoesMesa, fabricaAcesso: () => operacoesMesa.fabricaAcesso(comando.contexto.revisoes) },
-        processamentos,
+        processamentos, limitesNivel, confirmar,
         revalidarContexto: () => ({ valido: acl.revalidarEfeito(comando.contexto.revisoes) }),
         continuarNegados: true,
       });

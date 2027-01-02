@@ -1068,6 +1068,107 @@ test("PALAVRA-CONTINUACAO: o fim sem conteúdo ou com nova palavra de aviso não
   assert.equal(c.residente.contadores().pedido_incompleto, 2);
 });
 
+test("LIMITES-VOZ: o pedido com palavra de fim cai pelo silêncio ou pela duração, sem enviar nada", async (t) => {
+  const ajustes = { encerramento: "explicito", silencioMaximoMs: 5000, duracaoMaximaMs: 20_000 };
+  const avisos = [];
+  const calado = await escutando(t, { ajustes, portas: { aoDescarte: (motivo) => avisos.push(motivo) } });
+  for (let vez = 1; vez <= 2; vez += 1) {
+    calado.falar("d1", { 1: Buffer.concat([dito(6600), pcm(6000)]) });
+    await calado.residente.ocioso();
+    assert.equal(calado.residente.contadores().pedido_sem_fim, vez);
+  }
+  assert.deepEqual(avisos, ["pedido_sem_fim", "pedido_sem_fim"]);
+  calado.falar("d1", { 1: parte(6400) });
+  await calado.residente.ocioso();
+  assert.deepEqual([textos(calado), calado.estado.executados], [[], []]);
+
+  const longo = await escutando(t, { ajustes });
+  for (let i = 0; i < 8; i += 1) {
+    longo.falar("d1", { 1: i ? parte(6100, 3000) : dito(CINCO) });
+    await longo.residente.ocioso();
+  }
+  assert.equal(longo.residente.contadores().pedido_longo, 1);
+  longo.falar("d1", { 1: parte(6400) });
+  await longo.residente.ocioso();
+  assert.deepEqual([textos(longo), longo.estado.executados], [[], []]);
+
+  const noPrazo = await escutando(t, { ajustes });
+  noPrazo.falar("d1", { 1: Buffer.concat([dito(CINCO), parte(6000, 3000), parte(6400, 3000)]) });
+  await noPrazo.residente.ocioso();
+  assert.equal(textos(noPrazo).length, 1);
+});
+
+test("LIMITES-VOZ: a duração conta da palavra de aviso e a fala começada no limite tem 10 s para terminar", async (t) => {
+  const ajustes = { encerramento: "explicito", silencioMaximoMs: 5000, duracaoMaximaMs: 20_000 };
+  // A palavra sozinha começa em 200 ms; o limite cai em 20,2 s e a última fala começa em 18,7 s ou, no último caso, em 20,9 s.
+  for (const [pausa, ms, enviados, longos] of [[1100, 3000, 1, 0], [1100, 13_000, 0, 1], [3300, 3000, 0, 1]]) {
+    const avisos = [];
+    const c = await escutando(t, { ajustes, portas: { aoDescarte: (motivo) => avisos.push(motivo) } });
+    for (const audio of [dito(CINCO), ...Array.from({ length: 5 }, () => parte(6000, 1200, 2200)), parte(6400, pausa, ms)]) {
+      c.falar("d1", { 1: audio });
+      await c.residente.ocioso();
+    }
+    assert.deepEqual([textos(c).length, c.residente.contadores().pedido_longo], [enviados, longos], `${pausa}/${ms}`);
+    assert.deepEqual(avisos.filter((motivo) => motivo === "pedido_longo").length, longos);
+  }
+  const sozinha = await escutando(t, { ajustes });
+  sozinha.falar("d1", { 1: Buffer.concat([dito(CINCO), pcm(6000)]) });
+  await sozinha.residente.ocioso();
+  assert.equal(sozinha.residente.contadores().palavra_sem_pedido, 1);
+});
+
+test("LIMITES-VOZ: o atraso conta a espera na fila, do fim da última fala, e recomeça na resposta do canal", async (t) => {
+  for (const [atrasoDaTranscricao, entreAsFalas, executou] of [[1100, 0, 0], [0, 1100, 1]]) {
+    const c = await escutando(t, { ajustes: { atrasoMaximoMs: 1000 }, portas: {
+      async transcrever({ pcm: audio }) {
+        c.estado.relogio += atrasoDaTranscricao;
+        return { estado: "transcrito", texto: FRASES[amplitudeDe(audio)] };
+      },
+    } });
+    c.falar("d1", { 1: dito(1000) });
+    await c.residente.ocioso();
+    c.estado.relogio += entreAsFalas;
+    c.falar("d1", { 1: dito(6100) });
+    await c.fechar("d1");
+    assert.equal(c.estado.executados.length, executou, `${atrasoDaTranscricao}/${entreAsFalas}`);
+  }
+  const c = await comPergunta(t, {}, { atrasoMaximoMs: 1000 });
+  c.estado.relogio += 5000;
+  c.pergunta.responder(1);
+  await c.ate(() => c.estado.historico.length === 1);
+  assert.deepEqual(c.desfechos(), [["aplicado_simulado", undefined]]);
+});
+
+test("LIMITES-VOZ: a dúvida que chega atrasada mantém o próprio desfecho", async (t) => {
+  const c = await escutando(t, { ajustes: { atrasoMaximoMs: 1000 }, portas: {
+    async interpretar() { c.estado.relogio += 1100; return { estado: "duvida", motivo: "sem_valor", perecivel: true }; },
+  } });
+  c.falar("d1", { 1: dito(1000) });
+  await c.fechar("d1");
+  assert.equal(c.estado.eventos.find(({ tipo }) => tipo === "pedido").estado, "duvida");
+});
+
+test("LIMITES-VOZ: o pedido de som atrasado não executa e o de cadastro segue depois de interpretado", async (t) => {
+  for (const [antes, durante, perecivel, chamou, executou] of [
+    [0, 1000, true, 1, 1], [1100, 0, true, 0, 0], [0, 1100, true, 1, 0], [0, 1100, false, 1, 1], [1100, 0, false, 0, 0],
+  ]) {
+    let chamadas = 0;
+    const c = await escutando(t, { ajustes: { atrasoMaximoMs: 1000 }, portas: {
+      abrirHistorico: async () => { c.estado.relogio += antes; return () => {}; },
+      async interpretar({ pessoa, texto }) {
+        chamadas += 1;
+        c.estado.relogio += durante;
+        return { estado: "comando", perecivel, comando: { pessoa, texto } };
+      },
+    } });
+    c.falar("d1", { 1: dito(1000) });
+    await c.fechar("d1");
+    const { estado, motivo } = c.estado.eventos.find(({ tipo }) => tipo === "pedido");
+    assert.deepEqual([chamadas, c.estado.executados.length, estado, motivo],
+      [chamou, executou, executou ? "aplicado_simulado" : "recusado", executou ? undefined : "pedido_atrasado"]);
+  }
+});
+
 test("PALAVRA-CONTINUACAO: encerramento explícito admite pausas livres e exige fim do pedido", async (t) => {
   const c = await escutando(t, { ajustes: { encerramento: "explicito" } });
   c.falar("d1", { 1: dito(CINCO) });
@@ -1248,11 +1349,11 @@ test("COMANDO-VOZ-FALHA: disco preso no desfecho ou na fila do histórico não e
 const ALVOS = { trecho: "voz", dito: "Voz", opcoes: [{ id: "canal-5", rotulo: "Voz guia" }, { id: "canal-6", rotulo: "Voz apoio" }] };
 
 /** Escuta em que "aumenta meu retorno" só tem o canal em dúvida; a pergunta fica aberta até o teste responder. */
-async function comPergunta(t, portas) {
+async function comPergunta(t, portas, ajustes) {
   const perguntas = [];
   const chamadas = [];
   const executados = [];
-  const c = await escutando(t, { portas: {
+  const c = await escutando(t, { ajustes, portas: {
     perguntarAlvo(evento, { sinal }) {
       const { promise, resolve, reject } = Promise.withResolvers();
       perguntas.push({ evento, sinal, responder: resolve, falhar: reject });

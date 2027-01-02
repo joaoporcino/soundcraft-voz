@@ -16,7 +16,7 @@ jobs:
   qualidade-obrigatoria:
     name: Qualidade obrigatória (Node e Python)
     if: always() && (github.event_name != 'push' || !github.event.deleted)
-    needs: [qualidade-python, verificacoes]
+    needs: [qualidade-python, suite, verificacoes]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -37,7 +37,7 @@ jobs:
           gh api --paginate --slurp \
             "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
             > "$RUNNER_TEMP/jobs-de-qualidade.json"
-      - name: Exigir os quatro sucessos explícitos
+      - name: Exigir o sucesso explícito de cada job
         shell: bash
         run: |
           node scripts/verificar-evidencia-ci.js --matriz \
@@ -99,8 +99,38 @@ jobs:
             "| Qualidade Python | $env:QUALITY_RESULT |"
           )
 
+  suite:
+    name: Suíte Node
+    if: github.event_name != 'push' || !github.event.deleted
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        parte: [1, 2, 3]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test -- --parte ${{ matrix.parte }}/3 --saida "${{ runner.temp }}/suite/parte-${{ matrix.parte }}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: suite-${{ matrix.os }}-${{ matrix.parte }}
+          path: ${{ runner.temp }}/suite/parte-${{ matrix.parte }}.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
   verificacoes:
     name: Testes, lint, documentação e estado
+    needs: [suite]
     if: github.event_name != 'push' || !github.event.deleted
     strategy:
       fail-fast: false
@@ -123,8 +153,14 @@ jobs:
         run: npm ci
       - id: audit
         run: npm audit --audit-level=high
+      - id: suite
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: suite-${{ matrix.os }}-*
+          path: ${{ runner.temp }}/suite
+          merge-multiple: true
       - id: quality
-        run: npm run qualidade -- --ci
+        run: npm run qualidade -- --ci --resultado-suite "${{ runner.temp }}/suite"
       - name: Resumo do job Node
         if: always()
         shell: pwsh
@@ -134,6 +170,7 @@ jobs:
           CHECKOUT_RESULT: ${{ steps.checkout.outcome || 'não executado' }}
           SETUP_NODE_RESULT: ${{ steps.setup-node.outcome || 'não executado' }}
           INSTALL_RESULT: ${{ steps.install.outcome || 'não executado' }}
+          SUITE_RESULT: ${{ steps.suite.outcome || 'não executado' }}
           AUDIT_RESULT: ${{ steps.audit.outcome || 'não executado' }}
           QUALITY_RESULT: ${{ steps.quality.outcome || 'não executado' }}
           EVENT_BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'indisponível' }}
@@ -152,5 +189,6 @@ jobs:
             "| Configuração Node | $env:SETUP_NODE_RESULT |"
             "| Instalação limpa | $env:INSTALL_RESULT |"
             "| Auditoria | $env:AUDIT_RESULT |"
+            "| Resultado da suíte | $env:SUITE_RESULT |"
             "| Qualidade Node | $env:QUALITY_RESULT |"
           )

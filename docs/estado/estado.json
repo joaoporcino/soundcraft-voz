@@ -5720,7 +5720,8 @@
         "test/harness/executar-fila-simulada.test.js",
         "test/integracoes/fila-executor-mesa-e2e.test.js",
         "test/integracoes/operacoes-genericas-mesa-e2e.test.js",
-        "test/integracoes/lote-nivel-mute-e2e.test.js"
+        "test/integracoes/lote-nivel-mute-e2e.test.js",
+        "test/harness/regras-de-voz-geradas.test.js"
       ],
       "evidencias": [
         {
@@ -5746,6 +5747,12 @@
           "descricao": "CI em Windows e Linux (suíte completa, job Node) na execução 51420306904: fila sequencial com executor sobre mesa Ui simulada, ordem, recusa, resultado desconhecido e cancelamento",
           "ref": "https://github.com/joaoporcino/soundcraft-voz/actions/runs/51420306904",
           "revisao": "0ab8ab8a87304e0e81c5fc52cc8739dd642d358a"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2027-01-01",
+          "descricao": "Regra conferida com entradas geradas: 300 por execução, 36 sementes sem falha e quebras propositais detectadas.",
+          "ref": "test/harness/regras-de-voz-geradas.test.js"
         }
       ],
       "limitacoes": [
@@ -5783,6 +5790,10 @@
             {
               "arquivo": "test/integracoes/fila-executor-mesa-e2e.test.js",
               "cenario": "cancelamento depois de um efeito impede os seguintes"
+            },
+            {
+              "arquivo": "test/harness/regras-de-voz-geradas.test.js",
+              "cenario": "REGRAS-GERADAS: a fila nunca repete uma ação, não executa sem autorização e para na perda de confirmação"
             }
           ]
         },
@@ -7541,7 +7552,7 @@
           "testes": [
             {
               "arquivo": "test/composicao/instalador.test.js",
-              "cenario": "as três fichas apontam para campos reais e arquivos da revisão fixada"
+              "cenario": "as quatro fichas apontam para campos reais e arquivos da revisão fixada"
             }
           ]
         },
@@ -7687,6 +7698,12 @@
           "data": "2026-12-25",
           "ref": "test/composicao/instalador.test.js",
           "descricao": "Node no Windows, com processos, cofre, mesa, download e arquivos simulados. Correções da revisão: falharam os cenários ao usar o ID como pasta do modelo, mudar o tamanho do encoder, ignorar a .venv, retirar a autorização, não comparar ou não enviar a conexão exibida, trocar caminhos sem consentimento ou revisão, contar consultas como pedido, confundir confirmação incerta e executar na abertura. Após restaurar, passaram 16 testes de composição e segredos, 8 do assistente, 14 da ficha e 2 da composição do terminal."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2027-01-01",
+          "descricao": "Passo Limites da voz no assistente, com sugestões que só são gravadas ao salvar.",
+          "ref": "test/interfaces/assistente.test.js"
         }
       ],
       "criterio_promocao": "CI verde em Windows e Linux com portas simuladas. Para uso, verificar com autorização o início por duplo clique, o comando local e a gravação e leitura no cofre do usuário do Windows."
@@ -8103,7 +8120,8 @@
         ".github/workflows/ci.yml",
         ".github/dependabot.yml",
         "requirements-dev.txt",
-        "scripts/qualidade.js"
+        "scripts/qualidade.js",
+        ".github/workflows/cenarios-isolados.yml"
       ],
       "evidencias": [
         {
@@ -8187,6 +8205,12 @@
           "tipo": "teste_local",
           "data": "2026-12-25",
           "descricao": "No Windows com Node 24.21.0, os testes do workflow conferiram os eventos, a separação por PR, os SHAs e a ausência de credenciais persistidas. O npm simulado confirmou a ordem da qualidade por impacto e a recusa de combinação com CI. A proteção remota da main exige PR e check agregado com base atualizada. A nova configuração ainda depende de execução no GitHub.",
+          "ref": "test/scripts/qualidade.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2027-01-01",
+          "descricao": "Suíte dividida em três partes por sistema, com agregado que exige cada parte. Falta a primeira execução no GitHub.",
           "ref": "test/scripts/qualidade.test.js"
         }
       ],
@@ -8293,6 +8317,25 @@
             {
               "arquivo": "test/scripts/qualidade.test.js",
               "cenario": "qualidade recusa concorrência inválida da aderência antes de iniciar as verificações"
+            }
+          ]
+        },
+        {
+          "id": "SUITE-EM-PARTES",
+          "secao": "docs/especificacoes/infra/aderencia.md#suíte-em-partes-no-ci",
+          "codigo": [
+            ".github/workflows/ci.yml",
+            ".github/workflows/cenarios-isolados.yml",
+            "scripts/qualidade.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/qualidade.test.js",
+              "cenario": "workflow divide a suíte em três partes por sistema e só confere a aderência com todas"
+            },
+            {
+              "arquivo": "test/scripts/qualidade.test.js",
+              "cenario": "qualidade encaminha o modo CI somente à execução única e completa da aderência"
             }
           ]
         }
@@ -8797,7 +8840,7 @@
           "testes": [
             {
               "arquivo": "test/scripts/verificar-evidencia-ci.test.js",
-              "cenario": "agregado exige quatro jobs com sucesso explícito na tentativa atual"
+              "cenario": "agregado exige cada job e cada parte da suíte com sucesso explícito na tentativa atual"
             }
           ]
         },
@@ -8910,14 +8953,17 @@
         "scripts/selecionar-impacto.js",
         "scripts/comparar-rodadas-aderencia.js",
         "scripts/execucao-cenarios.js",
-        "scripts/executar-cenario.js"
+        "scripts/executar-cenario.js",
+        "scripts/resultado-suite.js",
+        "scripts/executar-suite.js"
       ],
       "testes": [
         "test/scripts/verificar-aderencia.test.js",
         "test/scripts/estado.test.js",
         "test/scripts/test_qualidade_python.py",
         "test/scripts/comparar-rodadas-aderencia.test.js",
-        "test/scripts/execucao-cenarios.test.js"
+        "test/scripts/execucao-cenarios.test.js",
+        "test/scripts/resultado-suite.test.js"
       ],
       "rastreabilidade": [
         {
@@ -9188,6 +9234,49 @@
               "cenario": "limpeza da fixture espera o processo que ainda ocupa a pasta"
             }
           ]
+        },
+        {
+          "id": "RESULTADO-DA-SUITE",
+          "secao": "docs/especificacoes/infra/aderencia.md#resultado-da-suíte",
+          "codigo": [
+            "scripts/resultado-suite.js",
+            "scripts/executar-suite.js",
+            "scripts/verificar-aderencia.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/scripts/resultado-suite.test.js",
+              "cenario": "aderência aproveita a aprovação da suíte da mesma árvore sem abrir processo"
+            },
+            {
+              "arquivo": "test/scripts/resultado-suite.test.js",
+              "cenario": "mudança depois da suíte invalida o resultado, e o cenário isolado acusa a falha"
+            },
+            {
+              "arquivo": "test/scripts/resultado-suite.test.js",
+              "cenario": "nome repetido, de subteste, pulado, pendente ou inexistente não vale como aprovação da suíte"
+            },
+            {
+              "arquivo": "test/scripts/resultado-suite.test.js",
+              "cenario": "suíte com falha, erro fora do teste ou árvore alterada não deixa resultado, nem o anterior"
+            },
+            {
+              "arquivo": "test/scripts/resultado-suite.test.js",
+              "cenario": "no CI o resultado recusado é erro, e as combinações sem sentido são recusadas"
+            },
+            {
+              "arquivo": "test/scripts/resultado-suite.test.js",
+              "cenario": "os testes não recebem credencial nem variável do verificador"
+            },
+            {
+              "arquivo": "test/scripts/resultado-suite.test.js",
+              "cenario": "as partes somam a suíte inteira, e a falta ou repetição de uma delas recusa o resultado"
+            },
+            {
+              "arquivo": "test/scripts/resultado-suite.test.js",
+              "cenario": "a suíte executa todos os arquivos de teste do projeto, em qualquer pasta"
+            }
+          ]
         }
       ],
       "evidencias": [
@@ -9287,6 +9376,18 @@
           "data": "2027-01-01",
           "descricao": "A seleção local usa as definições de critério alteradas no estado, e o critério insuficiente informa o motivo.",
           "ref": "test/scripts/verificar-aderencia.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2027-01-01",
+          "descricao": "A aderência aproveita as aprovações da suíte da mesma árvore e executa isolado o que não tem prova única. Testes cobrem árvore alterada, nome repetido, parte ausente e resultado adulterado. Falta a primeira execução no GitHub.",
+          "ref": "test/scripts/resultado-suite.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2027-01-01",
+          "descricao": "Medição local no Windows com Node 24: `npm run qualidade` passou em 15,8 minutos, com 2.508 testes aprovados, um pulado e nenhum processo isolado. Antes, a suíte levava 16,5 minutos e a aderência 34. Os testes do verificador passam também no Node 22.",
+          "ref": "scripts/qualidade.js"
         }
       ],
       "limitacoes": [
@@ -14060,6 +14161,18 @@
           "data": "2026-12-25",
           "ref": "test/integracoes/adapters/jev-interpretacao.test.js",
           "descricao": "DUVIDA-MOTIVO no Windows com Jev, captura, transcrição e mesa simulados. O adapter anterior e o novo foram comparados em 3520000 respostas sorteadas: estado e argumentos iguais, com motivo só nas dúvidas. Nenhum provedor real foi chamado."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2027-01-01",
+          "descricao": "Nível máximo e passo por saída, vindos da instalação, conferidos no executor depois da leitura da mesa. Testes com mesa simulada cobrem recusa, confirmação, mesa alterada, concessão retirada e limite ausente.",
+          "ref": "test/aplicacao/limites-nivel-voz.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2027-01-01",
+          "descricao": "Regra conferida com entradas geradas: 300 por execução, 36 sementes sem falha e quebras propositais detectadas.",
+          "ref": "test/harness/regras-de-voz-geradas.test.js"
         }
       ],
       "justificativa_fora_marco": "Pedido explícito do usuário em 23/12/2026 para alinhar a voz do piloto ao loop do harness",
@@ -14099,11 +14212,14 @@
         "test/interfaces/cli-voz-sem-volta-e2e.test.js",
         "test/interfaces/cli-voz-residente-e2e.test.js",
         "test/interfaces/cli-voz-evento-obrigatorio-e2e.test.js",
-        "test/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.test.js"
+        "test/aplicacao/casos-de-uso/voz/executar-pedido-pelo-laco.test.js",
+        "test/aplicacao/limites-nivel-voz.test.js",
+        "test/dominio/voz/limites-do-pedido.test.js",
+        "test/harness/regras-de-voz-geradas.test.js"
       ],
       "limitacoes": [
         "Somente as etapas E1 a E5, em simulação; o nível permanece contrato até a voz ter o loop na sessão real",
-        "Sem passo máximo, teto, cota nem passo padrão (PU-28 e PU-29)",
+        "Sem cota nem passo padrão (PU-28 e PU-29); o nível máximo não alcança ganho, matriz nem snapshot",
         "Mute de AUX sem adapter: a porta de teste usa a fachada da biblioteca",
         "O desfazer vive na memória do processo",
         "O código da E2 é rastreado nas entregas donas dos arquivos: INTERFACE-DISPATCH, EXECUTOR-MUTE-ENVIO, HARNESS-FILA, MESA-FADER-ENVIO-SIMULADO e INTERFACE-CLI",
@@ -14762,6 +14878,56 @@
               "cenario": "o plano misto confere o controle antes do processamento e recusa qualquer divergência"
             }
           ]
+        },
+        {
+          "id": "LIMITE-DE-NIVEL",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/executar-pedido-pelo-laco.md#limites-de-nível",
+          "codigo": [
+            "src/dominio/voz/limites-do-pedido.js",
+            "src/composicao/voz-mesa.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/dominio/voz/limites-do-pedido.test.js",
+              "cenario": "LIMITES-VOZ: a master, os auxiliares e a exceção têm cada um o seu limite"
+            },
+            {
+              "arquivo": "test/dominio/voz/limites-do-pedido.test.js",
+              "cenario": "LIMITES-VOZ: subir além do máximo recusa, abaixar nunca fere o máximo e o passo pede confirmação"
+            },
+            {
+              "arquivo": "test/aplicacao/limites-nivel-voz.test.js",
+              "cenario": "LIMITES-VOZ: cada saída recusa acima do próprio máximo sem escrever e diz qual é"
+            },
+            {
+              "arquivo": "test/aplicacao/limites-nivel-voz.test.js",
+              "cenario": "LIMITES-VOZ: a mudança maior que o passo só acontece confirmada, com os valores de antes e depois"
+            },
+            {
+              "arquivo": "test/aplicacao/limites-nivel-voz.test.js",
+              "cenario": "LIMITES-VOZ: nível mudado ou concessão retirada durante a confirmação impede a escrita"
+            },
+            {
+              "arquivo": "test/aplicacao/limites-nivel-voz.test.js",
+              "cenario": "LIMITES-VOZ: na mesa real a saída sem limite definido não recebe ajuste nem desfazer"
+            },
+            {
+              "arquivo": "test/aplicacao/limites-nivel-voz.test.js",
+              "cenario": "LIMITES-VOZ: desfazer volta sem confirmar, mas não acima do máximo"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "LIMITES-VOZ: a escuta confirma na via a mudança grande, recusa acima do máximo e exige os limites"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "LIMITES-VOZ: a simulação por arquivos respeita o máximo gravado"
+            },
+            {
+              "arquivo": "test/harness/regras-de-voz-geradas.test.js",
+              "cenario": "REGRAS-GERADAS: nenhum ajuste sobe além do máximo, passa do passo sem confirmar ou escreve em outra saída"
+            }
+          ]
         }
       ],
       "codigo": [
@@ -14782,7 +14948,8 @@
         "src/harness/formas-controle-transporte.js",
         "src/harness/nomes-ditos.js",
         "src/dominio/voz/rotulo-comparavel.js",
-        "src/dominio/voz/motivo-de-duvida.js"
+        "src/dominio/voz/motivo-de-duvida.js",
+        "src/dominio/voz/limites-do-pedido.js"
       ]
     },
     {
@@ -18365,6 +18532,12 @@
           "data": "2027-01-01",
           "descricao": "A revisão independente reproduziu um “confirmo” atrasado aprovando o pedido seguinte da mesma via. A correção nega a confirmação dos pedidos anteriores ao vencimento, e som contínuo deixou de segurar o prazo.",
           "ref": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js"
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2027-01-01",
+          "descricao": "Atraso, duração e silêncio do pedido configuráveis, com descarte avisado e sem envio.",
+          "ref": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js"
         }
       ],
       "limitacoes": [
@@ -18406,7 +18579,8 @@
         "src/dominio/voz/configuracao-servico-voz.js",
         "src/composicao/configuracao-servico-voz.js",
         "src/dominio/instalacao/configuracoes-instalacao.js",
-        "src/integracoes/adapters/exclusividade-voz.js"
+        "src/integracoes/adapters/exclusividade-voz.js",
+        "src/aplicacao/casos-de-uso/voz/apoio/duracao-do-pedido.js"
       ],
       "testes": [
         "test/interfaces/tui-conferencia-escuta.test.js",
@@ -18422,7 +18596,8 @@
         "test/composicao/configuracao-servico-voz.test.js",
         "test/interfaces/cli-servico-voz.test.js",
         "test/interfaces/tui-instalacao.test.js",
-        "test/integracoes/adapters/jev-tipo-pedido.test.js"
+        "test/integracoes/adapters/jev-tipo-pedido.test.js",
+        "test/dominio/voz/limites-do-pedido.test.js"
       ],
       "rastreabilidade": [
         {
@@ -19110,6 +19285,50 @@
             {
               "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
               "cenario": "VOZ-CONFIRMACAO: som contínuo na via não segura o prazo"
+            }
+          ]
+        },
+        {
+          "id": "TEMPOS-DO-PEDIDO",
+          "secao": "docs/especificacoes/aplicacao/casos/voz/escutar-palavra-de-aviso.md#tempos-do-pedido",
+          "codigo": [
+            "src/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.js",
+            "src/aplicacao/casos-de-uso/voz/apoio/duracao-do-pedido.js",
+            "src/composicao/voz-residente.js",
+            "src/dominio/voz/configuracao-servico-voz.js"
+          ],
+          "testes": [
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "LIMITES-VOZ: o pedido com palavra de fim cai pelo silêncio ou pela duração, sem enviar nada"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "LIMITES-VOZ: o pedido de som atrasado não executa e o de cadastro segue depois de interpretado"
+            },
+            {
+              "arquivo": "test/dominio/voz/limites-do-pedido.test.js",
+              "cenario": "LIMITES-VOZ: o registro valida, guarda e limpa os limites, e o tempo ausente usa o padrão"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "LIMITES-VOZ: a duração conta da palavra de aviso e a fala começada no limite tem 10 s para terminar"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "LIMITES-VOZ: o atraso conta a espera na fila, do fim da última fala, e recomeça na resposta do canal"
+            },
+            {
+              "arquivo": "test/aplicacao/casos-de-uso/voz/escutar-palavra-de-aviso.test.js",
+              "cenario": "LIMITES-VOZ: a dúvida que chega atrasada mantém o próprio desfecho"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "LIMITES-VOZ: os tempos gravados chegam à escuta: o pedido de som interpretado tarde não escreve"
+            },
+            {
+              "arquivo": "test/interfaces/cli-voz-residente-e2e.test.js",
+              "cenario": "LIMITES-VOZ: o silêncio gravado vale na escuta e no teste do microfone, e a CLI mostra o máximo"
             }
           ]
         }
@@ -20703,7 +20922,8 @@
       ],
       "testes": [
         "test/harness/valores-nivel.test.js",
-        "test/integracoes/voz-laco-piloto-e2e.test.js"
+        "test/integracoes/voz-laco-piloto-e2e.test.js",
+        "test/harness/regras-de-voz-geradas.test.js"
       ],
       "rastreabilidade": [
         {
@@ -20728,6 +20948,10 @@
             {
               "arquivo": "test/integracoes/voz-laco-piloto-e2e.test.js",
               "cenario": "NIVEL-MUTE-CONFERIDO: plano trocado pelo intérprete termina em dúvida sem ler nem escrever na mesa"
+            },
+            {
+              "arquivo": "test/harness/regras-de-voz-geradas.test.js",
+              "cenario": "REGRAS-GERADAS: só passa o plano com o número, o sentido e o alvo ditos, em algarismos ou por extenso"
             }
           ]
         }
@@ -20738,6 +20962,12 @@
           "data": "2026-12-30",
           "ref": "test/integracoes/voz-laco-piloto-e2e.test.js",
           "descricao": "Intérprete falso devolvendo canal, destino, sentido, valor ou ação errados: dúvida, zero leituras e zero escritas na mesa simulada; o plano igual ao dito escreve o valor exato."
+        },
+        {
+          "tipo": "teste_local",
+          "data": "2027-01-01",
+          "descricao": "Regra conferida com entradas geradas: 300 por execução, 36 sementes sem falha e quebras propositais detectadas.",
+          "ref": "test/harness/regras-de-voz-geradas.test.js"
         }
       ],
       "criterio_promocao": "Para ci: execução verde em Windows e Linux com os cenários NIVEL-MUTE-CONFERIDO."
@@ -21881,7 +22111,7 @@
       "id": "PU-29",
       "tipo": "decisao",
       "titulo": "Travas do operador e da master",
-      "descricao": "Definir passo máximo, teto e comandos por minuto para a master e para o operador de mesa ou dirigente ajustando auxiliares, e se o fader geral das saídas (master e AUX) entra nas operações. Quem mexe na master já está decidido: só o operador de mesa.",
+      "descricao": "Em 01/01/2027 o usuário decidiu que nível máximo e passo são parâmetros da instalação, com um grupo para a master, outro para os auxiliares e exceção por auxiliar. Falta definir comandos por minuto, os valores de cada local, se ganho, matriz e snapshot por voz também precisam de trava, e se o fader geral das saídas (master e AUX) entra nas operações. Quem mexe na master já está decidido: só o operador de mesa.",
       "estado": "aberta"
     },
     {

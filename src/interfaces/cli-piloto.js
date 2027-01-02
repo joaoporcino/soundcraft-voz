@@ -62,7 +62,9 @@ async function lacoDeCadastro({ publicar, ambiente, registro, cadastros }) {
 /** Laço do pedido de som sobre a mesa simulada; recusa antes de abrir a captura. */
 async function lacoDeMesa({ config: arquivo }, { publicar, ambiente, cadastros }) {
   const { criarLacoVozMesa } = await import("../composicao/voz-mesa.js");
-  const montado = await criarLacoVozMesa({ arquivo, banco: cadastros, ambiente });
+  const montado = await criarLacoVozMesa({ arquivo, banco: cadastros, ambiente,
+    // Mesa sempre simulada: limite gravado vale, limite ausente não restringe.
+    limitesNivel: { limites: cadastros?.servicoVoz?.consultar().limites ?? {}, exigido: false } });
   if (montado.falha) {
     publicar(montado.falha);
     return null;

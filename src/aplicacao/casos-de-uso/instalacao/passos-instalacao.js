@@ -189,6 +189,15 @@ function passoProvedor({ porta }, ficha) {
   }, "Confira a configuração do provedor.");
 }
 
+/** O formulário grava os limites; o passo só confere se a master e os auxiliares já têm os seus. */
+function passoLimites(porta) {
+  return passo(porta, async (_dados, executar) => {
+    const { servico: { limites = {} } } = await configuracoes(porta, executar);
+    return ["nivelMaster", "passoMaster", "nivelAuxiliares", "passoAuxiliares"].every((campo) => limites[campo] !== undefined)
+      ? pronto("Limites da voz definidos.") : falta("Defina até onde a voz pode subir a master e os auxiliares.");
+  }, "Confira os limites da voz.");
+}
+
 function passoMicrofones(porta) {
   return passo(porta, async (dados, executar) => {
     const atual = await porta.despachar("entrada_administrativa_consultar", {}, { carregamentoDeTela: !executar });
@@ -244,6 +253,7 @@ export function criarPassosInstalacao(portas) {
     mesa: passoMesa(portas),
     patch: passoPatch(porta),
     provedor: passoProvedor(portas, ficha("interpretacao")),
+    limites: passoLimites(porta),
     microfones: passoMicrofones(porta),
   };
 }

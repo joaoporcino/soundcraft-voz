@@ -20,6 +20,15 @@ const ESC = "\x1b";
 const FIM = "\x1b[F";
 const ANA = [{ id: "pessoa-1", nome: "Ana Fictícia" }];
 
+test("LIMITES-VOZ: o painel diz o máximo da saída e por que o pedido foi descartado", () => {
+  const linhas = (evento) => linhasDoEvento(evento).join("\n");
+  assert.match(linhas({ tipo: "pedido", pessoa: "ana", estado: "negado",
+    acoes: [{ posicao: 1, operacao_id: "ajustar_nivel", estado: "negado", motivo: "nivel_acima_do_maximo", maximo: 70 }] }),
+  /passa do nível máximo: 70 pontos/);
+  assert.match(linhas({ tipo: "pedido", pessoa: "ana", estado: "recusado", motivo: "pedido_atrasado" }), /demorou demais depois da fala/);
+  assert.match(linhas({ tipo: "descarte", motivo: "pedido_longo" }), /passou da duração máxima/);
+});
+
 /** Painel sobre a fronteira verdadeira; só o residente e o cadastro são falsos. */
 async function montar(t, { linhas = 24, colunas = 80, resultado, linear = false, registro } = {}) {
   const inicios = [];

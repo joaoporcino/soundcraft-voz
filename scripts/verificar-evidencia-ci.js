@@ -10,6 +10,10 @@ const REPOSITORIO_PRINCIPAL = 'joaoporcino/soundcraft-voz';
 const JOBS_PRINCIPAIS = ['Testes, lint, documentação e estado', 'Qualidade Python']
   .flatMap((nome) => ['ubuntu-latest', 'windows-latest'].map((os) => `${nome} (${os})`));
 
+// Partes da suíte Node. As evidências antigas não as têm, por isso só o agregado as exige.
+const JOBS_DA_SUITE = ['ubuntu-latest', 'windows-latest']
+  .flatMap((os) => [1, 2, 3].map((parte) => `Suíte Node (${os}, ${parte})`));
+
 const objeto = (valor) => valor !== null && typeof valor === 'object' && !Array.isArray(valor);
 const texto = (valor) => typeof valor === 'string' && valor.trim() !== '';
 const inteiroPositivo = (valor) => Number.isSafeInteger(valor) && valor > 0;
@@ -98,7 +102,7 @@ export function verificarMatrizCI(paginas, id, tentativa) {
     status: job?.status,
     conclusion: job?.conclusion,
   }));
-  return verificarJobs(jobs, JOBS_PRINCIPAIS, execucao);
+  return verificarJobs(jobs, [...JOBS_DA_SUITE, ...JOBS_PRINCIPAIS], execucao);
 }
 
 export function verificarEvidenciaCI(candidato, consulta) {

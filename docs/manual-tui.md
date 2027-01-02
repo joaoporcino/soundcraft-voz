@@ -52,7 +52,7 @@ A tela também mostra a situação do cadastro, do evento atual, da voz, do patc
 | Perfis e acessos | definir o que cada papel pode pedir |
 | Instalação | consultar as ligações, fontes, retornos e pendências do levantamento |
 | Áudio e voz | dizer qual microfone é de quem; palavra de aviso, painel de escuta, pedidos já feitos e dados da voz |
-| Configurações da instalação | endereço da mesa, palavra de aviso, serviço de voz e chave do Jev |
+| Configurações da instalação | endereço da mesa, palavra de aviso, serviço de voz, limites da voz e chave do Jev |
 | Mesa | ajustar níveis, mutes, equalização e efeitos, **só na mesa simulada** |
 
 Em **Mesa**, escolha primeiro o assunto, como Nível e mute ou Efeitos. `/` procura em todas as operações.
@@ -71,7 +71,7 @@ Os passos, se preferir ir direto às áreas:
 2. **Pessoas:** cadastre quem vai falar.
 3. **Áudio e voz:** escolha a pessoa e defina o microfone: dispositivo, via e canal da mesa.
 4. **Perfis e acessos:** em **Perfis das pessoas**, dê um perfil a quem vai falar; em **Concessões do perfil**, confira o que ele permite. Num evento escolhido, vale o perfil da participação.
-5. **Configurações da instalação:** preencha o serviço de voz e guarde a chave do Jev.
+5. **Configurações da instalação:** preencha o serviço de voz, defina os limites da voz e guarde a chave do Jev.
 6. Confira o microfone, sem enviar nada ao Jev, com `npm run soundcraft -- voz testar`.
 
 ## Dar e retirar permissões
@@ -152,6 +152,7 @@ A gravação foi testada só com áudio sintético. Confirme o consentimento, o 
 
 | O que aparece | O que fazer |
 | --- | --- |
+| “Passa do nível máximo” ou “demorou demais depois da fala” | ajuste em Configurações da instalação → Limites da voz e reinicie a escuta |
 | Configuração de voz incompleta | veja o que falta em Áudio e voz → Serviço de voz |
 | Credencial do Jev ausente | guarde a chave em Configurações da instalação |
 | Dispositivo ausente | conecte o microfone e tecle `r` em Áudio e voz |
